@@ -159,6 +159,24 @@ Preserve distinctions among:
 - payment choice, successful payment and its before/after object reference;
 - live quantities, captured quantities and per-object or per-player scope.
 
+Physical card actions declare the acting player, the card or fragments being
+handled, and any measured constraints. Resolution can read full turnovers,
+landing orientation, and which permanents an action touched or landed on from
+its scoped receipt. The grammar validates these actions and receipt references.
+An execution backend decides whether and how to supply the physical outcomes.
+A full turnover is a 360° rotation that turns the card over. Throwing torn
+pieces means one toss from the specified horizontal distance.
+[Unhinged FAQ](https://magic.wizards.com/en/news/feature/unhinged-faqtiwdawcc)
+[Unglued FAQ](https://magic.wizards.com/en/news/feature/unglued-qas-questions-asked-sometimes)
+
+A physical entry modifier applies the flip or throw to the pending entrant.
+An immediate post-entry continuation uses the flip receipt and the new
+battlefield incarnation for any return to hand. A triggered ability can read
+the contact snapshot of its matched entry, including contacts in flight.
+The contact set is empty when the entry had no physical action.
+[Unfinity release notes](https://magic.wizards.com/en/news/feature/unfinity-release-notes-2022-10-07)
+[Unstable FAQ](https://magic.wizards.com/en/news/announcements/unstable-faqawaslfaqpaftidawabiajtbt-2017-12-06)
+
 Canonicalization may remove irrelevant ordering and identifier spelling only
 where the schema defines equivalence. It may not replace identity, change scope,
 weaken predicates or turn an unsupported structure into agreement.

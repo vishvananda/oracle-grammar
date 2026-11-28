@@ -39,6 +39,8 @@ pub struct EventBindings {
     pub departure_group: bool,
     /// A completed battlefield departure binds its subject attachment snapshot.
     pub departure_subject: bool,
+    /// The event is a singular battlefield entry.
+    pub entry: bool,
     pub stack_object: bool,
     pub other: bool,
     pub other_player: bool,
@@ -716,6 +718,7 @@ impl EventBindings {
             group: a.group && b.group,
             departure_group: a.departure_group && b.departure_group,
             departure_subject: a.departure_subject && b.departure_subject,
+            entry: a.entry && b.entry,
             stack_object: a.stack_object && b.stack_object,
             other: a.other && b.other,
             other_player: a.other_player && b.other_player,

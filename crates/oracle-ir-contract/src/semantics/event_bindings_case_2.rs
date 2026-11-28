@@ -47,6 +47,7 @@ pub(super) fn event_bindings_case_2(
                 group: false,
                 departure_group: false,
                 departure_subject: false,
+                entry: false,
                 stack_object: false,
                 other: false,
                 other_player: false,

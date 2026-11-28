@@ -440,6 +440,16 @@ pub enum ObjectSet {
     ClashWinningCard,
     /// The exact card transferred by the active outside-game gift callback.
     OutsideGiftedCard,
+    /// Distinct battlefield permanent incarnations from this action's observed
+    /// contact. The receipt retains the observed identities instead of testing
+    /// their later positions.
+    PhysicalContacts {
+        result: ResultId,
+        relation: PhysicalContact,
+    },
+    /// Battlefield incarnations touched during the physical action on this
+    /// exact entry event. Empty for an entry with no physical contact.
+    EntryPhysicalContacts,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

@@ -272,7 +272,7 @@ impl<'a> Scope<'a> {
         self.objects(others)
     }
 
-    fn typed_result(&self, result: &ResultId, kind: ResultKind) -> Result {
+    pub(super) fn typed_result(&self, result: &ResultId, kind: ResultKind) -> Result {
         if self.results.get(&result.0) == Some(&kind) {
             Ok(())
         } else {
@@ -322,6 +322,9 @@ impl<'a> Scope<'a> {
             Condition::ChoseNth { player, .. } => self.player(player),
             Condition::IsPrime(value) => self.expr(value),
             Condition::PlayedSubgame(result) => self.typed_result(result, ResultKind::Subgame),
+            Condition::PhysicalFlip { result, .. } => {
+                self.typed_result(result, ResultKind::PhysicalFlip)
+            }
             Condition::WonSubgame { player, result } => {
                 self.player(player)?;
                 self.typed_result(result, ResultKind::Subgame)

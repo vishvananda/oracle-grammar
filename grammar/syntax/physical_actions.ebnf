@@ -1,0 +1,103 @@
+/* Physical actions produce scoped observations for ordinary rules effects. */
+physical_ability ::= activated_flip_contact_destroy | spell_flip_contact_damage
+    | triggered_flip_or_sacrifice | activated_tear_pieces | replacement_physical_entry
+    | triggered_fight_entry_contacts | just_a_second
+
+/* @sem PhysicalDistance::Feet($n1) */
+physical_one_foot ::= n1 "foot"
+
+/* @sem PhysicalDistance::Feet($count_plural) */
+physical_plural_feet ::= count_plural "feet"
+
+physical_distance ::= physical_one_foot | physical_plural_feet
+
+/* @sem PhysicalSurface::Battlefield */
+physical_battlefield ::= "the" "battlefield"
+
+/* @sem PhysicalSurface::PlayingArea */
+physical_playing_area ::= "the" "playing" "area"
+
+physical_surface ::= physical_battlefield | physical_playing_area
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:FlipCard{card:Source, minimum_height:$physical_distance, surface:$physical_surface}} */
+flip_it_onto_surface ::= "flip" "it" "onto" physical_surface "from" "a" "height" "of" "at" "least" physical_distance
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:FlipCard{card:$self_ref_named, minimum_height:$physical_distance, surface:$physical_surface}} */
+flip_named_onto_surface ::= "flip" self_ref_named "onto" physical_surface "from" "a" "height" "of" "at" "least" physical_distance
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:FlipCard{card:Source, minimum_height:$physical_distance}} */
+flip_it_from_height ::= "flip" "it" "from" "a" "height" "of" "at" "least" physical_distance
+
+/* @sem PhysicalFlipTest::FullTurnsAtLeast(1) */
+flip_once_during ::= "turns" "over" "completely" "at" "least" "once" "during" "the" "flip"
+
+/* @sem PhysicalFlipTest::FullTurnsAtLeast(1) */
+flip_once_during_negative ::= "doesn't" "turn" "completely" "over" "at" "least" "once" "during" "the" "flip"
+
+/* @sem PhysicalFlipTest::LandedFaceUp */
+flip_lands_face_up ::= "lands" "face" "up"
+
+/* Chaos Orb destroys itself after both checks. */
+/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:$condition_self_on_battlefield, then:Program{instructions:[Effect{result:@mark, operation:$flip_it_onto_surface}, If{condition:PhysicalFlip{result:@marked, test:$flip_once_during}, then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:Matching{objects:PhysicalContacts{result:@marked, relation:Touches}, filter:$filter_plural}, regeneration:true}}]}, otherwise:Program{}}]}, otherwise:Program{}}, Effect{result:@next, operation:Destroy{objects:One($self_explicit_ref), regeneration:true}}]}} */
+activated_flip_contact_destroy ::= cost ":" "if" condition_self_on_battlefield "," flip_it_onto_surface "." "if" self_artifact flip_once_during "," "destroy" "all" filter_plural "it" "touches" "." "then" "destroy" self_explicit_ref "."
+
+/* Falling Star's last sentence guards the effects of the flip. Tapping reads
+   actual damage recipients, including when damage has been redirected. */
+/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:$flip_named_onto_surface}, If{condition:PhysicalFlip{result:@marked, test:$flip_once_during_negative}, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Objects(Matching{objects:PhysicalContacts{result:@marked, relation:LandsOn}, filter:$filter_phrase}), amount:$number_digits, preventable:true}}, Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, DamagedBy(@prior)])}, tapped:true}}]}, otherwise:Program{}}]}} */
+spell_flip_contact_damage ::= flip_named_onto_surface "." self_ref_named "deals" number_digits "damage" "to" "each" filter_phrase "it" "lands" "on" "." "tap" "all" filter_plural "dealt" "damage" "by" self_named "." "if" self_named flip_once_during_negative "," "it" "has" "no" "effect" "."
+
+/* Orcish Paratroopers checks both full turns and final orientation. */
+/* @sem Ability::Triggered{event:$event_self_enters, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:$flip_it_from_height}, If{condition:Not(AllOf([PhysicalFlip{result:@marked, test:$flip_lands_face_up}, PhysicalFlip{result:@marked, test:$flip_once_during}])), then:Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:One($self_explicit_ref)}}]}, otherwise:Program{}}]}} */
+triggered_flip_or_sacrifice ::= "when" event_self_enters "," flip_it_from_height "." "sacrifice" self_explicit_ref "unless" "it" flip_once_during "and" flip_lands_face_up "."
+
+/* Chaos Confetti and Blacker Lotus use the fragments of the torn source. */
+/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:$tear_pieces_program} */
+activated_tear_pieces ::= cost ":" tear_pieces_program
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:TearCard{card:$self_explicit_ref}} */
+tear_card ::= "tear" self_explicit_ref "into" "pieces"
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:ThrowPieces{pieces:@marked, minimum_distance:$physical_distance, surface:$physical_surface}} */
+throw_torn_pieces ::= "throw" "the" "pieces" "onto" physical_surface "from" "a" "distance" "of" "at" "least" physical_distance
+
+/* @sem Operation::PerformPhysicalAction{actor:AbilityController, action:RemovePiecesFromGame{pieces:@marked}} */
+remove_torn_pieces ::= "remove" "the" "pieces" "from" "the" "game"
+
+tear_pieces_program ::= tear_throw_destroy_program | tear_mana_program
+
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:$tear_card}, Effect{result:@next, operation:$throw_torn_pieces}, Effect{result:@next, operation:Destroy{objects:PhysicalContacts{result:@prior, relation:Touches}, regeneration:true}}, Effect{result:@next, operation:$remove_torn_pieces}]} */
+tear_throw_destroy_program ::= tear_card "." throw_torn_pieces "." "destroy" "each" "permanent" "that" "a" "piece" "touches" "." remove_torn_pieces "."
+
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:$tear_card}, Effect{result:@next, operation:$add_mana}, Effect{result:@next, operation:$remove_torn_pieces}]} */
+tear_mana_program ::= tear_card "." add_mana "." remove_torn_pieces "."
+
+/* The entry modifier provides the same flip or throw receipt as a resolving
+   physical action. Its contact snapshot also belongs to the resulting event. */
+/* @sem Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($self_explicit_ref)}, body:$physical_entry_program} */
+replacement_physical_entry ::= self_explicit_ref "enters" "by" "being" physical_entry_program
+
+physical_entry_program ::= entry_flip_and_return | entry_throw
+
+/* @prefer always */
+/* @sem PhysicalDistance::Feet($n1) */
+physical_one_foot_reminded ::= n1 "foot" "(" "↓" "about" "0.3" "meters" ")"
+
+physical_entry_height ::= physical_one_foot_reminded | physical_distance
+
+/* @sem PhysicalFlipTest::LandedFaceDown */
+flip_lands_face_down ::= "lands" "face" "down"
+
+/* @sem PhysicalFlipTest::FullTurnsAtLeast(1) */
+flip_once_during_failed ::= "didn't" "turn" "over" "completely" "at" "least" "once" "during" "the" "flip"
+
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:ModifyEvent{change:PhysicalEntry{actor:ControllerOf(EventSubject), action:FlipCard{card:EventSubject, minimum_height:$physical_entry_height, surface:Battlefield}}}}, Effect{result:@next, operation:ModifyEvent{change:Then(Program{instructions:[If{condition:AnyOf([Not(PhysicalFlip{result:@marked, test:$flip_once_during_failed}), PhysicalFlip{result:@marked, test:$flip_lands_face_down}]), then:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:OwnersHand(CardArrival{})}}]}, otherwise:Program{}}]})}}]} */
+entry_flip_and_return ::= "flipped" "from" "a" "height" "of" "at" "least" physical_entry_height "." "if" "it" flip_lands_face_down "or" flip_once_during_failed "," "return" "it" "to" "its" "owner's" "hand" "."
+
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PhysicalEntry{actor:ControllerOf(EventSubject), action:ThrowCard{card:EventSubject, minimum_distance:$physical_distance, surface:Battlefield}}}}]} */
+entry_throw ::= "thrown" "from" "a" "distance" "of" "at" "least" physical_distance "."
+
+/* @sem Ability::Triggered{event:$event_self_enters, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:FightEach{fighters:One(Source), others:Matching{objects:EntryPhysicalContacts, filter:AllOf([$filter_phrase, ControlledBy(OpponentsOf(AbilityController))])}}}]}} */
+triggered_fight_entry_contacts ::= "when" event_self_enters "," "it" "fights" "each" filter_phrase "an" "opponent" "controls" "that" "it" "touched" "as" "it" "entered" "."
+
+/* @sem Ability::WithPresentation{reminder:true, ability:Scoped{zones:[Stack], ability:Static{kind:Ordinary, affected:Players(All), changes:[PlayerRule(Prohibit(RepositionPermanents))]}}} */
+just_a_second ::= "just" "a" "second" "(" "as" "long" "as" "this" "spell" "is" "on" "the" "stack" "," "players" "can't" "move" "permanents" "." ")"

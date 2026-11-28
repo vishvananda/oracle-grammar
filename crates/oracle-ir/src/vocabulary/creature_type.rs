@@ -371,4 +371,6 @@ pub enum CreatureType {
     MindlessOne,
     Clamfolk,
     Shrimp,
+    Paratrooper,
+    Wrestler,
 }

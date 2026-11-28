@@ -942,6 +942,8 @@ pub enum Operation {
         payer: PlayerRef,
         mana: Box<Operand>,
     },
+    /// Each eligible fighter fights each eligible opposing object, as one
+    /// simultaneous damage exchange.
     FightEach {
         fighters: ObjectSet,
         others: ObjectSet,
@@ -1259,6 +1261,12 @@ pub enum Operation {
         creature_types: CreatureTypeSet,
         land_types: LandTypeScope,
         dual_type: Option<DualSubtypePolicy>,
+    },
+    /// Request an observable action from the physical or digital table. How
+    /// the table carries it out is outside the card definition.
+    PerformPhysicalAction {
+        actor: PlayerRef,
+        action: PhysicalAction,
     },
 }
 

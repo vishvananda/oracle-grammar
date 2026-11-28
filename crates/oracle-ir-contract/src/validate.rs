@@ -74,6 +74,9 @@ enum ResultKind {
     ArtistChoice,
     Blighted,
     OracleCopies,
+    PhysicalFlip,
+    PhysicalTear,
+    PhysicalThrow,
 }
 
 type Result<T = ()> = std::result::Result<T, String>;

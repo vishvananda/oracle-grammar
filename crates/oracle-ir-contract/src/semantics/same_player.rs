@@ -48,6 +48,7 @@ pub fn replacement_bindings(event: &ReplacementEvent) -> EventBindings {
         ReplacementEvent::Enter { .. } => EventBindings {
             object: true,
             permanent: true,
+            entry: true,
             ..Default::default()
         },
         ReplacementEvent::Discard { .. } => EventBindings {

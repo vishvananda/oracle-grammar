@@ -80,6 +80,9 @@ impl<'a> Scope<'a> {
                         states: vec![state.clone()],
                         ..BattlefieldArrival::default()
                     }),
+                    EventChange::PhysicalEntry { actor, action } => {
+                        self.physical_entry(actor, action)
+                    }
                     EventChange::AddMana(mana)
                     | EventChange::ReplaceMana(mana)
                     | EventChange::ReplaceColoredMana(mana) => self.mana(mana),
@@ -129,6 +132,27 @@ impl<'a> Scope<'a> {
             Operation::DiscardObjects { objects } => self.objects(objects),
             _ => unreachable!("validated dispatch"),
         }
+    }
+
+    fn physical_entry(&self, actor: &PlayerRef, action: &PhysicalAction) -> Result {
+        if !self.event.entry
+            || !matches!(
+                action,
+                PhysicalAction::FlipCard {
+                    card: ObjectRef::EventSubject,
+                    surface: Some(PhysicalSurface::Battlefield),
+                    ..
+                } | PhysicalAction::ThrowCard {
+                    card: ObjectRef::EventSubject,
+                    surface: PhysicalSurface::Battlefield,
+                    ..
+                }
+            )
+        {
+            return Err("physical entry requires a flip or throw of the pending entrant".into());
+        }
+        self.player(actor)?;
+        self.physical_action(action)
     }
 
     pub(super) fn operation_case_10(&self, operation: &Operation) -> Result {

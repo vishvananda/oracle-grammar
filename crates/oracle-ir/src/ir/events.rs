@@ -269,6 +269,14 @@ pub enum EventChange {
     /// player's library. The owner's private-zone rule still routes the object,
     /// independently of which player's library the instruction shuffles.
     SetShuffledLibraryDestination(PlayerRef),
+    /// Perform the flip or throw of the pending entrant as part of its entry.
+    /// A successful movement carries that action's contact snapshot into its
+    /// entry event. The instruction also exposes the ordinary action receipt
+    /// to this replacement's body and its immediate post-entry continuation.
+    PhysicalEntry {
+        actor: PlayerRef,
+        action: PhysicalAction,
+    },
 }
 
 /// Eligibility gates for a scheduled trigger, relative to its creation.

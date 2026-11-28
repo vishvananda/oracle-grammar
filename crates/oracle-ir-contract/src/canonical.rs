@@ -237,6 +237,17 @@ fn subject_of(ability: &Value) -> Subject {
     events::subject(&args["event"])
 }
 
+/// These forms retain explicit references in their event context.
+fn retain_event_references(owner: &str) -> bool {
+    matches!(
+        owner,
+        "Operation::CreateDelayedTrigger"
+            | "Operation::CreateReplacement"
+            | "Operation::ReflexiveTrigger"
+            | "EventChange::PhysicalEntry"
+    )
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ReferenceForm {
     Ordinary,
@@ -909,17 +920,7 @@ impl Walker {
         } else {
             false
         };
-        if matches!(
-            owner,
-            "Operation::CreateDelayedTrigger"
-                | "Operation::CreateReplacement"
-                | "Operation::ReflexiveTrigger"
-        ) {
-            // Closures may retain the creator's event or install a new
-            // event. Preserve their explicit references rather than
-            // equating roles without proof of that binding context.
-            self.reference_reductions = false;
-        }
+        self.reference_reductions &= !retain_event_references(owner);
         // A preparation step's inputs see the earlier bindings. Its
         // own binding starts only after those inputs have been read.
         let selection = owner == "SelectionStep";

@@ -309,6 +309,13 @@ impl<'a> Scope<'a> {
                                 if self.names_stack_spell(object) => ResultKind::StackSpellCopy,
                             Operation::AddMana { .. } => ResultKind::Mana,
                             Operation::FlipCoin { .. } => ResultKind::Coin,
+                            Operation::PerformPhysicalAction { action, .. }
+                            | Operation::ModifyEvent { change: EventChange::PhysicalEntry { action, .. } } => match action {
+                                PhysicalAction::FlipCard { .. } => ResultKind::PhysicalFlip,
+                                PhysicalAction::TearCard { .. } => ResultKind::PhysicalTear,
+                                PhysicalAction::ThrowPieces { .. } | PhysicalAction::ThrowCard { .. } => ResultKind::PhysicalThrow,
+                                PhysicalAction::RemovePiecesFromGame { .. } => ResultKind::Other,
+                            },
                             Operation::StartSubgame { .. }
                             | Operation::Keyword { action: KeywordAction::PlaySubgame, .. } => ResultKind::Subgame,
                             Operation::FlipCoins { .. } | Operation::FlipCoinSeries { .. } => {

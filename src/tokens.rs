@@ -393,6 +393,19 @@ pub(crate) fn grouped_literal(word: &str) -> Option<u32> {
     (len == word.len()).then_some(value)
 }
 
+/// A decimal terminal is one contiguous word with a digit on each side.
+pub(crate) fn decimal_literal(rest: &str) -> Option<&str> {
+    let (whole, fraction) = rest.split_once('.')?;
+    if whole.is_empty() || !whole.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let end = fraction.bytes().take_while(u8::is_ascii_digit).count();
+    if end == 0 || fraction[end..].starts_with(is_word_byte) {
+        return None;
+    }
+    Some(&rest[..whole.len() + 1 + end])
+}
+
 pub(crate) fn literal_number(word: &str) -> Option<u32> {
     word.parse().ok().or_else(|| grouped_literal(word))
 }
@@ -585,6 +598,14 @@ fn scan(
                     .find(|d: char| !d.is_ascii_digit())
                     .unwrap_or(rest.len());
                 let tail = rest[end..].chars().next();
+                if tail == Some('.')
+                    && let Some(decimal) = decimal_literal(rest)
+                    && vocabulary.contains(decimal)
+                {
+                    tokens.push(Token::Word(decimal.to_owned()));
+                    at += decimal.len();
+                    continue;
+                }
                 if tail.is_some_and(char::is_alphanumeric) {
                     let length = numeric_literal(rest, end, vocabulary)
                         .ok_or_else(|| format!("number glued to a word at {at}"))?;

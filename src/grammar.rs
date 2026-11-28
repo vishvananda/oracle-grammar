@@ -787,6 +787,15 @@ fn terminal(literal: &str) -> Result<Vec<Sym>, String> {
     while let Some((index, c)) = chars.next() {
         if word.is_empty()
             && c.is_ascii_digit()
+            && let Some(decimal) = crate::tokens::decimal_literal(&literal[index..])
+        {
+            let end = index + decimal.len();
+            syms.push(Sym::Word(decimal.to_owned()));
+            while chars.next_if(|(next, _)| *next < end).is_some() {}
+            continue;
+        }
+        if word.is_empty()
+            && c.is_ascii_digit()
             && let Some((_, len)) = crate::tokens::grouped(&literal[index..])
         {
             let end = index + len;

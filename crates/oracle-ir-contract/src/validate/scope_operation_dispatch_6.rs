@@ -4,6 +4,10 @@ impl<'a> Scope<'a> {
     #[inline]
     pub(super) fn operation_dispatch_6(&self, operation: &Operation) -> Result {
         match operation {
+            Operation::PerformPhysicalAction { actor, action } => {
+                self.player(actor)?;
+                self.physical_action(action)
+            }
             Operation::Conjure {
                 actor: _,
                 card: _,
@@ -40,6 +44,39 @@ impl<'a> Scope<'a> {
                 action: _,
             } => self.operation_case_6(operation),
             _ => self.operation_dispatch_7(operation),
+        }
+    }
+
+    pub(super) fn physical_action(&self, action: &PhysicalAction) -> Result {
+        match action {
+            PhysicalAction::FlipCard {
+                card,
+                minimum_height: PhysicalDistance::Feet(height),
+                ..
+            } => {
+                self.object(card)?;
+                self.expr(height)
+            }
+            PhysicalAction::TearCard { card } => self.object(card),
+            PhysicalAction::ThrowCard {
+                card,
+                minimum_distance: PhysicalDistance::Feet(distance),
+                ..
+            } => {
+                self.object(card)?;
+                self.expr(distance)
+            }
+            PhysicalAction::ThrowPieces {
+                pieces,
+                minimum_distance: PhysicalDistance::Feet(distance),
+                ..
+            } => {
+                self.typed_result(pieces, ResultKind::PhysicalTear)?;
+                self.expr(distance)
+            }
+            PhysicalAction::RemovePiecesFromGame { pieces } => {
+                self.typed_result(pieces, ResultKind::PhysicalTear)
+            }
         }
     }
 

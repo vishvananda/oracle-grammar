@@ -647,4 +647,6 @@ pub enum SubType {
     Note,
     Clamfolk,
     Shrimp,
+    Paratrooper,
+    Wrestler,
 }

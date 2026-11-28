@@ -1,6 +1,23 @@
 //! Scoped validation of portable operands.
 use super::*;
 impl<'a> Scope<'a> {
+    fn entry_physical_contacts(&self) -> Result {
+        if self.event.entry && !self.replacement {
+            Ok(())
+        } else {
+            Err("physical entry contacts require a completed battlefield entry".into())
+        }
+    }
+
+    fn physical_contacts(&self, result: &ResultId, relation: PhysicalContact) -> Result {
+        if matches!(relation, PhysicalContact::Touches)
+            && self.results.get(&result.0) == Some(&ResultKind::PhysicalThrow)
+        {
+            return Ok(());
+        }
+        self.typed_result(result, ResultKind::PhysicalFlip)
+    }
+
     pub(super) fn history_window(&self, window: &HistoryWindow) -> Result {
         match window {
             HistoryWindow::SinceLastTurnOf(player) | HistoryWindow::LastTurnOf(player) => {
@@ -37,6 +54,10 @@ impl<'a> Scope<'a> {
             ObjectSet::Blighted(result) => self.blight_result(result),
             ObjectSet::ClashWinningCard => self.clash_winning_card(),
             ObjectSet::OutsideGiftedCard => self.outside_gifted_card(),
+            ObjectSet::PhysicalContacts { result, relation } => {
+                self.physical_contacts(result, *relation)
+            }
+            ObjectSet::EntryPhysicalContacts => self.entry_physical_contacts(),
             ObjectSet::Recorded(result) if self.results.contains_key(&result.0) => Ok(()),
             ObjectSet::Recorded(result) => Err(format!("result {} is unavailable", result.0)),
             ObjectSet::DamageSources(filter)

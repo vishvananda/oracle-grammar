@@ -248,6 +248,9 @@ pub enum PlayerAction {
     /// make the opposing objects globally untargetable or include later changes
     /// to targets that are not a crime event.
     CommitCrime,
+    /// Repositioning battlefield objects on the table, independently of game
+    /// actions such as tapping them or changing their zones.
+    RepositionPermanents,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

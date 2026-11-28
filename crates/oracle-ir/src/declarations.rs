@@ -112,6 +112,11 @@ pub const SOURCES: &[Source] = &[
         role: Role::Semantic,
     },
     Source {
+        path: "src/ir/physical.rs",
+        text: include_str!("ir/physical.rs"),
+        role: Role::Semantic,
+    },
+    Source {
         path: "src/counter.rs",
         text: include_str!("counter.rs"),
         role: Role::Vocabulary,

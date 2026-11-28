@@ -6,7 +6,7 @@
 use crate::mtg_types::{CardType, CreatureType, SubType, SuperType};
 use serde::{Deserialize, Serialize};
 
-pub const SCHEMA_VERSION: u32 = 228;
+pub const SCHEMA_VERSION: u32 = 229;
 
 /// Typed pattern for the permanent query of the shared battlefield. Card-only,
 /// player-scoped and other-zone queries deliberately do not match.
@@ -57,3 +57,5 @@ pub mod tokens;
 pub use self::tokens::*;
 pub mod copying;
 pub use self::copying::*;
+pub mod physical;
+pub use self::physical::*;

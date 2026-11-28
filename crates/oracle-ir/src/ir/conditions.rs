@@ -204,6 +204,11 @@ pub enum Condition {
     },
     /// Whether a subgame was actually played. False if consent was withheld.
     PlayedSubgame(ResultId),
+    /// Test the observed outcome of a visible physical flip.
+    PhysicalFlip {
+        result: ResultId,
+        test: PhysicalFlipTest,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

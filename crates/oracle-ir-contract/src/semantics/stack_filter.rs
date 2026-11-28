@@ -194,6 +194,7 @@ pub(super) fn with_bindings(outer: &EventBindings, row: &EventBindings) -> Event
         } else {
             outer.departure_subject
         },
+        entry: if row.object { row.entry } else { outer.entry },
         stack_object: outer.stack_object || row.stack_object,
         other: outer.other || row.other,
         other_player: outer.other_player || row.other_player,
@@ -358,6 +359,7 @@ pub(super) fn event_bindings_case_0(
         EventSpec::ZoneChangeFromElsewhere { to, .. } => EventBindings {
             object: true,
             permanent: true,
+            entry: matches!(to, EventZone::Battlefield),
             moved: true,
             moved_to_hand: matches!(to, EventZone::Hand),
             moved_owner: matches!(to, EventZone::Graveyard | EventZone::Hand),
@@ -486,6 +488,7 @@ pub(super) fn event_bindings_case_1(
             ..Default::default()
         },
         EventSpec::ZoneChange { objects, from, to } => EventBindings {
+            entry: matches!(to, EventZone::Battlefield),
             departure_subject: matches!(from, Some(EventZone::Battlefield))
                 && !matches!(to, EventZone::Battlefield),
             object: true,
@@ -566,6 +569,7 @@ pub(super) fn event_bindings_case_1(
             EventBindings {
                 object: inner.object && one,
                 permanent: inner.permanent && one,
+                entry: inner.entry && one,
                 amount: true,
                 // "One or more creatures" names the other half of a pair.
                 group: !matches!(per, BatchPer::Subject)
