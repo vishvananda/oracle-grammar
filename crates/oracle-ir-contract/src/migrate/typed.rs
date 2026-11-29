@@ -231,7 +231,7 @@ impl Walker<'_> {
                         let owner = format!("{name}::{variant}");
                         let at = args_path(path, *adjacent, &variant);
                         self.fields(fields, args, &at)?;
-                        if owner == "Operation::SeparatePiles" {
+                        if self.version < 201 && owner == "Operation::SeparatePiles" {
                             args["visibility"] = Value::Null;
                         }
                         if self.version <= 194 && owner == "PlayerRule::PlayPermission" {

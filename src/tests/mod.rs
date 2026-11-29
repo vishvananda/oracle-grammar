@@ -974,4 +974,5 @@ mod scalar_capture_normal_form;
 mod source_input_normal_form;
 
 mod literal_reads;
+mod pile_visibility_migration;
 mod recursive_lists;
