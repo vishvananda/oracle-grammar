@@ -135,7 +135,8 @@ Run `python3 tools/dev.py families` after relevant grammar changes. Performance
 comparisons use optimized release binaries and immutable inputs; the helper's
 quick build is for correctness and iteration.
 
-Licensed under MIT OR Apache-2.0.
+Licensed under the [Apache License, Version 2.0](LICENSE).
+See [NOTICE](NOTICE) for third-party attributions and license terms.
 
 ## Distribution
 

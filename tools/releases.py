@@ -227,7 +227,8 @@ def code(out, tag):
         out = fresh(out)
         for source in archives.values():
             shutil.copyfile(source, out/source.name)
-        archive(out/'grammar-sources.tar.gz', [p for p in (ROOT/'grammar').rglob('*') if p.is_file()]+[ROOT/'LICENSE-MIT', ROOT/'LICENSE-APACHE'])
+        sources = [p for p in (ROOT/'grammar').rglob('*') if p.is_file()]
+        archive(out/'grammar-sources.tar.gz', [*sources, ROOT/'LICENSE', ROOT/'NOTICE'])
         with (out/'grammar.ebnf').open('w') as file:
             subprocess.run([str(binaries/'grammar-export')], cwd=out, stdout=file, env=env, check=True)
         unchanged(meta)
