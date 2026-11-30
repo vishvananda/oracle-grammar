@@ -148,6 +148,8 @@ pub enum Change {
     },
     /// Give this object the name chosen by the source's linked entry ability.
     ChosenName,
+    /// Replaces the object's enchantment subtypes with this list (CR 205.1a).
+    SetEnchantmentTypes(Vec<crate::mtg_types::EnchantmentType>),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

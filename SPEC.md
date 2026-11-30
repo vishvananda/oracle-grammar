@@ -177,6 +177,12 @@ The contact set is empty when the entry had no physical action.
 [Unfinity release notes](https://magic.wizards.com/en/news/feature/unfinity-release-notes-2022-10-07)
 [Unstable FAQ](https://magic.wizards.com/en/news/announcements/unstable-faqawaslfaqpaftidawabiajtbt-2017-12-06)
 
+Becoming an Aura enchantment uses `SetCardTypes([Enchantment])` and
+`SetEnchantmentTypes([Aura])` in the same continuous effect. Each subtype
+replacement applies within its type family. The ability lost, enchant
+restriction, and duration remain explicit parts of the effect.
+[Comprehensive Rules 205.1a](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+
 Canonicalization may remove irrelevant ordering and identifier spelling only
 where the schema defines equivalence. It may not replace identity, change scope,
 weaken predicates or turn an unsupported structure into agreement.

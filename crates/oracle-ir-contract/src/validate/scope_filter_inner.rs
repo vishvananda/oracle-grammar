@@ -747,6 +747,7 @@ impl<'a> Scope<'a> {
             | Change::AddArtifactType(_)
             | Change::SetArtifactType(_)
             | Change::SetCardTypes(_)
+            | Change::SetEnchantmentTypes(_)
             | Change::RemoveAllAbilities
             | Change::ChosenType { .. }
             | Change::SwitchPowerToughness => Ok(()),

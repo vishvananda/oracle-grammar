@@ -60,6 +60,7 @@ pub fn frozen_json(version: u32) -> Option<&'static str> {
         227 => include_str!("../schema/227.json"),
         228 => include_str!("../schema/228.json"),
         229 => include_str!("../schema/229.json"),
+        230 => include_str!("../schema/230.json"),
         _ => return None,
     })
 }
@@ -120,6 +121,7 @@ pub fn frozen_signature(version: u32) -> Option<&'static str> {
         227 => include_str!("../schema/227.txt"),
         228 => include_str!("../schema/228.txt"),
         229 => include_str!("../schema/229.txt"),
+        230 => include_str!("../schema/230.txt"),
         _ => return None,
     })
 }

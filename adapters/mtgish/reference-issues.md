@@ -1092,3 +1092,23 @@ reading. No reference update or AST schema change was needed for this fix.
 ### U0183: Use Affected instead of Source in Earnest Fellowship's SharesColorWith protection grant.
 - Faces (1): Earnest Fellowship
 - Evidence: Earnest Fellowship reads: 'Each creature has protection from each of its colors.' Under CR 702.16, 'each of its colors' refers to each affected creature's own colors (SharesColorWith(Affected), matching Tam, Mindful First-Year's 'has hexproof from each of its colors' grant in continuous.ebnf). Frozen MTGish gold emitted SharesColorWith(Source), which grants every creature protection from Earnest Fellowship's color (white) instead of each creature's own colors.
+
+### U0232: Call to Arms sacrifices itself on a tie for most common color.
+- Faces (1): Call to Arms
+- Evidence: The state trigger says the chosen color isn’t most common or is tied for most common. Negate the unique-maximum predicate also used by its pump condition. The pinned schema 229 face used a tie-inclusive predicate inside the negation.
+
+### U0233: Goblin Artisans’s target exclusion checks the other ability’s creature source.
+- Faces (1): Goblin Artisans
+- Evidence: The target clause says the ability must come from another creature named Goblin Artisans. Conjoin Creature with the existing name and distinct-source tests. See rule 109.2 in https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+
+### U0234: Volcanic Eruption and Builder’s Bane count destroyed permanents that actually reached a graveyard.
+- Faces (2): Builder’s Bane, Volcanic Eruption
+- Evidence: The damage amounts count Mountains and artifacts put into a graveyard by the preceding destruction. Filter its receipt for actual first graveyard arrivals, then read Mountain and artifact subtypes or types and the prior controller from their battlefield views. This excludes redirected moves. See rules 400.7 and 614.6 in https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+
+### U0235: Choose values in replacement order when an effect replaces one word with another.
+- Faces (11): Alter Reality, Artificial Evolution, Balduvian Shaman, Crystal Spray, Glamerdye, Magical Hack, Mind Bend, Sleight of Mind, Spectral Shift, Trait Doctoring, Whim of Volrath
+- Evidence: The first and second positional operands identify the old and new words. The choice must preserve those roles across every spell/permanent mode and nested option. See rule 612.2 in https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+
+### U0236: Licids replace their card types and enchantment subtypes when becoming Auras.
+- Faces (12): Calming Licid, Convulsing Licid, Corrupting Licid, Dominating Licid, Enraging Licid, Gliding Licid, Leeching Licid, Nurturing Licid, Quickening Licid, Stinging Licid, Tempting Licid, Transmogrifying Licid
+- Evidence: The twelve Licids in the pinned native face release become Aura enchantments without retention language. Replace the card types with Enchantment and set the enchantment subtype family to Aura. Leave the lost activation, enchant restriction, later attachment, and duration untouched. See rule 205.1a in https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
