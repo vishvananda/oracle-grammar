@@ -6,9 +6,13 @@ use oracle_ir_grammar::engine::{
 use oracle_ir_grammar::model::{ir::Characteristics, migrate};
 use oracle_ir_grammar::parse::RuleSet;
 use oracle_ir_grammar::render::FaceMemo;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::Read;
+
+#[path = "family_check/reuse.rs"]
+mod reuse;
+use reuse::Observation;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -17,7 +21,7 @@ struct Family {
     cases: Vec<Case>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
     name: String,
@@ -127,7 +131,12 @@ fn exact_authored(
     Ok(false)
 }
 
-fn check(engine: &Engine, off: &RuleSet, case: &Case) -> Result<usize, String> {
+fn check(
+    engine: &Engine,
+    off: &RuleSet,
+    case: &Case,
+    observed: &mut Observation,
+) -> Result<usize, String> {
     if case.reject
         && (case.expected.is_some() || case.expected_notes.is_some() || case.exact || case.default)
     {
@@ -137,10 +146,10 @@ fn check(engine: &Engine, off: &RuleSet, case: &Case) -> Result<usize, String> {
         return Err("choose one card context".into());
     }
     if let Some(context) = &case.source_context {
-        return check_source_card(engine, off, case, context);
+        return check_source_card(engine, off, case, context, observed);
     }
     if let Some(context) = &case.context {
-        return check_card(engine, off, case, context);
+        return check_card(engine, off, case, context, observed);
     }
     if case.expected_notes.is_some() {
         return Err("expected_notes requires card context".into());
@@ -153,6 +162,7 @@ fn check(engine: &Engine, off: &RuleSet, case: &Case) -> Result<usize, String> {
         Ok(_) if case.reject => return Err("expected refusal, got a valid reading".into()),
         Ok(parsed) => parsed,
     };
+    observed.add(&parsed.readings)?;
     if case.readings.is_some_and(|n| n != parsed.readings.len()) {
         return Err(format!(
             "expected {:?} readings, got {}",
@@ -197,10 +207,9 @@ fn check(engine: &Engine, off: &RuleSet, case: &Case) -> Result<usize, String> {
                 return Err("a reading has no exact keyed print".into());
             }
         }
-        if let Some(default) = default
-            && default?.is_none()
-        {
-            return Err("a reading has no verified default print".into());
+        if let Some(default) = default {
+            let default = default?.ok_or("a reading has no verified default print")?;
+            observed.add(&default)?;
         }
     }
     Ok(parsed.readings.len())
@@ -211,6 +220,7 @@ fn check_card(
     off: &RuleSet,
     case: &Case,
     context: &Characteristics,
+    observed: &mut Observation,
 ) -> Result<usize, String> {
     let parsed = match engine.parse_card_without(&case.name, &case.text, context, off) {
         Err(Refusal::Limit(why)) => return Err(format!("work limit: {why}")),
@@ -219,6 +229,7 @@ fn check_card(
         Ok(_) if case.reject => return Err("expected refusal, got a card reading".into()),
         Ok(parsed) => parsed,
     };
+    observed.add(&parsed.readings)?;
     if case.readings.is_some_and(|n| n != parsed.readings.len()) {
         return Err(format!(
             "expected {:?} card readings, got {}",
@@ -275,12 +286,11 @@ fn check_card(
                 return Err("a card reading has no exact keyed print".into());
             }
         }
-        if case.default
-            && engine
+        if case.default {
+            let default = engine
                 .print_card_keyed(&case.name, reading, context, &[])?
-                .is_none()
-        {
-            return Err("a card reading has no verified default print".into());
+                .ok_or("a card reading has no verified default print")?;
+            observed.add(&default)?;
         }
     }
     Ok(parsed.readings.len())
@@ -291,6 +301,7 @@ fn check_source_card(
     off: &RuleSet,
     case: &Case,
     context: &CardInputContext,
+    observed: &mut Observation,
 ) -> Result<usize, String> {
     let parsed = match engine.parse_card_without_source(&case.name, &case.text, context, off) {
         Err(Refusal::Limit(why)) => return Err(format!("work limit: {why}")),
@@ -299,6 +310,7 @@ fn check_source_card(
         Ok(_) if case.reject => return Err("expected refusal, got a card reading".into()),
         Ok(parsed) => parsed,
     };
+    observed.add(&parsed.readings)?;
     if case.readings.is_some_and(|n| n != parsed.readings.len()) {
         return Err(format!(
             "expected {:?} card readings, got {}",
@@ -347,12 +359,11 @@ fn check_source_card(
                 return Err("a card reading has no exact keyed print".into());
             }
         }
-        if case.default
-            && engine
+        if case.default {
+            let default = engine
                 .print_card_keyed_with_source(&case.name, reading, context, &[])?
-                .is_none()
-        {
-            return Err("a card reading has no verified default print".into());
+                .ok_or("a card reading has no verified default print")?;
+            observed.add(&default)?;
         }
     }
     Ok(parsed.readings.len())
@@ -361,21 +372,30 @@ fn check_source_card(
 fn run() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let paths = family_paths(&args)?;
+    let options = reuse::Options::from_args(&args)?;
     let mut budget = FamilyBudget::default();
     let families = paths
         .iter()
         .map(|path| load_family(path, &mut budget))
         .collect::<Result<Vec<_>, _>>()?;
     let engine = Engine::load_from_args()?;
+    let old = options
+        .previous_grammar
+        .map(|path| Engine::load_from_dir(path.as_ref()))
+        .transpose()?;
+    let reuse = reuse::Reuse::open(options, &engine, old.as_ref())?;
     let compositional = args.iter().any(|arg| arg == "--compositional");
     let off_seeded = engine.rule_set(|name| name.starts_with("m_") || name.starts_with("t_"));
     let off_none = RuleSet::default();
     // Cases are independent reads of one immutable engine. Results keep input order.
     let cases: Vec<&Case> = families.iter().flat_map(|f| &f.cases).collect();
-    let mut checked = corpus::parallel(&cases, |case| {
-        check_case(&engine, &off_seeded, &off_none, case, compositional)
-    })?
-    .into_iter();
+    let checked = corpus::parallel(&cases, |case| {
+        let mode = case.compositional.unwrap_or(compositional);
+        let off = if mode { &off_seeded } else { &off_none };
+        reuse.check(case, mode, |observed| check(&engine, off, case, observed))
+    })?;
+    let reuse_result = reuse.finish(&checked, &cases);
+    let mut checked = checked.into_iter().map(|checked| checked.result);
     let reports: Vec<_> = families
         .iter()
         .map(|family| {
@@ -393,12 +413,13 @@ fn run() -> Result<(), String> {
         );
     }
     if passed {
-        Ok(())
+        reuse_result
     } else {
         Err("family checks failed".into())
     }
 }
 
+#[cfg(test)]
 fn check_case(
     engine: &Engine,
     off_seeded: &RuleSet,
@@ -411,7 +432,7 @@ fn check_case(
     } else {
         off_none
     };
-    check(engine, off, case)
+    check(engine, off, case, &mut Observation::default())
 }
 
 const MAX_FAMILY_FILES: usize = 16_384;
@@ -425,7 +446,7 @@ fn family_paths(args: &[String]) -> Result<Vec<&String>, String> {
         return Err("usage: family-check <family.json>... (at most 16384) [--compositional] [--module=name=path]...".into());
     }
     for arg in args.iter().filter(|a| a.starts_with("--")) {
-        if arg != "--compositional" && !arg.starts_with("--module=") {
+        if arg != "--compositional" && !arg.starts_with("--module=") && !reuse::accepts(arg) {
             return Err(format!("unknown option {arg}"));
         }
     }

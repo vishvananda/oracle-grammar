@@ -31,6 +31,32 @@ portable binaries. Without that feature development retains hot-loading;
 `ORACLE_GRAMMAR_DIR` still overrides either mode explicitly. Release tooling
 rejects external grammar and compiler-flag overrides.
 
+### Measuring family-result reuse
+
+The family checker can record individual successful cases to a local receipt.
+Pass the same fixture arguments and compositional options as the corresponding
+family gate.
+
+```sh
+family-check families/shared-clauses.json --compositional \
+  --record-results=.cache/family-passes.jsonl --record-traces
+family-check families/shared-clauses.json --compositional \
+  --reuse-results=.cache/family-passes.jsonl
+```
+
+Use receipts from a trusted run. Each pass binds the complete fixture case and
+its effective compositional mode to the checker executable, loaded grammar and
+schema. The receipt is usable after the final success record is written. An
+edited case or changed evaluator triggers fresh checks. Omit `--record-traces`
+for compact receipts when comparing identical checkers and grammars.
+
+For a syntax change, add `--shadow-reuse --reuse-grammar=OLD_CHECKOUT/grammar`
+to the second invocation and supply the old run's traced receipt. Shadow mode
+runs every case again, compares the predicted passes against the fresh readings
+and verified default text, and reports disagreements on stderr. It can measure
+the grammar screen across a schema change because all cases still run. Release
+publication continues to run its full family gate.
+
 For the first registry publication, authenticate with `cargo login` locally:
 
 ```sh
@@ -140,15 +166,16 @@ dispatch **Release native faces** on main with `grammar_tag=grammar-v0.1.0`
 and no face `tag`. This uses the default source pin with that exact old grammar;
 it does not republish crates. Use `publish=false` to inspect CI artifacts first.
 
-### MTGish-compatible Oracle scope
+### Oracle scope derived from MTGish
 
 `tools/oracle_scope.py` generates a snapshot-specific ignore list and an
 `oracle_ids` population for coverage audits. It follows MTGish's Scryfall
 input stage and its exact record-name ignore list. MTGish sources raw tokens,
 dungeons and other supplemental objects separately. Named exclusions include
-playtest, acorn, and promotional cards. Set type and parser success do not
-decide membership. The emitted list records the reason and original Oracle ID
-for each exclusion. [Upstream input stage](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/preprocess_scryfall) · [Upstream named exclusions](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/grammars/ignore.json5)
+playtest, acorn, and promotional cards. The release includes Chaos Orb and
+Falling Star because their sole upstream exclusion is their physical action.
+Set type and parser success do not decide membership. The emitted list records
+the reason and original Oracle ID for each exclusion. [Upstream input stage](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/preprocess_scryfall) · [Upstream named exclusions](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/grammars/ignore.json5)
 
 ```sh
 mkdir -p .cache/oracle-scope

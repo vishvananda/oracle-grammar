@@ -142,6 +142,9 @@ pub struct Grammar {
     /// Every word a terminal can match, for sentence-initial case folding.
     pub vocabulary: HashSet<String>,
     pub fingerprint: String,
+    /// Exact source identity for validation receipts.
+    #[cfg(feature = "cli")]
+    pub input_sha256: Option<[u8; 32]>,
     /// Which rules can print a value.
     pub net: crate::heads::Net,
     /// Sound list-length and element-tag constraints per rule.
@@ -487,6 +490,18 @@ pub fn load(lexical: &str, syntax: &[(&str, &str)], schema: &Schema) -> Result<G
         }
     }
     grammar.fingerprint = fingerprint(&sources);
+    #[cfg(feature = "cli")]
+    {
+        use sha2::{Digest, Sha256};
+        let mut input = Sha256::new();
+        for part in
+            std::iter::once(lexical).chain(syntax.iter().flat_map(|&(name, text)| [name, text]))
+        {
+            input.update(part.len().to_le_bytes());
+            input.update(part.as_bytes());
+        }
+        grammar.input_sha256 = Some(input.finalize().into());
+    }
     if let Some((_, source)) = syntax.iter().find(|(name, _)| *name == "labels") {
         grammar.presentation_labels = presentation_labels(source)?;
     }
