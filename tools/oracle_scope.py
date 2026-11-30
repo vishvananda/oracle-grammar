@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the reviewed MTGish Scryfall input exclusions to original Oracle IDs."""
+"""Apply the release's reviewed Scryfall input exclusions to original Oracle IDs."""
 from collections import Counter
 import argparse
 import gzip
@@ -11,6 +11,9 @@ import re
 
 UPSTREAM = 'e8faef56112ef0c979f6174acadcfe3e21505dd6'
 IGNORE_SHA256 = '77e86963b89f9c3a6799db9fc35f53ecd347f0a9552a1d8fb785084387708a09'
+# These two names are in the pinned list's "Cards with Physical Actions"
+# section. Other named exclusions, such as silver-bordered and acorn cards, apply.
+PHYSICAL_ACTION_ONLY = {'Chaos Orb', 'Falling Star'}
 
 # The upstream input stage loads these items from separate sources or leaves
 # them out of the ordinary Oracle import.
@@ -78,7 +81,7 @@ def exclusion(card, ignored_names):
     upstream_name = ALIASES.get((card['set'], name), name)
     if upstream_name == 'Human—Time Lord Meta-Crisis':
         upstream_name = upstream_name.replace('—', '-')
-    if upstream_name in ignored_names:
+    if upstream_name in ignored_names and upstream_name not in PHYSICAL_ACTION_ONLY:
         return 'upstream_ignore_name', upstream_name
     return None, None
 
@@ -114,7 +117,8 @@ def classify(source, ignores, snapshot, expected_sha256):
                 row['upstream_name'] = matched_name
             ignored.append(row)
     population = {'kind': 'oracle_ids', 'oracle_ids': sorted(included),
-                  'policy': f'Original Scryfall Oracle records selected by MTGish {UPSTREAM}'}
+                  'policy': f'Original Scryfall Oracle records after the reviewed MTGish exclusions at '
+                            f'{UPSTREAM}, with physical-action-only exclusions removed.'}
     return {'format_version': 1, 'mtgish_revision': UPSTREAM,
             'mtgish_ignore_sha256': IGNORE_SHA256,
             'source': {'snapshot_id': snapshot, 'sha256': expected_sha256},

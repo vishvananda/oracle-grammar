@@ -61,7 +61,11 @@ impl Visitor for Reader {
         true
     }
     fn object_ref(&mut self, object: &ObjectRef) -> bool {
-        if matches!(object, ObjectRef::Recorded {result:r,..} if r.0 == self.result) {
+        if matches!(object,
+            ObjectRef::Recorded { result, .. }
+            | ObjectRef::MoveArrivalAt { result, .. }
+            | ObjectRef::MoveArrivalFrom { result, .. } if result.0 == self.result)
+        {
             self.reads.objects = true;
         }
         true

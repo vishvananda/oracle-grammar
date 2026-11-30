@@ -443,7 +443,8 @@ shield_to_self ::= self_ref
 /* @sem DamageRecipients::Objects($filter_plural) */
 shield_to_group ::= filter_plural
 
-/* @sem Ability::Replacement{active:Battlefield, event:Damage(DamageEvent{source_kind:Permanent, sources:$prevent_by_permanents, recipients:$shield_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:PreventDamage}}]}} */
+/* A type predicate on a damage source applies outside the battlefield too (CR 609.7c). */
+/* @sem Ability::Replacement{active:Battlefield, event:Damage(DamageEvent{source_kind:Any, sources:$prevent_by_permanents, recipients:$shield_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:PreventDamage}}]}} */
 replacement_prevent_to_by_permanents ::= "prevent" "all" prevent_damage "that" "would" "be" "dealt" "to" shield_to "by" prevent_by_permanents "."
 /* @prefer always */
 /* @sem Ability::Replacement{active:Battlefield, event:Damage(DamageEvent{source_kind:Any, sources:$prevent_by_sources, recipients:$shield_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:PreventDamage}}]}} */
@@ -1169,7 +1170,7 @@ conditional_damage_replacement ::= replacement_prevent_some | replacement_contro
 /* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Spell, sources:TargetsAny(Objects(One($object_ref_2))), recipients:Objects(SameObject($object_ref)), kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}} */
 replacement_prevent_targeting_spells ::= "prevent" "all" "damage" "that" "would" "be" "dealt" "to" object_ref "by" "spells" "that" "target" object_ref "."
 
-/* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Permanent, sources:$filter_plural, recipients:Objects(AnyOf([SameObject($object_ref), AllOf([$filter_plural_2, BandedWith($object_ref_2)])])), kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}} */
+/* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Any, sources:$filter_plural, recipients:Objects(AnyOf([SameObject($object_ref), AllOf([$filter_plural_2, BandedWith($object_ref_2)])])), kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}} */
 replacement_prevent_banded ::= "prevent" "all" "damage" filter_plural "would" "deal" "to" object_ref "and" "to" filter_plural "banded" "with" object_ref "."
 
 /* @sem Ability::Replacement{active:Battlefield, event:Measured{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(AllOf([$noun, Chosen(PlaneswalkerType), ControlledBy(One(AbilityController))])), kind:Any, grouping:SourceRecipient, subject:Recipient}), comparison:GreaterOrEqual, amount:CountCounters(_{recipients:Objects(One(EventSubject)), kind:Named(LoyaltyCounter), information:CurrentOrLastKnown})}, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:LeaveLoyalty($number)}}]}} */
@@ -1889,23 +1890,27 @@ next_chosen_permanent_keyword ::= counter_amount filter_phrase "of" "your" "choi
 /* @sem Operation::ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([State(Unblocked), $filter_phrase])}, count:AsManyAsCan($counter_amount)} */
 next_chosen_unblocked_permanent ::= counter_amount "unblocked" filter_phrase "of" "your" "choice"
 
-next_chosen_permanent ::= next_chosen_permanent_keyword | next_chosen_unblocked_permanent
+next_selected_damage_kind ::= next_selected_damage_any | next_selected_damage_combat
 
-/* @sem EventSpec::Damage(_{source_kind:Permanent, sources:SameObject(Result{result:@prior, phase:After, index:0}), recipients:Players(One(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}) */
-next_selected_damage_you ::= "deal" "damage" "to" "you"
+/* @sem DamageKind::Any */
+next_selected_damage_any ::= "deal" "damage" "to" "you"
 
-/* @sem EventSpec::Damage(_{source_kind:Permanent, sources:SameObject(Result{result:@prior, phase:After, index:0}), recipients:Players(One(AbilityController)), kind:Combat, grouping:SourceRecipient, subject:Recipient}) */
-next_selected_combat_damage_you ::= "deal" "combat" "damage" "to" "you"
-
-next_selected_damage_event ::= next_selected_damage_you | next_selected_combat_damage_you
+/* @sem DamageKind::Combat */
+next_selected_damage_combat ::= "deal" "combat" "damage" "to" "you"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventAllButDamage($value)}}]} */
 prevented_body_all_but ::= "prevent" "all" "but" value "of" "that" "damage"
 
 next_selected_prevention_body ::= prevented_body_plain | prevented_body_all_but
 
-/* @sem Instruction::[Effect{result:@next, operation:$next_chosen_permanent}, Effect{result:@next, operation:CreateReplacement{event:$next_selected_damage_event, limit:NextOccurrence, duration:$this_duration, body:$next_selected_prevention_body}}] */
-instructions_next_selected_prevention ::= "the" "next" "time" next_chosen_permanent "would" next_selected_damage_event this_duration "," next_selected_prevention_body
+instructions_next_selected_prevention ::= next_selected_keyword_prevention | next_selected_unblocked_prevention
+
+/* @sem Instruction::[Effect{result:@next, operation:$next_chosen_permanent_keyword}, Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Permanent, sources:SameObject(Result{result:@prior, phase:After, index:0}), recipients:Players(One(AbilityController)), kind:$next_selected_damage_kind, grouping:SourceRecipient, subject:Recipient}), limit:NextOccurrence, duration:$this_duration, body:$next_selected_prevention_body}}] */
+next_selected_keyword_prevention ::= "the" "next" "time" next_chosen_permanent_keyword "would" next_selected_damage_kind this_duration "," next_selected_prevention_body
+
+/* Being unblocked qualifies both the initial choice and the later damage event. */
+/* @sem Instruction::[Effect{result:@next, operation:$next_chosen_unblocked_permanent}, Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Permanent, sources:AllOf([State(Unblocked), SameObject(Result{result:@prior, phase:After, index:0})]), recipients:Players(One(AbilityController)), kind:$next_selected_damage_kind, grouping:SourceRecipient, subject:Recipient}), limit:NextOccurrence, duration:$this_duration, body:$next_selected_prevention_body}}] */
+next_selected_unblocked_prevention ::= "the" "next" "time" next_chosen_unblocked_permanent "would" next_selected_damage_kind this_duration "," next_selected_prevention_body
 
 /* A chosen damage source can be redirected to a target chosen by an opponent. */
 /* @prefer always */
@@ -2799,7 +2804,7 @@ entry_card_type_except_pair ::= "choose" "a" "card" "type" "other" "than" choice
 /* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Any, sources:ControlledBy(One(AbilityController)), recipients:ObjectsAndPlayers{objects:$filter_phrase, players:All}, kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Multiply([Constant(2), EventAmount]))}}]}} */
 replacement_controlled_source_double ::= "if" "a" "source" "you" "control" "would" "deal" "damage" "to" "a" filter_phrase "or" "player" "," "it" "deals" "double" "that" "damage" "to" "that" "permanent" "or" "player" "instead" "."
 
-/* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Permanent, sources:$filter_plural, recipients:Players(One(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage(Objects($affected))}}]}} */
+/* @sem Ability::Replacement{active:Battlefield, event:Damage(_{source_kind:Any, sources:$filter_plural, recipients:Players(One(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}), body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage(Objects($affected))}}]}} */
 replacement_redirect_filtered_damage ::= "all" "damage" "that" "would" "be" "dealt" "to" "you" "by" filter_plural "is" "dealt" "to" affected "instead" "."
 
 /* @sem Ability::Replacement{active:Battlefield, event:$unblocked_combat_damage_to_you, body:$redirect_affected_body} */

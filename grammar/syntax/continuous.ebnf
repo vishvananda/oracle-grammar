@@ -1338,10 +1338,10 @@ clause_becomes_color_choice ::= affected "becomes" "the" "color" "of" "your" "ch
 clause_become_color_choice ::= affected "become" "the" "color" "of" "your" "choice" duration
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ChosenColor{mode:Set}], duration:Indefinite, evaluation:Snapshot}}] */
 clause_becomes_color_choice_indefinite ::= affected "becomes" "the" "color" "of" "your" "choice"
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:AnyNumber, options:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ChosenColor{mode:Set}], duration:$duration, evaluation:Snapshot}}] */
-clause_becomes_colors_choice ::= affected "becomes" "the" "color" "or" "colors" "of" "your" "choice" duration
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:AnyNumber, options:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ChosenColor{mode:Set}], duration:Indefinite, evaluation:Snapshot}}] */
-clause_becomes_colors_choice_indefinite ::= affected "becomes" "the" "color" "or" "colors" "of" "your" "choice"
+/* @sem Instruction::[Effect{result:@next, operation:$choose_one_or_more_colors}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ChosenColor{mode:Set}], duration:$duration, evaluation:Snapshot}}] */
+clause_becomes_colors_choice ::= affected "becomes" choose_one_or_more_colors duration
+/* @sem Instruction::[Effect{result:@next, operation:$choose_one_or_more_colors}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ChosenColor{mode:Set}], duration:Indefinite, evaluation:Snapshot}}] */
+clause_becomes_colors_choice_indefinite ::= affected "becomes" choose_one_or_more_colors
 /* "This creature gets +1/+1 and becomes the color of your choice until end of turn." */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[...$changes, ChosenColor{mode:Set}], duration:$duration, evaluation:Snapshot}}] */
 clause_changes_and_color_choice ::= affected changes "and" "becomes" "the" "color" "of" "your" "choice" duration
@@ -6054,11 +6054,11 @@ continuous_named_targeting_exception ::= duration "," self_ref_named controlled_
 controlled_targeting_exception ::= "can" "be" "the" "target" "of" "spells" "and" "abilities" "controlled" "by" players_singular "as" "though" "it" "didn't" "have" targeting_ignored_keyword
 
 /* The choice action is retained inside its optional payment. */
-/* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:AnyNumber, options:[]}} */
-choose_any_colors ::= "the" "color" "or" "colors" "of" "your" "choice"
+/* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:AtLeast(Constant(1)), options:[]}} */
+choose_one_or_more_colors ::= "the" "color" "or" "colors" "of" "your" "choice"
 
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$choose_any_colors}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:$object_ref, affected:Objects(One($object_ref)), changes:[ChosenColor{mode:Set}], duration:Indefinite, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-optional_object_color_choice ::= "you" "may" "have" object_ref "become" choose_any_colors
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$choose_one_or_more_colors}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:$object_ref, affected:Objects(One($object_ref)), changes:[ChosenColor{mode:Set}], duration:Indefinite, evaluation:Snapshot}}]}, otherwise:Program{}}] */
+optional_object_color_choice ::= "you" "may" "have" object_ref "become" choose_one_or_more_colors
 
 /* Duration-first copy wording shares the same current operands as suffix wording. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@copy_subject(ObjectSet::$affected, ObjectRef::$target_card_exile_counter)), changes:[CopyOf{object:$target_card_exile_counter, exceptions:[]}], duration:$duration, evaluation:Snapshot} */

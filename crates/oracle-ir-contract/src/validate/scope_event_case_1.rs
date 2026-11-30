@@ -193,6 +193,16 @@ impl<'a> Scope<'a> {
                     ))
                 }
             }
+            ObjectRef::MoveArrivalFrom {
+                result, departure, ..
+            } => {
+                self.require_object_transition(
+                    result,
+                    false,
+                    "arrival by departure identity requires an object-transition result",
+                )?;
+                self.object(departure)
+            }
             ObjectRef::Scoped => Ok(()),
             ObjectRef::RingBearer(player) => self.player(player),
             ObjectRef::HauntedBy(object) => self.object(object),

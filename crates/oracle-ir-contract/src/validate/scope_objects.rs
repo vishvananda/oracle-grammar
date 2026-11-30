@@ -299,7 +299,7 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    fn require_object_transition(
+    pub(super) fn require_object_transition(
         &self,
         result: &ResultId,
         allow_surveil: bool,

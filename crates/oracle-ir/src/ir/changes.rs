@@ -332,7 +332,8 @@ pub enum UniqueObjectRule {
     DestroyedOnlyBySingleSource,
     /// Sanctum Lurker.
     SurvivesZeroLoyalty,
-    /// Whippoorwill.
+    /// Whippoorwill: damage to the affected creature can't be prevented or
+    /// redirected to another permanent or player.
     DamageToItUnpreventable,
     /// Zilortha, Strength Incarnate.
     LethalDamageUsesPower,

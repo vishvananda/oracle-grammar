@@ -328,6 +328,8 @@ pub enum EventSpec {
         spells: ObjectFilter,
     },
     /// The player binding is the player whose turn contains this point.
+    /// With `One(ControllerOf(object))`, the event also captures that
+    /// permanent as the object subject when the turn point matches.
     Turn {
         point: TurnPoint,
         players: PlayerSet,

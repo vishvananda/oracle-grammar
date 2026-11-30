@@ -48,3 +48,37 @@ fn a_departure_trigger_never_works_from_the_graveyard() {
         );
     }
 }
+
+#[test]
+fn the_dying_creatures_controller_chooses_targets_and_allocates_counters() {
+    let text = "Whenever a creature dies, its controller distributes a number of +1/+1 \
+                counters equal to its power among any number of target creatures they control.";
+    let reading = compositional(text);
+    let target = &reading[0]["args"]["announcement"]["targets"][0];
+    let controller = json!({"kind": "ControllerOf", "args": {"kind": "EventSubject"}});
+    assert_eq!(target["chooser"], controller);
+    assert_eq!(
+        target["distribute"],
+        json!({"kind": "ObjectProperty", "args": {
+            "object": {"kind": "EventSubject"}, "property": "Power",
+            "information": "CurrentOrLastKnown"
+        }})
+    );
+    assert_eq!(target["count"]["UpTo"], target["distribute"]);
+    assert_eq!(
+        reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["placements"][0]
+            ["amount"],
+        json!({"kind": "DistributedShare", "args": target["slot"]})
+    );
+    assert_eq!(printed_types(&reading, &[]), text);
+
+    let mut edited = reading;
+    edited[0]["args"]["announcement"]["targets"][0]["chooser"] = Value::Null;
+    assert_ne!(
+        engine()
+            .print_keyed("Context example", &edited, &[], &[])
+            .unwrap()
+            .as_deref(),
+        Some(text)
+    );
+}

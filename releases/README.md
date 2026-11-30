@@ -14,7 +14,7 @@ The default population uses the reviewed Oracle ID exclusions from the
 coverage audit and requires a unique parse for every included face.
 Each bundle includes the full original source bytes so downstream validation
 can reproduce selection after the provider URL expires. See
-[the Oracle scope policy](../docs/releases.md#mtgish-compatible-oracle-scope).
+[the Oracle scope policy](../docs/releases.md#oracle-scope-derived-from-mtgish).
 
 For a data-only release, commit `releases/faces/<TAG>.json`, then push that exact
 tag. It has the same fields as the default source specification, plus

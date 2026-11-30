@@ -159,6 +159,20 @@ Preserve distinctions among:
 - payment choice, successful payment and its before/after object reference;
 - live quantities, captured quantities and per-object or per-player scope.
 
+A target slot's chooser selects its targets and announces any distribution
+declared on that slot. The target filter independently determines eligibility.
+Grand Ossuary binds both to the controller of the dying event subject.
+
+`MoveArrivalFrom` matches a grouped movement receipt by the departing object's
+identity and projects its first arrival in the requested zone. Delayed returns
+require that arrival to still be in exile. The other cards are live exile
+arrivals from the same receipt, excluding the primary arrival. An attachment
+return uses the primary card's actual battlefield arrival as its host.
+
+`ChoiceCount::AtLeast` supplies the minimum for a value choice. The available
+values supply the upper bound. A choice of a color or colors requires at least
+one of the five colors, including when the surrounding action is optional.
+
 Physical card actions declare the acting player, the card or fragments being
 handled, and any measured constraints. Resolution can read full turnovers,
 landing orientation, and which permanents an action touched or landed on from
@@ -308,9 +322,10 @@ player's first turn, and differs from LastTurn and SinceLastTurnOf. A put-action
 history event records the actor; entering under a player's control records the
 controller. Reference preparation uses the owned frozen-schema migration before
 current-epoch amendments, with both parent and face headers upgraded explicitly.
-The immutable source reference and its extraction provenance retain epoch 190;
-the owned model and native outputs use schema 194. Frozen reference migrations
-and evidence-backed amendments supply the current comparison contract.
+The immutable source reference and its extraction provenance retain epoch 190.
+The owned model and native outputs use the schema in the model pin. Frozen
+reference migrations and evidence-backed amendments supply the current
+comparison contract.
 
 `SetShuffledLibraryDestination` names the player whose library the replacement
 explicitly shuffles. The private-zone ownership rule independently routes the

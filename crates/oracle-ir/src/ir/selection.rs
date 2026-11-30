@@ -225,6 +225,8 @@ pub enum ChoiceCount {
     Exactly(Expr),
     UpTo(Expr),
     AnyNumber,
+    /// A minimum with the available value domain supplying the upper bound.
+    AtLeast(Expr),
 }
 
 impl Default for ChoiceCount {

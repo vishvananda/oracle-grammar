@@ -83,21 +83,20 @@ type Result<T = ()> = std::result::Result<T, String>;
 
 // The actor-aware one-player wrapper retains the same singular move receipt.
 pub(crate) fn single_move_producer(operation: &Operation) -> bool {
+    let singular = |objects: &ObjectSet| {
+        matches!(objects, ObjectSet::One(_))
+            || matches!(objects, ObjectSet::InZone { objects, .. }
+                if matches!(objects.as_ref(), ObjectSet::One(_)))
+    };
     match operation.action() {
-        Operation::Move {
-            objects: ObjectSet::One(_),
-            ..
-        } => true,
+        Operation::Move { objects, .. } => singular(objects),
         Operation::EachPlayer {
             players: PlayerSet::One(_),
             action,
         } => {
             matches!(
                 action.action(),
-                Operation::Move {
-                    objects: ObjectSet::One(_),
-                    ..
-                }
+                Operation::Move { objects, .. } if singular(objects)
             )
         }
         _ => false,

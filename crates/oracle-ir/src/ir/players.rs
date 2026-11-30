@@ -368,8 +368,8 @@ pub enum PlayerRef {
         slot: TargetSlot,
         index: u16,
     },
-    /// The cast/copy event's actor or the turn event's turn player. Other
-    /// matchers do not implicitly bind the source's controller as this player.
+    /// The player captured by the event, such as the cast/copy actor, the
+    /// turn player, or the damaged player when grouped by recipient.
     EventSubject,
     /// The player an attacking object is attacking, or that controls the
     /// planeswalker it is attacking, using last-known information.

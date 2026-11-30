@@ -112,6 +112,10 @@ impl<'a> Scope<'a> {
                 match &terms.count {
                     ChoiceCount::Exactly(n) | ChoiceCount::UpTo(n) => self.expr(n),
                     ChoiceCount::AnyNumber => Ok(()),
+                    ChoiceCount::AtLeast(n) => {
+                        bounds::nonnegative(n)?;
+                        self.expr(n)
+                    }
                 }
             }
             Operation::RevealChoices { .. } => Ok(()),

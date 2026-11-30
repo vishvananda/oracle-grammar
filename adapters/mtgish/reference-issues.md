@@ -1112,3 +1112,38 @@ reading. No reference update or AST schema change was needed for this fix.
 ### U0236: Licids replace their card types and enchantment subtypes when becoming Auras.
 - Faces (12): Calming Licid, Convulsing Licid, Corrupting Licid, Dominating Licid, Enraging Licid, Gliding Licid, Leeching Licid, Nurturing Licid, Quickening Licid, Stinging Licid, Tempting Licid, Transmogrifying Licid
 - Evidence: The twelve Licids in the pinned native face release become Aura enchantments without retention language. Replace the card types with Enchantment and set the enchantment subtype family to Aura. Leave the lost activation, enchant restriction, later attachment, and duration untouched. See rule 205.1a in https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt.
+
+### U0237: Grand Ossuary's dying creature controller chooses the targets and counter split.
+- Face: Grand Ossuary
+- Evidence: Oracle assigns the distribution to the dying creature's controller and limits targets to creatures they control. Bind the announcement slot's chooser to `ControllerOf(EventSubject)`. That player announces the allocation when the trigger goes on the stack. See [CR 101.1, 601.2c–d, 603.3d, and 603.10a](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt).
+
+### U0238–U0245 — Vizier cutover corrections on schema 230
+
+The amendments cover 61 faces. They extend damage-source predicates beyond
+battlefield permanents, require strict life and hand-size leads, and correct
+Siren's Call, Hold for Ransom, and Whippoorwill. Attack batches count the named
+attacker alongside the required number of other attackers. Forcefield rechecks
+the chosen attacker's unblocked state at damage time. Linked battlefield
+returns from a proven source-departure trigger use every still-exiled card
+from the linked entry ability, including cards exiled by copies of that
+ability. [Comprehensive Rules](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+
+Aura upkeep and end-step abilities that name the enchanted permanent's
+controller use the existing turn event contract. The permanent and the turn
+player are captured as separate event subjects. Infernal Darkness's
+`ReplaceMana` applies to each mana unit and preserves the total produced.
+
+### U0246 — Dream Coat and Shyft require at least one color
+
+Schema 231 represents the color choice as `AtLeast(Constant(1))`. The color
+domain supplies the upper bound of five. Shyft retains the optional action
+that contains the choice. [Comprehensive Rules 105.4 and 107.1c](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+
+### U0247 — Tawnos's Coffin and Flickerform return the original creature
+
+Both cards match the original creature's identity in the grouped move before
+reading that creature's exile arrival. Tawnos's Coffin uses its announced
+target and restores its noted counters. Flickerform records the enchanted
+creature before exiling the group. Only the other cards still in exile from
+that move can return attached to the creature's actual battlefield arrival.
+[Comprehensive Rules 400.7, 603.7c, and 614.6](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)

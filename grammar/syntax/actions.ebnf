@@ -9192,8 +9192,8 @@ put_graveyard_ability_counters ::= "put" "a" "flying" "counter" "on" "any" chose
 /* @sem Instruction::[Effect{result:@next, operation:$put_graveyard_ability_counters}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects($affected), kind:$counter_kind, amount:Performed(@prior)}]}}] */
 instructions_ability_counters_receipt ::= put_graveyard_ability_counters "." "then" "put" "a" counter_kind "counter" "on" affected "for" "each" "counter" "put" "on" "a" "creature" "this" "way"
 
-/* The delayed death and exile refer to the previously announced creature. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateTrigger{event:ZoneChange{objects:SameObject(Target{slot:@last_slot, index:0}), from:Battlefield, to:Graveyard}, duration:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@last_slot, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}, announcement:_{}}}] */
+/* Watch the announced battlefield creature and exile its resulting graveyard incarnation. */
+/* @sem Instruction::[Effect{result:@next, operation:CreateTrigger{event:ZoneChange{objects:SameObject(Target{slot:@last_slot, index:0}), from:Battlefield, to:Graveyard}, duration:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:Move{objects:One(EventDestination), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}, announcement:_{}}}] */
 clause_prior_creature_death_exile ::= "when" "the" "creature" "dies" "this" "turn" "," "exile" "the" "creature"
 
 /* Keep the anaphoric death clause adjacent to its creature target. */
@@ -10109,12 +10109,11 @@ graveyard_self_untapped_owner ::= delayed_graveyard_self_untapped "under" "its" 
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Union([One($noted_exile_creature), Zone(_{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$subtype_plural, AttachedTo(SameObject($noted_exile_creature))])})]), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Note(CountersOn($noted_exile_creature))}] */
 exile_creature_attached_note ::= "exile" noted_exile_creature "and" "all" subtype_plural "attached" "to" "it" "." "note" "the" "number" "and" "kind" "of" "counters" "that" "were" "on" "that" "creature"
 
-noted_exile_creature ::= unregenerable_target | target_qualified_creature
+/* Preserve the target identity across the group exile, counter note, and delayed return. */
+/* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Union([One($noted_exile_creature), Zone(_{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$subtype_plural, AttachedTo(SameObject($noted_exile_creature))])})]), destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:Note(CountersOn($noted_exile_creature))}, Effect{result:@next, operation:CreateDelayedTrigger{event:$event, start:Immediately, body:_{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(MoveArrivalFrom{result:@marked, departure:$noted_exile_creature, zone:Exile}), zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{tapped:true, states:[NotedCounters]}}}}]}}]}}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Transition{result:@marked, phase:After}, excluding:One(MoveArrivalFrom{result:@marked, departure:$noted_exile_creature, zone:Exile})}, zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{states:[AttachedTo(MoveArrivalAt{result:@prior, zone:Battlefield})]}}}}]}, otherwise:_{}}]}}}] */
+exile_noted_creature_delayed_return ::= "exile" noted_exile_creature "and" "all" subtype_plural "attached" "to" "it" "." "note" "the" "number" "and" "kind" "of" "counters" "that" "were" "on" "that" "creature" "." "when" event "," "return" "that" "exiled" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "tapped" "with" "the" "noted" "number" "and" "kind" "of" "counters" "on" "it" "." "if" "you" "do" "," "return" "the" "other" "exiled" "cards" "to" "the" "battlefield" "under" "their" "owner's" "control" "attached" "to" "that" "permanent"
 
-/* This producer and delayed consumer share the original exile receipt; the
-   reattachment refers to the returned permanent, not the pre-exile target. */
-/* @sem Instruction::[...$exile_creature_attached_note, Effect{result:@next, operation:CreateDelayedTrigger{event:$event, start:Immediately, body:_{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(Result{result:@marked, phase:After, index:0}), zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{tapped:true, states:[NotedCounters]}}}}]}}]}}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:Move{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:InSet(Recorded(@marked))}), destination:Battlefield{controller:Owner, arrival:_{states:[AttachedTo(Result{result:@prior, phase:After, index:0})]}}}}]}, otherwise:_{}}]}}}] */
-exile_noted_creature_delayed_return ::= exile_creature_attached_note "." "when" event "," "return" "that" "exiled" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "tapped" "with" "the" "noted" "number" "and" "kind" "of" "counters" "on" "it" "." "if" "you" "do" "," "return" "the" "other" "exiled" "cards" "to" "the" "battlefield" "under" "their" "owner's" "control" "attached" "to" "that" "permanent"
+noted_exile_creature ::= unregenerable_target | target_qualified_creature
 
 /* The antecedent is the source creature from the preceding bonus. */
 /* @sem Operation::CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(ControllerOf(Source)), objects:One(Source)})}]}} */
@@ -17107,7 +17106,7 @@ random_choice_players ::= players_each_opponent | players_each
 /* @sem Instruction::[Effect{result:@next, operation:$active_attack_requirement}, Effect{result:@next, operation:$active_nonattacker_delayed_destroy}] */
 active_attack_delayed_instructions ::= active_attack_requirement "." NEWLINE active_nonattacker_delayed_destroy
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($plural, ObjectFilter::ControlledBy(One(Active)))}), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($plural, ObjectFilter::ControlledBy(One(Active)))}), changes:[Rule(RequireCombat{action:Attack(Any), amount:Each})], duration:$this_duration, evaluation:LiveObjects} */
 active_attack_requirement ::= plural "the" "active" "player" "controls" "attack" this_duration "if" "able"
 
 /* The exception belongs to the delayed destruction population, not the attack requirement. */
@@ -19009,9 +19008,9 @@ spell_destroy_duplicate_grants ::= instructions_destroy_duplicate_grants
 /* @sem Expr::ObjectProperty{object:EventSubject, property:$creature_stat, information:CurrentOrLastKnown} */
 event_subject_distribution_stat ::= "its" creature_stat
 
-/* The event subject's controller determines the eligible population; the
-   ability's normal target announcement remains independent of that player. */
-/* @sem Operation::PutCounters{placements:[_{recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($event_subject_distribution_stat), filter:AllOf([$plural, ControlledBy(One(ControllerOf(EventSubject)))]), distribute:$event_subject_distribution_stat}))), kind:$counter_kind, amount:DistributedShare(@share)}]} */
+/* The event subject's controller chooses the targets they control and
+   announces the distribution among those targets. */
+/* @sem Operation::PutCounters{placements:[_{recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($event_subject_distribution_stat), filter:AllOf([$plural, ControlledBy(One(ControllerOf(EventSubject)))]), distribute:$event_subject_distribution_stat, chooser:ControllerOf(EventSubject)}))), kind:$counter_kind, amount:DistributedShare(@share)}]} */
 event_controller_distribute_stat_counters ::= "its" "controller" "distributes" "a" "number" "of" counter_kind "counters" "equal" "to" event_subject_distribution_stat "among" "any" "number" "of" "target" plural "they" "control"
 
 /* A death event supplies the antecedent for both its controller and its stat. */
@@ -20238,8 +20237,8 @@ reveal_hand_repeated_discard ::= callback_hand_player "reveals" "their" "hand" "
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$reveal_hand_repeated_discard]}} */
 spell_reveal_hand_repeated_discard ::= reveal_hand_repeated_discard "."
 
-/* The granted ability retains the separate draw controller. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(ControllerOf(GrantingObject)), objects:One(GrantingObject)}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]} */
+/* The granting object's controller performs both actions. */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(ControllerOf(GrantingObject)), objects:One(GrantingObject)}}, Effect{result:@next, operation:Draw{players:One(ControllerOf(GrantingObject)), amount:$card_count}}]} */
 grantor_sacrifice_draw_program ::= SELF_NAME "'s" "controller" "sacrifices" "it" "and" "draws" card_count
 
 /* The event supplies the quantity; the enclosing entry trigger supplies its scope. */
@@ -21065,9 +21064,8 @@ choose_revealed_player_either_zone_exile ::= "you" "choose" "a" adjective_nontyp
 /* @sem Instruction::[$callback_hand_reveal, $choose_revealed_player_either_zone_exile] */
 instructions_reveal_hand_either_zone_exile ::= callback_hand_reveal "." choose_revealed_player_either_zone_exile
 
-/* Keep the linked exile and both returns in one scope: the attachment set and
-   the host return must refer to the same movement receipt. */
-/* @sem Instruction::[Effect{result:@next, operation:Move{objects:Union([One($enchanted_creature_ref), Zone(_{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, AttachedTo(SameObject($enchanted_creature_ref))])})]), destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(Result{result:@back(4), phase:After, index:0}), zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{}}}}]}}]}}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:Move{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:InSet(Recorded(0))}), destination:Battlefield{controller:Owner, arrival:_{states:[AttachedTo(Result{result:@prior, phase:After, index:0})]}}}}]}, otherwise:_{}}]}}}] */
+/* Record the attachment host before the simultaneous move detaches the Aura. */
+/* @sem Instruction::[Effect{result:@mark, operation:NoteObjects{objects:One($enchanted_creature_ref)}}, Effect{result:@next, operation:Move{objects:Union([One(Recorded{result:@marked}), Zone(_{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, AttachedTo(SameObject(Recorded{result:@marked}))])})]), destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(MoveArrivalFrom{result:@back(4), departure:Recorded{result:@marked}, zone:Exile}), zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{}}}}]}}]}}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Transition{result:@back(5), phase:After}, excluding:One(MoveArrivalFrom{result:@back(5), departure:Recorded{result:@marked}, zone:Exile})}, zone:Exile}, destination:Battlefield{controller:Owner, arrival:_{states:[AttachedTo(MoveArrivalAt{result:@prior, zone:Battlefield})]}}}}]}, otherwise:_{}}]}}}] */
 instructions_exile_host_and_attachments_return ::= "exile" enchanted_creature_ref "and" "all" filter_plural "attached" "to" "it" "." "at" "the" "beginning" "of" "the" "next" "end" "step" "," "return" "that" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "." "if" "you" "do" "," "return" "the" "other" "cards" "exiled" "this" "way" "to" "the" "battlefield" "under" "their" "owners'" "control" "attached" "to" "that" "creature"
 
 /* The reveal and the immediate alternative choice share the same target hand

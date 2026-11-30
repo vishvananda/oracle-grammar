@@ -131,8 +131,10 @@ fn leaving_return(ability: usize, value: &Value) -> Option<Site> {
     } else {
         operation(instruction)?
     };
+    let destination = &move_card["args"]["destination"];
     (move_card["kind"] == "Move"
-        && move_card["args"]["destination"].get("OwnersHand").is_some()
+        && (destination.get("OwnersHand").is_some()
+            || destination["Battlefield"]["controller"] == "Owner")
         && move_card["args"]["qualifiers"] == json!([]))
     .then_some(Site {
         ability,

@@ -28,6 +28,7 @@ fn a_definite_linked_return_uses_the_group_from_its_own_entry() {
         "return the exiled card to its owner's hand",
         "put the exiled card into its owner's hand",
         "you may put the exiled card into its owner's hand",
+        "return the exiled card to the battlefield under its owner's control",
     ] {
         let text = format!(
             "When this creature enters, exile target creature.\nWhen this creature leaves the battlefield, {wording}."

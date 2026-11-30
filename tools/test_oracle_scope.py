@@ -53,6 +53,22 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(manifest['population']['oracle_ids'], ['one'])
             self.assertEqual([row['oracle_id'] for row in manifest['ignored']], ['two'])
 
+    def test_physical_action_only_exclusions_do_not_remove_cards(self):
+        names = {'Chaos Orb', 'Falling Star', 'Chaos Confetti', 'Trapeze Artist'}
+        card = {'set': 'x', 'layout': 'normal', 'type_line': 'Artifact'}
+        cases = [
+            ({**card, 'name': 'Chaos Orb'}, (None, None)),
+            ({**card, 'name': 'Falling Star'}, (None, None)),
+            ({**card, 'name': 'Chaos Orb', 'layout': 'art_series'}, ('excluded_layout', None)),
+            ({**card, 'name': 'Chaos Confetti', 'border_color': 'silver'},
+             ('upstream_ignore_name', 'Chaos Confetti')),
+            ({**card, 'name': 'Trapeze Artist', 'security_stamp': 'acorn'},
+             ('upstream_ignore_name', 'Trapeze Artist')),
+        ]
+        for card, expected in cases:
+            with self.subTest(card=card):
+                self.assertEqual(oracle_scope.exclusion(card, names), expected)
+
 
 if __name__ == '__main__':
     unittest.main()

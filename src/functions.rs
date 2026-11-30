@@ -460,8 +460,9 @@ pub(crate) fn unify_where<'p, 'v>(
 /// `@plus_one`: a count of others that excludes the object itself.
 pub(crate) fn incremented(value: &Value) -> Result<Value, String> {
     constant(value)
-        .map(|n| serde_json::json!({"kind": "Constant", "args": n + 1}))
-        .ok_or_else(|| "a count of others must be a constant".to_string())
+        .and_then(|n| n.checked_add(1))
+        .map(|n| serde_json::json!({"kind": "Constant", "args": n}))
+        .ok_or_else(|| "the total must fit after adding one to the constant count".to_string())
 }
 
 pub(crate) fn unify_plus_one<'p, 'v>(

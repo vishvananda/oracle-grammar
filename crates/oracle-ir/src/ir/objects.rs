@@ -112,7 +112,8 @@ pub enum ObjectRef {
         index: u16,
     },
     /// The matched event's distinguished object: e.g. the entering/leaving,
-    /// attacking, or damaged permanent, or the spell that was cast/copied.
+    /// attacking, or damaged permanent, the spell that was cast/copied, or
+    /// the permanent named through its controller in a turn event.
     EventSubject,
     /// A creature of the attacker and blocker paired by a block event.
     BlockPair(BlockRole),
@@ -203,6 +204,16 @@ pub enum ObjectRef {
     /// undefined: it does not use the pre-move object or silently become zero.
     MoveArrivalAt {
         result: ResultId,
+        zone: EventZone,
+    },
+    /// The exact arrival in `zone` produced by moving `departure` in this
+    /// receipt. Compare original identities before projecting the matching
+    /// arrival, independent of ordering, ownership, or characteristics.
+    /// A missing or redirected move gives no object. The recorded arrival
+    /// never follows subsequent moves. Use InZone to require live membership.
+    MoveArrivalFrom {
+        result: ResultId,
+        departure: Box<ObjectRef>,
         zone: EventZone,
     },
 }

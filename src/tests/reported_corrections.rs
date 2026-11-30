@@ -336,3 +336,128 @@ fn vexing_arcanix_moves_the_revealed_card_itself() {
         assert_eq!(moved["objects"]["kind"], "Observed");
     }
 }
+
+#[test]
+fn a_color_or_colors_requires_a_nonempty_choice() {
+    let choices = [
+        (
+            "Dream Coat",
+            "Enchant creature\n{0}: Enchanted creature becomes the color or colors of your choice. Activate only once each turn.",
+            "/1/args/body/instructions/0/args/operation/args/terms/count",
+            &["Enchantment"][..],
+        ),
+        (
+            "Shyft",
+            "At the beginning of your upkeep, you may have this creature become the color or colors of your choice.",
+            "/0/args/body/instructions/0/args/operation/args/cost/parts/0/PlayerAction/body/instructions/0/args/operation/args/terms/count",
+            &["Creature"][..],
+        ),
+    ];
+    for (name, text, path, types) in choices {
+        let parsed = engine().parse(name, text).unwrap();
+        let [original] = parsed.readings.as_slice() else {
+            panic!("{name} must have one reading");
+        };
+        let trail = engine().trail_of(name, original, text).unwrap().unwrap();
+        assert_eq!(
+            engine()
+                .print_trail(name, original, &trail)
+                .unwrap()
+                .as_deref(),
+            Some(text)
+        );
+        let mut edited = original.clone();
+        let count = edited.pointer_mut(path).unwrap();
+        assert_eq!(*count, json!({"AtLeast":{"kind":"Constant","args":1}}));
+        *count = json!("AnyNumber");
+        let types = types.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        if let Some(printed) = engine().print_keyed(name, &edited, &types, &[]).unwrap() {
+            assert!(
+                !printed.contains("the color or colors of your choice"),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn delayed_group_exile_returns_the_named_departure_and_only_then_reattaches() {
+    let faces = [
+        (
+            "Tawnos's Coffin",
+            "You may choose not to untap this artifact during your untap step.\n{3}, {T}: Exile target creature and all Auras attached to it. Note the number and kind of counters that were on that creature. When this artifact leaves the battlefield or becomes untapped, return that exiled card to the battlefield under its owner's control tapped with the noted number and kind of counters on it. If you do, return the other exiled cards to the battlefield under their owner's control attached to that permanent.",
+        ),
+        (
+            "Flickerform",
+            "Enchant creature\n{2}{W}{W}: Exile enchanted creature and all Auras attached to it. At the beginning of the next end step, return that card to the battlefield under its owner's control. If you do, return the other cards exiled this way to the battlefield under their owners' control attached to that creature.",
+        ),
+    ];
+    for (name, text) in faces {
+        let parsed = engine().parse(name, text).unwrap();
+        let [reading] = parsed.readings.as_slice() else {
+            panic!("{name} must have one reading");
+        };
+        let program = reading[1]["args"]["body"]["instructions"]
+            .as_array()
+            .unwrap();
+        let (departure, exile) = if name == "Flickerform" {
+            let note = &program[0]["args"];
+            assert_eq!(note["operation"]["kind"], "NoteObjects");
+            assert_eq!(
+                note["operation"]["args"]["objects"]["args"]["kind"],
+                "AttachedTo"
+            );
+            (
+                json!({"kind":"Recorded","args":{"result":note["result"],"by":null}}),
+                &program[1],
+            )
+        } else {
+            (
+                json!({"kind":"Target","args":{"slot":0,"index":0}}),
+                &program[0],
+            )
+        };
+        let group = &exile["args"]["operation"]["args"]["objects"];
+        let includes_host = match group["kind"].as_str() {
+            Some("Union") => group["args"]
+                .as_array()
+                .unwrap()
+                .contains(&json!({"kind":"One","args":departure})),
+            Some("Zone") => group["args"]["filter"]["args"]
+                .as_array()
+                .unwrap()
+                .contains(&json!({"kind":"SameObject","args":departure})),
+            _ => false,
+        };
+        assert!(includes_host, "{name}");
+        let returned = json!({"kind":"One","args":{"kind":"MoveArrivalFrom","args":{
+            "result":exile["args"]["result"],"departure":departure,"zone":"Exile"
+        }}});
+        let delayed = found(reading, "CreateDelayedTrigger");
+        let steps = &delayed[0]["body"]["instructions"];
+        let primary = &steps[0]["args"]["operation"]["args"]["cost"]["parts"][0]["PlayerAction"]["body"]
+            ["instructions"][0]["args"];
+        assert_eq!(
+            primary["operation"]["args"]["objects"]["args"]["objects"], returned,
+            "{name}"
+        );
+        let other = &steps[1]["args"]["then"]["instructions"][0]["args"]["operation"]["args"];
+        assert_eq!(
+            other["objects"]["args"]["objects"]["args"]["excluding"], returned,
+            "{name}"
+        );
+        assert_eq!(
+            other["destination"]["Battlefield"]["arrival"]["states"][0]["AttachedTo"],
+            json!({"kind":"MoveArrivalAt","args":{"result":primary["result"],"zone":"Battlefield"}}),
+            "{name}"
+        );
+        let trail = engine().trail_of(name, reading, text).unwrap().unwrap();
+        assert_eq!(
+            engine()
+                .print_trail(name, reading, &trail)
+                .unwrap()
+                .as_deref(),
+            Some(text)
+        );
+    }
+}

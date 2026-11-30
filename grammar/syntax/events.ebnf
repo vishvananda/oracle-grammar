@@ -451,8 +451,19 @@ event_attack_with_count ::= "you" "attack" "with" count "or" "more" filter_plura
 /* @sem EventSpec::Batch{event:Attack{attackers:$filter_plural, by:$event_player, defenders:Any}, per:Whole, count:[GreaterOrEqual, $count]} */
 event_attacks_with_count ::= event_player "attacks" "with" count "or" "more" filter_plural
 
-/* @sem EventSpec::Batch{event:Attack{attackers:$filter_plural, defenders:Any}, per:Whole, count:[GreaterOrEqual, $count], including:Source} */
-event_self_and_others_attack ::= self_text "and" "at" "least" count "other" filter_plural "attack"
+/* Count the required attacker once, even when it lacks the other attackers' filter. */
+/* @sem EventSpec::Batch{event:Attack{attackers:AnyOf(@unordered([SameObject(Source), $filter_plural])), defenders:Any}, per:Whole, count:[GreaterOrEqual, $other_attack_total], including:Source} */
+event_self_and_others_attack ::= self_text "and" "at" "least" other_attack_total "other" filter_plural "attack"
+
+other_attack_total ::= other_attack_constant_total | other_attack_announced_total
+
+/* @sem Expr::@plus_one($other_attack_constant) */
+other_attack_constant_total ::= other_attack_constant
+
+other_attack_constant ::= number_words | number_digits
+
+/* @sem Expr::Add([$number_x, Constant(1)]) */
+other_attack_announced_total ::= number_x
 
 /* @sem EventSpec::Discard{players:One(PlayerRef::AbilityController), cards:Any, kind:Any, grouping:Player} */
 event_discard_many ::= "you" "discard" "one" "or" "more" "cards"
@@ -4790,7 +4801,7 @@ ability_opponent_cast_from_hand ::= "whenever" event_third_cast_from_hand "," in
 
 /* The source joins the same attack batch as the filtered other attackers. */
 /* @prefer always */
-/* @sem EventSpec::Batch{event:Attack{attackers:$filter_phrase, defenders:Any}, per:Whole, count:[GreaterOrEqual, Constant(1)], including:$self_explicit_ref} */
+/* @sem EventSpec::Batch{event:Attack{attackers:AnyOf(@unordered([SameObject($self_explicit_ref), $filter_phrase])), defenders:Any}, per:Whole, count:[GreaterOrEqual, Constant(2)], including:$self_explicit_ref} */
 event_one_other_attack ::= self_explicit_ref "and" "at" "least" "one" "other" filter_phrase "attack"
 
 /* @sem EventSpec::Player{event:RollsADie, players:One(PlayerRef::AbilityController)} */
@@ -6187,12 +6198,12 @@ triggered_damage_source_group_counter_followup ::= "whenever" event_group_combat
 /* @sem EventSpec::Batch{event:Attack{attackers:$filter_plural, by:$event_player, defenders:Any}, per:Whole} */
 event_player_attacks_with_plural ::= event_player "attacks" "with" filter_plural
 
-/* The referenced attacker joins a batch counted over the other attackers.
+/* The batch includes the referenced attacker as well as the required others.
    Singular and plural phrases retain their own agreement. */
-/* @sem EventSpec::Batch{event:Attack{attackers:$one_other_attack_population, defenders:Any}, per:Whole, count:[GreaterOrEqual, Constant(1)], including:$object_ref} */
+/* @sem EventSpec::Batch{event:Attack{attackers:AnyOf(@unordered([SameObject($object_ref), $one_other_attack_population])), defenders:Any}, per:Whole, count:[GreaterOrEqual, Constant(2)], including:$object_ref} */
 event_reference_and_one_other_attacks ::= object_ref "and" one_other_attack_population "attack"
 
-/* @sem EventSpec::Batch{event:Attack{attackers:$other_attack_population, defenders:Any}, per:Whole, count:[GreaterOrEqual, $count_plural], including:$object_ref} */
+/* @sem EventSpec::Batch{event:Attack{attackers:AnyOf(@unordered([SameObject($object_ref), $other_attack_population])), defenders:Any}, per:Whole, count:[GreaterOrEqual, @plus_one($count_plural)], including:$object_ref} */
 event_reference_and_many_others_attack ::= object_ref "and" "at" "least" count_plural other_attack_population "attack"
 
 /* @sem ObjectFilter::$filter_phrase */
