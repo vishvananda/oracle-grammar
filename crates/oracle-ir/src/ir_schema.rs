@@ -1,5 +1,4 @@
 //! The IR's shape, read from its Rust source, for tools that walk serialized cards
-use std::collections::HashMap;
 use syn::{Fields as SynFields, GenericArgument, Item, PathArguments, Type};
 
 #[cfg(test)]
