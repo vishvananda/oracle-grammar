@@ -713,9 +713,8 @@ instructions_chosen_hand_compare ::= choose_opponent "." "if" condition_chosen_p
 
 /* These bodies name only the controller and the explicitly chosen opponent;
    other player pronouns require their own lexical introduction contract. */
-chosen_hand_comparison_draw ::= chosen_hand_draw_controller | chosen_hand_difference_draw
-/* @sem @apply(PlayerSet::One(AbilityController), $draw_base) */
-chosen_hand_draw_controller ::= draw_base
+chosen_hand_comparison_draw ::= mixed_word_draw | chosen_hand_difference_draw
+
 /* @sem Operation::Draw{players:One(AbilityController), amount:Subtract([CountObjects(Zone{scope:Players{zone:Hand, players:One(Chosen)}, kind:Card, filter:Any}), CountObjects(Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:Any})])} */
 chosen_hand_difference_draw ::= "draw" "cards" "equal" "to" "the" "difference"
 
@@ -1423,8 +1422,8 @@ replacement_untap_counters ::= "if" replacement_untap_event "," replacement_put_
 /* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:ObjectsAndPlayers{objects:$filter_plural, players:One(AbilityController)}, kind:Combat, grouping:SourceRecipient, subject:Recipient}) */
 replacement_combat_you_and_objects ::= "a" filter_phrase "would" "deal" "combat" "damage" "to" "you" "and" "/" "or" "one" "or" "more" filter_plural
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_combat_you_and_objects, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventSomeDamage($activation_counter_count)}}]}} */
-replacement_prevent_counted_damage ::= "if" replacement_combat_you_and_objects "," "prevent" "X" "of" "that" "damage" "," "where" "X" "is" activation_counter_count "."
+/* @sem Ability::Replacement{active:Battlefield, event:$replacement_combat_you_and_objects, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventSomeDamage($distribution_counter_count)}}]}} */
+replacement_prevent_counted_damage ::= "if" replacement_combat_you_and_objects "," "prevent" "X" "of" "that" "damage" "," "where" "X" "is" distribution_counter_count "."
 
 /* Replacement events and their consequences retain the event subject and amount. */
 /* @sem ReplacementEvent::Player{event:Mill, players:OpponentsOf(AbilityController)} */
@@ -3267,10 +3266,7 @@ replacement_card_not_yours ::= "you" "didn't" "control"
 /* @sem ObjectFilter::ControlledBy(One(AbilityController)) */
 replacement_card_yours ::= "you" "controlled"
 
-replacement_graveyard_owner ::= replacement_graveyard_opponent_owner | replacement_graveyard_your_owner
-
-/* @sem ObjectFilter::OwnedBy(OpponentsOf(AbilityController)) */
-replacement_graveyard_opponent_owner ::= "an" "opponent's"
+replacement_graveyard_owner ::= caused_card_owner_opponent | replacement_graveyard_your_owner
 
 /* @sem ObjectFilter::OwnedBy(One(AbilityController)) */
 replacement_graveyard_your_owner ::= "your"
@@ -4296,7 +4292,7 @@ triggered_subject_draw_top_exile_permission ::= subject_upkeep_event "," next_su
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:$subject_upkeep_players} */
 subject_upkeep_event ::= "at" "the" "beginning" "of" subject_upkeep_players "upkeep"
 
-subject_upkeep_players ::= owner_opponent | owner_all | owner_others
+subject_upkeep_players ::= hand_size_opponents | owner_all | owner_others
 
 /* A temporary replacement retains its event and replacement program independently. */
 /* @sem Operation::CreateReplacement{event:$chosen_damage_recipient_event, limit:UntilExpired, duration:$this_duration, body:$prevent_damage_counter_body} */

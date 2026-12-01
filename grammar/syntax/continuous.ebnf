@@ -276,7 +276,7 @@ animation_quoted ::= ("becomes" | "become") ("a" | "an") number "/" number becom
 
 change_becomes_with_add ::= retained_change
 
-becomes_kind ::= bk_two_colors_named_artifact | bk_two_colors_named_artifact_native | bk_creature | bk_artifact | bk_named | bk_named_artifact | bk_color | bk_color_named | bk_color_named_artifact | bk_two_colors_named
+becomes_kind ::= bk_two_colors_named_artifact | bk_two_colors_named_artifact_native | bk_creature | bk_artifact | bk_named | bk_named_artifact | bk_color | legendary_colored_creature | bk_color_named_artifact | bk_two_colors_named
     | bk_artifact_native | bk_named_artifact_native | bk_color_named_artifact_native
 
 /* The published IR contract gives the exact Artifact+Creature SetCardTypes pair
@@ -299,8 +299,8 @@ bk_named ::= becomes_types "creature"
 bk_named_artifact ::= becomes_types "artifact" "creature"
 /* @sem Change::[Change::Colors{mode:Set, colors:[$mana_color_word]}, Change::AddCardType(Creature)] */
 bk_color ::= mana_color_word "creature"
-/* @sem Change::[Change::Colors{mode:Set, colors:[$mana_color_word]}, Change::CreatureTypes{mode:Set, types:Listed($becomes_types)}, Change::SetCardTypes([Creature])] */
-bk_color_named ::= mana_color_word becomes_types "creature"
+
+
 /* @sem Change::[Change::Colors{mode:Set, colors:[$mana_color_word]}, Change::CreatureTypes{mode:Set, types:Listed($becomes_types)}, Change::AddCardType(Artifact), Change::AddCardType(Creature)] */
 bk_color_named_artifact ::= mana_color_word becomes_types "artifact" "creature"
 /* @sem Change::[Change::Colors{mode:Set, colors:[$mana_color_word, $mana_color_word_2]}, Change::CreatureTypes{mode:Set, types:Listed($becomes_types)}, Change::AddCardType(Creature)] */
@@ -1158,9 +1158,7 @@ hexproof_player_objects ::= hexproof_players "and" hexproof_object_grant "have" 
 /* @sem Ability::[Static{kind:Ordinary, affected:Players($hexproof_players), changes:[PlayerRule(GrantKeyword(Hexproof))]}, $hexproof_object_grant, $hexproof_object_grant_2] */
 hexproof_player_object_list ::= hexproof_players "," hexproof_object_grant "," "and" hexproof_object_grant "have" "hexproof" "."
 
-hexproof_players ::= hexproof_you | player_keyword_many
-/* @sem PlayerSet::One(AbilityController) */
-hexproof_you ::= "you"
+hexproof_players ::= player_rule_you | player_keyword_many
 
 /* @sem Ability::Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$hexproof_object_filter}), changes:[GrantKeyword(Hexproof)]} */
 hexproof_object_grant ::= hexproof_object_filter
@@ -1351,7 +1349,7 @@ clause_changes_and_color_choice ::= affected changes "and" "becomes" "the" "colo
 /* @sem Ability::Static{kind:Ordinary, affected:Players($color_spending_players), changes:[PlayerRule(SpendManaAs{spend_as:AnyColor, on:Anything})]} */
 static_player_color_spending ::= color_spending_players "may" "spend" "mana" "as" "though" "it" "were" "mana" "of" "any" "color" "."
 
-color_spending_players ::= player_keyword_all | hexproof_you
+color_spending_players ::= player_keyword_all | player_rule_you
 
 /* Each arm keeps its own gate and uses the written scalar subject.
    Only self and attached subjects participate in this construction. */
@@ -1695,8 +1693,8 @@ static_cant_attack_owner ::= self_explicit_ref "can't" "attack" "its" "owner" ".
 
 /* The stated player fixes both the step and expiry. Every creature is subject
    to the rule, including one another player untaps during that step. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)}), changes:[Rule(UntapStep{players:One($possessive_target_player), behavior:Skip})], duration:DuringNextUntapStep($possessive_target_player), evaluation:LiveObjects} */
-creatures_skip_target_next_untap ::= "creatures" "don't" "untap" "during" possessive_target_player "next" "untap" "step"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)}), changes:[Rule(UntapStep{players:One($exchange_life_player), behavior:Skip})], duration:DuringNextUntapStep($exchange_life_player), evaluation:LiveObjects} */
+creatures_skip_target_next_untap ::= "creatures" "don't" "untap" "during" exchange_life_player "next" "untap" "step"
 
 /* Player protection and creature protection retain distinct recipients. */
 /* @sem Ability::[Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(GrantKeyword(Protection(Objects{kind:Any, filter:Chosen(CardType)})))]}, Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), changes:[GrantKeyword(Protection(Objects{kind:Any, filter:Chosen(CardType)}))]}] */
@@ -1716,10 +1714,8 @@ line_additional_enter_leave_triggers ::= "if" ("a" | "an") filter_phrase "or" ("
    additional time": every trigger of those permanents' abilities happens twice. */
 /* @sem Ability::[TriggerRule{abilities:AbilityOf($retrigger_holder), rule:TriggersAgain}] */
 line_triggers_additional ::= "if" "a" "triggered" "ability" "of" retrigger_holder "triggers" "," retrigger_ref "triggers" "an" "additional" "time" "."
-retrigger_holder ::= event_a | retrigger_holder_another
+retrigger_holder ::= event_a | event_another
 
-/* @sem @and(ObjectFilter::Not(ObjectFilter::SameObject(Source)), $filter_phrase) */
-retrigger_holder_another ::= "another" filter_phrase
 /* @sem () */
 retrigger_ref ::= "that" "ability" | "it"
 
@@ -1911,8 +1907,6 @@ static_pump_and_grant_activated ::= affected "gets" signed "/" signed "and" "has
 static_cant_attack_block_or_activate ::= affected "can't" "attack" "or" "block" "," "and" "its" "activated" "abilities" "can't" "be" "activated" "."
 
 /* All able blockers of a kind must block. */
-/* @sem Ability::Static(_{kind:Ordinary, affected:Objects($affected), changes:[Rule(RequireCombat{action:BeBlocked($filter_plural), amount:Each})]}) */
-static_must_be_blocked_by_all ::= "all" filter_plural "able" "to" "block" affected "do" "so" "."
 
 /* Creatures with less power can't block. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, Property{property:Power, test:NumberTest::Compare{comparison:Less, value:$value}}])}), changes:[Rule(Prohibit(Block(SameObject($object_ref))))]}) */
@@ -1944,11 +1938,11 @@ static_top_card_revealed ::= "play" "with" "the" "top" "card" "of" "your" "libra
 
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players($hands_revealed_players), changes:[PlayerRule(Visibility{objects:Zone(_{scope:Players{zone:Hand, players:One(Affected)}, kind:Card, filter:Any}), audience:Everyone})]}) */
 static_hands_revealed ::= hands_revealed_players "play" "with" "their" "hands" "revealed" "."
-hands_revealed_players ::= hands_revealed_all | hands_revealed_opponents
+hands_revealed_players ::= hands_revealed_all | choice_life_your_opponents
 /* @sem PlayerSet::All */
 hands_revealed_all ::= "players"
-/* @sem PlayerSet::OpponentsOf(PlayerRef::AbilityController) */
-hands_revealed_opponents ::= "your" "opponents"
+
+
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(Visibility{objects:Zone(_{scope:Players{zone:Hand, players:One(Affected)}, kind:Card, filter:Any}), audience:Everyone})]}) */
 static_hand_revealed ::= "play" "with" "your" "hand" "revealed" "."
 
@@ -2052,7 +2046,7 @@ cast_origin_exile ::= "exile"
 static_drawn_cards_spell_cost ::= "spells" "cast" "from" "among" "cards" drawn_cards_history "cost" spell_cost_change "to" "cast" "."
 /* @sem ObjectFilter::History{event:Drawn($drawn_cards_player), window:ThisTurn} */
 drawn_cards_history ::= drawn_cards_player "drew" "this" "turn"
-drawn_cards_player ::= hexproof_you | choice_life_your_opponents
+drawn_cards_player ::= player_rule_you | choice_life_your_opponents
 
 /* A tax on the chosen name's spells some player casts is on those spells. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Objects(Zone(_{scope:Shared(Stack), kind:Spell, filter:AllOf([Chosen(CardName), Cast{by:$players_singular}])})), changes:[SpellCost(Increase($cost))]}) */
@@ -2076,7 +2070,7 @@ static_spells_cost_less_each ::= cast_spells_filter "you" "cast" "cost" braced_n
 static_target_tax ::= "spells" target_tax_casters "cast" "that" "target" target_tax_spells "cost" spell_cost_change "to" "cast" "."
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players($target_tax_casters), changes:[PlayerRule(ActivationCost{abilities:$target_tax_spells, change:Increase(Cost($cost))})]}) */
 static_target_activation_tax ::= "abilities" target_tax_casters "activate" "that" "target" target_tax_spells "cost" cost "more" "to" "activate" "."
-target_tax_casters ::= choice_life_your_opponents | hexproof_you
+target_tax_casters ::= choice_life_your_opponents | player_rule_you
 
 target_tax_spells ::= target_tax_objects_only | target_tax_you_or | target_tax_you_only | target_tax_a_player | target_tax_enchanted_player
 /* @sem ObjectFilter::TargetsAny(Players(One(AbilityController))) */
@@ -2521,7 +2515,7 @@ copied_activated_kinds ::= "activated"
 /* @sem Operand::List([Term{family:CheckHasable, form:ActivatedAbility}, Term{family:CheckHasable, form:TriggeredAbility}]) */
 copied_activated_triggered_kinds ::= "activated" "and" "triggered"
 
-ability_origin_set ::= ability_origin_all_other_battlefield | affected | ability_origin_battlefield | ability_origin_last_choice | ability_origin_controlled_different_name | ability_origin_exiled_linked | ability_origin_exiled_filtered | ability_origin_exiled_counters | ability_origin_owned_exiled_counters | linked_filtered_ability_origin | ability_origin_all_graveyards
+ability_origin_set ::= ability_origin_all_other_battlefield | affected | ability_origin_battlefield | ability_origin_last_choice | ability_origin_controlled_different_name | linked_exiled_all | ability_origin_exiled_filtered | ability_origin_exiled_counters | ability_origin_owned_exiled_counters | linked_filtered_ability_origin | ability_origin_all_graveyards
 
 /* @sem $affected */
 ability_origin_battlefield ::= affected "on" "the" "battlefield"
@@ -2610,11 +2604,8 @@ spell_effect_ripple ::= "ripple" value
 target_tax_enchanted_player ::= "enchanted" "player"
 
 /* Ownership is a restriction on the spells, independent of their caster. */
-/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellCost{spells:@and($cast_spells_filter, $cast_ownership_filter), modifier:$spell_cost_change})]}) */
-static_cast_owned_cost ::= cast_spells_filter "you" "cast" cast_ownership_filter "cost" spell_cost_change "to" "cast" "."
-
-/* @sem ObjectFilter::OwnedBy(OthersThan(AbilityController)) */
-cast_ownership_filter ::= "but" "don't" "own"
+/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellCost{spells:@and($cast_spells_filter, $modifier_not_owned), modifier:$spell_cost_change})]}) */
+static_cast_owned_cost ::= cast_spells_filter "you" "cast" modifier_not_owned "cost" spell_cost_change "to" "cast" "."
 
 /* Scaling is distinct from a generic amount multiplied by a live count. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellCost{spells:$cast_spells_filter, modifier:Scaled{change:Reduce($generic_reduction_symbols), per:EachTarget}})]}) */
@@ -3202,14 +3193,11 @@ each_hand_card ::= each_card_in_your_hand_bare | each_card_in_your_hand | each_c
 hand_card_granted_ability ::= hand_card_miracle_minus | keyword_cycling | listed_typecycling | hand_card_miracle_reduced
 
 /* Spells cast by the emblem controller are affected on the stack. */
-/* @sem Ability::Static{kind:Ordinary, affected:Objects($emblem_cast_spell_subject), changes:[GrantAbility(@holder($bare_storm))]} */
-emblem_cast_spell_grant ::= emblem_cast_spell_subject "have" bare_storm "."
+/* @sem Ability::Static{kind:Ordinary, affected:Objects($spells_you_cast), changes:[GrantAbility(@holder($bare_storm))]} */
+emblem_cast_spell_grant ::= spells_you_cast "have" bare_storm "."
 
-/* @sem Ability::Static{kind:Ordinary, affected:Objects($emblem_cast_spell_subject), changes:[SpellCost($spell_cost_less)]} */
-emblem_cast_spell_cost ::= emblem_cast_spell_subject "cost" spell_cost_less "to" "cast" "."
-
-/* @sem ObjectSet::Zone{scope:Shared(Stack), kind:Spell, filter:@and($cast_spells_filter, ObjectFilter::Cast{by:One(AbilityController)})} */
-emblem_cast_spell_subject ::= cast_spells_filter "you" "cast"
+/* @sem Ability::Static{kind:Ordinary, affected:Objects($spells_you_cast), changes:[SpellCost($spell_cost_less)]} */
+emblem_cast_spell_cost ::= spells_you_cast "cost" spell_cost_less "to" "cast" "."
 
 /* A top-card casting permission with a separately composed additional cost. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Take{objects:Zone(_{scope:Players{zone:Library, players:One(Affected)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, origins:CardPlayOrigins([Library]), action:CastSpell, filter:$cast_spells_filter}, terms:_{cost:Additional(Cost{parts:[$cast_additional_cost_part]})}})]}) */
@@ -4195,7 +4183,7 @@ colored_counted_reduction ::= counted_reduction_spelling "less" "to" "cast" "for
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, ControlledBy(One(AbilityController)), Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})])}) */
 controlled_counter_count ::= filter_phrase "you" "control" "with" "a" counter_kind "counter" "on" "it"
 
-counted_reduction_color ::= graveyard_symbol_white | graveyard_symbol_blue | graveyard_symbol_black | graveyard_symbol_red | graveyard_symbol_green
+counted_reduction_color ::= mc_white | mc_blue | mc_black | mc_red | mc_green
 
 /* The singular subject is both the affected object and the history subject. */
 /* @sem Ability::Conditional{condition:ObjectMatches{object:$scalar_static_subject, filter:$scalar_last_turn_history}, then:[Static{kind:Ordinary, affected:Objects(One($scalar_static_subject)), changes:$static_changes}], otherwise:[]} */
@@ -4664,13 +4652,10 @@ static_top_once_your_turn ::= "once" "during" "each" "of" "your" "turns" "," "yo
 /* @sem Change::PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Take{objects:Zone(_{scope:Players{zone:Library, players:One(Affected)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, origins:CardPlayOrigins([Library]), action:CastSpell, filter:$top_singular_spell_filter}, terms:_{limit:EachTurn(1), cost:Normal}}) */
 top_once_cast_change ::= "cast" top_singular_spell_filter "from" "the" "top" "of" "your" "library"
 
-top_singular_spell_filter ::= top_singular_artifact_spell | top_singular_power_spell | top_singular_instant_sorcery_spell
+top_singular_spell_filter ::= top_singular_artifact_spell | top_singular_power_spell | instant_or_sorcery_cast_filter
 
 /* @sem ObjectFilter::AllOf([$filter_phrase, Property{property:Power, test:NumberTest::Compare{comparison:LessOrEqual, value:$value}}]) */
 top_singular_power_spell ::= "a" filter_phrase "spell" "with" "power" value "or" "less"
-
-/* @sem ObjectFilter::AnyOf([CardType(Instant), CardType(Sorcery)]) */
-top_singular_instant_sorcery_spell ::= "an" "instant" "or" "sorcery" "spell"
 
 /* Consequences are paired with the spell population they actually describe. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[$top_cast_consequence_change]}) */
@@ -4802,8 +4787,6 @@ cast_shared_card_type_count ::= "card" "type" "they" "share" "with" permission_l
 shared_card_type_cast_reduction ::= cast_spells_filter "you" "cast" "cost" "{" "1" "}" "less" "to" "cast" "for" "each" cast_shared_card_type_count "."
 
 /* The source population remains independently printable from the copied kinds. */
-/* @sem ObjectSet::Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}) */
-ability_origin_exiled_linked ::= "all" "cards" "exiled" "with" object_ref
 
 /* @sem ObjectSet::Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([$filter_phrase, ExiledWith($object_ref)])}) */
 ability_origin_exiled_filtered ::= "all" filter_phrase "cards" "exiled" "with" object_ref
@@ -4833,29 +4816,15 @@ shared_keyword_origin ::= "a" "card" "exiled" "with" object_ref
 shared_keyword_kinds ::= "first" "strike" "," "double" "strike" "," "deathtouch" "," "haste" "," "hexproof" "," "indestructible" "," "lifelink" "," "menace" "," "reach" "," "trample" "," "and" "vigilance"
 
 /* A list of abilities shared among the affected population. */
-/* @sem Operand::Term{family:CheckHasable, form:Flying} */
-sharing_flying ::= "flying"
 
 /* @sem Operand::Term{family:CheckHasable, form:Fear} */
 sharing_fear ::= "fear"
 
-/* @sem Operand::Term{family:CheckHasable, form:FirstStrike} */
-sharing_firststrike ::= "first" "strike"
-
 /* @sem Operand::Term{family:CheckHasable, form:Deathtouch} */
 sharing_deathtouch ::= "deathtouch"
 
-/* @sem Operand::Term{family:CheckHasable, form:DoubleStrike} */
-sharing_doublestrike ::= "double" "strike"
-
 /* @sem Operand::Term{family:CheckHasable, form:Haste} */
 sharing_haste ::= "haste"
-
-/* @sem Operand::Term{family:CheckHasable, form:AnyHexproof} */
-sharing_anyhexproof ::= "hexproof"
-
-/* @sem Operand::Term{family:CheckHasable, form:Indestructible} */
-sharing_indestructible ::= "indestructible"
 
 /* @sem Operand::Term{family:CheckHasable, form:Lifelink} */
 sharing_lifelink ::= "lifelink"
@@ -4869,19 +4838,13 @@ sharing_reach ::= "reach"
 /* @sem Operand::Term{family:CheckHasable, form:Skulk} */
 sharing_skulk ::= "skulk"
 
-/* @sem Operand::Term{family:CheckHasable, form:Trample} */
-sharing_trample ::= "trample"
-
 /* @sem Operand::Term{family:CheckHasable, form:Vigilance} */
 sharing_vigilance ::= "vigilance"
 
 /* @sem Operand::Term{family:CheckHasable, form:AnyLandwalk} */
 sharing_anylandwalk ::= "landwalk"
 
-/* @sem Operand::Term{family:CheckHasable, form:AnyProtection} */
-sharing_anyprotection ::= "protection"
-
-sharing_kind ::= sharing_shroud | sharing_flying | sharing_fear | sharing_firststrike | sharing_deathtouch | sharing_doublestrike | sharing_haste | sharing_anyhexproof | sharing_indestructible | sharing_lifelink | sharing_menace | sharing_reach | sharing_skulk | sharing_trample | sharing_vigilance | sharing_anylandwalk | sharing_anyprotection
+sharing_kind ::= sharing_shroud | lost_flying | sharing_fear | lost_first_strike | sharing_deathtouch | lost_double_strike | sharing_haste | lost_hexproof | lost_indestructible | sharing_lifelink | sharing_menace | sharing_reach | sharing_skulk | lost_trample | sharing_vigilance | sharing_anylandwalk | lost_list_protection
 
 /* @sem Operand::[$sharing_kind] */
 sharing_kind_last ::= "and" sharing_kind
@@ -5711,14 +5674,11 @@ double_possessive_target_creature ::= "target" "creature's"
 
 /* The first clause supplies the fallback effect; the later conditional program
    replaces it, retaining its subject, changes and duration as operands. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($object_ref)), changes:$replacement_fallback_pump, duration:$until_end_of_turn, evaluation:Snapshot}}]} */
-replacement_continuous_base ::= object_ref replacement_fallback_pump until_end_of_turn
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($object_ref)), changes:$singular_pump, duration:$until_end_of_turn, evaluation:Snapshot}}]} */
+replacement_continuous_base ::= object_ref singular_pump until_end_of_turn
 
 /* @sem Instruction::[If{condition:$replacement_object_condition, then:$program, otherwise:$replacement_continuous_base}] */
 instructions_conditional_continuous_instead ::= replacement_continuous_base "." "if" replacement_object_condition "," "instead" program
-
-/* @sem Change::[Change::Pump{power:$signed, toughness:$signed_2}] */
-replacement_fallback_pump ::= "gets" signed "/" signed
 
 /* The grant and delayed sacrifice refer to the same battlefield arrival. */
 /* @sem Instruction::[Effect{result:@mark, operation:$returned_creature_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Result{result:@marked, phase:After, index:0})})}]}}}] */
@@ -6639,9 +6599,9 @@ prior_creatures_pump ::= "those" "creatures" "get" signed "/" signed duration
 /* @sem Ability::[Static{kind:Ordinary, affected:Players($permission_players), changes:[PlayerRule(TargetableDespite{sources:ControlledBy(One(AbilityController)), keyword:$permission_keyword})]}, Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([ControlledBy($permission_controllers), HasKeywordFamily($permission_keyword)])}), changes:[Rule(TargetableDespite{sources:ControlledBy(One(AbilityController)), keyword:$permission_keyword})]}] */
 line_targeting_permission ::= permission_players "and" "permanents" permission_controllers "control" permission_keyword "."
 
-permission_players ::= player_keyword_many | hexproof_you
+permission_players ::= player_keyword_many | player_rule_you
 
-permission_controllers ::= player_keyword_many | hexproof_you
+permission_controllers ::= player_keyword_many | player_rule_you
 
 permission_keyword ::= permission_hexproof
 
@@ -8911,7 +8871,7 @@ private_plural_lose_all_abilities ::= "lose" "all" "abilities"
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One($next_turn_target_possessive)), changes:[PlayerRule(MustAttack{attackers:$plural, defenders:Objects(SameObject(Source))})], duration:DuringNextTurn($next_turn_target_possessive), evaluation:LiveObjects} */
 next_turn_target_player_attack_source ::= "during" next_turn_target_possessive "next" "turn" "," plural "that" "player" "controls" "attack" SELF_NAME "if" "able"
 
-next_turn_target_possessive ::= possessive_target_opponent | possessive_target_player
+next_turn_target_possessive ::= look_target_opponent | exchange_life_player
 
 /* The mana-source restriction belongs to each cast spell on the stack. */
 /* @sem Ability::Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Stack), kind:Spell, filter:@and($mana_grant_cast_subject, $mana_grant_source_qualification)}), changes:[GrantAbility(@holder($mana_grant_spell_mechanic))]} */
@@ -9517,13 +9477,10 @@ lost_comma_tail ::= lost_comma_list | lost_comma_final
 /* @sem Change::[LosesAbility($lost_list_keyword)] */
 lost_comma_final ::= "and" lost_list_keyword
 
-lost_list_keyword ::= lost_keyword | lost_hexproof | lost_list_protection | lost_list_shroud | lost_list_ward
+lost_list_keyword ::= lost_keyword | lost_hexproof | lost_list_protection | sharing_shroud | lost_list_ward
 
 /* @sem Operand::Term{family:CheckHasable, form:AnyProtection, operands:[]} */
 lost_list_protection ::= "protection"
-
-/* @sem Operand::Term{family:CheckHasable, form:Shroud, operands:[]} */
-lost_list_shroud ::= "shroud"
 
 /* @sem Operand::Term{family:CheckHasable, form:AnyWard, operands:[]} */
 lost_list_ward ::= "ward"
@@ -9669,11 +9626,8 @@ affected_loses_keyword_duration ::= affected change_loses_keyword duration
 static_color_closed_more ::= "is" mana_color_word "," "and" static_changes_closed
 
 /* Both follow-ups name the same previously affected population. */
-/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@back(3))), changes:$plural_additional_pump, duration:$duration, evaluation:Snapshot}}] */
-prior_creatures_untap_additional ::= "untap" "those" "creatures" "and" "they" plural_additional_pump duration
-
-/* @sem Change::[Pump{power:$signed, toughness:$signed_2}] */
-plural_additional_pump ::= "get" "an" "additional" signed "/" signed
+/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@back(3))), changes:$kicker_additional_pump, duration:$duration, evaluation:Snapshot}}] */
+prior_creatures_untap_additional ::= "untap" "those" "creatures" "and" "they" kicker_additional_pump duration
 
 /* A complete choice program is replaced when the subsequent condition holds. */
 /* @sem Program::Program{instructions:$instructions_gains_keyword_choice} */
@@ -10351,10 +10305,7 @@ conditional_top_card_access ::= "as" "long" "as" condition_top_card_counted_a ",
 /* @sem Ability::Conditional{condition:ExistsPlayer{players:$attached_control_players, binding:0, condition:Controls{player:Bound(0), filter:SameObject($attached_ref), minimum:1}}, then:[Static{kind:Ordinary, affected:Objects(One($attached_ref)), changes:$static_changes}], otherwise:[$conditional_static_arm]} */
 conditional_attached_control_otherwise ::= "as" "long" "as" attached_control_players "controls" attached_ref "," "it" static_changes "." "otherwise" "," conditional_static_arm
 
-/* @sem PlayerSet::OthersThan(AbilityController) */
-attached_control_other_player ::= "another" "player"
-
-attached_control_players ::= attached_control_other_player | fewer_an_opponent
+attached_control_players ::= event_another_player | fewer_an_opponent
 
 conditional_static_arm ::= static_ordinary_ability | aura_host_umbra_static
 
@@ -11434,7 +11385,7 @@ static_attack_requirement_prefix ::= attack_requirement_trigger "," affected "al
 /* @sem Ability::Static{kind:Ordinary, affected:Players($cause_controller_players), changes:[PlayerRule(CantBeCaused{action:$cause_controller_action, by:Not(ControlledBy(One(Affected)))})]} */
 static_cause_controller_restriction ::= "spells" "and" "abilities" cause_controller_players "control" "can't" "cause" "their" "controller" "to" cause_controller_action "."
 
-cause_controller_players ::= choice_life_your_opponents | hexproof_you
+cause_controller_players ::= choice_life_your_opponents | player_rule_you
 
 cause_controller_action ::= cause_controller_search | player_prohibit_draw | player_prohibit_discard
 
@@ -12441,11 +12392,9 @@ milled_card_value ::= "the" "milled" "card's" "mana" "value"
 
 /* One announced controlled creature is both the copy model and the later
    referent. This phrase is scoped to a program with no other target slots. */
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(SameObject(Source)), CardType(Creature), ControlledBy(One(AbilityController))])}), index:0} */
-copy_other_controlled_creature ::= "another" "target" "creature" "you" "control"
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($self_ref_named)), changes:[CopyOf{object:$copy_other_controlled_creature, exceptions:$copy_exceptions_plain}], duration:$duration, evaluation:Snapshot} */
-copy_named_as_controlled_creature ::= self_ref_named "become" "a" "copy" "of" copy_other_controlled_creature duration "," "except" copy_exceptions_plain
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($self_ref_named)), changes:[CopyOf{object:$retrigger_other_controlled_target, exceptions:$copy_exceptions_plain}], duration:$duration, evaluation:Snapshot} */
+copy_named_as_controlled_creature ::= self_ref_named "become" "a" "copy" "of" retrigger_other_controlled_target duration "," "except" copy_exceptions_plain
 
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$copy_named_as_controlled_creature}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject(Target{slot:0, index:0})])}), changes:[Pump{power:$signed, toughness:$signed_2}, GrantKeyword($keyword_name)], duration:EndOfTurn, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject(Target{slot:0, index:0})])}), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:EndOfTurn, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
 program_optional_copy_pair_combat ::= "you" "may" "have" copy_named_as_controlled_creature "." "if" "you" "do" "," self_ref_named "and" "that" "creature" "each" "get" signed "/" signed "and" "gain" keyword_name "until" "end" "of" "turn" "and" "attack" "this" "turn" "if" "able" "."
@@ -12923,8 +12872,8 @@ static_keyword_and_quoted_trigger ::= affected_plural "have" keyword_value "and"
 instructions_temporary_ability_retrigger ::= "choose" retrigger_other_controlled_target "." "for" "as" "long" "as" self_explicit_ref "remains" "tapped" "," "if" "a" "triggered" "ability" "of" "that" "creature" "triggers" "," "that" "ability" "triggers" "an" "additional" "time"
 
 /* Playing from either origin uses the same once-per-turn allowance. */
-/* @sem Ability::Static{kind:Ordinary,affected:Players(One(AbilityController)),changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Union([OutsideTheGame(AllOf([OwnedBy(One(Affected)),$permanent_card_word])),Zone{scope:Players{zone:Graveyard,players:One(Affected)},kind:Card,filter:$permanent_card_word}]),origins:CardPlayOrigins([Graveyard,Outside]),action:Either,filter:Any},terms:_{limit:EachTurn(1),during:One(AbilityController),cost:Normal}})]} */
-static_play_owned_permanent_from_outside_or_graveyard ::= "once" "during" "each" "of" "your" "turns" "," "you" "may" "play" "a" permanent_card_word "card" "you" "own" "from" "outside" "the" "game" "or" "from" "your" "graveyard" "."
+/* @sem Ability::Static{kind:Ordinary,affected:Players(One(AbilityController)),changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Union([OutsideTheGame(AllOf([OwnedBy(One(Affected)),$chosen_permanent_card_filter])),Zone{scope:Players{zone:Graveyard,players:One(Affected)},kind:Card,filter:$chosen_permanent_card_filter}]),origins:CardPlayOrigins([Graveyard,Outside]),action:Either,filter:Any},terms:_{limit:EachTurn(1),during:One(AbilityController),cost:Normal}})]} */
+static_play_owned_permanent_from_outside_or_graveyard ::= "once" "during" "each" "of" "your" "turns" "," "you" "may" "play" "a" chosen_permanent_card_filter "card" "you" "own" "from" "outside" "the" "game" "or" "from" "your" "graveyard" "."
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot,kind:Object(_{kind:Permanent,zones:[Battlefield]}),count:Exactly(Constant(1)),filter:AllOf([Not(SameObject(Source)),CardType(Creature),ControlledBy(One(AbilityController))])}),index:0} */
 retrigger_other_controlled_target ::= "another" "target" "creature" "you" "control"
@@ -13149,7 +13098,6 @@ static_top_visibility_play_hand_restriction ::= "you" "may" "look" "at" top_priv
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:AnyOf(@unordered([$noun, AllOf([Not(Subtype(Aura)), $noun_2]), $noun_3]))}), index:0} */
 copy_up_to_three_permanent_kinds ::= "up" "to" "one" "target" noun "," "non-Aura" noun "," "or" noun
 
-
 /* @sem Vec<CopyException>::[$copy_his_self_name, AddSupertypes([Legendary]), SetPowerToughness{power:$value, toughness:$value_2}, AddCreatureTypes($becomes_types), AddCardTypes([Creature]), $copy_his_keyword] */
 copy_named_male_added_types_stats_keyword ::= copy_his_self_name "," "he's" "a" "legendary" value "/" value becomes_types "creature" "in" "addition" "to" "his" "other" "types" "," "and" copy_his_keyword
 
@@ -13195,7 +13143,6 @@ repeated_forage_playtest_aside ::= "(" "to" "forage" "," "exile" "three" "cards"
 /* Grant the self-referential static ability; evaluate its value while it exists. */
 /* @sem Instruction::[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:Constant(1)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($self_ref_named)), changes:[GrantAbility(@scope(Ability::Static{kind:Ordinary, affected:Objects(One($self_possessive)), changes:[SetPower($value)]}))], duration:$duration, evaluation:Snapshot}}] */
 draw_then_grant_named_base_power ::= "draw" "a" "card" "." duration "," self_ref_named "gains" '"' self_possessive "base" "power" "is" "equal" "to" value
-
 
 /* The quoted prefix ends at the closing quote; the enclosed period ends the sentence. */
 /* @sem ObjectFilter::NameMatches(Prefix($word)) */

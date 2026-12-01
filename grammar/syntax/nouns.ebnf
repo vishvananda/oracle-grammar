@@ -959,7 +959,7 @@ players_or_controller ::= players_or_controller_planeswalker | players_or_contro
 /* @sem PlayerSet::One($player_ref) */
 player_one ::= player_ref
 
-player_ref ::= optional_target_player | active_player_ref | mined_player | target_player | target_opponent | defending_player | that_player | its_controller | its_owner | target_player_dealt | stack_controller | history_damage_controller | explicit_object_controller | explicit_object_owner | attacking_player | damage_source_controller | extreme_life_player | extreme_hand_player | that_attacking_player | that_attacking_event_player | target_player_lost_life | event_card_owner | source_named_controller | event_subject_card_owner | target_player_other_than_source_owner | chosen_another_player_ref_h3
+player_ref ::= up_to_one_copy_player | active_player_ref | mined_player | target_player | target_opponent | defending_player | that_player | its_controller | its_owner | target_player_dealt | stack_controller | history_damage_controller | explicit_object_controller | explicit_object_owner | attacking_player | damage_source_controller | extreme_life_player | extreme_hand_player | that_attacking_player | that_attacking_event_player | target_player_lost_life | event_card_owner | source_named_controller | event_subject_card_owner | target_player_other_than_source_owner | chosen_another_player_ref_h3
 
 /* "That source's controller": the controller of the event's damage source. */
 /* @sem PlayerRef::ControllerOf(EventSubject) */
@@ -1891,8 +1891,6 @@ adjective_modified ::= "modified"
 modifier_counters_on_it ::= "with" "counters" "on" "it"
 
 /* Exile populations retain their filter and, for linked cards, their source. */
-/* @sem ObjectSet::Zone(_{scope:Shared(Exile), kind:Card, filter:Any}) */
-exile_cards_population ::= "cards" "in" "exile"
 
 owned_exile_population ::= owned_exile_any | owned_exile_adventure
 
@@ -2258,7 +2256,7 @@ conjure_name_9 ::= "Lightning" "Bolt"
 /* @sem ObjectSet::Zone{scope:Players{zone:Hand, players:One($target_hand_owner)}, kind:Card, filter:$filter_phrase} */
 filtered_cards_in_target_hand ::= "the" filter_phrase "cards" "in" target_hand_owner "hand"
 
-target_hand_owner ::= possessive_target_opponent | possessive_target_player
+target_hand_owner ::= look_target_opponent | exchange_life_player
 
 /* The noted type is associated with the named draft card, independently of
    the affected permanent and of the ability holder. */
@@ -2513,10 +2511,7 @@ filtered_linked_exiled_card_to_owner_graveyard ::= "a" filter_phrase "card" "exi
 opponent_exiled_card_to_owner_graveyard ::= "a" "card" "an" "opponent" "owns" "from" "exile" "into" "that" "player's" "graveyard"
 
 /* A counter payment chooses one permanent matching the current filter. */
-counter_payment_source ::= played_land_a | destroyed_receipt_an | counter_payment_source_another
-
-/* @sem ObjectFilter::AllOf([Not(SameObject(Source)), $filter_phrase]) */
-counter_payment_source_another ::= "another" filter_phrase
+counter_payment_source ::= played_land_a | destroyed_receipt_an | damage_pair_another
 
 /* Each member of either controlled population, with inclusive and/or wording. */
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::@or($controlled_union_compound, $noun), ObjectFilter::ControlledBy(One(AbilityController)))} */
@@ -4034,8 +4029,6 @@ target_lesser_event_graveyard_card ::= "target" filter_phrase "card" lesser_even
 controlled_other_union ::= plural_and_or "you" "control"
 
 /* The named creature remains the announced target for later references. */
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0} */
-copy_chosen_creature ::= "target" "creature" "you" "control"
 
 /* One target per player, with no two controlled by the same player. */
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(All)), filter:AllOf([$noun, ControlledBy(All)]), constraints:[DifferentControllers]})) */
@@ -4061,10 +4054,7 @@ players_each_last_chose ::= "each" "player" "who" "last" "chose" last_choice_wor
 enchanted_creature_and_attached_population ::= enchanted_creature_ref "and" "all" filter_plural "attached" "to" "that" "creature"
 
 /* Exile permission populations preserve ownership and counter identity. */
-permission_exile_cards ::= permission_linked_exile_cards | permission_owned_counter_exile_cards
-
-/* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:AllOf([OwnedBy(One(AbilityController)), Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})])} */
-permission_owned_counter_exile_cards ::= "cards" "you" "own" "in" "exile" "with" counter_kind "counters" "on" "them"
+permission_exile_cards ::= permission_linked_exile_cards | owned_counter_exile_cards
 
 /* The exiler and counter qualify the same live exile population. */
 /* @sem ObjectSet::Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([ExiledBy{player:AbilityController}, Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})])}) */
@@ -4121,8 +4111,6 @@ selected_and_targeted_graveyard ::= "and" "their" "graveyard"
 ordered_filtered_graveyard_cards ::= "the" ordered_end value adjective_color "cards" "of" "your" "graveyard"
 
 /* An optional singular target composes with any singular player action. */
-/* @sem PlayerRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Expr::Constant(1)), filter:Any, players:All}), index:0} */
-optional_target_player ::= "up" "to" "one" "target" "player"
 
 /* Each target partition belongs to its corresponding opponent. */
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo(Constant(1))}, filter:$filter_phrase})) */
@@ -4311,8 +4299,6 @@ objects_each_vote_winner ::= "each" vote_winner_noun modifier_vote_winner
 controlled_subtype_tokens ::= subtype_tokens modifier_you_control
 
 /* Each opponent supplies a separate optional target partition. */
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo(Constant(1))}, filter:$filter_phrase})) */
-opponent_optional_singular_player_targets ::= "up" "to" "one" "target" filter_phrase "that" "player" "controls"
 
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo($count_plural)}, filter:$filter_plural})) */
 opponent_optional_plural_player_targets ::= "up" "to" count_plural "target" filter_plural "that" "player" "controls"
@@ -5434,11 +5420,9 @@ plural_six_creature_subtypes ::= subtype_plural "," subtype_plural "," subtype_p
 each_owned_linked_exile_filtered ::= "each" filter_phrase "card" "you" "own" "exiled" "with" object_ref
 
 /* In a card zone, "permanent" describes the card's printed card types. */
-/* @sem ObjectFilter::AnyOf([CardType(Artifact),CardType(Battle),CardType(Creature),CardType(Enchantment),CardType(Land),CardType(Planeswalker)]) */
-permanent_card_word ::= "permanent"
 
-/* @sem ObjectFilter::AllOf([Not(CardType(Land)),$permanent_card_word]) */
-nonland_permanent_card_word ::= "nonland" permanent_card_word
+/* @sem ObjectFilter::AllOf([Not(CardType(Land)),$chosen_permanent_card_filter]) */
+nonland_permanent_card_word ::= "nonland" chosen_permanent_card_filter
 
 /* Both comparisons are against the same referenced creature. */
 /* @sem ObjectFilter::AnyOf([Property{property:Power, test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:$self_explicit_ref, property:Power, information:CurrentOrLastKnown}}}, Property{property:Toughness, test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:$self_explicit_ref, property:Toughness, information:CurrentOrLastKnown}}}]) */

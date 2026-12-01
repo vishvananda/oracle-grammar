@@ -387,11 +387,8 @@ activated_creature_damage_override ::= cost ":" creature_damage_override
 creature_damage_override ::= "this" "creature" "deals" number_digits "damage" "to" "target" "player" "or" noun "." "if" "this" "creature" "is" "a" subtype "," "it" "deals" number_digits "damage" "instead" "."
 
 /* A graveyard target receives an ability scoped to the card's graveyard. */
-/* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:One($perpetual_graveyard_target), changes:[GrantAbility($graveyard_exile_copy_activation)]}}] */
-perpetual_graveyard_copy_grant ::= perpetual_graveyard_target "perpetually" "gains" '"' graveyard_exile_copy_activation '"'
-
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:@and($card_filter, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0} */
-perpetual_graveyard_target ::= "target" card_filter "card" "in" "your" "graveyard"
+/* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:One($return_target_card_in_your_graveyard), changes:[GrantAbility($graveyard_exile_copy_activation)]}}] */
+perpetual_graveyard_copy_grant ::= return_target_card_in_your_graveyard "perpetually" "gains" '"' graveyard_exile_copy_activation '"'
 
 /* The quoted token ability closes a coordinated action sentence. */
 /* @sem Instruction::[Effect{result:@next, operation:$operation}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:$token_groups_quoted, entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
@@ -532,7 +529,7 @@ conditional_duplicate_opponent_card ::= "target" "card" "in" "an" "opponent's" "
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:@and($card_filter, ObjectFilter::InZone(Players{zone:Graveyard, players:OpponentsOf(PlayerRef::AbilityController)}))}), index:0} */
 conditional_duplicate_opponent_filtered ::= "target" card_filter "card" "in" "an" "opponent's" "graveyard"
 
-conditional_duplicate_target ::= conditional_duplicate_opponent_card | conditional_duplicate_opponent_filtered | conditional_duplicate_your_card | conditional_duplicate_your_filtered | conjured_duplicate_target
+conditional_duplicate_target ::= conditional_duplicate_opponent_card | conditional_duplicate_opponent_filtered | conditional_duplicate_your_card | choose_cast_graveyard_in | conjured_duplicate_target
 
 /* @sem Instruction::[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Duplicate(One($conditional_duplicate_target)), count:Constant(1), destination:Hand(CardArrival{counters:[], states:[]})}}, Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Result{result:@prior, phase:After, index:0}), changes:$closed_grants}}] */
 conditional_duplicate_grant ::= "conjure" "a" "duplicate" "of" conditional_duplicate_target "into" "your" "hand" "." "it" "perpetually" "gains" closed_grants
@@ -540,10 +537,6 @@ conditional_duplicate_grant ::= "conjure" "a" "duplicate" "of" conditional_dupli
 /* @prefer always */
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:InZone(Players{zone:Graveyard, players:One(AbilityController)})}), index:0} */
 conditional_duplicate_your_card ::= "target" "card" "in" "your" "graveyard"
-
-/* @prefer always */
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:@and($card_filter, ObjectFilter::InZone(Players{zone:Graveyard, players:One(PlayerRef::AbilityController)}))}), index:0} */
-conditional_duplicate_your_filtered ::= "target" card_filter "card" "in" "your" "graveyard"
 
 /* The copy consumes the actual exile arrival, and the grant consumes the
    token creation receipt. Keeping the three instructions together proves both links. */
@@ -609,8 +602,8 @@ create_each_defined_leading_quoted ::= "for" "each" leading_count_each "," "crea
 program_sentence_perpetual_quoted_activation ::= perpetual_quoted_activation_grant
 
 /* X describes the named batch; the quoted abilities belong to its tokens. */
-/* @sem TokenSpec::TokenSpec{amount:$value, words:CreatingEffect, recipe:@token_abilities($token_recipe_explicit_name_plural, $named_x_token_abilities)} */
-token_named_x_quoted ::= "X" token_recipe_explicit_name_plural "," "where" "X" "is" value "." "the" "tokens" "have" named_x_token_abilities
+/* @sem TokenSpec::TokenSpec{amount:$value, words:CreatingEffect, recipe:@token_abilities($token_recipe_explicit_plural, $named_x_token_abilities)} */
+token_named_x_quoted ::= "X" token_recipe_explicit_plural "," "where" "X" "is" value "." "the" "tokens" "have" named_x_token_abilities
 
 /* Prefer the explicit token holder in this quoted creation context. */
 named_x_token_abilities ::= named_x_attack_abilities | token_abilities_quoted
@@ -1045,8 +1038,8 @@ target_controller_delayed_sacrifice ::= "its" "controller" "sacrifices" "it" "at
 program_sentence_operation_closed_grant ::= operation "." affected "gains" closed_grants
 
 /* A filtered hand population gains an ability in its own holder scope. */
-/* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:$filtered_reduction_hand_population, changes:[GrantAbility($token_quoted_sentence)]}}] */
-perpetual_filtered_hand_quoted_grant ::= filtered_reduction_hand_population "perpetually" "gain" token_quoted_sentence
+/* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:$filtered_hand_cards, changes:[GrantAbility($token_quoted_sentence)]}}] */
+perpetual_filtered_hand_quoted_grant ::= filtered_hand_cards "perpetually" "gain" token_quoted_sentence
 
 /* The quoted ability has its own holder, distinct from the hand owner. */
 /* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:Zone(_{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:$filter_phrase}), changes:$closed_grants}}] */
@@ -1204,8 +1197,8 @@ program_event_controller_target_destroy ::= "its" "controller" "chooses" event_c
 event_controller_up_to_noncreature_target ::= "up" "to" "one" "target" "noncreature" "permanent"
 
 /* The target controller, including last-known information, owns the revealed library. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Destroy{objects:One($chapter_optional_creature_target), regeneration:true}}, Effect{result:@mark, operation:RevealUntil{library:ControllerOf(Target{slot:@last_slot, index:0}), filter:CardType(Creature), count:Constant(1)}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@marked), filter:CardType(Creature)}, destination:Battlefield{controller:Player(ControllerOf(Target{slot:@last_slot, index:0})), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:ControllerOf(Target{slot:@last_slot, index:0}), library_owner:ControllerOf(Target{slot:@last_slot, index:0}), objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:Random}}]} */
-program_destroy_target_controller_reveal_bottom ::= "destroy" chapter_optional_creature_target "." "its" "controller" "reveals" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "reveal" "a" "creature" "card" "." "that" "player" "puts" "that" "card" "onto" "the" "battlefield" "," "then" "puts" "the" "rest" "on" "the" "bottom" "of" "their" "library" "in" "a" "random" "order" "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Destroy{objects:One($counter_damage_target), regeneration:true}}, Effect{result:@mark, operation:RevealUntil{library:ControllerOf(Target{slot:@last_slot, index:0}), filter:CardType(Creature), count:Constant(1)}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@marked), filter:CardType(Creature)}, destination:Battlefield{controller:Player(ControllerOf(Target{slot:@last_slot, index:0})), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:ControllerOf(Target{slot:@last_slot, index:0}), library_owner:ControllerOf(Target{slot:@last_slot, index:0}), objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:Random}}]} */
+program_destroy_target_controller_reveal_bottom ::= "destroy" counter_damage_target "." "its" "controller" "reveals" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "reveal" "a" "creature" "card" "." "that" "player" "puts" "that" "card" "onto" "the" "battlefield" "," "then" "puts" "the" "rest" "on" "the" "bottom" "of" "their" "library" "in" "a" "random" "order" "."
 
 /* Any number includes zero; haste applies regardless of how many are sacrificed. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:ObjectFilter::@agree($filter_plural, $filter_plural_2)}, choose:AnyNumber}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), changes:[Pump{power:CountObjects(Transition{result:@marked, phase:Before}), toughness:CountObjects(Transition{result:@marked, phase:Before})}, GrantKeyword(Haste)], duration:EndOfTurn, evaluation:Snapshot}}]} */
