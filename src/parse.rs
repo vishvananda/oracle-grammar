@@ -2,18 +2,18 @@
 //! yields every distinct (end, value) pair, so derivations with one meaning
 //! collapse and distinct meanings survive to be reported, never guessed between.
 use crate::grammar::{Class, Grammar, RuleId, Sym};
-use crate::pattern::Bindings;
 use crate::starts::Look;
 use crate::tokens::Token;
 use rustc_hash::FxHashMap as HashMap;
 use serde_json::Value;
 use smallvec::{SmallVec, smallvec};
-use std::borrow::Cow;
 use std::rc::Rc;
 
+pub(crate) mod arena;
 mod literals;
 mod memo;
 mod prefix;
+use arena::{Arena, FillError, ValueId};
 pub use memo::ParseMemo;
 
 #[derive(Clone)]
@@ -72,33 +72,15 @@ pub struct Counters {
 pub struct Reading {
     pub end: usize,
     pub value: Rc<Value>,
-    /// Cached non-zero `untagged_hash(&value) | 1`; `0` until needed for dedup.
-    hash: std::cell::Cell<u64>,
 }
 
-impl Reading {
-    #[inline]
-    fn new(end: usize, value: Rc<Value>) -> Self {
-        Self {
-            end,
-            value,
-            hash: std::cell::Cell::new(0),
-        }
-    }
-
-    #[inline]
-    fn get_hash(&self) -> u64 {
-        let h = self.hash.get();
-        if h != 0 {
-            return h;
-        }
-        let computed = untagged_hash(&self.value) | 1;
-        self.hash.set(computed);
-        computed
-    }
+#[derive(Clone, Copy)]
+struct StoredReading {
+    end: usize,
+    value: ValueId,
 }
 
-type Readings = Rc<Vec<Reading>>;
+type Readings = Rc<Vec<StoredReading>>;
 
 pub struct Parser<'a> {
     grammar: &'a Grammar,
@@ -106,6 +88,7 @@ pub struct Parser<'a> {
     /// Each token as the alternative tables read it, then the end of the text.
     looks: Vec<Look>,
     suffix_masks: Vec<u128>,
+    values: Arena,
     // Packed `(rule, at, whole)` key: whole-input requests can discard prefixes.
     memo: HashMap<u64, LocalMemo>,
     /// Optional within-face cross-candidate parse memo.
@@ -188,6 +171,7 @@ fn same_untagged(left: &Value, right: &Value) -> bool {
 /// entries combine in any order, as map equality ignores order, and audit tags are
 /// skipped. Readings compare hashes first, so one rule's many readings do not cost a
 /// deep comparison for every pair.
+#[cfg(test)]
 fn untagged_hash(value: &Value) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = rustc_hash::FxHasher::default();
@@ -257,31 +241,48 @@ impl Drop for Parser<'_> {
 #[derive(Clone)]
 struct Partial {
     at: usize,
-    bindings: SmallVec<[(usize, Rc<Value>); 2]>,
+    bindings: SmallVec<[(usize, ValueId); 2]>,
 }
 
-fn push_reading(readings: &mut Vec<Reading>, candidate: Reading, audit: bool) {
+enum Capture<'a> {
+    Word(&'a str),
+    Number(u32),
+}
+
+fn semantic_limit(_: FillError) -> String {
+    "semantic arena limit".into()
+}
+
+fn push_reading(
+    readings: &mut Vec<StoredReading>,
+    candidate: StoredReading,
+    audit: bool,
+    arena: &Arena,
+) {
     let end = candidate.end;
     if !readings.iter().any(|r| r.end == end) {
         readings.push(candidate);
         return;
     }
-    let hash = candidate.get_hash();
     for reading in readings.iter_mut() {
         if reading.end != end {
             continue;
         }
-        let same = reading.get_hash() == hash
-            && if audit {
-                same_untagged(&reading.value, &candidate.value)
+        let same = if audit {
+            let current = arena.materialize(reading.value);
+            let fresh = arena.materialize(candidate.value);
+            if same_untagged(&current, &fresh) {
+                if tag_count(&fresh) < tag_count(&current) {
+                    reading.value = candidate.value;
+                }
+                true
             } else {
-                reading.value == candidate.value
-            };
-        if same {
-            if audit && tag_count(&candidate.value) < tag_count(&reading.value) {
-                reading.value = candidate.value;
-                reading.hash.set(hash);
+                false
             }
+        } else {
+            arena.same(reading.value, candidate.value)
+        };
+        if same {
             return;
         }
     }
@@ -297,6 +298,7 @@ impl<'a> Parser<'a> {
                 .map(|at| grammar.starts.look(tokens.get(at)))
                 .collect(),
             suffix_masks: Vec::new(),
+            values: grammar.literal_reads.arena(),
             memo: HashMap::with_capacity_and_hasher(
                 (tokens.len() * 16).min(16_384),
                 Default::default(),
@@ -341,7 +343,11 @@ impl<'a> Parser<'a> {
         self
     }
 
-    pub(crate) fn with_memo(mut self, memo: ParseMemo) -> Self {
+    pub(crate) fn with_memo(mut self, mut memo: ParseMemo) -> Self {
+        memo.align_grammar(&self.grammar.fingerprint, &self.values);
+        if let Some(values) = memo.values.take() {
+            self.values = values;
+        }
         self.text_id = u32::try_from(memo.texts.len()).unwrap_or(u32::MAX);
         self.shared = Some(memo);
         self
@@ -356,6 +362,9 @@ impl<'a> Parser<'a> {
         if self.stored_shared {
             memo.texts.push(self.tokens.to_vec());
             self.stored_shared = false;
+        }
+        if memo.total_entries != 0 {
+            memo.values = Some(std::mem::take(&mut self.values));
         }
         memo
     }
@@ -373,7 +382,17 @@ impl<'a> Parser<'a> {
 
     /// Every reading of this rule that starts at this token.
     pub fn readings_at(&mut self, rule: RuleId, at: usize) -> Result<Vec<Reading>, String> {
-        Ok(self.rule(rule, at, 0, false)?.to_vec())
+        let readings = self.rule(rule, at, 0, false)?;
+        self.values
+            .limit_materialization(readings.iter().map(|reading| reading.value))
+            .map_err(semantic_limit)?;
+        Ok(readings
+            .iter()
+            .map(|reading| Reading {
+                end: reading.end,
+                value: Rc::new(self.values.materialize(reading.value)),
+            })
+            .collect())
     }
 
     /// Every reading of this rule found anywhere in the text: its span and value.
@@ -390,7 +409,7 @@ impl<'a> Parser<'a> {
                     entry
                         .readings
                         .iter()
-                        .map(|r| (start, r.end, Rc::clone(&r.value))),
+                        .map(|r| (start, r.end, Rc::new(self.values.materialize(r.value)))),
                 );
             }
         }
@@ -423,10 +442,12 @@ impl<'a> Parser<'a> {
             Err(why) if why.starts_with("reading limit at ") => self.rule(rule, 0, 0, true)?,
             found => found?,
         };
-        Ok(readings
-            .iter()
-            .filter(|r| r.end == self.tokens.len())
-            .map(|r| Rc::clone(&r.value))
+        let whole_readings = || readings.iter().filter(|r| r.end == self.tokens.len());
+        self.values
+            .limit_materialization(whole_readings().map(|reading| reading.value))
+            .map_err(semantic_limit)?;
+        Ok(whole_readings()
+            .map(|r| Rc::new(self.values.materialize(r.value)))
             .collect())
     }
 
@@ -574,7 +595,7 @@ impl<'a> Parser<'a> {
                     .readings
                     .iter()
                     .filter(|reading| reading.end == self.tokens.len())
-                    .cloned()
+                    .copied()
                     .collect(),
             );
             self.max_read = self.max_read.max(max_read);
@@ -631,7 +652,7 @@ impl<'a> Parser<'a> {
         let definition = &grammar.rules[rule as usize];
         if !self.audit
             && !self.diagnostics
-            && let Some(value) = grammar.literal_reads.value(rule, definition)
+            && let Some(value) = grammar.literal_reads.value(rule)
         {
             let readings = self.literal_rule(rule, definition, candidates, at, whole, value)?;
             return Ok(self.finish_rule((rule, at, depth, whole), saved, Rc::new(readings)));
@@ -658,13 +679,13 @@ impl<'a> Parser<'a> {
         rule: RuleId,
         candidates: &[u32],
         (at, depth, whole): (usize, usize, bool),
-    ) -> Result<Vec<Reading>, String> {
+    ) -> Result<Vec<StoredReading>, String> {
         let definition = &self.grammar.rules[rule as usize];
         let prefixes = self.prefix_spans(rule);
         let requirements = self.grammar.read_requirements.rule(rule);
         let available = self.suffix_masks.get(at).copied().unwrap_or(u128::MAX);
         let mut previous = prefix::PrefixProgress::default();
-        let mut readings: Vec<Reading> = Vec::new();
+        let mut readings: Vec<StoredReading> = Vec::new();
         let tag_seeded = self.audit && crate::grammar::seeded(&definition.name);
         for index in candidates {
             if requirements
@@ -690,14 +711,14 @@ impl<'a> Parser<'a> {
                         continue;
                     }
                     let candidate = if tag_seeded {
-                        Reading::new(
-                            reading.end,
-                            Rc::new(tagged(&reading.value, &definition.name)),
-                        )
+                        StoredReading {
+                            end: reading.end,
+                            value: self.tag_value(reading.value, &definition.name)?,
+                        }
                     } else {
-                        reading.clone()
+                        *reading
                     };
-                    push_reading(&mut readings, candidate, self.audit);
+                    push_reading(&mut readings, candidate, self.audit, &self.values);
                 }
                 if readings.len() > self.limits.readings {
                     return Err(format!("reading limit at {} token {at}", definition.name));
@@ -726,36 +747,61 @@ impl<'a> Parser<'a> {
                 }
                 let value = match &definition.sem {
                     Some(pattern) => {
-                        let mut bindings = Bindings::new();
-                        for (sym_idx, value) in &partial.bindings {
-                            if let Some(hole) = &alternative.holes[*sym_idx] {
-                                bindings.insert(hole, Cow::Borrowed(&**value));
-                            }
-                        }
+                        let bindings = partial
+                            .bindings
+                            .iter()
+                            .filter_map(|(index, value)| {
+                                Some((alternative.holes[*index].as_deref()?, *value))
+                            })
+                            .collect::<SmallVec<[arena::Hole<'_>; 8]>>();
                         // A semantic constraint refuses this derivation. Other
                         // readings still count; only search limits abort them.
-                        let Ok(value) = pattern.fill(&bindings, at) else {
-                            continue;
-                        };
-                        Rc::new(value)
+                        match self.values.fill(pattern, &bindings, at) {
+                            Ok(value) => value,
+                            Err(FillError::Refused) => continue,
+                            Err(limit) => return Err(semantic_limit(limit)),
+                        }
                     }
                     None => partial
                         .bindings
                         .first()
-                        .map_or_else(|| Rc::new(Value::Null), |(_, v)| Rc::clone(v)),
+                        .map_or(ValueId::default(), |(_, value)| *value),
                 };
                 let value = if tag_seeded {
-                    Rc::new(tagged(&value, &definition.name))
+                    self.tag_value(value, &definition.name)?
                 } else {
                     value
                 };
-                push_reading(&mut readings, Reading::new(partial.at, value), self.audit);
+                push_reading(
+                    &mut readings,
+                    StoredReading {
+                        end: partial.at,
+                        value,
+                    },
+                    self.audit,
+                    &self.values,
+                );
             }
             if readings.len() > self.limits.readings {
                 return Err(format!("reading limit at {} token {at}", definition.name));
             }
         }
         Ok(readings)
+    }
+
+    fn tag_value(&mut self, value: ValueId, rule: &str) -> Result<ValueId, String> {
+        let value = self.values.materialize(value);
+        self.values
+            .import(&tagged(&value, rule))
+            .map_err(semantic_limit)
+    }
+
+    fn capture(&mut self, value: Capture<'_>) -> Result<ValueId, String> {
+        match value {
+            Capture::Word(word) => self.values.text(word),
+            Capture::Number(value) => self.values.signed(i64::from(value)),
+        }
+        .map_err(semantic_limit)
     }
 
     fn advance(
@@ -781,9 +827,7 @@ impl<'a> Parser<'a> {
                     [reading] => {
                         partials[0].at = reading.end;
                         if need_binding {
-                            partials[0]
-                                .bindings
-                                .push((index, Rc::clone(&reading.value)));
+                            partials[0].bindings.push((index, reading.value));
                         }
                         Ok(partials)
                     }
@@ -798,7 +842,7 @@ impl<'a> Parser<'a> {
                             };
                             extended.at = reading.end;
                             if need_binding {
-                                extended.bindings.push((index, Rc::clone(&reading.value)));
+                                extended.bindings.push((index, reading.value));
                             }
                             next.push(extended);
                         }
@@ -817,7 +861,8 @@ impl<'a> Parser<'a> {
                 self.furthest = self.furthest.max(partials[0].at);
                 self.sub_furthest = self.sub_furthest.max(partials[0].at);
                 if need_binding && let Some(value) = value {
-                    partials[0].bindings.push((index, Rc::new(value)));
+                    let value = self.capture(value)?;
+                    partials[0].bindings.push((index, value));
                 }
                 return Ok(partials);
             }
@@ -844,7 +889,7 @@ impl<'a> Parser<'a> {
                     };
                     extended.at = reading.end;
                     if need_binding {
-                        extended.bindings.push((index, Rc::clone(&reading.value)));
+                        extended.bindings.push((index, reading.value));
                     }
                     next.push(extended);
                 }
@@ -861,7 +906,7 @@ impl<'a> Parser<'a> {
                     self.furthest = self.furthest.max(extended.at);
                     self.sub_furthest = self.sub_furthest.max(extended.at);
                     if need_binding && let Some(value) = value {
-                        extended.bindings.push((index, Rc::new(value)));
+                        extended.bindings.push((index, self.capture(value)?));
                     }
                     next.push(extended);
                 } else if self.diagnostics {
@@ -873,7 +918,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `Some(None)` is a plain match; `Some(Some(v))` also carries a value.
-    fn terminal(&self, sym: &Sym, at: usize) -> Option<Option<Value>> {
+    fn terminal(&self, sym: &Sym, at: usize) -> Option<Option<Capture<'a>>> {
         let token = self.tokens.get(at)?;
         match (sym, token) {
             (Sym::Word(expected), Token::Word(word)) => (expected == word).then_some(None),
@@ -882,17 +927,17 @@ impl<'a> Parser<'a> {
             }
             (Sym::Mark(expected), Token::Mark(mark)) => (expected == mark).then_some(None),
             (Sym::Class(Class::Number), Token::Number(value) | Token::Grouped(value)) => {
-                Some(Some(Value::from(*value)))
+                Some(Some(Capture::Number(*value)))
             }
-            (Sym::Class(Class::Word), Token::Word(word)) => (!word
-                .starts_with(|c: char| c.is_ascii_digit()))
-            .then(|| Some(Value::from(word.clone()))),
+            (Sym::Class(Class::Word), Token::Word(word)) => {
+                (!word.starts_with(|c: char| c.is_ascii_digit())).then(|| Some(Capture::Word(word)))
+            }
             (Sym::Class(Class::Capitalized), Token::Word(word)) => word
                 .starts_with(char::is_uppercase)
-                .then(|| Some(Value::from(word.clone()))),
+                .then(|| Some(Capture::Word(word))),
             (Sym::Class(Class::SelfName), Token::SelfName(_))
             | (Sym::Class(Class::SelfFullName), Token::SelfName(0)) => {
-                Some(Some(Value::from("$self")))
+                Some(Some(Capture::Word("$self")))
             }
             (Sym::Class(Class::Newline), Token::Newline) => Some(None),
             _ => None,

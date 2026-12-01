@@ -56,43 +56,20 @@ pub(crate) use contracts::checked_call;
 pub(crate) use events::{either_event, unify_either_event};
 pub(crate) use keywords::{keyword_list, keyword_list_type, unify_keyword_list};
 pub(crate) use objects::{unify_zone, zone_card_members, zone_members};
-pub(crate) use repeated::{agreed, unify_agree};
+pub(crate) use repeated::unify_agree;
 pub(crate) use tokens::{
     append_token_abilities, unify_appended_token_abilities, unify_token_abilities,
     with_token_abilities,
 };
 
 pub(crate) fn conjuncts(value: Value, out: &mut Vec<Value>) {
-    match value.get("kind").and_then(Value::as_str) {
-        Some("Any") => {}
-        Some("AllOf") => {
-            if let Some(Value::Array(items)) = value.get("args") {
-                for item in items {
-                    conjuncts(item.clone(), out);
-                }
-            }
-        }
-        _ => out.push(value),
-    }
+    crate::semantic_values::conjuncts(&crate::semantic_values::WireValues, value, out);
 }
 
 /// `@and`: the conjunction of filters as the IR holds it, flat, with no `All` of one.
 pub(crate) fn conjunction(parts: Vec<Value>) -> Value {
-    if parts
-        .iter()
-        .any(|p| p.get("$sym").is_some() || p.as_str().is_some())
-    {
-        return serde_json::json!({"kind":"AllOf","args":parts});
-    }
-    let mut items = Vec::new();
-    for part in parts {
-        conjuncts(part, &mut items);
-    }
-    match items.len() {
-        0 => serde_json::json!({"kind": "Any"}),
-        1 => items.remove(0),
-        _ => serde_json::json!({"kind":"AllOf","args":items}),
-    }
+    crate::semantic_values::conjunction(&mut crate::semantic_values::WireValues, parts)
+        .expect("wire construction cannot fail")
 }
 
 pub(crate) fn subset(items: &[Value], mask: usize, keep: bool) -> Value {
@@ -481,11 +458,6 @@ pub(crate) fn unify_plus_one<'p, 'v>(
         ),
         _ => Vec::new(),
     }
-}
-
-/// `@subtype_name`: the subtype itself out of a filter for it.
-pub(crate) fn subtype_name(value: &Value) -> Value {
-    value["args"].clone()
 }
 
 pub(crate) fn unify_subtype_name<'p, 'v>(

@@ -29,7 +29,7 @@ pub(crate) struct CachedRule {
     pub(crate) text_id: u32,
     pub(crate) end_ex: u32,
     pub(crate) read_eof: bool,
-    pub(crate) readings: Readings,
+    pub(super) readings: Readings,
     pub(crate) steps: u64,
     pub(crate) rel_depth: u16,
     pub(crate) furthest: u32,
@@ -41,6 +41,8 @@ type CanonicalCacheEntry = (Value, Result<Value, String>);
 #[derive(Default)]
 pub struct ParseMemo {
     card_name: Option<String>,
+    grammar: String,
+    pub(super) values: Option<super::arena::Arena>,
     pub(crate) texts: Vec<Vec<Token>>,
     /// Keyed by `(u64::from(rule) << 32) | (at as u64)`.
     pub(crate) entries: HashMap<u64, Vec<CachedRule>>,
@@ -66,13 +68,38 @@ fn bit(v: usize) -> u64 {
 }
 
 impl ParseMemo {
+    pub(super) fn align_grammar(&mut self, grammar: &str, arena: &super::arena::Arena) {
+        if self.grammar != grammar
+            || self
+                .values
+                .as_ref()
+                .is_some_and(|values| !values.shares_constants(arena))
+        {
+            let name = self.card_name.take();
+            *self = Self::default();
+            self.card_name = name;
+            self.grammar.push_str(grammar);
+        } else if self
+            .values
+            .as_ref()
+            .is_some_and(super::arena::Arena::nears_limit)
+        {
+            self.clear_recognition();
+        }
+    }
+
+    fn clear_recognition(&mut self) {
+        self.values = None;
+        self.texts.clear();
+        self.entries.clear();
+        self.rule_bloom = 0;
+        self.at_bloom = 0;
+        self.total_entries = 0;
+    }
+
     pub(crate) fn align(&mut self, name: &str) {
         if self.card_name.as_deref() != Some(name) {
-            self.texts.clear();
-            self.entries.clear();
-            self.rule_bloom = 0;
-            self.at_bloom = 0;
-            self.total_entries = 0;
+            self.clear_recognition();
             self.abilities.clear();
             self.ability_count = 0;
             self.canonical.clear();

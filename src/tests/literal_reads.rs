@@ -57,18 +57,8 @@ fn compiled_literal_reads_preserve_all_values_work_and_refusals() {
     let mut grammar = grammar::load(lexical, &[("synthetic", SYNTAX)], &schema).unwrap();
     let literal = grammar.names["literal"];
     let marker = grammar.names["marker"];
-    assert!(
-        grammar
-            .literal_reads
-            .value(literal, &grammar.rules[literal as usize])
-            .is_some()
-    );
-    assert!(
-        grammar
-            .literal_reads
-            .value(marker, &grammar.rules[marker as usize])
-            .is_none()
-    );
+    assert!(grammar.literal_reads.value(literal).is_some());
+    assert!(grammar.literal_reads.value(marker).is_none());
     let mut cases = Vec::new();
     for text in [
         "Alpha",
@@ -114,6 +104,22 @@ fn compiled_literal_reads_preserve_all_values_work_and_refusals() {
             "{text:?} {limits:?} mode {mode}"
         );
     }
+}
+
+#[test]
+fn arena_bounds_the_expanded_size_of_shared_subtrees() {
+    use crate::parse::arena::{Arena, FillError};
+    use crate::semantic_values::SemanticValues;
+
+    let mut values = Arena::default();
+    let mut subtree = values.null();
+    for _ in 0..19 {
+        subtree = values.list([subtree, subtree]).unwrap();
+    }
+    assert!(matches!(
+        values.list([subtree, subtree]),
+        Err(FillError::Limit)
+    ));
 }
 
 #[test]

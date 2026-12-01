@@ -4,11 +4,11 @@
 use crate::functions::relative_modifiers;
 use crate::functions::target_scopes::unify as unify_targets;
 use crate::functions::{
-    agreed, append_token_abilities, applied, conjunction, contextual_reminder, continuous_parts,
-    either_event, entering, incremented, negated, product, saga_chapters, subtype_name,
-    unify_agree, unify_and, unify_appended_token_abilities, unify_apply, unify_continuous_parts,
-    unify_either_event, unify_negate, unify_plus_one, unify_subtype_name, unify_times,
-    unify_token_abilities, unify_zone, with_token_abilities, zone_card_members,
+    append_token_abilities, applied, contextual_reminder, continuous_parts, either_event, entering,
+    incremented, negated, product, saga_chapters, unify_agree, unify_and,
+    unify_appended_token_abilities, unify_apply, unify_continuous_parts, unify_either_event,
+    unify_negate, unify_plus_one, unify_subtype_name, unify_times, unify_token_abilities,
+    unify_zone, with_token_abilities, zone_card_members,
 };
 use crate::model::ir_schema::{Fields, Schema, Ty, TypeDef};
 use serde_json::{Map, Value};
@@ -530,6 +530,202 @@ fn fill_list(pieces: &[Item], bindings: &Bindings, at: usize) -> Result<Value, S
     Ok(Value::Array(items))
 }
 
+/// Apply a semantic symbol to its already evaluated operands.
+pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result<Value, String> {
+    if let Some(value) = crate::semantic_values::structural_symbol(
+        &mut crate::semantic_values::WireValues,
+        name,
+        &mut args,
+    )? {
+        return Ok(value);
+    }
+    if let Some(shared) = crate::functions::shared_statics::SharedStatic::named(name) {
+        let [subject, arms] = args.as_slice() else {
+            return Err(format!("@{name} needs a subject and static arms"));
+        };
+        return shared.fill(subject, arms);
+    }
+    match (name, args.as_slice()) {
+        _ if crate::functions::ability_labels::is_symbol(name) => {
+            return crate::functions::ability_labels::fill(name, &args);
+        }
+        ("implicit_card_set", [objects]) => {
+            return Ok(crate::bind::exile_followups::lexical(objects, at));
+        }
+        ("returned_conditional" | "returned_conditional_literal", [instructions]) => {
+            return crate::bind::returned_conditionals::annotate(
+                instructions,
+                name == "returned_conditional_literal",
+            );
+        }
+        ("implicit_return_grant" | "return_grant", [operation]) => {
+            return crate::bind::return_grants::annotate(
+                operation,
+                at,
+                name == "implicit_return_grant",
+            );
+        }
+        ("enchanted_creature_operand", [reference]) => {
+            return crate::bind::attached_counter_other::literal(reference, at);
+        }
+        ("departure_controller", [event, filter]) => {
+            return crate::bind::departure_controller::annotate(event, filter, at);
+        }
+        ("entering_controller", [ability]) => {
+            return crate::functions::entering::bind(ability);
+        }
+        ("class_levels", [rows]) => return crate::functions::class_levels::lower(rows),
+        ("saga_final_chapter", [chapters, number]) => {
+            return saga_chapters::agree(chapters, number);
+        }
+        (name, [ability, explanation]) if contextual_reminder::is_symbol(name) => {
+            return contextual_reminder::attach(name, ability, explanation);
+        }
+        ("recipient_pair", [left, right]) => {
+            return Ok(crate::functions::damage_recipients::pair(left, right));
+        }
+        ("integer_interval", [lower, upper]) => {
+            return crate::functions::integer_interval::build(lower, upper);
+        }
+        ("and_sequence" | "then_sequence" | "optional_then", [head, tail]) => {
+            return crate::functions::optional_scope::join(name, head, tail);
+        }
+        (
+            "single_reflexive_base" | "offered_action" | "independent_top_continuation",
+            [actions],
+        ) => return crate::functions::optional_scope::action_guard(name, actions),
+        (
+            "blocker_exception"
+            | "postposed_choice"
+            | "optional_action_program"
+            | "may_command_program",
+            [operand],
+        ) => {
+            return crate::functions::checked_operand(name, operand);
+        }
+        ("optional_program", [program]) => {
+            return crate::functions::optional_scope::program(program);
+        }
+        ("captured_targets" | "announced_targets", [actions]) => {
+            return crate::functions::target_scopes::guard(actions, name == "announced_targets");
+        }
+        ("or", _) => return crate::functions::filter_union::join(args),
+        ("relative_modifiers", [first, rest]) => {
+            return relative_modifiers::join(first, rest);
+        }
+        ("event_free_once", [ability]) => {
+            return crate::functions::trigger_batches::mark(ability);
+        }
+        ("either_event", [left, right]) => return Ok(either_event(left, right)),
+        ("mana_options", [colors]) => return crate::functions::mana_options(colors),
+        ("literal_mana_sequence", [first, rest]) => {
+            return crate::functions::literal_mana::join(first, rest);
+        }
+        ("restricted_mana", [body, restriction]) => {
+            return crate::functions::mana_restriction::attach(body, restriction);
+        }
+        ("singular_count" | "plural_count" | "plural_amount", [count]) => {
+            return crate::functions::counts::guard(name, count);
+        }
+        ("fixed_mana" | "variable_mana", [cost]) => {
+            return crate::functions::guard_cost(name, cost);
+        }
+        ("inline_counter_price" | "captured_counter_price", [expression]) => {
+            return crate::functions::guard_counter_price(name, expression);
+        }
+        ("keyword_abilities", [keywords]) => {
+            return crate::functions::keyword_list(keywords, "Keyword");
+        }
+        ("keyword_changes", [keywords]) => {
+            return crate::functions::keyword_list(keywords, "GrantKeyword");
+        }
+        ("continuous_parts", [template]) => return continuous_parts(template),
+        (name @ ("defining_static" | "defining_changes"), [value]) => {
+            return crate::functions::definitions::mark(name, value);
+        }
+        ("retain_animation_types", [changes]) => {
+            return crate::functions::retain_animation_types(changes);
+        }
+        ("retain_animation", [operation]) => {
+            return crate::functions::retain_animation(operation);
+        }
+        ("arrival_changes", [operation, changes]) => {
+            return crate::functions::arrival::changes(operation, changes);
+        }
+        ("times", [factor, count]) => return Ok(product(factor, count)),
+        ("repeated_damage_actor" | "unregenerable_one" | "unregenerable_each", _) => {
+            return crate::functions::sentence_edit(name, &args);
+        }
+        ("apply", [subject, body]) => return Ok(applied(subject, body.clone())),
+        ("computed_condition", [condition]) => {
+            return crate::functions::computed_condition::guard(condition).cloned();
+        }
+        ("number_condition", [condition]) => {
+            return crate::functions::number_condition::annotate(condition.clone());
+        }
+        ("exile_result", [operation]) => {
+            return crate::bind::exiled_card::annotate(operation, at);
+        }
+        ("life_recipient_value", [recipients, expression]) => {
+            return Ok(crate::bind::life_recipient_amount(
+                recipients, expression, at,
+            ));
+        }
+        ("where", [body, value]) => {
+            return crate::functions::number_condition::define_where(body, value, at);
+        }
+        ("written_x", [amount]) => {
+            return Ok(crate::functions::number_condition::written_amount(
+                amount.clone(),
+            ));
+        }
+        ("where_snapshot", [body, value]) => {
+            return crate::functions::value_snapshot::snapshot(body, value, at)
+                .map(crate::functions::number_condition::definition);
+        }
+        ("capture_amount", [body, value]) => {
+            return crate::functions::capture_amount::lower(body, value, at);
+        }
+        ("negate", [value]) => return Ok(negated(value)),
+        ("in_filter", [value]) => return Ok(crate::bind::filter_operand(value)),
+        ("zone_card_members", [objects]) => return Ok(zone_card_members(objects)),
+        ("plus_one", [value]) => return incremented(value),
+        ("token_abilities", [base, abilities]) => {
+            return with_token_abilities(base, abilities);
+        }
+        ("token_abilities_append", [base, abilities]) => {
+            return append_token_abilities(base, abilities);
+        }
+        _ => {}
+    }
+    Ok(serde_json::json!({"$sym": name, "args": args, "at": at}))
+}
+
+/// These symbols carry lexical positions into the binder without evaluating
+/// or transforming their operands.
+pub(crate) fn binding_marker(name: &str) -> bool {
+    matches!(
+        name,
+        "next"
+            | "mark"
+            | "choice_mark"
+            | "marked"
+            | "back"
+            | "prior"
+            | "last_result"
+            | "target"
+            | "slot"
+            | "last_slot"
+            | "next_slot"
+            | "scope"
+            | "announcement"
+            | "self"
+            | "holder"
+            | "resolution"
+            | "subject"
+    )
+}
+
 impl Pattern {
     /// Forward: replace each hole with the child's value. `at` is the token the
     /// production started on, which orders the binder's work as the text reads.
@@ -553,185 +749,7 @@ impl Pattern {
                     .iter()
                     .map(|a| a.fill(bindings, at))
                     .collect::<Result<Vec<_>, _>>()?;
-                if let Some(shared) = crate::functions::shared_statics::SharedStatic::named(name) {
-                    let [subject, arms] = args.as_slice() else {
-                        return Err(format!("@{name} needs a subject and static arms"));
-                    };
-                    return shared.fill(subject, arms);
-                }
-                match (name.as_str(), args.as_slice()) {
-                    _ if crate::functions::ability_labels::is_symbol(name) => {
-                        return crate::functions::ability_labels::fill(name, &args);
-                    }
-                    ("single_player", [players]) => {
-                        if players["kind"] != "One" {
-                            return Err("one player is required".into());
-                        }
-                        return Ok(players["args"].clone());
-                    }
-                    ("implicit_card_set", [objects]) => {
-                        return Ok(crate::bind::exile_followups::lexical(objects, at));
-                    }
-                    ("returned_conditional" | "returned_conditional_literal", [instructions]) => {
-                        return crate::bind::returned_conditionals::annotate(
-                            instructions,
-                            name == "returned_conditional_literal",
-                        );
-                    }
-                    ("implicit_return_grant" | "return_grant", [operation]) => {
-                        return crate::bind::return_grants::annotate(
-                            operation,
-                            at,
-                            name == "implicit_return_grant",
-                        );
-                    }
-                    ("enchanted_creature_operand", [reference]) => {
-                        return crate::bind::attached_counter_other::literal(reference, at);
-                    }
-                    ("departure_controller", [event, filter]) => {
-                        return crate::bind::departure_controller::annotate(event, filter, at);
-                    }
-                    ("entering_controller", [ability]) => {
-                        return crate::functions::entering::bind(ability);
-                    }
-                    ("class_levels", [rows]) => return crate::functions::class_levels::lower(rows),
-                    ("saga_final_chapter", [chapters, number]) => {
-                        return saga_chapters::agree(chapters, number);
-                    }
-                    (name, [ability, explanation]) if contextual_reminder::is_symbol(name) => {
-                        return contextual_reminder::attach(name, ability, explanation);
-                    }
-                    ("recipient_pair", [left, right]) => {
-                        return Ok(crate::functions::damage_recipients::pair(left, right));
-                    }
-                    ("integer_interval", [lower, upper]) => {
-                        return crate::functions::integer_interval::build(lower, upper);
-                    }
-                    ("and_sequence" | "then_sequence" | "optional_then", [head, tail]) => {
-                        return crate::functions::optional_scope::join(name, head, tail);
-                    }
-                    (
-                        "single_reflexive_base" | "offered_action" | "independent_top_continuation",
-                        [actions],
-                    ) => return crate::functions::optional_scope::action_guard(name, actions),
-                    (
-                        "blocker_exception"
-                        | "postposed_choice"
-                        | "optional_action_program"
-                        | "may_command_program",
-                        [operand],
-                    ) => {
-                        return crate::functions::checked_operand(name, operand);
-                    }
-                    ("optional_program", [program]) => {
-                        return crate::functions::optional_scope::program(program);
-                    }
-                    ("captured_targets" | "announced_targets", [actions]) => {
-                        return crate::functions::target_scopes::guard(
-                            actions,
-                            name == "announced_targets",
-                        );
-                    }
-                    ("unordered", [_]) => return unordered_items(args),
-                    ("and", _) => return Ok(conjunction(args)),
-                    ("or", _) => return crate::functions::filter_union::join(args),
-                    ("relative_modifiers", [first, rest]) => {
-                        return relative_modifiers::join(first, rest);
-                    }
-                    ("event_free_once", [ability]) => {
-                        return crate::functions::trigger_batches::mark(ability);
-                    }
-                    ("either_event", [left, right]) => return Ok(either_event(left, right)),
-                    ("agree", [first, repeated]) => return agreed(first, repeated),
-                    ("mana_options", [colors]) => return crate::functions::mana_options(colors),
-                    ("literal_mana_sequence", [first, rest]) => {
-                        return crate::functions::literal_mana::join(first, rest);
-                    }
-                    ("restricted_mana", [body, restriction]) => {
-                        return crate::functions::mana_restriction::attach(body, restriction);
-                    }
-                    ("singular_count" | "plural_count" | "plural_amount", [count]) => {
-                        return crate::functions::counts::guard(name, count);
-                    }
-                    ("fixed_mana" | "variable_mana", [cost]) => {
-                        return crate::functions::guard_cost(name, cost);
-                    }
-                    ("inline_counter_price" | "captured_counter_price", [expression]) => {
-                        return crate::functions::guard_counter_price(name, expression);
-                    }
-                    ("keyword_abilities", [keywords]) => {
-                        return crate::functions::keyword_list(keywords, "Keyword");
-                    }
-                    ("keyword_changes", [keywords]) => {
-                        return crate::functions::keyword_list(keywords, "GrantKeyword");
-                    }
-                    ("continuous_parts", [template]) => return continuous_parts(template),
-                    (name @ ("defining_static" | "defining_changes"), [value]) => {
-                        return crate::functions::definitions::mark(name, value);
-                    }
-                    ("retain_animation_types", [changes]) => {
-                        return crate::functions::retain_animation_types(changes);
-                    }
-                    ("retain_animation", [operation]) => {
-                        return crate::functions::retain_animation(operation);
-                    }
-                    ("arrival_changes", [operation, changes]) => {
-                        return crate::functions::arrival::changes(operation, changes);
-                    }
-                    ("times", [factor, count]) => return Ok(product(factor, count)),
-                    ("repeated_damage_actor" | "unregenerable_one" | "unregenerable_each", _) => {
-                        return crate::functions::sentence_edit(name, &args);
-                    }
-                    ("apply", [subject, body]) => return Ok(applied(subject, body.clone())),
-                    ("computed_condition", [condition]) => {
-                        return crate::functions::computed_condition::guard(condition).cloned();
-                    }
-                    ("number_condition", [condition]) => {
-                        return crate::functions::number_condition::annotate(condition.clone());
-                    }
-                    ("exile_result", [operation]) => {
-                        return crate::bind::exiled_card::annotate(operation, at);
-                    }
-                    ("life_recipient_value", [recipients, expression]) => {
-                        return Ok(crate::bind::life_recipient_amount(
-                            recipients, expression, at,
-                        ));
-                    }
-                    ("where", [body, value]) => {
-                        return crate::functions::number_condition::define_where(body, value, at);
-                    }
-                    ("written_x", [amount]) => {
-                        return Ok(crate::functions::number_condition::written_amount(
-                            amount.clone(),
-                        ));
-                    }
-                    ("where_snapshot", [body, value]) => {
-                        return crate::functions::value_snapshot::snapshot(body, value, at)
-                            .map(crate::functions::number_condition::definition);
-                    }
-                    ("capture_amount", [body, value]) => {
-                        return crate::functions::capture_amount::lower(body, value, at);
-                    }
-                    ("negate", [value]) => return Ok(negated(value)),
-                    ("in_filter", [value]) => return Ok(crate::bind::filter_operand(value)),
-                    ("zone_card_members", [objects]) => return Ok(zone_card_members(objects)),
-                    ("gap", [value]) => {
-                        return Ok(serde_json::json!({"kind": "Gap", "args": value}));
-                    }
-                    ("subtype_name", [value]) => return Ok(subtype_name(value)),
-                    ("plus_one", [value]) => return incremented(value),
-                    ("token_abilities", [base, abilities]) => {
-                        return with_token_abilities(base, abilities);
-                    }
-                    ("token_abilities_append", [base, abilities]) => {
-                        return append_token_abilities(base, abilities);
-                    }
-                    ("length", [Value::Array(items)]) => {
-                        return Ok(serde_json::json!({"kind": "Constant", "args": items.len()}));
-                    }
-                    _ => {}
-                }
-                Ok(serde_json::json!({"$sym": name, "args": args, "at": at}))
+                fill_symbol(name, args, at)
             }
         }
     }
@@ -1122,14 +1140,6 @@ fn unify_returned<'p, 'v>(
         bindings,
         name == "returned_conditional_literal",
     )
-}
-
-/// `@unordered` fills as its one array argument.
-fn unordered_items(args: Vec<Value>) -> Result<Value, String> {
-    match <[Value; 1]>::try_from(args) {
-        Ok([items]) if items.is_array() => Ok(items),
-        _ => Err("@unordered requires an array value".into()),
-    }
 }
 
 /// Whether a symbol matches a value that is not itself a symbol node exactly when its
