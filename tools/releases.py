@@ -152,7 +152,9 @@ def runtime_archive(binaries, path, staging, env):
     raw = staging/'grammar.table'
     subprocess.run([str(binaries/'compile-grammar'), str(raw)],
                    cwd=ROOT, env=env, check=True)
-    with raw.open('rb') as source, lzma.open(path, 'xb', preset=9 | lzma.PRESET_EXTREME) as packed:
+    filters = [{'id': lzma.FILTER_LZMA2, 'preset': 9 | lzma.PRESET_EXTREME,
+                'dict_size': 32 * 1024 * 1024, 'lc': 4, 'pb': 0}]
+    with raw.open('rb') as source, lzma.open(path, 'xb', filters=filters) as packed:
         shutil.copyfileobj(source, packed)
 
 

@@ -54,7 +54,7 @@ Use the full compiler and the `xz-table` feature with the same buffer API.
 mkdir -p .cache/guarded-wasm
 cargo run --locked --release --features cli,compiled-grammar \
   --bin compile-grammar -- .cache/guarded-wasm/full.table
-xz -9e --keep .cache/guarded-wasm/full.table
+xz --keep --lzma2=preset=9e,dict=32MiB,lc=4,pb=0 .cache/guarded-wasm/full.table
 ORACLE_SLICE_PATH="$PWD/.cache/guarded-wasm/full.table.xz" \
   CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/.cache/guarded-wasm/target}" \
   cargo build --locked --release --features xz-table --target wasm32-unknown-unknown \

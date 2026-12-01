@@ -116,7 +116,7 @@ To generate a table from a checkout:
 mkdir -p .cache
 cargo run --locked --release --features cli,compiled-grammar --bin compile-grammar \
   -- .cache/grammar.table
-xz -9e --keep .cache/grammar.table
+xz --keep --lzma2=preset=9e,dict=32MiB,lc=4,pb=0 .cache/grammar.table
 ```
 
 With the `compiled-grammar` feature, pass the decoded bytes to
