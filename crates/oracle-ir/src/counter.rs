@@ -251,6 +251,7 @@ pub enum CounterName {
     GravyCounter,
     DeceitCounter,
     TransformationCounter,
+    Custom(String),
 }
 
 #[inline]

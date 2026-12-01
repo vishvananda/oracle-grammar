@@ -219,6 +219,7 @@ mod tests {
             Refusal::NoParse {
                 furthest: 1,
                 tokens: 2,
+                vocabulary_hint: None,
             },
             Refusal::Binding("reference".into()),
             Refusal::Limit("work".into()),

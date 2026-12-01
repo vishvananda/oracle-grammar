@@ -382,7 +382,9 @@ fn judge(
                 Refusal::Lexical(_) => score.lexical += 1,
                 Refusal::Limit(_) => score.limit += 1,
                 Refusal::Binding(_) => score.binding += 1,
-                Refusal::NoParse { furthest, tokens } => {
+                Refusal::NoParse {
+                    furthest, tokens, ..
+                } => {
                     score.no_parse += 1;
                     let frontier = engine.frontier_at(name, &text, furthest);
                     row["syntax"] =

@@ -277,13 +277,29 @@ fn run(
         evidence.unbound_candidates = values.len();
     }
     if values.is_empty() {
-        if capture {
-            evidence.record(Stage::Syntax, None, "no whole-input reading");
+        if matches!(recognition, Recognition::Verify(_)) {
+            return Err(Refusal::NoParse {
+                furthest: parser.furthest,
+                tokens: tokens.len(),
+                vocabulary_hint: None,
+            });
         }
-        return Err(Refusal::NoParse {
-            furthest: parser.furthest,
-            tokens: tokens.len(),
-        });
+        let refusal = super::vocabulary_hint::refusal(&engine.grammar, &tokens, parser.furthest);
+        if capture {
+            let hint = match &refusal {
+                Refusal::NoParse {
+                    vocabulary_hint: Some(hint),
+                    ..
+                } => Some(hint.to_string()),
+                _ => None,
+            };
+            evidence.record(
+                Stage::Syntax,
+                None,
+                hint.as_deref().unwrap_or("no whole-input reading"),
+            );
+        }
+        return Err(refusal);
     }
     // The whole syntax parse already finished. Only skip binding additional
     // candidates if even distinct valid readings cannot exceed the limit.

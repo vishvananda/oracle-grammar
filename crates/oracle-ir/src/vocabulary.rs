@@ -22,6 +22,6 @@ pub use planeswalker_type::PlaneswalkerType;
 mod plane_type;
 pub use plane_type::PlaneType;
 mod sub_type;
-pub use sub_type::SubType;
+pub use sub_type::{CustomSubtype, SubType, SubtypeDomain};
 mod counter_type;
 pub use counter_type::CounterType;

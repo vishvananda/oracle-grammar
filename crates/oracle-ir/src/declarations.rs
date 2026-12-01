@@ -117,6 +117,16 @@ pub const SOURCES: &[Source] = &[
         role: Role::Semantic,
     },
     Source {
+        path: "src/vocabulary/sub_type.rs",
+        text: include_str!("vocabulary/sub_type.rs"),
+        role: Role::Vocabulary,
+    },
+    Source {
+        path: "src/vocabulary/creature_type.rs",
+        text: include_str!("vocabulary/creature_type.rs"),
+        role: Role::Vocabulary,
+    },
+    Source {
         path: "src/counter.rs",
         text: include_str!("counter.rs"),
         role: Role::Vocabulary,

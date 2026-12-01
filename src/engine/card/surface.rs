@@ -127,6 +127,11 @@ pub(super) fn creature_note_types(
     }
     let mut kinds = Vec::new();
     for subtype in &context.subtypes {
+        if let crate::model::mtg_types::SubType::Custom(custom) = subtype
+            && custom.domain != crate::model::mtg_types::SubtypeDomain::Creature
+        {
+            continue;
+        }
         let value = serde_json::to_value(subtype).map_err(|error| error.to_string())?;
         if CreatureType::deserialize(&value).is_ok() && !kinds.contains(&value) {
             kinds.push(value);

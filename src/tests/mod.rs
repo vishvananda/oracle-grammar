@@ -961,6 +961,7 @@ mod searched_card;
 mod resolving_untaps;
 
 mod characteristic_tail_replacements;
+mod custom_vocabulary;
 mod discard_event_counts;
 mod physical_actions;
 mod print_speed;

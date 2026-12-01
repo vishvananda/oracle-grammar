@@ -373,4 +373,5 @@ pub enum CreatureType {
     Shrimp,
     Paratrooper,
     Wrestler,
+    Custom(super::CustomSubtype),
 }

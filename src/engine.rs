@@ -27,7 +27,9 @@ mod print_audit;
 mod printing;
 mod spell_paragraphs;
 mod stickers;
+mod vocabulary_hint;
 pub use printing::Enumerated;
+pub use vocabulary_hint::VocabularyHint;
 
 pub mod diagnostics;
 
@@ -152,9 +154,36 @@ pub struct Engine {
 pub enum Refusal {
     Lexical(String),
     Limit(String),
-    NoParse { furthest: usize, tokens: usize },
+    NoParse {
+        furthest: usize,
+        tokens: usize,
+        vocabulary_hint: Option<VocabularyHint>,
+    },
     Binding(String),
 }
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Lexical(message) | Self::Limit(message) | Self::Binding(message) => {
+                f.write_str(message)
+            }
+            Self::NoParse {
+                furthest,
+                tokens,
+                vocabulary_hint,
+            } => {
+                write!(f, "stopped at token {furthest} of {tokens}")?;
+                if let Some(hint) = vocabulary_hint {
+                    write!(f, ". {hint}")?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+impl std::error::Error for Refusal {}
 
 #[derive(Debug)]
 pub struct Parsed {
@@ -207,13 +236,27 @@ impl Engine {
     }
 
     pub fn load_with(replaced: &[(String, String)]) -> Result<Self, String> {
+        Self::load_grammar(replaced, None)
+    }
+
+    /// Load a grammar for a catalog or editor that declares custom vocabulary.
+    pub fn load_custom(vocabulary: &crate::vocabulary::CustomVocabulary) -> Result<Self, String> {
+        Self::load_grammar(&[], Some(vocabulary))
+    }
+
+    fn load_grammar(
+        replaced: &[(String, String)],
+        vocabulary: Option<&crate::vocabulary::CustomVocabulary>,
+    ) -> Result<Self, String> {
         let schema = card::schema()?;
         let modules = syntax(replaced)?;
         let syntax: Vec<(&str, &str)> = modules
             .iter()
             .map(|(n, t)| (n.as_str(), t.as_str()))
             .collect();
-        Self::from_grammar(grammar::load(LEXICAL, &syntax, &schema)?)
+        Self::from_grammar(grammar::load_with_vocabulary(
+            LEXICAL, &syntax, &schema, vocabulary,
+        )?)
     }
 
     fn from_grammar(mut grammar: Grammar) -> Result<Self, String> {

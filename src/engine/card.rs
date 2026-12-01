@@ -278,10 +278,11 @@ impl Engine {
         let mut parser = Parser::new(&self.grammar, &tokens, self.limits).without(&card_off);
         let values = parser.whole(root).map_err(Refusal::Limit)?;
         if values.is_empty() {
-            return Err(Refusal::NoParse {
-                furthest: parser.furthest,
-                tokens: tokens.len(),
-            });
+            return Err(super::vocabulary_hint::refusal(
+                &self.grammar,
+                &tokens,
+                parser.furthest,
+            ));
         }
         let mut counters = parser.counters.clone();
         let mut readings = Vec::new();

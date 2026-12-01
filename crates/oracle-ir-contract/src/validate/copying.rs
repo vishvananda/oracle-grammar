@@ -19,6 +19,12 @@ impl Scope<'_> {
             CopyException::SetName(name) if name.is_empty() => Err("copy name cannot be empty".into()),
             CopyException::SetTypes { card_types, subtypes } => {
                 for subtype in subtypes {
+                    if let crate::mtg_types::SubType::Custom(custom) = subtype {
+                        if !card_types.iter().any(|ty| crate::mtg_types::SubtypeDomain::for_card_type(ty) == Some(custom.domain)) {
+                            return Err("copy subtype has no corresponding card type".into());
+                        }
+                        continue;
+                    }
                     let value=serde_json::to_value(subtype).map_err(|e|e.to_string())?;
                     let fits=card_types.iter().any(|t| match t {
                         crate::mtg_types::CardType::Creature | crate::mtg_types::CardType::Kindred => serde_json::from_value::<crate::mtg_types::CreatureType>(value.clone()).is_ok(),

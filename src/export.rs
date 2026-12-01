@@ -26,18 +26,25 @@ pub struct SourceFace {
 /// Decode original Scryfall Oracle bulk JSON, without rewriting Oracle text.
 /// Unsupported source characteristics become per-face refusals, never defaults.
 pub fn scryfall(records: &[Value]) -> Result<Vec<SourceFace>, String> {
-    source::scryfall(records)
+    source::scryfall(records, None)
 }
+
+/// Decode source metadata with the same vocabulary used to load a custom engine.
+pub fn scryfall_with_vocabulary(
+    records: &[Value],
+    vocabulary: &crate::vocabulary::CustomVocabulary,
+) -> Result<Vec<SourceFace>, String> {
+    source::scryfall(records, Some(vocabulary))
+}
+
+pub(crate) use source::infer_type_line;
 
 fn refusal(why: Refusal) -> (&'static str, String) {
     match why {
         Refusal::Limit(why) => ("limit", why),
         Refusal::Lexical(why) => ("lexical", why),
         Refusal::Binding(why) => ("binding", why),
-        Refusal::NoParse { furthest, tokens } => (
-            "no_parse",
-            format!("stopped at token {furthest} of {tokens}"),
-        ),
+        Refusal::NoParse { .. } => ("no_parse", why.to_string()),
     }
 }
 

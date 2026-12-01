@@ -100,11 +100,27 @@ The semantic contract is a typed, versioned model. Closed vocabularies use enums
 or validated semantic IDs. Numeric operands retain their domain and structure.
 Serialized inputs must pass schema and semantic validation before acceptance.
 
-The current template and binding implementation uses schema-checked JSON values
-as its construction substrate, then validates native structures. That is not a
-claim that every internal intermediate value is a native Rust enum. Future IR
-work should strengthen typed continuity without creating a second interpretation
-of the grammar.
+The parser constructs intermediate values in a bounded arena. Rule results share
+child handles and reuse interned text and field names. Literal-only rules share
+precompiled values across parses. Some semantic operators materialize JSON values
+to use the existing implementation. Binding, canonicalization and inverse
+rendering use schema-checked JSON values. Complete abilities are validated as
+native IR.
+
+`Engine::load()` uses the standard vocabulary. Custom catalogs can declare
+subtypes and named counters in `CustomVocabulary` and pass it to
+`Engine::load_custom()` and `export::scryfall_with_vocabulary`. A custom subtype
+carries its domain and spelling in the AST. Declare a plural when the rules text
+uses one. `CustomVocabulary::infer_type_line` can learn a single unfamiliar
+subtype when its domain and segmentation are unambiguous. Named counters are
+declared explicitly. A syntax refusal can carry a `VocabularyHint` with a likely
+missing spelling near the parse frontier. Printed type-line errors report the
+unfamiliar portion of the type line. The native source export also accepts a
+declaration file with `--custom-vocabulary PATH`.
+
+```json
+{"subtypes":[{"domain":"Creature","name":"Aetherwright","plural":"Aetherwrights"}],"counters":["lumen"]}
+```
 
 Context binding and spelling metadata remain separate. Retained text, labels,
 JSON key order and debug names cannot act as hidden semantic operands.

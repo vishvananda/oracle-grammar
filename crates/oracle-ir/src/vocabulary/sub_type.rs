@@ -649,4 +649,67 @@ pub enum SubType {
     Shrimp,
     Paratrooper,
     Wrestler,
+    Custom(CustomSubtype),
+}
+
+/// The rules category distinguishes identically spelled custom subtypes.
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    PartialEq,
+    Hash,
+    serde::Deserialize,
+    serde::Serialize,
+    bincode::Encode,
+    bincode::Decode,
+)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub enum SubtypeDomain {
+    Artifact,
+    Battle,
+    Creature,
+    Dungeon,
+    Enchantment,
+    Land,
+    Plane,
+    Planeswalker,
+    Spell,
+}
+
+impl SubtypeDomain {
+    pub fn for_card_type(ty: &super::CardType) -> Option<Self> {
+        use super::CardType;
+        Some(match ty {
+            CardType::Artifact => Self::Artifact,
+            CardType::Battle => Self::Battle,
+            CardType::Creature | CardType::Kindred => Self::Creature,
+            CardType::Dungeon => Self::Dungeon,
+            CardType::Enchantment => Self::Enchantment,
+            CardType::Instant | CardType::Sorcery => Self::Spell,
+            CardType::Land => Self::Land,
+            CardType::Plane => Self::Plane,
+            CardType::Planeswalker => Self::Planeswalker,
+            _ => return None,
+        })
+    }
+}
+
+/// A portable subtype identity. Parser-local vocabulary indexes are not wire data.
+#[derive(
+    Clone,
+    Debug,
+    Eq,
+    PartialEq,
+    Hash,
+    serde::Deserialize,
+    serde::Serialize,
+    bincode::Encode,
+    bincode::Decode,
+)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+pub struct CustomSubtype {
+    pub domain: SubtypeDomain,
+    pub name: String,
 }

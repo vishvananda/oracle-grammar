@@ -23,6 +23,7 @@ pub mod starts;
 pub mod style;
 pub mod tokens;
 mod traverse;
+pub mod vocabulary;
 
 #[cfg(test)]
 mod saved_meaning_preflight;

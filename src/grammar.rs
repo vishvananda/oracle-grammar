@@ -438,6 +438,15 @@ struct Builder {
 /// `lexical` declares token classes. Their rules are checked for existence and
 /// never compiled, because the tokenizer is the lexical level.
 pub fn load(lexical: &str, syntax: &[(&str, &str)], schema: &Schema) -> Result<Grammar, String> {
+    load_with_vocabulary(lexical, syntax, schema, None)
+}
+
+pub(crate) fn load_with_vocabulary(
+    lexical: &str,
+    syntax: &[(&str, &str)],
+    schema: &Schema,
+    vocabulary: Option<&crate::vocabulary::CustomVocabulary>,
+) -> Result<Grammar, String> {
     let mut sources = String::from(lexical);
     for (name, text) in syntax {
         sources.push_str("\n/* file: ");
@@ -506,6 +515,9 @@ pub fn load(lexical: &str, syntax: &[(&str, &str)], schema: &Schema) -> Result<G
     }
     if let Some((_, source)) = syntax.iter().find(|(name, _)| *name == "labels") {
         grammar.presentation_labels = presentation_labels(source)?;
+    }
+    if let Some(vocabulary) = vocabulary {
+        vocabulary.apply(&mut grammar)?;
     }
     initialize(&mut grammar)?;
     Ok(grammar)
