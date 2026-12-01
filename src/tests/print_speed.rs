@@ -128,7 +128,7 @@ fn to_rtokens(engine: &Engine, tokens: &[Token]) -> (Vec<RToken>, Vec<String>, u
     let mut flags = 0u64;
     for tok in tokens {
         match tok {
-            Token::Word(w) => {
+            Token::Word(w) | Token::MeldName(w) => {
                 if let Some(&id) = table.ids.get(w.as_str()) {
                     flags |= table.word_flags[id as usize];
                     rtoks.push(RToken::Word(id));

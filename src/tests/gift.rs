@@ -14,6 +14,22 @@ fn draws(ability: &Value) -> Vec<Value> {
 }
 
 #[test]
+fn modal_gift_preserves_the_same_mode_announcement_in_both_branches() {
+    let text = "Gift a card\nChoose one —\n• You gain 2 life.\n• You gain 3 life.";
+    let reading = gift_frame(text);
+    let args = &reading[0]["args"];
+    assert_eq!(args["promised"], args["unpromised"]);
+    let modes = &args["promised"]["args"]["announcement"]["modes"];
+    assert_eq!(modes["options"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        modes["count"]["minimum"],
+        crate::model::value::node!({"kind":"Constant", "args":1})
+    );
+    assert_eq!(modes["count"]["maximum"], modes["count"]["minimum"]);
+    assert_eq!(printed_types(&reading, &["Instant"]), text);
+}
+
+#[test]
 fn gift_allowed_faces_preserve_reviewed_native_meanings() {
     let fixture: Value =
         serde_json::from_str(include_str!("../../tests/fixtures/gift.json")).unwrap();

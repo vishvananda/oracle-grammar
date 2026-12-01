@@ -166,7 +166,7 @@ pub fn literal_key(literal: &str) -> Option<u32> {
 /// line break have keys no terminal spells.
 pub fn token_key(token: &Token) -> u32 {
     match token {
-        Token::Word(word) => word_key(word),
+        Token::Word(word) | Token::MeldName(word) => word_key(word),
         Token::Number(number) | Token::Grouped(number) => word_key(&number.to_string()),
         Token::Mark(mark) => word_key(mark.encode_utf8(&mut [0; 4])),
         Token::SelfName(_) => word_key("\u{0}self"),

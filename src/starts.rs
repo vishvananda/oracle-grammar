@@ -14,9 +14,10 @@ const MARK: usize = 3;
 const SELF_NAME: usize = 4;
 const NEWLINE: usize = 5;
 const END: usize = 6;
-const CLASSES: usize = 7;
+const MELD_NAME: usize = 7;
+const CLASSES: usize = 8;
 /// An alternative that can derive nothing starts at any token, or at none.
-const EVERY_CLASS: u8 = (1 << CLASSES) - 1;
+const EVERY_CLASS: u8 = u8::MAX;
 
 /// Thresholds for choosing per-rule lookup structure.
 const SMALL_LIMIT: usize = 8;
@@ -93,6 +94,7 @@ fn class_mask(class: Class) -> u8 {
         Class::Capitalized => 1 << UPPER,
         Class::SelfName | Class::SelfFullName => 1 << SELF_NAME,
         Class::Newline => 1 << NEWLINE,
+        Class::MeldName => 1 << MELD_NAME,
     }
 }
 
@@ -308,6 +310,10 @@ impl Starts {
             Some(Token::SelfName(_)) => Look {
                 key: None,
                 class: SELF_NAME,
+            },
+            Some(Token::MeldName(_)) => Look {
+                key: None,
+                class: MELD_NAME,
             },
             Some(Token::Newline) => Look {
                 key: None,

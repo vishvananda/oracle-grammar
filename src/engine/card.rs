@@ -276,15 +276,40 @@ impl Engine {
             card_off.insert(*wrapper);
         }
         let mut parser = Parser::new(&self.grammar, &tokens, self.limits).without(&card_off);
-        let values = parser.whole(root).map_err(Refusal::Limit)?;
-        if values.is_empty() {
-            return Err(super::vocabulary_hint::refusal(
-                &self.grammar,
-                &tokens,
-                parser.furthest,
-            ));
-        }
+        let mut values = parser.whole(root).map_err(Refusal::Limit)?;
         let mut counters = parser.counters.clone();
+        let mut scoped_refusal = None;
+        if values.is_empty()
+            && let Some(meld) = source
+                .and_then(|context| context.meld.as_ref())
+                .filter(|meld| meld.valid_for(name))
+        {
+            let scoped = self
+                .tokenize_oracle_with_meld(text, &names, Some(meld))
+                .map_err(Refusal::Lexical)?;
+            if scoped != tokens {
+                let mut limits = self.limits;
+                limits.steps = limits.steps.saturating_sub(counters.steps);
+                let mut retry = Parser::new(&self.grammar, &scoped, limits).without(&card_off);
+                values = retry.whole(root).map_err(Refusal::Limit)?;
+                counters.steps += retry.counters.steps;
+                counters.rule_calls += retry.counters.rule_calls;
+                counters.memo_hits += retry.counters.memo_hits;
+                counters.first_prunes += retry.counters.first_prunes;
+                if values.is_empty() {
+                    scoped_refusal = Some(super::vocabulary_hint::refusal(
+                        &self.grammar,
+                        &scoped,
+                        retry.furthest,
+                    ));
+                }
+            }
+        }
+        if values.is_empty() {
+            return Err(scoped_refusal.unwrap_or_else(|| {
+                super::vocabulary_hint::refusal(&self.grammar, &tokens, parser.furthest)
+            }));
+        }
         let mut readings = Vec::new();
         let mut failure = None;
         let permanent_source = permanent_spell_source(&types);

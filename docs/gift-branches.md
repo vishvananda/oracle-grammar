@@ -9,9 +9,11 @@ Spell specialization shares the existing kicker branch machinery. Bind the
 whole spell first, then project its promise predicates into two independent
 Spell branches. Negation, conjunction and disjunction preserve any remaining
 predicate. Targets used only in the promised branch disappear from the other
-announcement; dependencies between target specifications remain closed. Modal
-announcements are refused by this specialization until their own contract is
-implemented. Nested ability frames are not projected into the parent's choice.
+announcement; dependencies between target specifications remain closed. A modal
+spell whose entire announcement and resolution are independent of the Gift
+election shares its bound spell in both alternatives. This preserves each
+mode's own targets and keeps delivery on the Gift frame. Nested ability frames
+retain their own choices.
 
 A leading then-condition owns its conjunction or a closed instruction with
 dependent followups, such as a reveal-until/put/remainder sequence or a payment

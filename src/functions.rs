@@ -5,6 +5,7 @@ use crate::pattern::{Bindings, Pattern};
 
 pub(crate) mod arrival;
 pub(crate) mod attachment_view;
+pub(crate) mod backup;
 mod branches;
 pub(crate) mod capture_amount;
 pub(crate) mod class_levels;
@@ -18,11 +19,14 @@ pub(crate) mod counts;
 pub(crate) mod damage_recipients;
 pub(crate) mod definitions;
 pub(crate) mod integer_interval;
+pub(crate) mod introduced_names;
 pub(crate) mod number_condition;
 pub(crate) mod overload;
 pub(crate) mod payment;
 pub(crate) mod unordered;
-pub(crate) use branches::{Choice, beheld_kind, branch_bounds, casting_branch, unify_branch};
+pub(crate) use branches::{
+    Choice, beheld_kind, branch_bounds, casting_branch, gift_independent_modal, unify_branch,
+};
 pub(crate) use costs::{guard_cost, guard_counter_price, unify_cost_guard, unify_counter_price};
 mod contracts;
 pub(crate) mod entering;

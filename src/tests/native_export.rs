@@ -6,6 +6,98 @@ fn raw(id: &str, name: &str, text: &str) -> Value {
 }
 
 #[test]
+fn meld_source_names_bind_the_exact_partner_and_result() {
+    let engine = crate::test_support::engine();
+    let name = "Harbor Watch";
+    let partner = "Mara, the Beacon Keeper";
+    let result = "Midnight Harbor";
+    let text = format!(
+        "{{0}}: If you both own and control this creature and a creature named {partner}, exile them, then meld them into {result}."
+    );
+    let record = node!({
+        "oracle_id": "meld-front", "layout": "meld", "name": name,
+        "type_line": "Creature — Human", "mana_cost": "{1}",
+        "power": "1", "toughness": "2", "oracle_text": text,
+        "all_parts": [
+            {"component": "meld_part", "name": name},
+            {"component": "meld_part", "name": partner},
+            {"component": "meld_result", "name": result}
+        ]
+    });
+    let faces = scryfall(std::slice::from_ref(&record)).unwrap();
+    let exported = outcome(engine, &faces[0]);
+    assert_eq!(exported["status"], "unique", "{exported}");
+    let context: crate::engine::CardInputContext =
+        crate::model::value::from_value(&exported["context"]).unwrap();
+    let reading = CardReading {
+        abilities: exported["readings"][0]["card"]["abilities"].clone(),
+        notes: Vec::new(),
+    };
+    let printed = reading.abilities.to_string();
+    assert!(printed.contains(partner), "{reading:?}");
+    assert!(printed.contains(result), "{reading:?}");
+    let key = engine
+        .card_key_of_with_source(name, &reading, &context, &text, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail_with_source(name, &reading, &context, &key)
+            .unwrap(),
+        Some(text)
+    );
+    for bad_parts in [
+        node!([]),
+        node!([
+            {"component": "meld_part", "name": name},
+            {"component": "meld_part", "name": result},
+            {"component": "meld_result", "name": partner}
+        ]),
+    ] {
+        let mut bad_record = record.clone();
+        bad_record["all_parts"] = bad_parts;
+        let faces = scryfall(&[bad_record]).unwrap();
+        let rejected = outcome(engine, &faces[0]);
+        assert_eq!(rejected["status"], "refused", "{rejected}");
+    }
+}
+
+#[test]
+fn entry_choice_lists_preserve_printed_order_for_independent_domains() {
+    use crate::model::mtg_types::CardType;
+    let engine = crate::test_support::engine();
+    let name = "Harbor Watch";
+    let text = "As this creature enters, choose a color, an opponent, and a basic land type.";
+    let mut characteristics = crate::engine::empty_card_characteristics();
+    characteristics.card_types = vec![CardType::Creature];
+    let parsed = engine.parse_card(name, text, &characteristics).unwrap();
+    let [reading] = parsed.readings.as_slice() else {
+        panic!("expected exactly one reading: {parsed:?}");
+    };
+    let operations = reading.abilities[0]["args"]["body"]["instructions"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        operations
+            .iter()
+            .map(|entry| &entry["args"]["operation"]["args"]["kind"])
+            .collect::<Vec<_>>(),
+        [&node!("Color"), &node!("Player"), &node!("BasicLandType")]
+    );
+    let key = engine
+        .card_key_of(name, reading, &characteristics, text, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail(name, reading, &characteristics, &key)
+            .unwrap()
+            .as_deref(),
+        Some(text)
+    );
+}
+
+#[test]
 fn sticker_sheet_export_preserves_costs_abilities_and_stats() {
     let engine = crate::test_support::engine();
     let name = "Three Hot Dog Words";

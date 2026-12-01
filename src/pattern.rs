@@ -1,14 +1,15 @@
 //! `@sem` patterns: text form, elaboration against the IR schema, and the two
-//! directions of use. A filled pattern is ordinary serde JSON for the IR type;
+//! directions of use. A filled pattern is a semantic value for the IR type;
 //! a hole binds a child's value, never an omitted constraint.
 use crate::functions::relative_modifiers;
 use crate::functions::target_scopes::unify as unify_targets;
 use crate::functions::{
-    append_token_abilities, applied, contextual_reminder, continuous_parts, either_event, entering,
-    incremented, negated, product, saga_chapters, unify_agree, unify_and,
-    unify_appended_token_abilities, unify_apply, unify_continuous_parts, unify_either_event,
-    unify_negate, unify_plus_one, unify_subtype_name, unify_times, unify_token_abilities,
-    unify_zone, with_token_abilities, zone_card_members,
+    append_token_abilities, applied, computed_condition, contextual_reminder, continuous_parts,
+    copy_subject, damage_recipients, either_event, entering, incremented, integer_interval,
+    negated, product, saga_chapters, unify_agree, unify_and, unify_appended_token_abilities,
+    unify_apply, unify_continuous_parts, unify_either_event, unify_negate, unify_plus_one,
+    unify_subtype_name, unify_times, unify_token_abilities, unify_zone, with_token_abilities,
+    zone_card_members,
 };
 use crate::model::ir_schema::{Fields, Schema, Ty, TypeDef};
 use crate::model::value::{Map, Value, node};
@@ -639,6 +640,15 @@ pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result
         ("keyword_changes", [keywords]) => {
             return crate::functions::keyword_list(keywords, "GrantKeyword");
         }
+        ("backup_following", [amount, following]) => {
+            return crate::functions::backup::compose(amount, following);
+        }
+        (
+            name @ ("introduced_name" | "introduced_possessive" | "introduced_folded_possessive"),
+            [parts],
+        ) => {
+            return crate::functions::introduced_names::compose(name, parts);
+        }
         ("continuous_parts", [template]) => return continuous_parts(template),
         (name @ ("defining_static" | "defining_changes"), [value]) => {
             return crate::functions::definitions::mark(name, value);
@@ -936,13 +946,15 @@ impl Pattern {
                 return crate::bind::departure_controller::unify(args, value, bindings);
             }
             "entering_controller" => return entering::unify(args, value, bindings),
-            "copy_subject" => {
-                return crate::functions::copy_subject::unify(args, value, bindings);
-            }
+            "copy_subject" => return copy_subject::unify(args, value, bindings),
             "activation_exiled_card" => {
                 return crate::bind::activation_exile::unify(args, value, bindings);
             }
             "arrival_changes" => return crate::functions::arrival::unify(args, value, bindings),
+            "backup_following" => return crate::functions::backup::unify(args, value, bindings),
+            "introduced_name" | "introduced_possessive" | "introduced_folded_possessive" => {
+                return crate::functions::introduced_names::unify(args, value, bindings, name);
+            }
             "continuous_parts" => return unify_continuous_parts(args, value, bindings),
             "defining_static"
             | "defining_changes"
@@ -971,12 +983,8 @@ impl Pattern {
             _ if contextual_reminder::is_symbol(name) => {
                 return contextual_reminder::unify(name, args, value, bindings);
             }
-            "integer_interval" => {
-                return crate::functions::integer_interval::unify(args, value, bindings);
-            }
-            "recipient_pair" => {
-                return crate::functions::damage_recipients::unify(args, value, bindings);
-            }
+            "integer_interval" => return integer_interval::unify(args, value, bindings),
+            "recipient_pair" => return damage_recipients::unify(args, value, bindings),
             "and_sequence"
             | "then_sequence"
             | "optional_then"
@@ -1023,9 +1031,7 @@ impl Pattern {
                 return crate::functions::unify_sentence_edit(name, args, value, bindings);
             }
             "apply" => return unify_apply(args, value, bindings),
-            "computed_condition" => {
-                return crate::functions::computed_condition::unify(args, value, bindings);
-            }
+            "computed_condition" => return computed_condition::unify(args, value, bindings),
             "where" | "where_snapshot" | "capture_amount" | "written_x" => {
                 return crate::functions::number_condition::unify_definition(
                     name, args, value, bindings, ctx,

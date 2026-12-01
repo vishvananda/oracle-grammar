@@ -31,6 +31,7 @@ pub enum Class {
     SelfName,
     Newline,
     SelfFullName,
+    MeldName,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -421,6 +422,7 @@ fn class_of(name: &str) -> Option<Class> {
         "CAPITALIZED" => Some(Class::Capitalized),
         "SELF_NAME" => Some(Class::SelfName),
         "SELF_FULL_NAME" => Some(Class::SelfFullName),
+        "MELD_NAME" => Some(Class::MeldName),
         "NEWLINE" => Some(Class::Newline),
         _ => None,
     }

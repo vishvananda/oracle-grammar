@@ -5,6 +5,7 @@ use crate::engine::{CardNote, CardReading, Engine, LayoutReminder, Refusal};
 use crate::model::mtg_types::CardType;
 use crate::model::value::{Input, Value, node};
 use crate::model::{canonical, ir, validate};
+use crate::tokens::MeldNames;
 
 mod source;
 #[cfg(test)]
@@ -106,7 +107,7 @@ fn sticker_readings(engine: &Engine, face: &SourceFace) -> Result<Vec<Value>, Re
     Ok(readings)
 }
 
-fn meld_partner(face: &SourceFace) -> Option<&str> {
+fn meld_names(face: &SourceFace) -> Option<MeldNames> {
     if face.identity["layout"] != "meld" {
         return None;
     }
@@ -123,11 +124,21 @@ fn meld_partner(face: &SourceFace) -> Option<&str> {
     if names.next().is_some() || first == second {
         return None;
     }
-    match face.name.as_str() {
-        name if name == first => Some(second),
-        name if name == second => Some(first),
-        _ => None,
-    }
+    let partner = match face.name.as_str() {
+        name if name == first => second,
+        name if name == second => first,
+        _ => return None,
+    };
+    let mut results = parts
+        .iter()
+        .filter(|part| part["component"] == "meld_result")
+        .map(|part| part["name"].as_str());
+    let result = results.next()??;
+    let names = MeldNames {
+        partner: partner.to_owned(),
+        result: result.to_owned(),
+    };
+    (results.next().is_none() && names.valid_for(&face.name)).then_some(names)
 }
 
 /// Exhaustive native results, including all distinct supported interpretations.
@@ -152,6 +163,7 @@ pub fn outcome(engine: &Engine, face: &SourceFace) -> Value {
             .card_input_context(&face.name, &face.text, characteristics, printed.clone())
             .map_err(|why| ("source_context", why))?;
         context.transform_front = face.transform_front.clone();
+        context.meld = meld_names(face);
         // A Station box describes its conditional animation stage. It is not
         // an unconditional base P/T characteristic of the source artifact.
         if context.station_present {
@@ -182,7 +194,10 @@ pub fn outcome(engine: &Engine, face: &SourceFace) -> Value {
                     CardNote::LayoutReminder(LayoutReminder::OngoingScheme) => {
                         face.identity["layout"] == "scheme"
                     }
-                    CardNote::MeldWith(partner) => meld_partner(face) == Some(partner.as_str()),
+                    CardNote::MeldWith(partner) => context
+                        .meld
+                        .as_ref()
+                        .is_some_and(|names| &names.partner == partner),
                     _ => true,
                 };
                 if !matches {

@@ -21,6 +21,9 @@ pub struct CardInputContext {
     /// The original front name when reading the back of a transforming card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transform_front: Option<String>,
+    /// The physical partner and result named by the current Meld source record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meld: Option<tokens::MeldNames>,
     pub station_nonanimating: bool,
     pub station_animation: Option<StationAnimationBox>,
     pub station_present: bool,
@@ -122,6 +125,7 @@ impl Engine {
         Ok(CardInputContext {
             characteristics: characteristics.clone(),
             transform_front: None,
+            meld: None,
             station_nonanimating: station_present
                 && printed_power_toughness == PrintedPowerToughness::Absent,
             printed_power_toughness,

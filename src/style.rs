@@ -32,7 +32,7 @@ pub const LINE: &str = "$";
 /// A token as the table spells it. Numbers count alike, and so do card names.
 pub fn key_of(token: &Token) -> String {
     match token {
-        Token::Word(word) => word.clone(),
+        Token::Word(word) | Token::MeldName(word) => word.clone(),
         Token::Number(_) | Token::Grouped(_) => "#".to_string(),
         Token::Mark(mark) => mark.to_string(),
         Token::SelfName(_) => "@".to_string(),
@@ -978,7 +978,7 @@ impl Model {
     fn token_id(&self, token: &Token) -> Option<u32> {
         let mut mark = [0; 4];
         let key = match token {
-            Token::Word(word) => word.as_str(),
+            Token::Word(word) | Token::MeldName(word) => word.as_str(),
             Token::Number(_) | Token::Grouped(_) => "#",
             Token::Mark(symbol) => symbol.encode_utf8(&mut mark),
             Token::SelfName(_) => "@",

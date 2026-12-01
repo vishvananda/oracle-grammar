@@ -580,7 +580,7 @@ fn card_types_govern_shortened_self_names_and_guards() {
         s(&["Yisan, the Wanderer Bard", "Yisan"])
     );
 
-    // Non-legendary cards only use their full name (CR 201.5c).
+    // Do not infer shortened titles from “of” or “the” for ordinary cards.
     assert_eq!(
         Names::for_card("Knight of the Mists", &s(&["Creature", "Human", "Knight"])).names,
         s(&["Knight of the Mists"])
@@ -590,7 +590,7 @@ fn card_types_govern_shortened_self_names_and_guards() {
         s(&["Noggle the Mind"])
     );
 
-    // Legendary cards recognize CR 201.5c shortened forms without subtype false positives.
+    // Keep the wider legend-name heuristics free of these noun collisions.
     assert!(
         Names::for_card(
             "Garruk Relentless",

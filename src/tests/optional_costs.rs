@@ -6,6 +6,74 @@ use super::*;
 // Scored text drops reminder text, so these read as the corpus does.
 const BEHOLD: &str = "As an additional cost to cast this spell, you may behold a Dragon.";
 
+#[test]
+fn splice_return_payment_keeps_the_count_controller_and_plural_destination() {
+    let text = "You gain 3 life.\nSplice onto Arcane—Return two Islands you control to their owners' hands.";
+    let engine = engine();
+    let name = "Tidal Gift";
+    let mut characteristics = crate::engine::empty_card_characteristics();
+    characteristics.card_types = vec![crate::model::mtg_types::CardType::Instant];
+    let parsed = engine.parse_card(name, text, &characteristics).unwrap();
+    let [reading] = parsed.readings.as_slice() else {
+        panic!("expected a unique reading: {parsed:?}");
+    };
+    use crate::model::ir;
+    let abilities: Vec<ir::Ability> = crate::model::value::from_value(&reading.abilities).unwrap();
+    let cost = abilities
+        .iter()
+        .find_map(|ability| match ability {
+            ir::Ability::Mechanic {
+                mechanic: ir::Mechanic::SpliceOnto,
+                cost,
+                ..
+            } => cost.as_ref(),
+            _ => None,
+        })
+        .expect("Splice payment");
+    let [
+        ir::CostPart::Move {
+            selections,
+            destination: ir::MovementDestination::OwnersHand(_),
+        },
+    ] = cost.parts.as_slice()
+    else {
+        panic!("expected an owners' hands payment: {cost:?}");
+    };
+    let [
+        ir::CostObjectSelection {
+            objects:
+                ir::ObjectSet::Zone {
+                    kind: ir::ObjectKind::Permanent,
+                    scope: ir::ZoneScope::Shared(ir::EventZone::Battlefield),
+                    filter: ir::ObjectFilter::AllOf(filters),
+                },
+            choose: Some(ir::Count::Exactly(ir::Expr::Constant(2))),
+        },
+    ] = selections.as_slice()
+    else {
+        panic!("expected two battlefield selections: {selections:?}");
+    };
+    assert!(filters.iter().any(|filter| matches!(
+        filter,
+        ir::ObjectFilter::ControlledBy(ir::PlayerSet::One(ir::PlayerRef::AbilityController))
+    )));
+    assert!(filters.iter().any(|filter| matches!(
+        filter,
+        ir::ObjectFilter::Subtype(crate::model::mtg_types::SubType::Island)
+    )));
+    let key = engine
+        .card_key_of(name, reading, &characteristics, text, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail(name, reading, &characteristics, &key)
+            .unwrap()
+            .as_deref(),
+        Some(text)
+    );
+}
+
 fn branch<'a>(reading: &'a Value, keyword: &str) -> &'a Value {
     let ability = &reading[0];
     assert_eq!(ability["kind"], "CostBranch", "{reading:#}");

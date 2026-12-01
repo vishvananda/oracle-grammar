@@ -75,6 +75,7 @@ pub(super) fn input(engine: &Engine, sources: &Sources, face: &Value) -> Result<
                 characteristics: empty,
                 printed_power_toughness: PrintedPowerToughness::Unavailable,
                 transform_front: None,
+                meld: None,
                 station_nonanimating: false,
                 station_animation: None,
                 station_present: true,

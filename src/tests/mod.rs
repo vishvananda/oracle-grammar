@@ -937,6 +937,7 @@ mod reported_corrections;
 mod reported_issue_contracts;
 mod spell_x;
 
+mod admission_mechanics;
 mod arrivals_and_receipts;
 mod card_receipts;
 mod composed_clauses;

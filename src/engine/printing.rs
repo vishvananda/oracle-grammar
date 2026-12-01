@@ -712,19 +712,31 @@ impl Engine {
     ) -> Result<Option<Vec<String>>, String> {
         let names = Names::for_card(name, types);
         let target = self.tokenize_oracle(text, &names)?;
+        self.surface_key_for_tokens(root, &surfaces, &names, text, &target, ordered)
+    }
+
+    pub(super) fn surface_key_for_tokens(
+        &self,
+        root: u32,
+        surfaces: &[Value],
+        names: &Names,
+        text: &str,
+        target: &[tokens::Token],
+        ordered: bool,
+    ) -> Result<Option<Vec<String>>, String> {
         if target.len() > self.limits.tokens {
             return Err("key target token limit".into());
         }
-        let mut matcher = Matcher::new(&self.grammar, &target);
+        let mut matcher = Matcher::new(&self.grammar, target);
         for surface in surfaces {
-            if matcher.reaches(root, &surface) {
-                let steps = matcher.derivation(root, &surface);
+            if matcher.reaches(root, surface) {
+                let steps = matcher.derivation(root, surface);
                 let mut key: Vec<String> = steps
                     .iter()
                     .map(|(rule, index)| self.step_name(*rule, *index))
                     .collect();
                 if ordered {
-                    let rendered = tokens::detokenize(&target, &names);
+                    let rendered = tokens::detokenize(target, names);
                     let gaps = tokens::spacing_changes(text, &rendered)
                         .ok_or("key target disagrees with its lexical spelling")?;
                     key.extend(gaps.into_iter().map(|gap| format!("{GAP}{gap}")));

@@ -676,6 +676,143 @@ fn teamwork_reminder_preserves_the_optional_casting_branch() {
 }
 
 #[test]
+fn teamwork_can_leave_the_spell_program_unchanged() {
+    let mut context = empty_card_characteristics();
+    context.card_types.push(CardType::Instant);
+    let text = "Teamwork 2\nTarget creature gets +2/+2 until end of turn.";
+    let readings = super::engine().parse_card(NAME, text, &context).unwrap();
+    assert_eq!(readings.readings.len(), 1);
+    let reading = exact_roundtrip(text, &context);
+    let branch = &reading.abilities[0];
+    assert_eq!(branch["kind"], "CostBranch");
+    let args = &branch["args"];
+    assert_eq!(args["keyword"], "Teamwork");
+    assert_eq!(args["paid"], args["unpaid"]);
+    assert_eq!(
+        args["paid"]["args"]["announcement"]["targets"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn unreminded_spell_ascend_shares_the_resolving_program() {
+    let mut context = empty_card_characteristics();
+    let text = "Ascend\nYou gain 1 life.";
+    for kind in [CardType::Instant, CardType::Sorcery] {
+        context.card_types = vec![kind];
+        let readings = super::engine().parse_card(NAME, text, &context).unwrap();
+        assert_eq!(readings.readings.len(), 1);
+        let reading = exact_roundtrip(text, &context);
+        let spell = &reading.abilities[0];
+        assert_eq!(reading.abilities.as_array().unwrap().len(), 1);
+        assert_eq!(spell["kind"], "Spell");
+        let instructions = spell["args"]["body"]["instructions"].as_array().unwrap();
+        assert_eq!(instructions.len(), 2);
+        assert_eq!(
+            instructions[0]["args"]["operation"]["args"]["action"],
+            "Ascend"
+        );
+        assert_eq!(instructions[1]["args"]["operation"]["kind"], "GainLife");
+    }
+}
+
+#[test]
+fn cloak_uses_the_printed_number_of_top_library_cards() {
+    let mut context = empty_card_characteristics();
+    context.card_types.push(CardType::Sorcery);
+    for (text, count) in [
+        ("Cloak the top card of your library.", 1),
+        ("Cloak the top two cards of your library.", 2),
+    ] {
+        let readings = super::engine().parse_card(NAME, text, &context).unwrap();
+        assert_eq!(readings.readings.len(), 1, "{text}");
+        let reading = exact_roundtrip(text, &context);
+        let operation =
+            &reading.abilities[0]["args"]["body"]["instructions"][0]["args"]["operation"];
+        assert_eq!(operation["kind"], "Manifest");
+        assert_eq!(operation["args"]["cloak"], true);
+        assert_eq!(
+            operation["args"]["source"]["TopOfLibrary"]["count"],
+            crate::model::value::node!({"kind":"Constant","args":count})
+        );
+    }
+}
+
+#[test]
+fn goad_announced_targets_preserve_required_optional_and_group_counts() {
+    let mut context = empty_card_characteristics();
+    context.card_types.push(CardType::Instant);
+    for (text, count, operation_kind, set) in [
+        (
+            "Goad target creature.",
+            crate::model::value::node!({"Exactly":{"kind":"Constant","args":1}}),
+            "Keyword",
+            false,
+        ),
+        (
+            "Goad up to one target creature.",
+            crate::model::value::node!({"UpTo":{"kind":"Constant","args":1}}),
+            "Keyword",
+            false,
+        ),
+        (
+            "Goad two target creatures.",
+            crate::model::value::node!({"Exactly":{"kind":"Constant","args":2}}),
+            "KeywordEach",
+            true,
+        ),
+    ] {
+        let readings = super::engine().parse_card(NAME, text, &context).unwrap();
+        assert_eq!(readings.readings.len(), 1, "{text}");
+        let reading = exact_roundtrip(text, &context);
+        let spell = &reading.abilities[0]["args"];
+        assert_eq!(spell["announcement"]["targets"][0]["count"], count);
+        let action = &spell["body"]["instructions"][0]["args"]["operation"];
+        assert_eq!(action["kind"], operation_kind);
+        if set {
+            assert_eq!(action["args"]["objects"]["kind"], "Targets");
+            assert!(action["args"]["action"]["Goad"]["until"].is_null());
+        } else {
+            assert_eq!(action["args"]["action"]["Goad"]["object"]["kind"], "Target");
+        }
+    }
+}
+
+#[test]
+fn escape_accepts_singular_other_card_costs() {
+    let mut context = empty_card_characteristics();
+    context.card_types.push(CardType::Creature);
+    let one = "Escape—{R}{G}, Exile one other card from your graveyard.";
+    let other = "Escape—{R}{G}, Exile another card from your graveyard.";
+    assert_eq!(
+        exact_roundtrip(one, &context),
+        exact_roundtrip(other, &context)
+    );
+    let plural = "Escape—{R}{G}, Exile two other cards from your graveyard.";
+    assert_ne!(
+        exact_roundtrip(one, &context),
+        exact_roundtrip(plural, &context)
+    );
+}
+
+#[test]
+fn commander_permission_names_the_source_in_either_wording() {
+    let mut context = empty_card_characteristics();
+    context.card_types.push(CardType::Artifact);
+    let text = "This card can be your commander.";
+    let reading = exact_roundtrip(text, &context);
+    assert_eq!(reading.abilities[0]["kind"], "DeckRule");
+    assert_eq!(reading.abilities[0]["args"], "CanBeCommander");
+    assert_eq!(
+        reading,
+        exact_roundtrip("Synthetic can be your commander.", &context)
+    );
+}
+
+#[test]
 fn player_hexproof_reminder_refers_to_the_ability_controller() {
     let context = empty_card_characteristics();
     let text = "You have hexproof. (You can't be the target of spells or abilities your opponents control.)";
@@ -1311,6 +1448,7 @@ When four or more creatures attack you, abandon this scheme at end of combat."#;
         station_animation: None,
         station_present: false,
         transform_front: None,
+        meld: None,
     };
     let engine = super::engine();
     let parsed = engine.parse_card_with_source(name, text, &context).unwrap();

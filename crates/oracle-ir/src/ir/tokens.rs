@@ -13,13 +13,17 @@ pub struct TokenSpec {
 impl TokenSpec {
     pub fn definition(&self) -> Option<&TokenDefinition> {
         match &self.recipe {
-            TokenRecipe::Defined(definition) => Some(definition),
+            TokenRecipe::Defined(definition) | TokenRecipe::DefinedWithMana { definition, .. } => {
+                Some(definition)
+            }
             _ => None,
         }
     }
     pub fn definition_mut(&mut self) -> Option<&mut TokenDefinition> {
         match &mut self.recipe {
-            TokenRecipe::Defined(definition) => Some(definition),
+            TokenRecipe::Defined(definition) | TokenRecipe::DefinedWithMana { definition, .. } => {
+                Some(definition)
+            }
             _ => None,
         }
     }
@@ -67,6 +71,13 @@ pub enum TokenRecipe {
         ability_draft: ResultId,
         supertypes: Vec<SuperType>,
         card_types: Vec<CardType>,
+    },
+    /// A source-defined token with a printed mana cost. This cost is a
+    /// characteristic of the new object and is never paid to create it.
+    /// If no explicit colors are supplied, the colors come from this cost.
+    DefinedWithMana {
+        definition: TokenDefinition,
+        mana_cost: Vec<ManaSymbol>,
     },
 }
 

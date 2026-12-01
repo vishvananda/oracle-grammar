@@ -927,7 +927,7 @@ cross_battlefield_pair_reverse ::= filter_plural "and" filter_plural
 
 cross_spells ::= cross_spells_instant_sorcery | cross_spells_any | cross_spells_filtered
 /* Spells on the stack you control, or that you cast. */
-spell_holders ::= cross_spells | spells_you_cast | mechanic_each_cast_spell | mechanic_each_cast_color_threshold
+spell_holders ::= cross_spells | spells_you_cast | mechanic_each_cast_spell | mechanic_each_cast_color_threshold | mechanic_each_unfiltered_cast_spell
 /* @sem ObjectSet::Zone{scope:Shared(Stack), kind:Spell, filter:@and($cast_spells_filter, ObjectFilter::Cast{by:One(PlayerRef::AbilityController)})} */
 spells_you_cast ::= cast_spells_filter "you" "cast"
 /* @sem ObjectSet::Zone{scope:Shared(Stack), kind:Spell, filter:ControlledBy(One(AbilityController))} */
@@ -1135,6 +1135,10 @@ static_object_mechanic_grant ::= mechanic_grant_subject ("has" | "have") granted
 
 /* @sem ObjectSet::Zone{scope:Shared(Stack), kind:Spell, filter:@and($card_filter, ObjectFilter::Cast{by:One(AbilityController)})} */
 mechanic_each_cast_spell ::= "each" card_filter "spell" "you" "cast"
+
+/* The casting player qualifies the whole unfiltered stack population. */
+/* @sem ObjectSet::Zone{scope:Shared(Stack), kind:Spell, filter:Cast{by:One(AbilityController)}} */
+mechanic_each_unfiltered_cast_spell ::= "each" "spell" "you" "cast"
 
 /* Existing lowercase Clues vocabulary folds the sentence-initial spelling.
    Keep that declared spelling local to these typed mechanic grants. */
@@ -2923,8 +2927,11 @@ affected_characteristic ::= "its" "mana" "value"
 change_is_colored_creature_base ::= "is" "a" legendary_colored_creature "with" "base" "power" "and" "toughness" value "/" value
 
 /* A subtype, stats, quoted activation, and literal name each contribute changes. */
-/* @sem Change::[...$base_subtypes, ...$independent_static_activated, SetName($referenced_card_name)] */
-change_is_named_base_grant ::= "is" base_subtypes "and" independent_static_activated "named" referenced_card_name
+/* @sem Change::[...$base_subtypes, ...$independent_static_activated, SetName($assigned_object_name)] */
+change_is_named_base_grant ::= "is" base_subtypes "and" independent_static_activated "named" assigned_object_name
+
+/* The effect assigns the printed name. There is no referenced card to resolve. */
+assigned_object_name ::= referenced_card_name | introduced_name
 
 /* Grant first in the text; removal is applied before the new ability. */
 /* @sem Ability::Static{kind:Ordinary, affected:Objects($affected), changes:[RemoveAllAbilities, ...$independent_static_activated]} */

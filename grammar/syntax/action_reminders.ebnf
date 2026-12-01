@@ -9,13 +9,29 @@ remindable_line ::= line_one | line_prototype | line_named_flash_if | line_count
     | line_repeat_card_last | line_pair_enters_put | line_spell_paragraphs | line_saga | static_form_grants_goad | line_host_base_restrictions
 
 /* The description checks the created recipe in the producing ability. */
-line_token_description_reminder ::= line_single_token_description | line_plural_token_description
+line_token_description_reminder ::= line_single_token_description | line_plural_token_description | line_attached_defined_token_with_mana
 /* @sem Vec<Ability>::@single_token_description($token_described_line, $single_token_description) */
 line_single_token_description ::= token_described_line "(" single_token_description ")"
 /* @sem Vec<Ability>::@plural_token_description($token_described_line, $plural_token_description) */
 line_plural_token_description ::= token_described_line "(" plural_token_description ")"
+/* The creator introduces the name, and the quoted CDA must use that same name. */
+/* @sem Vec<Ability>::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects($affected), changes:[GrantAbility(@holder(Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:Rules, recipe:TokenRecipe::DefinedWithMana{definition:TokenDefinition{name:Explicit(String::@agree($introduced_name, $introduced_possessive)), card_types:[Creature], subtypes:$token_subtypes, abilities:[Ability::Static{kind:StaticKind::CharacteristicDefining{contributes_to_color_identity:true}, affected:Objects(One(Source)), changes:[$defining_power_with_toughness_offset]}]}, mana_cost:$mana_symbols}}], entry:BattlefieldArrival{}}}]}}))]}}] */
+line_attached_defined_token_with_mana ::= affected "has" '"' cost ":" "create" "a" introduced_name "token" "." '"' "(" "it's" "a" mana_symbols token_subtypes "creature" "with" '"' introduced_possessive defining_power_with_toughness_offset "." '"' ")"
+
+introduced_possessive ::= introduced_possessive_literal | introduced_possessive_folded
+/* @sem String::@introduced_possessive($introduced_name_words) */
+introduced_possessive_literal ::= introduced_name_words
+/* @sem String::@introduced_folded_possessive($introduced_initial_words) */
+introduced_possessive_folded ::= introduced_initial_words
+
+introduced_initial_words ::= introduced_initial_last | introduced_initial_first
+/* @sem String::[$word] */
+introduced_initial_last ::= WORD
+/* @sem String::[$word, ...$introduced_name_words] */
+introduced_initial_first ::= WORD introduced_name_words
+
 token_described_line ::= line_one | line_saga
-single_token_description ::= token_artifact_single_description | the_token_artifact_description | baneslayer_angel_description | akroma_angel_of_wrath_description | giant_badger_description | tarmogoyf_description | mutavault_description | spellgorger_weird_description | gingerbrute_description | feroz_ban_description | black_lotus_description | lord_of_the_pit_description
+single_token_description ::= token_artifact_single_description | the_token_artifact_description | baneslayer_angel_description | akroma_angel_of_wrath_description | giant_badger_description | mutavault_description | spellgorger_weird_description | gingerbrute_description | feroz_ban_description | black_lotus_description | lord_of_the_pit_description
 plural_token_description ::= token_artifact_plural_description | token_enchantment_plural_description | token_creature_plural_description | scryb_sprites_description
 
 /* @sem TokenRecipe::Defined{name:FromSubtypes, card_types:[Artifact], abilities:[$token_quoted]} */
@@ -38,9 +54,6 @@ baneslayer_angel_description ::= "it's" "a" "{" "3" "}" "{" "W" "}" "{" "W" "}" 
 
 /* @sem TokenRecipe::Named('Giant Badger') */
 giant_badger_description ::= "it's" "a" "{" "1" "}" "{" "G" "}" "{" "G" "}" "2" "/" "2" "Badger" "creature" "with" '"' "whenever" "this" "token" "blocks" "," "it" "gets" "+" "2" "/" "+" "2" "until" "end" "of" "turn" "." '"'
-
-/* @sem TokenRecipe::Named('Tarmogoyf') */
-tarmogoyf_description ::= "it's" "a" "{" "1" "}" "{" "G" "}" "Lhurgoyf" "creature" "with" '"' "Tarmogoyf's" "power" "is" "equal" "to" "the" "number" "of" "card" "types" "among" "cards" "in" "all" "graveyards" "and" "its" "toughness" "is" "equal" "to" "that" "number" "plus" "1" "." '"'
 
 /* @sem TokenRecipe::Named('Mutavault') */
 mutavault_description ::= "it's" "a" "land" "with" '"' "{" "T" "}" ":" "add" "{" "C" "}" '"' "and" '"' "{" "1" "}" ":" "this" "token" "becomes" "a" "2" "/" "2" "creature" "with" "all" "creature" "types" "until" "end" "of" "turn" "." "it's" "still" "a" "land" "." '"'

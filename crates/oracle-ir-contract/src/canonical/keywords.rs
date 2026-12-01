@@ -77,6 +77,53 @@ pub(super) fn detain_singleton(value: &mut Value) {
     }
 }
 
+/// Normalize goading the one possible member of an announced slot.
+/// The announcement still determines whether choosing that member is optional.
+pub(super) fn goad_target(value: &mut Value, battlefield_singletons: &HashSet<u64>) {
+    let args = &value["args"];
+    let action = &args["action"];
+    if value["kind"] != "KeywordEach"
+        || !value.as_object().is_some_and(|fields| fields.len() == 2)
+        || !args.as_object().is_some_and(|fields| fields.len() == 3)
+        || !action.as_object().is_some_and(|fields| fields.len() == 1)
+    {
+        return;
+    }
+    let Some(goad) = action.get("Goad").and_then(Value::as_object) else {
+        return;
+    };
+    if !(goad.is_empty() || (goad.len() == 1 && goad.get("until").is_some_and(Value::is_null))) {
+        return;
+    }
+    let set = &args["objects"];
+    if !set.as_object().is_some_and(|fields| fields.len() == 2) {
+        return;
+    }
+    let slot = match set["kind"].as_str() {
+        Some("Targets") => set.get("args"),
+        Some("One") => {
+            let object = &set["args"];
+            let target = &object["args"];
+            if object["kind"] != "Target"
+                || !object.as_object().is_some_and(|fields| fields.len() == 2)
+                || !target.as_object().is_some_and(|fields| fields.len() == 2)
+                || target["index"] != 0
+            {
+                return;
+            }
+            target.get("slot")
+        }
+        _ => return,
+    };
+    if let (Some(actor), Some(slot)) = (args.get("actor"), slot)
+        && super::trace::number(slot).is_some_and(|id| battlefield_singletons.contains(&id))
+    {
+        *value = node!({"kind":"Keyword","args":{
+            "actor":actor,"action":{"Goad":{"object":{"kind":"Target","args":{"slot":slot,"index":0}}}}
+        }});
+    }
+}
+
 /// Each villainous option is one program, including the legacy single-item list.
 pub(super) fn villainous_options(value: &mut Value, tracing: bool) {
     let args = &mut value["args"];

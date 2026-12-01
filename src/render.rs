@@ -832,7 +832,7 @@ impl<'a> Renderer<'a> {
                 let n = u32::try_from(number.as_u64()?).ok()?;
                 Some((RToken::Number(n), 0, Some(Value::from(n))))
             }
-            (Class::Word | Class::Capitalized, Value::String(word)) => {
+            (Class::Word | Class::Capitalized | Class::MeldName, Value::String(word)) => {
                 let (tok, flags) = self.intern_word(word);
                 Some((tok, flags, Some(Value::from(word.clone()))))
             }
@@ -1332,6 +1332,7 @@ pub(crate) fn class_token(sym: &Sym, value: &Value) -> Option<Token> {
         (Sym::Class(Class::Word | Class::Capitalized), Value::String(word)) => {
             Some(Token::Word(word.clone()))
         }
+        (Sym::Class(Class::MeldName), Value::String(name)) => Some(Token::MeldName(name.clone())),
         (Sym::Class(Class::SelfName | Class::SelfFullName), _) => Some(Token::SelfName(0)),
         _ => None,
     }

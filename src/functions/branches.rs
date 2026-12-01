@@ -165,6 +165,24 @@ pub(crate) fn casting_branch(name: &str) -> bool {
     Choice::of(name).is_some() || name == "overload_branch"
 }
 
+/// A mode announcement can be shared if its entire spell is independent of Gift.
+/// The caller has already checked the semantic work bound.
+pub(crate) fn gift_independent_modal(spell: &Value) -> bool {
+    fn uses_gift(value: &Value) -> bool {
+        matches!(
+            value["kind"].as_str(),
+            Some("GiftPromised" | "GiftedPlayer")
+        ) || match value {
+            Value::Object(fields) => fields.values().any(uses_gift),
+            Value::Array(items) => items.iter().any(uses_gift),
+            _ => false,
+        }
+    }
+    spell["kind"] == "Spell"
+        && !spell["args"]["announcement"]["modes"].is_null()
+        && !uses_gift(spell)
+}
+
 /// The inverse of a branch over one spell: a cost choice, overload, or a condition.
 pub(crate) fn unify_branch<'p, 'v>(
     name: &str,
@@ -204,21 +222,29 @@ fn unify_cost_choice<'p, 'v>(
     } else {
         ("paid", "unpaid")
     };
-    let Some(paid) = spell(&value["args"][paid_key]) else {
+    let (paid_ability, unpaid_ability) = (&value["args"][paid_key], &value["args"][unpaid_key]);
+    if gift && paid_ability == unpaid_ability && gift_independent_modal(unpaid_ability) {
+        let head = gift_header(value);
+        return choice
+            .unify_made(&head, &bindings)
+            .iter()
+            .flat_map(|bound| source.unify_made(unpaid_ability, bound))
+            .collect();
+    }
+    let Some(paid) = spell(paid_ability) else {
         return Vec::new();
     };
-    let Some(unpaid) = spell(&value["args"][unpaid_key]) else {
+    let Some(unpaid) = spell(unpaid_ability) else {
         return Vec::new();
     };
     if paid.len() + unpaid.len() > 128 {
         return Vec::new();
     }
-    let mut head = value["args"]["cost"].clone();
-    if gift {
-        head = value.clone();
-        head["args"]["promised"] = Value::Null;
-        head["args"]["unpromised"] = Value::Null;
-    }
+    let head = if gift {
+        gift_header(value)
+    } else {
+        value["args"]["cost"].clone()
+    };
     let prefix = paid
         .iter()
         .zip(unpaid)
@@ -277,6 +303,13 @@ fn unify_cost_choice<'p, 'v>(
         }
     }
     unify_candidates(choice, source, &head, &candidates, &bindings)
+}
+
+fn gift_header(value: &Value) -> Value {
+    let mut head = value.clone();
+    head["args"]["promised"] = Value::Null;
+    head["args"]["unpromised"] = Value::Null;
+    head
 }
 
 /// The overloaded branch is the ordinary spell with "target" changed to "each", so

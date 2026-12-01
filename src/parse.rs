@@ -935,6 +935,7 @@ impl<'a> Parser<'a> {
             (Sym::Class(Class::Capitalized), Token::Word(word)) => word
                 .starts_with(char::is_uppercase)
                 .then(|| Some(Capture::Word(word))),
+            (Sym::Class(Class::MeldName), Token::MeldName(name)) => Some(Some(Capture::Word(name))),
             (Sym::Class(Class::SelfName), Token::SelfName(_))
             | (Sym::Class(Class::SelfFullName), Token::SelfName(0)) => {
                 Some(Some(Capture::Word("$self")))

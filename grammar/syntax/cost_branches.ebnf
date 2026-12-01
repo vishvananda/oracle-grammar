@@ -456,6 +456,16 @@ spell_cleave_return_subtype_pair ::= "cleave" cost cleave_explanation? NEWLINE "
 /* @sem Ability::CostBranch{keyword:Cleave, cost:$cost, paid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$filter_phrase}), index:0}), destination:$cleave_return_destination, qualifiers:[]}}]}}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($filter_phrase, $cleave_target_modifier)}), index:0}), destination:$cleave_return_destination, qualifiers:[]}}]}})} */
 spell_cleave_return_modified_target ::= "cleave" cost cleave_explanation? NEWLINE "return" "target" filter_phrase "[" cleave_target_modifier "]" "to" cleave_return_destination "."
 
+/* Each branch builds its own target slot and removes only the bracketed operands. */
+/* @sem Ability::CostBranch{keyword:Cleave, cost:$cost, paid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), changes:$change_pump, duration:$duration, evaluation:Snapshot}}]}}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($noun_creature, $cleave_target_modifier)}), index:0})), changes:$change_pump, duration:$duration, evaluation:Snapshot}}]}})} */
+spell_cleave_pump_target ::= "cleave" cost cleave_explanation? NEWLINE "target" noun_creature "[" cleave_target_modifier "]" change_pump duration "."
+
+/* @sem Ability::CostBranch{keyword:Cleave, cost:$cost, paid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), changes:$change_pump, duration:$duration, evaluation:Snapshot}}]}}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), changes:[...$change_pump, ...$change_grant], duration:$duration, evaluation:Snapshot}}]}})} */
+spell_cleave_pump_grant ::= "cleave" cost cleave_explanation? NEWLINE "target" noun_creature change_pump "[" "and" change_grant "]" duration "."
+
+/* @sem Ability::CostBranch{keyword:Cleave, cost:$cost, paid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), changes:$change_pump, duration:$duration, evaluation:Snapshot}}]}}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($noun_creature, $cleave_target_modifier)}), index:0})), changes:[...$change_pump, ...$change_grant], duration:$duration, evaluation:Snapshot}}]}})} */
+spell_cleave_pump_target_and_grant ::= "cleave" cost cleave_explanation? NEWLINE "target" noun_creature "[" cleave_target_modifier "]" change_pump "[" "and" change_grant "]" duration "."
+
 cleave_target_modifier ::= modifier_you_control | modifier_opponent_controls
 
 cleave_return_destination ::= put_exiled_singular_hand | put_exiled_singular_graveyard
@@ -656,6 +666,10 @@ kicker_fraction_mill_override ::= clause "." "if" condition_cast_kicked "," "ins
 spell_teamwork_if_paid_branch ::= teamwork_cast_cost NEWLINE instructions "." "if" "this" "spell" "was" "cast" "using" "teamwork" "," teamwork_if_followup "."
 
 teamwork_if_followup ::= top_reveal_draw | clause
+
+/* Paying Teamwork can leave the same resolving program and announcement. */
+/* @sem Ability::CostBranch{keyword:Teamwork, cost:$teamwork_cast_cost, paid:@scope(Ability::Spell{announcement:@announcement, body:$program_sentence}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:$program_sentence})} */
+spell_teamwork_unchanged ::= teamwork_cast_cost NEWLINE program_sentence
 
 /* @sem () */
 cleave_explanation ::= "(" "you" "may" "cast" "this" "spell" "for" "its" "cleave" "cost" "." "if" "you" "do" "," "remove" "the" "words" "in" "square" "brackets" "." ")"

@@ -704,11 +704,21 @@ impl Engine {
     }
 
     fn tokenize_oracle(&self, text: &str, names: &Names) -> Result<Vec<tokens::Token>, String> {
+        self.tokenize_oracle_with_meld(text, names, None)
+    }
+
+    fn tokenize_oracle_with_meld(
+        &self,
+        text: &str,
+        names: &Names,
+        meld: Option<&tokens::MeldNames>,
+    ) -> Result<Vec<tokens::Token>, String> {
         tokens::tokenize_with_headings(
             text,
             names,
             &self.grammar.vocabulary,
             &self.grammar.presentation_labels,
+            meld,
         )
     }
 

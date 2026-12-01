@@ -29,6 +29,12 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     resolve_beheld(&mut spell, beheld, 0)?;
     bind_scope(&mut spell, &mut outer.nested())?;
     if !spell["args"]["announcement"]["modes"].is_null() {
+        // Sharing the whole spell keeps the mode-local announcements intact.
+        if gift && crate::functions::gift_independent_modal(&spell) {
+            choice["args"]["promised"] = spell.clone();
+            choice["args"]["unpromised"] = spell;
+            return Ok(choice);
+        }
         return Err("modal casting specialization needs its mode contract".into());
     }
     if overload {

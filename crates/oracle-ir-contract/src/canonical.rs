@@ -590,6 +590,18 @@ impl Walker {
         self.gathering_results = previous_gathering;
     }
 
+    fn keyword_operation(&self, value: &mut Value) {
+        let scope = self.scopes.last();
+        keywords::suspect(value, scope.map(|scope| &scope.optional_targets));
+        keywords::detain_singleton(value);
+        if let Some(scope) = scope {
+            keywords::goad_target(value, &scope.single_battlefield_targets);
+        }
+        if !self.keep_order {
+            keywords::turn_linked_face_up(value);
+        }
+    }
+
     fn variant(&mut self, value: &mut Value, name: &str, adjacent: bool) {
         if name == "Expr"
             && value["kind"] == "EventAmount"
@@ -679,14 +691,7 @@ impl Walker {
                     keywords::hexproof_object_qualities(value, self.tracing);
                 }
                 ("Operation", "Keyword" | "KeywordEach") => {
-                    keywords::suspect(
-                        value,
-                        self.scopes.last().map(|scope| &scope.optional_targets),
-                    );
-                    keywords::detain_singleton(value);
-                    if !self.keep_order {
-                        keywords::turn_linked_face_up(value);
-                    }
+                    self.keyword_operation(value);
                 }
                 ("Ability", "Triggers") if !self.keep_order => {
                     trigger_branches::single(value, self.tracing);

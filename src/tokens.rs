@@ -19,6 +19,45 @@ pub enum Token {
     /// This card's name, as a spelling index into the context's names.
     SelfName(u8),
     Newline,
+    /// A complete name attested by the current source's Meld relationship.
+    MeldName(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MeldNames {
+    pub partner: String,
+    pub result: String,
+}
+
+impl MeldNames {
+    pub(crate) fn valid_for(&self, source: &str) -> bool {
+        self.partner != self.result
+            && [&self.partner, &self.result].into_iter().all(|name| {
+                !name.is_empty()
+                    && name.len() <= 4096
+                    && name.as_str() != source
+                    && name.trim() == name
+                    && !name.chars().any(char::is_control)
+            })
+    }
+
+    fn at<'a>(&'a self, rest: &str, before: &[Token]) -> Option<&'a str> {
+        let word_is =
+            |token: &Token, expected| matches!(token, Token::Word(word) if word == expected);
+        let (name, delimiter) = match before {
+            [.., named] if word_is(named, "named") => (&self.partner, ','),
+            [.., meld, them, into]
+                if word_is(meld, "meld") && word_is(them, "them") && word_is(into, "into") =>
+            {
+                (&self.result, '.')
+            }
+            _ => return None,
+        };
+        let suffix = rest.strip_prefix(name.as_str())?;
+        (suffix.starts_with(delimiter) || delimiter == ',' && suffix.starts_with(" are "))
+            .then_some(name)
+    }
 }
 
 /// What the tokenizer needs from outside the text: the card's names, longest first.
@@ -50,17 +89,19 @@ impl Names {
         Self { names }
     }
 
-    /// Card self-name spellings when the card's types are known (MTG CR 201.5c):
-    /// only Legendary cards refer to themselves by a shortened name; non-legendary
-    /// cards use only their full name. Empty `types` falls back to [`Names::of`].
+    /// Candidate self-name spellings, checked by lexical context. The part
+    /// before a comma can be printed on any card. Legendary type context
+    /// enables additional spelling heuristics. See MTG CR 201.5c.
     pub fn for_card(full: &str, types: &[String]) -> Self {
         if types.is_empty() {
             return Self::of(full);
         }
         if !types.iter().any(|t| t == "Legendary") {
-            return Self {
-                names: vec![full.to_string()],
-            };
+            let mut names = vec![full.to_string()];
+            if let Some((short, _)) = full.split_once(", ").filter(|(short, _)| !short.is_empty()) {
+                names.push(short.to_string());
+            }
+            return Self { names };
         }
         let mut names = vec![full.to_string()];
         let mut has_sep = false;
@@ -429,7 +470,7 @@ pub fn tokenize(
     names: &Names,
     vocabulary: &HashSet<String>,
 ) -> Result<Vec<Token>, String> {
-    tokenize_with_headings(text, names, vocabulary, &[])
+    tokenize_with_headings(text, names, vocabulary, &[], None)
 }
 
 pub(crate) fn tokenize_with_headings(
@@ -437,9 +478,10 @@ pub(crate) fn tokenize_with_headings(
     names: &Names,
     vocabulary: &HashSet<String>,
     labels: &[String],
+    meld: Option<&MeldNames>,
 ) -> Result<Vec<Token>, String> {
     let labels = if text.contains(" — ") { labels } else { &[] };
-    let tokens = scan(text, names, vocabulary, labels)?;
+    let tokens = scan(text, names, vocabulary, labels, meld)?;
     let rendered = detokenize(&tokens, names);
     if rendered == text || spacing::matches_sentence_spacing(text, &rendered, |_| {}) {
         crate::print_trace::tokens(&tokens);
@@ -534,6 +576,7 @@ fn scan(
     names: &Names,
     vocabulary: &HashSet<String>,
     labels: &[String],
+    meld: Option<&MeldNames>,
 ) -> Result<Vec<Token>, String> {
     let mut tokens = Vec::with_capacity(text.len() / 4);
     let mut at = 0;
@@ -548,6 +591,14 @@ fn scan(
         }
         let c = rest.chars().next().ok_or("empty character")?;
         let word_start = at == 0 || !text[..at].ends_with(char::is_alphanumeric);
+        if at >= heading_end
+            && word_start
+            && let Some(name) = meld.and_then(|meld| meld.at(rest, &tokens))
+        {
+            tokens.push(Token::MeldName(name.to_string()));
+            at += name.len();
+            continue;
+        }
         // The literal heading owns its spelling, even when it contains the card name.
         if at >= heading_end
             && word_start
@@ -730,6 +781,7 @@ pub fn detokenize(tokens: &[Token], names: &Names) -> String {
                 out.push_str(&upper_first(word));
             }
             Token::Word(word) => out.push_str(word),
+            Token::MeldName(name) => out.push_str(name),
             Token::Number(value) => out.push_str(&value.to_string()),
             Token::Grouped(value) => out.push_str(&with_separators(*value)),
             Token::Mark(mark) => {

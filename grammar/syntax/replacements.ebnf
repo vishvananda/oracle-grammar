@@ -2783,7 +2783,25 @@ villainous_choice_repeat ::= "if" transform_player_choice "would" "face" "a" "vi
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_choice_body}) */
 entry_choice_ability ::= "as" object_ref "enters" "," entry_choice_body "."
 
-entry_choice_body ::= entry_note_each_opponents_library | entry_choice_single | entry_choice_with_payment | entry_choice_optional
+entry_choice_body ::= entry_note_each_opponents_library | entry_choice_single | entry_choice_with_payment | entry_choice_optional | entry_choice_list
+
+/* One printed verb can govern an ordered list of separate choices. */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$entry_list_choice}, Effect{result:@next, operation:$entry_list_choice_2}, ...$entry_choice_list_tail]} */
+entry_choice_list ::= "choose" entry_list_choice "," entry_list_choice "," entry_choice_list_tail
+
+entry_choice_list_tail ::= entry_choice_list_more | entry_choice_list_last
+/* @sem Instruction::[Effect{result:@next, operation:$entry_list_choice}, ...$entry_choice_list_tail] */
+entry_choice_list_more ::= entry_list_choice "," entry_choice_list_tail
+/* @sem Instruction::[Effect{result:@next, operation:$entry_list_choice}] */
+entry_choice_list_last ::= "and" entry_list_choice
+
+entry_list_choice ::= entry_list_basic_land_type | entry_list_color | entry_list_opponent
+/* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:BasicLandType, terms:_{count:Exactly(Constant(1)), options:[]}} */
+entry_list_basic_land_type ::= "a" "basic" "land" "type"
+/* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[$single_color_choice]}} */
+entry_list_color ::= single_color_choice
+/* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Player, terms:_{count:Exactly(Constant(1)), options:[Players(OpponentsOf(AbilityController))]}} */
+entry_list_opponent ::= "an" "opponent"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$entry_choice_operation}]} */
 entry_choice_single ::= entry_choice_operation

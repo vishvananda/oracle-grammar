@@ -101,7 +101,7 @@ pub(crate) fn slice_flags(tokens: &[Token]) -> u64 {
             Token::Word(w) => flags |= word_flags(w),
             Token::Mark(c) => flags |= mark_flags(*c),
             Token::SelfName(_) => flags |= F_SELF_NAME,
-            Token::Number(_) | Token::Grouped(_) | Token::Newline => {}
+            Token::Number(_) | Token::Grouped(_) | Token::MeldName(_) | Token::Newline => {}
         }
     }
     flags

@@ -388,10 +388,10 @@ fn damage_relative_call(args: &[Syntax], ty: &Ty) -> Result<Pattern, String> {
 }
 
 fn agreement_call(args: &[Syntax], ty: &Ty, schema: &Schema) -> Result<Pattern, String> {
-    if !matches!(ty, Ty::Named(kind) if matches!(kind.as_str(), "Keyword" | "Cost" | "ObjectFilter" | "Ability" | "ManaSymbol" | "Expr"))
+    if !matches!(ty, Ty::Named(kind) if matches!(kind.as_str(), "Keyword" | "Cost" | "ObjectFilter" | "Ability" | "ManaSymbol" | "Expr" | "String"))
     {
         return Err(format!(
-            "@agree repeats a Keyword, Cost, ObjectFilter, Ability, ManaSymbol or Expr, not {ty:?}"
+            "@agree repeats a Keyword, Cost, ObjectFilter, Ability, ManaSymbol, Expr or String, not {ty:?}"
         ));
     }
     Ok(Pattern::Symbol(
@@ -746,6 +746,10 @@ fn specialized_call(
     schema: &Schema,
 ) -> Result<Option<Pattern>, String> {
     match name {
+        "backup_following" => super::backup::checked_call(args, ty, schema).map(Some),
+        "introduced_name" | "introduced_possessive" | "introduced_folded_possessive" => {
+            super::introduced_names::checked_call(name, args, ty, schema).map(Some)
+        }
         "recipient_pair" => super::damage_recipients::checked_call(args, ty, schema).map(Some),
         "written_x" => super::number_condition::checked_written_amount(args, ty, schema).map(Some),
         "defining_static" | "defining_changes" => defining_call(name, args, ty, schema).map(Some),

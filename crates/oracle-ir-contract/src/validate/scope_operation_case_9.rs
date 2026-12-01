@@ -237,6 +237,15 @@ impl<'a> Scope<'a> {
                     self.count(&Count::Exactly(token.amount.clone()))?;
                     let definition = match &token.recipe {
                         TokenRecipe::Defined(definition) => definition,
+                        TokenRecipe::DefinedWithMana {
+                            definition,
+                            mana_cost,
+                        } => {
+                            if mana_cost.is_empty() || mana_cost.len() > 64 {
+                                return Err("token mana cost must be nonempty and bounded".into());
+                            }
+                            definition
+                        }
                         TokenRecipe::Copy { object, exceptions } => {
                             self.object(object)?;
                             self.copy_exceptions(exceptions)?;

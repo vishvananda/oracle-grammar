@@ -121,7 +121,16 @@ impl Engine {
             self.card_root()?,
             self.card_surfaces_with_source(reading, context, true)?,
         );
-        let key = self.surface_key_types(root, surfaces, (name, &types), text, ordered)?;
+        let names = crate::tokens::Names::for_card(name, &types);
+        let target = self.tokenize_oracle(text, &names)?;
+        let key = self.surface_key_for_tokens(root, &surfaces, &names, text, &target, ordered)?;
+        let key = match context.meld.as_ref().filter(|meld| meld.valid_for(name)) {
+            Some(meld) if key.is_none() => {
+                let target = self.tokenize_oracle_with_meld(text, &names, Some(meld))?;
+                self.surface_key_for_tokens(root, &surfaces, &names, text, &target, ordered)?
+            }
+            _ => key,
+        };
         if key.is_some() || !ordered {
             return Ok(key);
         }

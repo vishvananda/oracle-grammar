@@ -474,9 +474,25 @@ tier_word ::= WORD
 
 /* Backup owns every following ability in this card body. It is reached from
    abilities, not line, so a trailing line cannot escape the granted set. */
-backup_abilities ::= line_backup | line_backup_pair | line_backup_triple | line_backup_triple_reminded | line_backup_reminded
+backup_abilities ::= line_backup | line_backup_pair | line_backup_triple | line_backup_triple_reminded | line_backup_reminded | line_backup_terminal | line_backup_mixed
 /* @sem Ability::[Ability::Backup{amount:$number, abilities:$backup_stage_abilities}, ...$backup_stage_abilities] */
 line_backup ::= "backup" NUMBER NEWLINE backup_stage_abilities
+
+/* The counters remain an entry effect even when the following list is empty. */
+/* @sem Ability::[Ability::Backup{amount:$number, abilities:[]}] */
+line_backup_terminal ::= "backup" NUMBER
+
+/* A later Backup is printed in its own position and excluded from every grant. */
+/* @sem Vec<Ability>::@backup_following($number, $backup_mixed_tail) */
+line_backup_mixed ::= "backup" NUMBER NEWLINE backup_mixed_tail
+
+backup_mixed_tail ::= backup_abilities | backup_mixed_line | backup_mixed_keyword | backup_mixed_keyword_group
+/* @sem Ability::[...$stage_line, ...$backup_mixed_tail] */
+backup_mixed_line ::= stage_line NEWLINE backup_mixed_tail
+/* @sem Ability::[...$stage_keyword, ...$backup_mixed_tail] */
+backup_mixed_keyword ::= stage_keyword NEWLINE backup_mixed_tail
+/* @sem Ability::[...$backup_stage_keywords, ...$backup_mixed_tail] */
+backup_mixed_keyword_group ::= backup_stage_keywords NEWLINE backup_mixed_tail
 
 /* The reminder's counter count and its singular or plural stage agree with
    the keyword and the complete set of following abilities. */
@@ -1059,7 +1075,7 @@ craft_exactly ::= "craft" "with" value craft_materials kicker_operands
 /* @sem Ability::Craft{materials:Term{family:Craftable, form:AnyCard}, count:[GreaterOrEqual, $value], cost:List($kicker_operands)} */
 craft_at_least_any ::= "craft" "with" value "or" "more" kicker_operands
 craft_material ::= craft_artifact | craft_creature | craft_land_type | craft_type_list
-craft_materials ::= craft_spell_card_materials | craft_artifacts | craft_creatures | craft_creature_types | craft_nonlands_activated | craft_shared_card_type
+craft_materials ::= craft_spell_card_materials | craft_artifacts | craft_creatures | craft_creatures_distinct_types | craft_creature_types | craft_nonlands_activated | craft_shared_card_type
 /* @sem Operand::Term{family:Craftable, form:IsCardtype, operands:[Vocabulary{family:CardType, form:Artifact}]} */
 craft_artifact ::= "artifact"
 /* @sem Operand::Term{family:Craftable, form:IsCardtype, operands:[Vocabulary{family:CardType, form:Creature}]} */
@@ -1071,6 +1087,10 @@ craft_land_subtype ::= st_cave | st_island
 craft_artifacts ::= "artifacts"
 /* @sem Operand::Term{family:Craftable, form:IsCardtype, operands:[Vocabulary{family:CardType, form:Creature}]} */
 craft_creatures ::= "creatures"
+
+/* The group must admit a one-to-one assignment of creatures to their types. */
+/* @sem Operand::Term{family:Craftable, form:DistinctCreatureTypes} */
+craft_creatures_distinct_types ::= "creatures" "with" "different" "creature" "types"
 /* @sem Operand::Term{family:Craftable, form:IsCreatureType, operands:[Vocabulary{family:CreatureType, form:@subtype_name($subtype_plural)}]} */
 craft_creature_types ::= subtype_plural
 
@@ -1099,10 +1119,12 @@ deck_rule_choose_background ::= "choose" "a" "Background"
 deck_rule_doctors_companion ::= "doctor's" "companion"
 
 /* Deck rules written as sentences. None changes a game in progress. */
-deck_rule_sentence ::= labelled_commander_pair | deck_rule_commander | deck_rule_any_copies | deck_rule_up_to_copies
+deck_rule_sentence ::= labelled_commander_pair | deck_rule_commander | deck_rule_this_card_commander | deck_rule_any_copies | deck_rule_up_to_copies
     | deck_rule_ante | deck_rule_banned | deck_rule_minimum_size
 /* @sem Ability::DeckRule(CanBeCommander) */
 deck_rule_commander ::= SELF_NAME "can" "be" "your" "commander" "."
+/* @sem Ability::DeckRule(CanBeCommander) */
+deck_rule_this_card_commander ::= "this" "card" "can" "be" "your" "commander" "."
 /* @sem Ability::DeckRule(AnyNumberOfCopies) */
 deck_rule_any_copies ::= "a" "deck" "can" "have" "any" "number" "of" "cards" "named" SELF_NAME "."
 /* @sem Ability::DeckRule(UpToCopies($card_count)) */
@@ -1172,8 +1194,16 @@ draft_look_unopened ::= "during" "the" "draft" "," "you" "may" "turn" "this" "ca
 draft_last_cards ::= "each" "player" "passes" "the" "last" "card" "from" "each" "booster" "pack" "to" "a" "player" "who" "drafted" "a" "card" "named" SELF_NAME
 
 /* Escape exiling a number of other graveyard cards. */
-/* @sem Ability::Mechanic{mechanic:Escape, cost:_{parts:[Mana($mana_symbols), Move{selections:[_{objects:Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Not(SameObject(Source))}), choose:Exactly($value)}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}} */
-mechanic_escape_exile_others ::= "escape" "―" mana_symbols "," "↑" "exile" value "other" "cards" "from" "your" "graveyard" "."
+/* @sem Ability::Mechanic{mechanic:Escape, cost:_{parts:[Mana($mana_symbols), Move{selections:[_{objects:Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Not(SameObject(Source))}), choose:Exactly($escape_other_card_count)}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}} */
+mechanic_escape_exile_others ::= "escape" "―" mana_symbols "," "↑" "exile" escape_other_card_count "from" "your" "graveyard" "."
+
+escape_other_card_count ::= escape_other_cards | escape_one_other_card | escape_another_card
+/* @sem $value */
+escape_other_cards ::= value "other" "cards"
+/* @sem Expr::Constant(1) */
+escape_one_other_card ::= "one" "other" "card"
+/* @sem Expr::Constant(1) */
+escape_another_card ::= "another" "card"
 
 /* Splice onto a kind of spell. */
 /* @sem Ability::Mechanic{mechanic:SpliceOnto, cost:$splice_payment, filter:$filter_phrase} */
@@ -1204,6 +1234,9 @@ gift_rhystic_study ::= "a" "Rhystic" "Study"
 /* @sem Ability::@gift_branch($gift_header, Ability::Spell{announcement:@announcement, body:$kicker_branch_program}) */
 spell_gift ::= gift_header NEWLINE kicker_branch_program
 
+/* @sem Ability::@gift_branch($gift_header, $spell_modal) */
+spell_gift_modal ::= gift_header NEWLINE spell_modal
+
 /* The gift program still acts for the promised opponent. These headers
    describe the gift that comes before an instant or sorcery's other effects. */
 gift_spell_reminded_header ::= gift_card_spell_reminded_header | gift_fish_spell_reminded_header | gift_food_spell_reminded_header | gift_treasure_spell_reminded_header | gift_turn_spell_reminded_header
@@ -1226,6 +1259,9 @@ gift_explanation_before_effects ::= "before" "its" "other" "effects" "."
 
 /* @sem Ability::WithPresentation{reminder:true, ability:@gift_branch($gift_spell_reminded_header, Ability::Spell{announcement:@announcement, body:$kicker_branch_program})} */
 spell_gift_reminded ::= gift_spell_reminded_header NEWLINE kicker_branch_program
+
+/* @sem Ability::WithPresentation{reminder:true, ability:@gift_branch($gift_spell_reminded_header, $spell_modal)} */
+spell_gift_modal_reminded ::= gift_spell_reminded_header NEWLINE spell_modal
 
 /* A permanent's gift and its other abilities have separate trigger frames. */
 gift_permanent_reminded ::= gift_card_permanent_reminded | gift_fish_permanent_reminded | gift_octopus_permanent_reminded
