@@ -86,6 +86,14 @@ tracks the furthest token, and leaves child calls and reading limits in place.
 The compiler caps trie construction work and prefix length. Audit, diagnostics
 and parses with disabled productions use ordinary prefix matching.
 
+For text with successive conditional sentences, the parser can also reject
+an alternative whose required terminal cannot occur in its remaining input.
+The requirements are derived conservatively from the loaded productions.
+The normal recognizer still consumes the whole text and binds all distinct
+readings. Print verification may stop after binding a matching reading when
+the number of remaining syntax candidates cannot exceed the bound-reading
+limit.
+
 ## IR, context and identity
 
 The semantic contract is a typed, versioned model. Closed vocabularies use enums

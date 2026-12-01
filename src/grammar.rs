@@ -11,6 +11,7 @@ use tabnas_ebnf::{Element, Kind, Production};
 mod conjunction_inverse;
 mod literal_inverse;
 mod literal_reads;
+pub(crate) mod read_requirements;
 mod terminal_prefixes;
 pub(crate) use literal_reads::LiteralReads;
 pub(crate) use terminal_prefixes::{Span as PrefixSpan, TerminalPrefixes};
@@ -155,6 +156,7 @@ pub struct Grammar {
     pub starts: crate::starts::Starts,
     pub(crate) literal_reads: LiteralReads,
     pub(crate) terminal_prefixes: TerminalPrefixes,
+    pub(crate) read_requirements: read_requirements::ReadRequirements,
     /// Only declared, literal presentation labels may be stripped from rules text.
     pub presentation_labels: Vec<String>,
     /// How rules say the card, for printing.
@@ -527,6 +529,7 @@ pub(crate) fn initialize(grammar: &mut Grammar) -> Result<(), String> {
     finish(grammar)?;
     grammar.literal_reads = LiteralReads::build(&grammar.rules);
     grammar.terminal_prefixes = TerminalPrefixes::build(&grammar.rules, &mut grammar.starts);
+    grammar.read_requirements = read_requirements::ReadRequirements::build(&grammar.rules);
     grammar.literal_inverses = literal_inverse::prepare(&grammar.rules);
     grammar.conjunction_inverses =
         conjunction_inverse::prepare(&grammar.rules, &grammar.literal_inverses);

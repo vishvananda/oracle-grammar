@@ -497,8 +497,7 @@ impl Engine {
         text: &str,
         wanted: &Value,
     ) -> bool {
-        super::diagnostics::parse_with_memo_types(self, memo.map(|m| &mut m.parse), card, text)
-            .is_ok_and(|parsed| parsed.readings.contains(wanted))
+        super::diagnostics::verifies_with_memo(self, memo.map(|m| &mut m.parse), card, text, wanted)
     }
 
     /// Every distinct text the grammar prints for these abilities, best first, unchecked.

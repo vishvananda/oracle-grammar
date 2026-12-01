@@ -74,6 +74,13 @@ pub struct Attempt {
     pub evidence: Evidence,
 }
 
+#[derive(Clone, Copy)]
+enum Recognition<'a> {
+    Read,
+    Diagnose { candidate_ir: bool },
+    Verify(&'a Value),
+}
+
 impl Engine {
     pub fn inspect(&self, name: &str, text: &str) -> Attempt {
         self.inspect_without(name, text, &RuleSet::default())
@@ -88,7 +95,7 @@ impl Engine {
             (name, &[]),
             text,
             &RuleSet::default(),
-            (true, true),
+            Recognition::Diagnose { candidate_ir: true },
             &mut evidence,
             None,
         );
@@ -182,19 +189,26 @@ pub(super) fn parse_types(
         card,
         text,
         off,
-        (capture, false),
+        if capture {
+            Recognition::Diagnose {
+                candidate_ir: false,
+            }
+        } else {
+            Recognition::Read
+        },
         &mut evidence,
         None,
     );
     Attempt { result, evidence }
 }
 
-pub(super) fn parse_with_memo_types(
+pub(super) fn verifies_with_memo(
     engine: &Engine,
     memo: Option<&mut ParseMemo>,
     card: (&str, &[String]),
     text: &str,
-) -> Result<Parsed, Refusal> {
+    wanted: &Value,
+) -> bool {
     let mut evidence = Evidence::default();
     let empty = RuleSet::default();
     run(
@@ -202,10 +216,11 @@ pub(super) fn parse_with_memo_types(
         card,
         text,
         &empty,
-        (false, false),
+        Recognition::Verify(wanted),
         &mut evidence,
         memo,
     )
+    .is_ok_and(|parsed| parsed.readings.contains(wanted))
 }
 
 fn run(
@@ -213,10 +228,12 @@ fn run(
     (name, types): (&str, &[String]),
     text: &str,
     off: &RuleSet,
-    (capture, candidate_ir): (bool, bool),
+    recognition: Recognition<'_>,
     evidence: &mut Evidence,
     mut memo: Option<&mut ParseMemo>,
 ) -> Result<Parsed, Refusal> {
+    let capture = matches!(recognition, Recognition::Diagnose { .. });
+    let candidate_ir = matches!(recognition, Recognition::Diagnose { candidate_ir: true });
     let names = Names::for_card(name, types);
     let tokens = engine.tokenize_oracle(text, &names).map_err(|why| {
         if capture {
@@ -268,6 +285,12 @@ fn run(
             tokens: tokens.len(),
         });
     }
+    // The whole syntax parse already finished. Only skip binding additional
+    // candidates if even distinct valid readings cannot exceed the limit.
+    let witness = match recognition {
+        Recognition::Verify(wanted) if values.len() <= engine.reading_limit => Some(wanted),
+        _ => None,
+    };
     let contextual_station = values
         .iter()
         .any(|value| super::card::station::requires_context(value));
@@ -320,6 +343,12 @@ fn run(
             }
         });
         match bound {
+            Ok(bound) if witness == Some(&bound) => {
+                return Ok(Parsed {
+                    readings: vec![bound],
+                    counters: parser.counters.clone(),
+                });
+            }
             Ok(bound) if !readings.contains(&bound) => {
                 if readings.len() >= engine.reading_limit {
                     if capture {

@@ -105,6 +105,7 @@ pub struct Parser<'a> {
     tokens: &'a [Token],
     /// Each token as the alternative tables read it, then the end of the text.
     looks: Vec<Look>,
+    suffix_masks: Vec<u128>,
     // Packed `(rule, at, whole)` key: whole-input requests can discard prefixes.
     memo: HashMap<u64, LocalMemo>,
     /// Optional within-face cross-candidate parse memo.
@@ -295,6 +296,7 @@ impl<'a> Parser<'a> {
             looks: (0..=tokens.len())
                 .map(|at| grammar.starts.look(tokens.get(at)))
                 .collect(),
+            suffix_masks: Vec::new(),
             memo: HashMap::with_capacity_and_hasher(
                 (tokens.len() * 16).min(16_384),
                 Default::default(),
@@ -399,6 +401,21 @@ impl<'a> Parser<'a> {
     pub fn whole(&mut self, rule: RuleId) -> Result<Vec<Rc<Value>>, String> {
         if self.tokens.len() > self.limits.tokens {
             return Err("token limit".into());
+        }
+        if !self.audit
+            && !self.diagnostics
+            && self.off.is_none()
+            && self
+                .tokens
+                .windows(2)
+                .filter(
+                    |pair| matches!(pair, [Token::Mark('.'), Token::Word(word)] if word == "if"),
+                )
+                .take(2)
+                .count()
+                == 2
+        {
+            self.suffix_masks = crate::grammar::read_requirements::suffix_masks(self.tokens);
         }
         // Ordinary requests share the unrestricted memo. Only a reading-budget
         // overflow needs an EOF-constrained retry; retain its consumed work.
@@ -644,10 +661,21 @@ impl<'a> Parser<'a> {
     ) -> Result<Vec<Reading>, String> {
         let definition = &self.grammar.rules[rule as usize];
         let prefixes = self.prefix_spans(rule);
+        let requirements = self.grammar.read_requirements.rule(rule);
+        let available = self.suffix_masks.get(at).copied().unwrap_or(u128::MAX);
         let mut previous = prefix::PrefixProgress::default();
         let mut readings: Vec<Reading> = Vec::new();
         let tag_seeded = self.audit && crate::grammar::seeded(&definition.name);
         for index in candidates {
+            if requirements
+                .get(*index as usize)
+                .is_some_and(|required| required & !available != 0)
+            {
+                // A cached result that used this proof depends on absence
+                // through EOF, as well as the tokens it otherwise examined.
+                self.max_read = self.tokens.len();
+                continue;
+            }
             let alternative = &definition.alternatives[*index as usize];
             if definition.sem.is_none()
                 && let [Sym::Rule(child)] = alternative.syms.as_slice()

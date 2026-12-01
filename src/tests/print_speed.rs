@@ -53,6 +53,33 @@ fn guarded_trigger_prints_current_operands_at_resolution() {
 }
 
 #[test]
+fn guarded_token_requirements_preserve_complete_readings() {
+    let engine = engine();
+    let suffix = "If an opponent has more life than you, you gain 4 life. If an opponent has more cards in hand than you, draw a card.";
+    let postposed = format!(
+        "When this creature enters, create a Treasure token if an opponent controls more lands than you. {suffix}"
+    );
+    let intervening = format!(
+        "When this creature enters, if an opponent controls more lands than you, create a Treasure token. {suffix}"
+    );
+    let with_trailing = format!("{postposed} Nonsense outside the grammar.");
+    for text in [&postposed, &intervening, &with_trailing] {
+        let normal = engine.parse("Guarded test", text);
+        let diagnostic = engine.inspect("Guarded test", text).result;
+        match (normal, diagnostic) {
+            (Ok(normal), Ok(diagnostic)) => assert_eq!(normal.readings, diagnostic.readings),
+            (Err(_), Err(_)) => assert_eq!(text, &with_trailing),
+            (actual, expected) => panic!("guarded parse disagrees: {actual:?} vs {expected:?}"),
+        }
+    }
+    let normal = engine.parse("Guarded test", &postposed).unwrap();
+    let earlier = engine.parse("Guarded test", &intervening).unwrap();
+    assert!(normal.readings[0][0]["args"]["intervening_if"].is_null());
+    assert!(!earlier.readings[0][0]["args"]["intervening_if"].is_null());
+    assert!(engine.parse("Guarded test", &with_trailing).is_err());
+}
+
+#[test]
 fn print_index_preserves_spliced_list_matches_with_fixed_ends() {
     use crate::grammar::Rule;
     use crate::heads::{Net, Values};
