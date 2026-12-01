@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { brotliCompressSync, constants as compression } from 'node:zlib';
 
-const [candidatePath, baselinePath] = process.argv.slice(2);
-assert(candidatePath, 'usage: node measure.mjs candidate.wasm [packed-baseline.wasm]');
+const args = process.argv.slice(2);
+const fullTable = args.includes('--full-table');
+const [candidatePath, baselinePath] = args.filter((arg) => arg !== '--full-table');
+assert(candidatePath, 'usage: node measure.mjs candidate.wasm [packed-baseline.wasm] [--full-table]');
 const profile = JSON.parse(await readFile(new URL('profile.json', import.meta.url)));
 const binaries = { candidate: await readFile(candidatePath) };
 if (baselinePath) binaries.baseline = await readFile(baselinePath);
@@ -71,7 +73,13 @@ function exercise(engine, label) {
   const changed = engine.request({ ...be.card, op: 'print', reading: edited });
   assert(changed.text?.includes('9 life'), JSON.stringify(changed));
   assert(engine.request({ ...be.card, op: 'parse', text: `${be.text} Unrecognized trailing words.` }).error);
-  assert(engine.request({ ...be.card, op: 'parse', text: 'When this creature enters, its controller wins the game.' }).error || label === 'baseline');
+  if (label === 'candidate') {
+    const outsideSlice = engine.request({
+      ...be.card, op: 'parse', text: 'When this creature enters, its controller wins the game.',
+    });
+    if (fullTable) assert(outsideSlice.readings?.length, JSON.stringify(outsideSlice));
+    else assert(outsideSlice.error);
+  }
 
   const proof = label === 'candidate'
     ? engine.request({ ...be.card, op: 'verify', text: changed.text, reading: edited }).verified

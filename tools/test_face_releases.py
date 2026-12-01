@@ -110,6 +110,7 @@ class FaceReleaseTests(unittest.TestCase):
         spec = {**self.spec, 'source': {**self.source, 'sha256': releases.digest(source)}}
         exporter = {**self.meta, 'grammar': {**self.meta['grammar'], 'commit': 'e'*40}}
         producer_root = self.root/'released'; producer_root.mkdir()
+        (producer_root/'Cargo.toml').write_text('[package]\nname = "fixture"\n')
         binary = self.root/'native-export'
         binary.write_text('#!/usr/bin/env python3\nimport json,sys\n'
                           'row={"identity":{"record_index":0,"face_index":0},'
@@ -139,6 +140,7 @@ class FaceReleaseTests(unittest.TestCase):
             manifest = releases.verify(out)
             self.assertEqual(manifest['grammar']['commit'], 'a'*40)
             self.assertEqual(manifest['exporter']['commit'], 'e'*40)
+            self.assertEqual(manifest['options']['features'], list(releases.FACE_FEATURES))
             self.assertEqual(manifest['counts']['counts']['refused'], 1)
             binary.write_text('#!/usr/bin/env python3\nimport sys\nopen(sys.argv[2],"w").close()\n')
             with self.assertRaisesRegex(ValueError, 'missing input face'):

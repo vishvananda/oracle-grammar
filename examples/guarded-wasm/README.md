@@ -59,12 +59,15 @@ ORACLE_SLICE_PATH="$PWD/.cache/guarded-wasm/full.table.xz" \
   CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/.cache/guarded-wasm/target}" \
   cargo build --locked --release --features xz-table --target wasm32-unknown-unknown \
   --manifest-path examples/guarded-wasm/Cargo.toml
+node examples/guarded-wasm/measure.mjs \
+  "${CARGO_TARGET_DIR:-$PWD/.cache/guarded-wasm/target}/wasm32-unknown-unknown/release/oracle_guarded_wasm.wasm" \
+  --full-table
 ```
 
 The module bounds the decoded table size before loading it. The full table
 carries the production grammar, presentation labels, and the schema and
-print-style fingerprints. Run the same measurement script against this
-module to check bidirectional behavior.
+print-style fingerprints. The measurement checks bidirectional behavior and
+recognition outside the guarded profile.
 
 ## Measurements
 
