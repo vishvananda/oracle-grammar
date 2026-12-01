@@ -2,6 +2,8 @@
 #[allow(dead_code)]
 #[path = "src/declarations.rs"]
 mod declarations;
+#[path = "src/frozen_schema_build.rs"]
+mod frozen_schema_build;
 #[path = "src/visit_spec.rs"]
 mod visit_spec;
 fn main() {
@@ -21,4 +23,6 @@ fn main() {
     );
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output"));
     std::fs::write(out.join("ir_visit.rs"), generated).expect("typed traversal");
+    println!("cargo:rerun-if-changed=schema/history");
+    frozen_schema_build::expand(&out).expect("frozen schema history");
 }

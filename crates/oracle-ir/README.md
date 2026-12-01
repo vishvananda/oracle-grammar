@@ -7,3 +7,17 @@ The AST schema version is independent of this crate's SemVer version.
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
 See [NOTICE](NOTICE) for third-party attributions and license terms.
+
+### Freezing a new schema
+
+The type changes for each epoch are stored in `schema/history/`. The build
+reconstructs the published descriptor and signature bytes and checks both
+SHA-256 digests before embedding them. Historical migration keeps using
+`ir_schema::frozen_json` and `ir_schema::frozen_signature`.
+
+Generate the new descriptor and signature with the ignored
+`dump_schema_descriptors` and `dump_schema_contract` tests. Save the text
+between their markers, including the final newline. From the repository root,
+run `python3 tools/freeze_schema.py DESCRIPTOR.json SIGNATURE.txt` to add the
+new epoch. Update the descriptor and signature lookups in `src/ir_schema.rs`
+and point `frozen_current_json` at the new descriptor.

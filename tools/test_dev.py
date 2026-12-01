@@ -60,7 +60,7 @@ class BuildInputTests(unittest.TestCase):
         for name in ('crates/oracle-ir/src/ir.rs',
                      'crates/oracle-ir-contract/src/validate.rs',
                      'crates/oracle-ir-contract/rewrites/primitives.json5',
-                     'crates/oracle-ir/schema/190.json'):
+                     'crates/oracle-ir/schema/history/190.json'):
             before = dev.source(self.root)
             self.append(name)
             self.assertNotEqual(dev.source(self.root), before, name)
