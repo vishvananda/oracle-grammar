@@ -2470,9 +2470,9 @@ oath_source_damage ::= "have" "this" "enchantment" "deal" number_digits "damage"
 /* @sem Instruction::[Effect{result:@mark, operation:$excess_damage_producer}, If{condition:Compare{left:ExcessDamage{result:@marked, to:Any}, test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$excess_damage_followup_program, otherwise:Program{}}] */
 instructions_damage_excess_any_followup ::= excess_damage_producer "." "if" "excess" "damage" damage_excess_receipt_verb "this" "way" "," excess_damage_followup_program
 
-damage_excess_receipt_verb ::= damage_excess_was_dealt | damage_excess_is_dealt
-/* @sem () */
-damage_excess_was_dealt ::= "was" "dealt"
+damage_excess_receipt_verb ::= damage_was_dealt | damage_excess_is_dealt
+
+
 /* @sem () */
 damage_excess_is_dealt ::= "is" "dealt"
 
@@ -3839,11 +3839,8 @@ line_source_block_requirement_and_trigger ::= self_explicit_ref rule_must_be_blo
 
 /* The announced allocation is based on the source being paid, which the
    damage operation can still identify using its last-known information. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Mana($mana_symbols), $cost_sacrifice_self]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object{kind:Permanent, zones:[Battlefield]}, count:UpTo($source_distribution_power), filter:CardType(Creature), distribute:$source_distribution_power}))), amount:DistributedShare(0), preventable:true}}]}} */
-activated_source_sacrificial_distribution ::= mana_symbols "," "↑" cost_sacrifice_self ":" "it" "deals" "X" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" "creatures" "," "where" "X" "is" source_distribution_power "."
-
-/* @sem Expr::ObjectProperty{object:Source, property:Power, information:CurrentOrLastKnown} */
-source_distribution_power ::= "its" "power"
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Mana($mana_symbols), $cost_sacrifice_self]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object{kind:Permanent, zones:[Battlefield]}, count:UpTo($mill_source_power_amount), filter:CardType(Creature), distribute:$mill_source_power_amount}))), amount:DistributedShare(0), preventable:true}}]}} */
+activated_source_sacrificial_distribution ::= mana_symbols "," "↑" cost_sacrifice_self ":" "it" "deals" "X" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" "creatures" "," "where" "X" "is" mill_source_power_amount "."
 
 /* @sem ActivationLimits::ActivationLimits{condition:$linked_play_attacked_with} */
 limit_counted_attack ::= "activate" "only" "if" linked_play_attacked_with
@@ -4044,11 +4041,8 @@ search_two_zones_counter_conditional_keyword ::= "search" "your" search_either_z
 
 
 /* The target untaps, activates, loses, and transfers the same mana. */
-/* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One($drain_mana_target))])}, tapped:false}}, Effect{result:@next, operation:KeywordEach{actor:One(Target{slot:@last_slot, index:0}), action:ActivateManaAbility, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One(Target{slot:@last_slot, index:0}))])}}}, Effect{result:@mark, operation:Keyword{actor:One(Target{slot:@last_slot, index:0}), action:LoseUnspentMana}}, Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:LostThisWay(@marked)}}]}}} */
-trigger_drain_target_mana_reminded ::= event_clause "," "drain" drain_mana_target "mana" "." "(" "they" "untap" "each" "land" "they" "control" "," "then" "activate" "a" "mana" "ability" "of" "each" "of" "those" "lands" "," "then" "they" "lose" "all" "unspent" "mana" "." "burn" "!" "You" "add" "the" "mana" "they" "lost" "this" "way" "." ")"
-
-/* @sem PlayerRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:All}), index:0} */
-drain_mana_target ::= "target" "player's"
+/* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One($exchange_life_player))])}, tapped:false}}, Effect{result:@next, operation:KeywordEach{actor:One(Target{slot:@last_slot, index:0}), action:ActivateManaAbility, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One(Target{slot:@last_slot, index:0}))])}}}, Effect{result:@mark, operation:Keyword{actor:One(Target{slot:@last_slot, index:0}), action:LoseUnspentMana}}, Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:LostThisWay(@marked)}}]}}} */
+trigger_drain_target_mana_reminded ::= event_clause "," "drain" exchange_life_player "mana" "." "(" "they" "untap" "each" "land" "they" "control" "," "then" "activate" "a" "mana" "ability" "of" "each" "of" "those" "lands" "," "then" "they" "lose" "all" "unspent" "mana" "." "burn" "!" "You" "add" "the" "mana" "they" "lost" "this" "way" "." ")"
 
 /* The fixed reminder explains this already specified Treasure recipe. */
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:$program_minimum_treasure_from_opponents}} */
@@ -4120,11 +4114,8 @@ graveyard_exile_self_damage_if_done ::= event_clause "," "you" "may" "exile" "th
 triggered_phenomenon_external_period_reminder ::= event_clause "," program_each_reveal_capped_permanent_left NEWLINE "(" "then" "planeswalk" "away" "from" "this" "phenomenon" ")" "."
 
 /* The conjured duplicate takes the exact payment input's card definition. */
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:LookAt{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($target_possessive)}, kind:Card, filter:$hand_filter_pair}}}, Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:InZone{objects:Observed(@prior), zone:Hand}, choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Duplicate(CostObjects{payment:Resolution(@marked), component:[0], view:Inputs, phase:Before}), count:Constant(1), destination:Graveyard(CardArrival{})}}]}, otherwise:Program{}}]}} */
-spell_look_hand_exile_duplicate ::= "look" "at" "all" hand_filter_pair "cards" "in" target_possessive "hand" "." "you" "may" "exile" "one" "of" "those" "cards" "." "if" "you" "do" "," "conjure" "a" "duplicate" "of" "that" "card" "into" "your" "graveyard" "."
-
-/* @sem ObjectFilter::AnyOf(@unordered([$noun, $noun_2])) */
-hand_filter_pair ::= noun "and" noun
+/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:LookAt{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($target_possessive)}, kind:Card, filter:$noun_and}}}, Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:InZone{objects:Observed(@prior), zone:Hand}, choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Duplicate(CostObjects{payment:Resolution(@marked), component:[0], view:Inputs, phase:Before}), count:Constant(1), destination:Graveyard(CardArrival{})}}]}, otherwise:Program{}}]}} */
+spell_look_hand_exile_duplicate ::= "look" "at" "all" noun_and "cards" "in" target_possessive "hand" "." "you" "may" "exile" "one" "of" "those" "cards" "." "if" "you" "do" "," "conjure" "a" "duplicate" "of" "that" "card" "into" "your" "graveyard" "."
 
 /* Every player receives the described token, with its entry replacement bound to that token. */
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:All, tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Defined{name:Explicit($created_elvish_token_name), colors:$token_colors, card_types:[Creature], subtypes:$token_subtypes, abilities:[@holder($entry_receipt_ability)]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:BecomeMonarch}}]}}} */
@@ -4335,11 +4326,7 @@ limit_this_ability_condition ::= "activate" "this" "ability" "only" activation_w
 /* @sem Ability::[Triggered{event:Damage(DamageEvent{source_kind:Permanent, sources:AllOf([CardType(Creature), ControlledBy(One(AbilityController)), Not(SameObject(Source))]), recipients:Players($grixis_damage_recipients), kind:Combat, grouping:Recipient, subject:Source}), limits:TriggerLimits{}, announcement:Announcement{}, body:Program{instructions:[Effect{result:4294967295, operation:Sacrifice{players:One(AbilityController), objects:Matching{objects:Damage(Source), filter:AllOf([InZone(Shared(Battlefield)), ControlledBy(One(AbilityController))])}, choose:Some(AsManyAsCan(Constant(1)))}}, Effect{result:0, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:Any}, count:UpTo(Constant(1)), terms:PlayTerms{cost:Free, cast_filter:Some(AllOf([Color(Black), Color(Blue), Color(Red), Property{property:ColorCount, test:Compare{comparison:Equal, value:Constant(3)}}]))}}}, If{condition:Not(CastPerformed(0)), then:Program{instructions:[Effect{result:1, operation:ChooseOracleDefinitionAtRandom{chooser:AbilityController, cards:Term{family:CardsInOracle, form:Matching, operands:[Filter(AllOf([Color(Black), Color(Blue), Color(Red), Property{property:ColorCount, test:Compare{comparison:Equal, value:Constant(3)}}]))]}}}, Effect{result:2, operation:CopyOracleDefinition{actor:AbilityController, selection:1}}, Effect{result:4294967294, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:OracleCopies(2), count:UpTo(Constant(1)), terms:PlayTerms{cost:Free}}}]}, otherwise:Program{}}]}}] */
 line_grixis_damage_random_copy ::= "whenever" "one" "or" "more" "other" "creatures" "you" "control" "deal" "combat" "damage" "to" grixis_damage_recipients "," "sacrifice" "one" "of" "them" "." "you" "may" "cast" "a" "Grixis" "spell" "from" "your" "hand" "without" "paying" "its" "mana" "cost" "." "if" "you" "don't" "," "choose" "a" "random" "Grixis" "card" "and" "create" "a" "copy" "of" "it" "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost" "." "(" "a" "Grixis" "spell" "is" "exactly" "blue" "," "black" "," "and" "red" "." ")"
 
-grixis_damage_recipients ::= grixis_any_player | grixis_opponent
-/* @sem PlayerSet::All */
-grixis_any_player ::= "a" "player"
-/* @sem PlayerSet::OpponentsOf(AbilityController) */
-grixis_opponent ::= "an" "opponent"
+grixis_damage_recipients ::= event_a_player | fewer_an_opponent
 
 /* The same counted names determine both power and toughness. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($self_ref)), changes:[Pump{power:$urza_name_count, toughness:$urza_name_count}]}}] */
@@ -4390,7 +4377,6 @@ ultimate_helped_cast_copy ::= "whenever" "you" "cast" "a" "spell" "that" "one" "
 
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:Announcement{}, body:Program{instructions:[Effect{result:0, operation:SearchPlanarDeck{searcher:AbilityController, deck:ApplicableTo(AbilityController), eligibility:NeverPlaneswalkedTo{traveler:AbilityController, history:Lifetime}}}, Effect{result:4294967295, operation:ShufflePlanarDeck{deck:ApplicableTo(AbilityController)}}, Effect{result:4294967294, operation:PlaneswalkToSearchedPlane{player:AbilityController, search:0}}]}}}] */
 line_planar_lifetime_field_trip ::= event_clause "," "search" "the" "planar" "deck" "for" "a" "plane" "you've" "never" "planeswalked" "to" "before" "(" "↓" "like" "," "ever" ")" "," "shuffle" "the" "planar" "deck" "," "then" "planeswalk" "to" "that" "plane" "."
-
 
 /* The duration follows the active plane incarnation, not another face-up plane. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:Announcement{}, body:Program{instructions:[Effect{result:0, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$plural_outlaw}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, Effect{result:4294967295, operation:ReturnAfter{objects:Transition{result:0, phase:After}, duration:WhileFaceUpPlane(Source)}}]}}}] */
@@ -4452,10 +4438,8 @@ line_choose_type_name_on_entry ::= "as" self_ref_named "enters" "," entry_choose
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:CreatureType, terms:_{count:Exactly(Constant(1))}}}, Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Name, terms:_{count:Exactly(Constant(1))}}}]} */
 entry_choose_creature_type_and_name ::= "choose" "a" "creature" "type" "and" "a" "name"
 
-chosen_type_and_name_subject ::= named_chosen_type_and_name_subject | she_chosen_type_and_name_subject
-/* @prefer always */
-/* @sem ObjectRef::$self_ref_named */
-named_chosen_type_and_name_subject ::= self_ref_named
+chosen_type_and_name_subject ::= damage_range_named | she_chosen_type_and_name_subject
+
 /* @sem ObjectRef::Source */
 she_chosen_type_and_name_subject ::= "she"
 

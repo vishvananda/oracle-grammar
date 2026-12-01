@@ -11750,11 +11750,8 @@ aura_host_return_trigger ::= "when" aura_host_departure "," host_controller_retu
 /* @sem EventSpec::Object{event:LeavesBattlefield, objects:SameObject($enchanted_creature_ref)} */
 aura_host_departure ::= enchanted_creature_ref "leaves" "the" "battlefield"
 
-/* @sem Operation::Move{objects:One(AuraAfterEnchantedLeft{aura:$self_explicit_ref, host:EventSubject}), destination:Battlefield{controller:Player($host_return_controller), arrival:$host_return_arrival_choice}, qualifiers:[]} */
-host_controller_return ::= host_return_controller "returns" self_explicit_ref "from" "its" "owner's" "graveyard" host_return_arrival_choice
-
-/* @sem PlayerRef::ControllerOf(EventSubject) */
-host_return_controller ::= "that" "creature's" "controller"
+/* @sem Operation::Move{objects:One(AuraAfterEnchantedLeft{aura:$self_explicit_ref, host:EventSubject}), destination:Battlefield{controller:Player($choice_decider), arrival:$host_return_arrival_choice}, qualifiers:[]} */
+host_controller_return ::= choice_decider "returns" self_explicit_ref "from" "its" "owner's" "graveyard" host_return_arrival_choice
 
 host_return_arrival_choice ::= host_return_arrival | host_return_arrival_tapped
 
@@ -12804,13 +12801,10 @@ aura_controller_sacrifice_creature ::= "that" "player" "sacrifices" "that" "crea
 /* @sem Instruction::[Effect{result:@next, operation:$random_player_choice}, Effect{result:@next, operation:PayCost{player:Chosen, cost:$willing_sacrifice_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:_{instructions:[Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Players(One(Chosen)), amount:$random_choice_source_stat, preventable:true}}]}, otherwise:_{}}] */
 random_choice_damage_unless_sacrifice ::= random_player_choice "." self_ref_named "deals" "damage" "equal" "to" random_choice_source_stat "to" "that" "player" "unless" "they" willing_sacrifice_cost
 
-/* @sem Expr::ObjectProperty{object:Source, property:Power, information:CurrentOrLastKnown} */
-random_choice_source_power ::= "its" "power"
-
 /* @sem Expr::ObjectProperty{object:Source, property:Toughness, information:CurrentOrLastKnown} */
 random_choice_source_toughness ::= "its" "toughness"
 
-random_choice_source_stat ::= random_choice_source_power | random_choice_source_toughness
+random_choice_source_stat ::= mill_source_power_amount | random_choice_source_toughness
 
 /* @sem Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:_{instructions:$random_choice_damage_unless_sacrifice}} */
 triggered_random_choice_damage_unless_sacrifice ::= event_clause "," random_choice_damage_unless_sacrifice "."
@@ -15804,9 +15798,7 @@ duplicate_color_type_stats ::= "becomes" "a" mana_color_word becomes_type_one "w
 /* A shared perpetual change applies separately to both current populations. */
 /* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:$paired_perpetual_battlefield, changes:$paired_perpetual_grants}}, Effect{result:@next, operation:CreatePerpetualEffect{objects:$paired_perpetual_hand, changes:$paired_perpetual_grants}}] */
 instructions_paired_perpetual_populations ::= paired_perpetual_battlefield "and" paired_perpetual_hand "perpetually" paired_perpetual_grants
-paired_perpetual_grants ::= event_creatures_gain | paired_perpetual_gains
-/* @sem $grants */
-paired_perpetual_gains ::= "gains" grants
+paired_perpetual_grants ::= event_creatures_gain | chosen_creature_grant
 
 /* The announced graveyard card is selected using the amount of this damage
    event and the damaged player's graveyard. The adjacent copy consumes this
@@ -21335,7 +21327,7 @@ clause_each_player_gains_neighbor_control ::= "each" "player" "gains" "control" 
 instructions_optional_hand_choice_perpetual ::= "you" "may" "choose" "a" filter_phrase "card" "in" "your" "hand" "." "if" "you" "do" "," "it" "perpetually" hand_choice_perpetual_grant "otherwise" "," conjoined
 
 /* @sem Change::[GrantAbility(Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject(Source)}, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:Constant(1)})}}]}}))] */
-hand_choice_perpetual_grant ::= "gains" '"' "this" "creature" "enters" hand_entry_zone? "with" "an" "additional" counter_kind "counter" "on" "it" "." '"'
+hand_choice_perpetual_grant ::= "gains" '"' "this" "creature" "enters" battlefield_entry_zone? "with" "an" "additional" counter_kind "counter" "on" "it" "." '"'
 
 /* The mill and its returned cards share one receipt; the destination remains each card owner’s hand. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:Mill{players:One($target_player), amount:$mill_return_count}}, Effect{result:@next, operation:Move{objects:Matching{objects:Transition{result:@marked, phase:After}, filter:$subtype}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]} */
@@ -24904,8 +24896,8 @@ named_perpetual_death_granted_trigger ::= "it" "perpetually" "gains" '"' equippe
 named_delayed_graveyard_self_tapped ::= "return" "this" "card" "from" "your" "graveyard" "to" "battlefield" "tapped"
 
 
-/* @sem () */
-hand_entry_zone ::= "the" "battlefield"
+
+
 
 /* The target remains the destination; selecting one kind does not select a
    different permanent. */
@@ -25161,10 +25153,6 @@ cast_graveyard_filtered_redirect ::= "you" "may" "cast" "an" "artifact" "," "ins
 /* @sem Instruction::[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Named($referenced_card_name), count:$value_devotion, destination:Library{position:Random, arrival:CardArrival{}}}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}, If{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}), test:Compare{comparison:Greater, value:PlayerNumber{player:AbilityController, number:StartingDeckSize}}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), changes:[Pump{power:$value_devotion, toughness:$value_devotion}, GrantKeyword(Haste)], duration:EndOfTurn, evaluation:Snapshot}}]}, otherwise:Program{}}] */
 conjure_devotion_library_reward ::= "conjure" "X" "cards" "named" referenced_card_name "into" "your" "library" "," "where" "X" "is" value_devotion "," "then" "shuffle" "." "then" "if" "there" "are" "more" "cards" "in" "your" "library" "than" "your" "starting" "deck" "," "creatures" "you" "control" "get" "+X/+X" "and" "gain" "haste" "until" "end" "of" "turn"
 
-
-
-
-
 /* Both exiles are one move; each resulting card's owner gets their own deadline. */
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Union([One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:Not(CardType(Land))}), index:0}), Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:Constant(1), from:Top}]), destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, ForEachObject{objects:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(OwnerOf(Bound(0)))), changes:[PlayerRule(PlayPermission{cards:One(Bound(0)), origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:UntilEndOfNextTurn(OwnerOf(Bound(0))), evaluation:LiveObjects}}]}}] */
 exile_pair_owners_next_play ::= "exile" "target" "nonland" "permanent" "and" "the" "top" "card" "of" "your" "library" "." "for" "each" "of" "those" "cards" "," "its" "owner" "may" "play" "it" "until" "the" "end" "of" "their" "next" "turn"
@@ -25232,11 +25220,8 @@ spell_exile_named_group_investigate ::= "exile" named_group_exile_creature_contr
 
 /* The same announced creature supplies both the name and controller of the
    other creatures. Both the target and the qualifying group move together. */
-/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($named_group_exile_creature), AllOf([$plural_creature, ControlledBy(One(ControllerOf($named_group_exile_creature))), Not(SameObject($named_group_exile_creature)), SharesNameWith($named_group_exile_creature)])])} */
-named_group_exile_creature_controller ::= named_group_exile_creature "and" "all" "other" plural_creature "its" "controller" "controls" "with" "the" "same" "name" "as" "that" "creature"
-
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Creature)}), index:0} */
-named_group_exile_creature ::= "target" "creature"
+/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($unregenerable_target), AllOf([$plural_creature, ControlledBy(One(ControllerOf($unregenerable_target))), Not(SameObject($unregenerable_target)), SharesNameWith($unregenerable_target)])])} */
+named_group_exile_creature_controller ::= unregenerable_target "and" "all" "other" plural_creature "its" "controller" "controls" "with" "the" "same" "name" "as" "that" "creature"
 
 /* @sem @reflexive(Mode::Mode{announcement:@announcement, body:$program_sentence, weight:1}) */
 reflexive_mode_flavor ::= "•" modal_flavor_words "—" program_sentence

@@ -558,17 +558,14 @@ venture_explanation ::= "enter" "the" "first" "room" "or" "advance" "to" "the" "
 /* @sem String::'Learn' */
 learn_explanation ::= "you" "may" "reveal" "a" "Lesson" "card" "you" "own" "from" "outside" "the" "game" "and" "put" "it" "into" "your" "hand" "," "or" "discard" "a" "card" "to" "draw" "a" "card" "."
 /* @sem String::'Explore' */
-explore_explanation ::= explore_explanation_head "this" "creature" explore_explanation_tail
+explore_explanation ::= explore_rules_prefix "this" "creature" explore_rules_suffix
 /* @sem String::'Explore' */
-explore_that_creature_explanation ::= explore_explanation_head "that" "creature" explore_explanation_tail
+explore_that_creature_explanation ::= explore_rules_prefix "that" "creature" explore_rules_suffix
 /* @sem String::'Explore' */
-explore_the_creature_explanation ::= explore_explanation_head "the" "creature" explore_explanation_tail
+explore_the_creature_explanation ::= explore_rules_prefix "the" "creature" explore_rules_suffix
 /* @sem $explore_explanation */
 explore_definition_explanation ::= "to" "have" "this" "creature" "explore" "," explore_explanation
-/* @sem () */
-explore_explanation_head ::= "reveal" "the" "top" "card" "of" "your" "library" "." "put" "that" "card" "into" "your" "hand" "if" "it's" "a" "land" "." "otherwise" "," "put" "a" "+" "1" "/" "+" "1" "counter" "on"
-/* @sem () */
-explore_explanation_tail ::= "," "then" "put" "the" "card" "back" "or" "put" "it" "into" "your" "graveyard" "."
+
 /* @sem String::'ManifestDread' */
 manifest_dread_explanation ::= manifest_dread_look_words "." manifest_dread_put_words
 /* @sem String::'ManifestDread' */
@@ -2035,10 +2032,10 @@ line_all_colors_protection_keeps_reminded ::= enchanted_creature_ref static_chan
 all_colors_protection_keeps_aura ::= "has" "protection" "from" protectable_each_color "." "this" "effect" "doesn't" "remove" "Auras"
 
 /* The copied abilities' self references use the receiving creature. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GainAbilitiesOf{objects:One($target_creature_for_granted_ability), kinds:List([Term{family:CheckHasable, form:ActivatedAbility}])}], duration:$duration, evaluation:Snapshot}}] */
-target_creature_copied_abilities_reminded ::= self_creature "gains" "all" "activated" "abilities" "of" target_creature_for_granted_ability duration "." "(" copied_creature_name_words ")"
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0} */
-target_creature_for_granted_ability ::= "target" noun_creature
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GainAbilitiesOf{objects:One($kicker_pump_creature), kinds:List([Term{family:CheckHasable, form:ActivatedAbility}])}], duration:$duration, evaluation:Snapshot}}] */
+target_creature_copied_abilities_reminded ::= self_creature "gains" "all" "activated" "abilities" "of" kicker_pump_creature duration "." "(" copied_creature_name_words ")"
+
+
 /* @sem () */
 copied_creature_name_words ::= "if" "any" "of" "the" "abilities" "use" "that" "creature's" copied_ability_holder_name
 
@@ -2138,8 +2135,8 @@ vigilance_attack_comma_explanation ::= "attacking" "doesn't" "cause" "it" "to" "
 nonbasicwalk_it_context_explanation ::= "it" "can't" "be" "blocked" "as" "long" "as" "defending" "player" "controls" "a" "nonbasic" "land" "."
 
 /* The target gains exactly the specified landwalk for the specified duration. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_creature_for_granted_ability)), changes:[GrantKeyword(@agree($keyword_walk, $granted_landwalk_an_explanation))], duration:$duration, evaluation:Snapshot}}] */
-granted_landwalk_reminded ::= target_creature_for_granted_ability "gains" keyword_walk duration "." "(" granted_landwalk_an_explanation ")"
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($kicker_pump_creature)), changes:[GrantKeyword(@agree($keyword_walk, $granted_landwalk_an_explanation))], duration:$duration, evaluation:Snapshot}}] */
+granted_landwalk_reminded ::= kicker_pump_creature "gains" keyword_walk duration "." "(" granted_landwalk_an_explanation ")"
 /* @sem Keyword::Landwalk($reminder_walk_land) */
 granted_landwalk_an_explanation ::= "it" "can't" "be" "blocked" "as" "long" "as" "defending" "player" "controls" "an" reminder_walk_land "."
 
@@ -2256,8 +2253,8 @@ annihilator_token_reminded ::= "create" "a" number_digits "/" number_digits "col
 line_reminded_rampage_choice ::= "at" turn_event "," "choose" kn_flying "," kn_first_strike "," kn_trample "," "or" "rampage" number_digits "." self_ref_named "gains" "that" "ability" duration "." "(" "whenever" "a" "creature" "with" "rampage" number_digits "becomes" "blocked" "," "it" "gets" bushido_reminder_amount rampage_extra_blockers_words ")"
 
 /* The chosen creature receives Rampage only when it has no instance already. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_creature_for_granted_ability)), changes:[GrantKeyword($kn_first_strike)], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Target{slot:@last_slot, index:0}, filter:Not(HasKeywordFamily(Rampage))}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[GrantAbility(@holder(Ability::Mechanic{mechanic:Rampage, amount:Expr::@agree($number_digits, $bushido_reminder_amount)}))], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-temporary_rampage_reminded ::= target_creature_for_granted_ability "gains" kn_first_strike duration "." "if" "it" "doesn't" "have" "rampage" "," "that" "creature" "gains" "rampage" number_digits duration "." "(" "whenever" "the" "creature" "becomes" "blocked" "," "it" "gets" bushido_reminder_amount rampage_extra_blockers_words ")"
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($kicker_pump_creature)), changes:[GrantKeyword($kn_first_strike)], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Target{slot:@last_slot, index:0}, filter:Not(HasKeywordFamily(Rampage))}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[GrantAbility(@holder(Ability::Mechanic{mechanic:Rampage, amount:Expr::@agree($number_digits, $bushido_reminder_amount)}))], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:Program{}}] */
+temporary_rampage_reminded ::= kicker_pump_creature "gains" kn_first_strike duration "." "if" "it" "doesn't" "have" "rampage" "," "that" "creature" "gains" "rampage" number_digits duration "." "(" "whenever" "the" "creature" "becomes" "blocked" "," "it" "gets" bushido_reminder_amount rampage_extra_blockers_words ")"
 /* @sem () */
 rampage_extra_blockers_words ::= "until" "end" "of" "turn" "for" "each" "creature" "blocking" "it" "beyond" "the" "first" "."
 
@@ -2487,10 +2484,10 @@ line_vehicle_crew_type_reminded ::= enchanted_other_ref vehicle_artifact_with_cr
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($enchanted_other_ref)), changes:$change_colorless_artifact_with_activation_other_abilities}}] */
 line_face_clue_type_reminded ::= enchanted_other_ref change_colorless_artifact_with_activation_other_abilities "." "(" "it's" "no" "longer" "a" "creature" "or" "planeswalker" "." ")"
 
-/* @sem Vec<Ability>::@contextual_reminder($line_attached_restrictions, $attached_creature_type_loss_explanation) */
-line_attached_creature_type_loss_reminded ::= line_attached_restrictions "(" attached_creature_type_loss_explanation ")"
-/* @sem String::'ReplaceCreatureTypes' */
-attached_creature_type_loss_explanation ::= "it" "loses" "all" "other" "creature" "types" "."
+/* @sem Vec<Ability>::@contextual_reminder($line_attached_restrictions, $replaced_creature_types_explanation) */
+line_attached_creature_type_loss_reminded ::= line_attached_restrictions "(" replaced_creature_types_explanation ")"
+
+
 
 /* The creatures retain their creature type line while gaining Land and Forest. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController)), Not(Token)])}), changes:[AddLandType(Forest), AddCardType(Land)]}}] */
@@ -2769,11 +2766,9 @@ granted_renown_singular_explanation ::= "when" "a" "creature" "with" "renown" nu
 
 /* Poisonous is triggered damage, unlike Toxic. The written amount agrees. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($enchanted_creature_ref)), changes:[GrantAbility(Mechanic{mechanic:Poisonous, amount:Expr::@agree($value, $number_words)})]}}] */
-line_host_poisonous_reminded ::= enchanted_creature_ref "has" "poisonous" value "." "(" "whenever" "it" "deals" "combat" "damage" "to" "a" "player" "," "that" "player" "gets" number_words "poison" "counters" "." poison_losing_threshold ")"
+line_host_poisonous_reminded ::= enchanted_creature_ref "has" "poisonous" value "." "(" "whenever" "it" "deals" "combat" "damage" "to" "a" "player" "," "that" "player" "gets" number_words "poison" "counters" "." poison_loss_rule ")"
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf(@unordered([CardType(Creature), @agree($creature_subtype, $creature_subtype_2)]))}), changes:[GrantAbility(Mechanic{mechanic:Poisonous, amount:Constant(1)})]}}] */
-line_sliver_poisonous_reminded ::= "all" creature_subtype "creatures" "have" "poisonous" "1" "." "(" "whenever" "a" creature_subtype "deals" "combat" "damage" "to" "a" "player" "," "that" "player" "gets" "a" "poison" "counter" "." poison_losing_threshold ")"
-/* @sem () */
-poison_losing_threshold ::= "a" "player" "with" "ten" "or" "more" "poison" "counters" "loses" "the" "game" "."
+line_sliver_poisonous_reminded ::= "all" creature_subtype "creatures" "have" "poisonous" "1" "." "(" "whenever" "a" creature_subtype "deals" "combat" "damage" "to" "a" "player" "," "that" "player" "gets" "a" "poison" "counter" "." poison_loss_rule ")"
 
 /* The triggering subtype belongs to the same grant population in each form. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf(@unordered([CardType(Creature), @agree($creature_subtype, $creature_subtype_2)]))}), changes:[GrantAbility($bare_provoke)]}}] */
@@ -2971,8 +2966,6 @@ shield_mentored_explanation ::= "if" "that" "creature" "would" "be" "dealt" "dam
 /* @sem TokenRecipe::Named('Akroma, Angel of Wrath') */
 akroma_angel_of_wrath_description ::= "she's" "a" "{" "5" "}" "{" "W" "}" "{" "W" "}" "{" "W" "}" "legendary" "6" "/" "6" "Angel" "creature" "with" "flying" "," "first" "strike" "," "vigilance" "," "trample" "," "haste" "," "and" "protection" "from" "black" "and" "from" "red" "."
 
-
-
 /* Use the intrinsic Vibranium recipe with its own spending restriction. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$token_amount, words:Rules, recipe:$tn_vibranium}], entry:BattlefieldArrival{tapped:true}}}]}}}] */
 line_vibranium_entry_reminded ::= event_clause "," "create" token_amount "tapped" tn_vibranium "tokens" "." "(" "they're" "artifacts" "with" "indestructible" "and" '"' "{" "T" "}" ":" "add" "{" "C" "}" "." "this" "mana" "can't" "be" "spent" "to" "cast" "a" "nonartifact" "spell" "." '"' ")"
@@ -3019,9 +3012,7 @@ named_crew_token_reminded ::= token_recipe_named crew_token_abilities
 /* @sem Ability::[Keyword($kn_flying), $crew_on_token_reminded] */
 crew_token_abilities ::= "with" kn_flying "and" crew_on_token_reminded
 
-assimilate_trigger_header ::= event_clause | assimilate_turn_header
-/* @sem $turn_event */
-assimilate_turn_header ::= "at" turn_event
+assimilate_trigger_header ::= event_clause | graveyard_local_turn
 
 /* The optional phase-ending instruction belongs to the condition. */
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$clause, If{condition:Window(Combat), then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:$end_combat_phase_reminded}}]}, otherwise:Program{}}]}} */
@@ -3320,7 +3311,6 @@ line_labelled_self_connive_reminded ::= ability_label "—" cost ":" self_ref_na
 /* @prefer always */
 /* @sem Vec<Ability>::[WithPresentation{reminder:true, ability:Activated{origin:Ordinary, cost:Cost{parts:[Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:Announcement{}, body:Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(AbilityController), abilities:[@scope(Ability::Static{kind:Ordinary, affected:Objects(Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:AnyOf([CardType(Instant), CardType(Sorcery)])}), changes:[GrantAbility(Mechanic{mechanic:Retrace})]})]}}]}}}] */
 line_loyalty_retrace_emblem_reminded ::= loyalty_heading ":" "you" "get" "an" "emblem" "with" '"' "instant" "and" "sorcery" "cards" "in" "your" "graveyard" "have" "retrace" "." '"' "(" "you" "may" "cast" "instant" "and" "sorcery" "cards" "from" "your" "graveyard" "by" "discarding" "a" "land" "card" "in" "addition" "to" "paying" "their" "other" "costs" "." ")"
-
 
 /* Equipped-creature reminder describes the granted holder and its controller. */
 /* @sem String::'Prowess' */

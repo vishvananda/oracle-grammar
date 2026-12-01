@@ -3778,7 +3778,7 @@ activation_keyword_a ::= "a" activation_keyword_consonant "ability"
 /* @sem ObjectFilter::OnStack($activation_keyword_vowel) */
 activation_keyword_an ::= "an" activation_keyword_vowel "ability"
 
-activation_keyword_consonant ::= activation_trait_boast | activation_trait_power_up
+activation_keyword_consonant ::= activation_trait_boast | shared_power_up_kind
 
 activation_keyword_vowel ::= shared_exhaust_kind | activation_trait_eternalize | activation_trait_embalm
 
@@ -4713,7 +4713,7 @@ triggered_cast_origin_exile_linked ::= "whenever" event_player_casts_from_own_zo
 /* @sem EventSpec::NthCounter{kind:$nth_counter_kind, objects:$event_self, nth:$counter_event_ordinal} */
 event_nth_counter_source ::= "the" counter_event_ordinal nth_counter_kind "counter" "is" "put" "on" event_self
 
-counter_event_ordinal ::= ordinal | ordinal_fifth | ordinal_seventh
+counter_event_ordinal ::= ordinal | library_depth_fifth | ordinal_seventh
 
 nth_counter_kind ::= nth_counter_plan | nth_counter_hour
 
@@ -5083,11 +5083,11 @@ graveyard_return_mentioned_card ::= "return" "it" "from" "your" "graveyard" "to"
 
 /* @sem Cost::Cost{parts:[ManaWithX{mana:[X, ...$mana_symbols], x:Expr::ObjectProperty{object:Source, property:$graveyard_card_stat, information:CurrentOrLastKnown}}]} */
 graveyard_defined_mana_payment ::= "pay" "{" "X" "}" mana_symbols "," "where" "X" "is" graveyard_payment_possessive_words graveyard_card_stat
-graveyard_payment_possessive_words ::= graveyard_payment_card_words | graveyard_payment_name_words
+graveyard_payment_possessive_words ::= graveyard_payment_card_words | payment_named_possessive
 /* @sem () */
 graveyard_payment_card_words ::= "this" "card's"
-/* @sem () */
-graveyard_payment_name_words ::= self_named "'s"
+
+
 
 graveyard_card_stat ::= stat_power | stat_toughness
 
@@ -5908,9 +5908,6 @@ triggered_event_subject_him_counters ::= event_clause "," put_event_subject_him_
 /* @prefer always */
 activation_trait_boast ::= "boast"
 
-/* @sem StackTrait::Keyword(PowerUp) */
-activation_trait_power_up ::= "power-up"
-
 /* A repeated trigger word joins two independently specified events. */
 /* @sem EventSpec::@either_event($event_enters, $event_activation_you) */
 /* @prefer always */
@@ -6504,11 +6501,9 @@ history_referenced_or_another_entry_controlled ::= history_referenced_or_another
 /* The comparison is to the granted ability holder, not the outer source. */
 /* @sem EventSpec::ZoneChange{objects:AllOf([$noun, ControlledBy(One(AbilityController)), Property{property:$stat, test:NumberTest::Compare{comparison:Greater, value:ObjectProperty{object:Source, property:$stat, information:CurrentOrLastKnown}}}]), from:Battlefield, to:Graveyard} */
 granted_controlled_greater_stat_death ::= granted_greater_death_trigger_words "a" noun "you" "control" "with" "greater" stat "than" "this" "card" "dies"
-granted_greater_death_trigger_words ::= granted_greater_death_when | granted_greater_death_whenever
+granted_greater_death_trigger_words ::= granted_greater_death_when | own_graveyard_whenever
 /* @sem () */
 granted_greater_death_when ::= "when"
-/* @sem () */
-granted_greater_death_whenever ::= "whenever"
 
 /* A controlled entrant expressed as a zone change, preserving the entrant as subject. */
 /* @sem EventSpec::ZoneChange{objects:$controlled_entrant, to:Battlefield} */
@@ -6834,10 +6829,7 @@ scoped_source_zone_perpetual_permission ::= "whenever" event_you_player_action "
 /* Both branches retain the same current perpetual change; only the graveyard
    branch has a permission to cast that source incarnation from that zone. */
 /* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:Source, filter:InZone(Players{zone:Graveyard, players:One(AbilityController)})}, then:_{instructions:[Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Source), changes:$singular_pump}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Source), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:Any})], duration:EndOfTurn, evaluation:LiveObjects}}]}, otherwise:_{instructions:[Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Source), changes:$singular_pump}}]}}]} */
-source_zone_perpetual_permission_body ::= (perpetual_permission_it | self_named) "perpetually" singular_pump "." "you" "may" "cast" "it" "from" "your" "graveyard" "this" "turn" "."
-
-/* @sem () */
-perpetual_permission_it ::= "it"
+source_zone_perpetual_permission_body ::= (looked_card_pronoun | self_named) "perpetually" singular_pump "." "you" "may" "cast" "it" "from" "your" "graveyard" "this" "turn" "."
 
 /* The source-attacks event supplies the active-player proof needed by the
    delayed program; do not use that program with an arbitrary event. */
@@ -8340,11 +8332,8 @@ triggered_turn_ordered_controlled_pump ::= "at" turn_event "," instructions_orde
 linked_creature_departures ::= "when" "this" "creature" "leaves" "the" "battlefield" "this" "turn" "," "sacrifice" "that" "creature" "." "when" "the" "creature" "leaves" "the" "battlefield" "this" "turn" "," "sacrifice" "this" "creature"
 
 /* The entry subject remains the subject of the battlefield condition. */
-/* @sem Ability::Triggered{event:$event_self_enters, intervening_if:$entrant_on_battlefield, limits:TriggerLimits{}, announcement:@announcement, body:$entrant_exchange_damage_program} */
-triggered_entrant_present ::= "when" event_self_enters "," "if" entrant_on_battlefield "," entrant_exchange_damage_program "."
-
-/* @sem Condition::ObjectMatches{object:Source, filter:InZone(Shared(Battlefield))} */
-entrant_on_battlefield ::= "it's" "on" "the" "battlefield"
+/* @sem Ability::Triggered{event:$event_self_enters, intervening_if:$event_subject_on_battlefield, limits:TriggerLimits{}, announcement:@announcement, body:$entrant_exchange_damage_program} */
+triggered_entrant_present ::= "when" event_self_enters "," "if" event_subject_on_battlefield "," entrant_exchange_damage_program "."
 
 /* A possessive end-step header names every turn's player. */
 /* turn_each_player_end_possessive is shared as tap_count_each_player_end. */
@@ -8905,9 +8894,6 @@ event_cast_or_controlled_entry ::= event_cast "or" event_controlled_enters
 /* @prefer always */
 event_two_card_kinds_leave_graveyard ::= "one" "or" "more" card_word "and" "/" "or" card_word "cards" "leave" "your" "graveyard"
 
-/* @sem Expr::Constant(5) */
-ordinal_fifth ::= "fifth"
-
 /* Count the matching mana symbols on the actual spell that was cast. */
 /* @sem Ability::Triggered{event:Spell{event:Cast, players:One(AbilityController), spells:AllOf([$non_creature, Condition(Compare{left:CountManaSymbols{objects:One(Candidate), colors:[$mana_color_word]}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})])}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountManaSymbols{objects:One(EventSubject), colors:[$mana_color_word]}, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}}}]}} */
 triggered_spell_cost_color_tokens ::= "whenever" "you" "cast" "a" non_creature "spell" "with" "one" "or" "more" mana_color_word "mana" "symbols" "in" "its" "mana" "cost" "," "create" "that" "many" token_recipe "."
@@ -8968,11 +8954,8 @@ triggered_opponent_combat_optional_source_control ::= "at" "the" "beginning" "of
 /* @sem Ability::Triggered{event:Object{event:BecomesBlocked, objects:SameObject(AttachedTo(Source))}, limits:TriggerLimits{}, announcement:@announcement, body:$enchanted_blocked_optional_damage} */
 triggered_enchanted_blocked_optional_damage ::= "whenever" "enchanted" "creature" "becomes" "blocked" "," enchanted_blocked_optional_damage
 
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($blocked_uses_damage_creature)), amount:ObjectProperty{object:EventSubject, property:$stat, information:CurrentOrLastKnown}, preventable:true}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Rule(CombatDamage(NoAssignment))], duration:$this_duration, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
-enchanted_blocked_optional_damage ::= "you" "may" "have" "it" "deal" "damage" "equal" "to" "its" stat "to" blocked_uses_damage_creature "." "if" "you" "do" "," "the" "first" "creature" "assigns" "no" "combat" "damage" this_duration "."
-
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot,kind:Object(ObjectDomain{kind:Permanent,zones:[Battlefield]}),count:Exactly(Constant(1)),filter:CardType(Creature)}),index:0} */
-blocked_uses_damage_creature ::= "target" "creature"
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($reveal_target_creature)), amount:ObjectProperty{object:EventSubject, property:$stat, information:CurrentOrLastKnown}, preventable:true}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Rule(CombatDamage(NoAssignment))], duration:$this_duration, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
+enchanted_blocked_optional_damage ::= "you" "may" "have" "it" "deal" "damage" "equal" "to" "its" stat "to" reveal_target_creature "." "if" "you" "do" "," "the" "first" "creature" "assigns" "no" "combat" "damage" this_duration "."
 
 /* The counter happens before the resolving ability tests whether its source is
    still attacking. The damage may be from any source. */
@@ -9061,8 +9044,8 @@ counter_event_spell_payment ::= "counter" "it"
 countess_type_aside ::= "(" "the" "token" "isn't" "any" "of" "the" "spell's" "other" "types" "." ")"
 
 /* A departed creature retains its original Aura and Equipment attachment identities. */
-/* @sem Ability::Triggered{event:ZoneChange{objects:AnyOf([$event_self, AllOf([Not($event_self), $filter_phrase, ControlledBy(One(AbilityController))])]), from:Battlefield, to:Graveyard}, intervening_if:ObjectMatches{object:EventSubject, filter:AnyOf([State(Enchanted), State(Equipped)])}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:EventDepartureAuras, filter:AllOf([InZone(Players{zone:Graveyard, players:One(AbilityController)}), CouldEnchant(One($blocked_uses_damage_creature))])}, count:AnyNumber}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{states:[AttachedTo(Target{slot:@last_slot, index:0})]}}, qualifiers:[]}}, Effect{result:@next, operation:AttachChosen{actor:One(AbilityController), attachments:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Subtype(Equipment), WasAttachedTo(EventSubject)])}, count:AnyNumber, hosts:One(Target{slot:@last_slot, index:0})}}]}} */
-cass_departure_attachments ::= "whenever" event_self "or" "another" filter_phrase "you" "control" "dies" "," "if" "it" "was" "enchanted" "or" "equipped" "," "return" "any" "number" "of" "Aura" "cards" "that" "were" "attached" "to" "it" "from" "your" "graveyard" "to" "the" "battlefield" "attached" "to" blocked_uses_damage_creature "," "then" "attach" "any" "number" "of" "Equipment" "that" "were" "attached" "to" "it" "to" "that" "creature" "."
+/* @sem Ability::Triggered{event:ZoneChange{objects:AnyOf([$event_self, AllOf([Not($event_self), $filter_phrase, ControlledBy(One(AbilityController))])]), from:Battlefield, to:Graveyard}, intervening_if:ObjectMatches{object:EventSubject, filter:AnyOf([State(Enchanted), State(Equipped)])}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:EventDepartureAuras, filter:AllOf([InZone(Players{zone:Graveyard, players:One(AbilityController)}), CouldEnchant(One($reveal_target_creature))])}, count:AnyNumber}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{states:[AttachedTo(Target{slot:@last_slot, index:0})]}}, qualifiers:[]}}, Effect{result:@next, operation:AttachChosen{actor:One(AbilityController), attachments:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Subtype(Equipment), WasAttachedTo(EventSubject)])}, count:AnyNumber, hosts:One(Target{slot:@last_slot, index:0})}}]}} */
+cass_departure_attachments ::= "whenever" event_self "or" "another" filter_phrase "you" "control" "dies" "," "if" "it" "was" "enchanted" "or" "equipped" "," "return" "any" "number" "of" "Aura" "cards" "that" "were" "attached" "to" "it" "from" "your" "graveyard" "to" "the" "battlefield" "attached" "to" reveal_target_creature "," "then" "attach" "any" "number" "of" "Equipment" "that" "were" "attached" "to" "it" "to" "that" "creature" "."
 
 /* The explanation defines the control and untap actions. Test the same
    population after those actions and grant haste to the tokens actually made. */
@@ -9217,8 +9200,6 @@ triggered_cast_mv_return_permanent ::= "whenever" event_cast "," "return" cast_m
 
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object{kind:Permanent,zones:[Battlefield]}, count:UpTo(Constant(1)), filter:AllOf([Not(CardType(Land)), ControlledBy(OpponentsOf(AbilityController)), Property{property:ManaValue, test:Compare{comparison:LessOrEqual, value:ObjectProperty{object:EventSubject, property:ManaValue, information:CurrentOrLastKnown}}}])})) */
 cast_mv_return_permanent_target ::= "up" "to" "one" "target" "nonland" "permanent" "an" "opponent" "controls" "with" "mana" "value" "less" "than" "or" "equal" "to" "that" "spell's" "mana" "value"
-
-
 
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:AnyOf([$event_planeswalk_here, Turn{point:UpkeepBegins, players:One(AbilityController)}]), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:Rules, recipe:Defined{name:Explicit('Sleep Deprived'), card_types:[Artifact], abilities:[@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:$program})]}}], entry:BattlefieldArrival{}}}]}}} */
 lobbycon_create ::= "when" event_planeswalk_here "and" "at" "the" "beginning" "of" "your" "upkeep" "," "create" "a" "Sleep" "Deprived" "token" "." "(" "it's" "an" "artifact" "token" "with" '"' cost ":" program "." '"' ")"

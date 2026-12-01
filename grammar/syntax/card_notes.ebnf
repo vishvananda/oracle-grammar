@@ -250,12 +250,12 @@ compleated_life_result ::= "if" "life" "was" "paid" "," compleated_enters_with_r
 compleated_enters_with_reduction ::= "this" "planeswalker" "enters" "with" "two" "fewer" "loyalty" "counters" "."
 
 /* Amplify repeats its count and the complete subtype set of the creature entering. */
-/* @sem CardSurface::CardSurface{amplify_types:$amplify_type_options, abilities:[Mechanic{mechanic:$mechanic_amplify_name, amount:Expr::@agree($value, $printed_plus_one_counters)}, ...$amplify_following_abilities]} */
-card_text_amplify ::= mechanic_amplify_name value "(" amplify_rule_head printed_plus_one_counters "on" "it" "for" "each" amplify_type_options amplify_rule_belongs ")" amplify_following_abilities?
-/* @sem CardSurface::CardSurface{amplify_types:$amplify_type_options, abilities:[...$abilities, Mechanic{mechanic:$mechanic_amplify_name, amount:Expr::@agree($value, $printed_plus_one_counters)}, ...$amplify_following_abilities]} */
-card_text_amplify_after_abilities ::= abilities NEWLINE mechanic_amplify_name value "(" amplify_rule_head printed_plus_one_counters "on" "it" "for" "each" amplify_type_options amplify_rule_belongs ")" amplify_following_abilities?
-/* @sem $card */
-amplify_following_abilities ::= NEWLINE card
+/* @sem CardSurface::CardSurface{amplify_types:$amplify_type_options, abilities:[Mechanic{mechanic:$mechanic_amplify_name, amount:Expr::@agree($value, $printed_plus_one_counters)}, ...$copy_reminder_suffix]} */
+card_text_amplify ::= mechanic_amplify_name value "(" amplify_rule_head printed_plus_one_counters "on" "it" "for" "each" amplify_type_options amplify_rule_belongs ")" copy_reminder_suffix?
+/* @sem CardSurface::CardSurface{amplify_types:$amplify_type_options, abilities:[...$abilities, Mechanic{mechanic:$mechanic_amplify_name, amount:Expr::@agree($value, $printed_plus_one_counters)}, ...$copy_reminder_suffix]} */
+card_text_amplify_after_abilities ::= abilities NEWLINE mechanic_amplify_name value "(" amplify_rule_head printed_plus_one_counters "on" "it" "for" "each" amplify_type_options amplify_rule_belongs ")" copy_reminder_suffix?
+
+
 /* @sem () */
 amplify_rule_head ::= "as" "this" "creature" "enters" "," "put"
 /* @sem () */
@@ -285,9 +285,9 @@ graveyard_copy_reminder_cost ::= cost "," "↑" "exile" "this" "card" "from" "yo
 /* @sem () */
 graveyard_copy_reminder_token ::= "create" "a" "token" "that's" "a" "copy" "of" "it" "," "except" "it's" "a"
 
-copy_reminder_creature_types ::= copy_reminder_one_type | copy_reminder_more_types
-/* @sem CreatureType::[@subtype_name($creature_subtype)] */
-copy_reminder_one_type ::= creature_subtype
+copy_reminder_creature_types ::= amplify_one_type | copy_reminder_more_types
+
+
 /* @sem CreatureType::[@subtype_name($creature_subtype), ...$copy_reminder_creature_types] */
 copy_reminder_more_types ::= creature_subtype copy_reminder_creature_types
 
@@ -315,7 +315,6 @@ meld_urza ::= "Urza" "," "Lord" "Protector"
 /* @sem String::'Vanille, Cheerful l''Cie' */
 meld_vanille ::= "Vanille" "," "Cheerful" "l'Cie"
 
-
 /* The spell creates the same Food described after the Adventure instruction. */
 /* @sem CardSurface::CardSurface{abilities:[Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:Rules, recipe:$tn_food}], entry:BattlefieldArrival{}}}]}}], layout_reminder:LayoutReminder::Adventure(AdventureReturnType::Creature)} */
 card_text_food_adventure_reminded ::= "create" "a" tn_food "token" "." "(" "then" "exile" "this" "card" "." "you" "may" "cast" "the" "creature" "later" "from" "exile" "." "a" "Food" "token" "is" "an" "artifact" "with" food_token_reminder_cost ")"
@@ -327,7 +326,6 @@ card_text_retains_artifact_type ::= abilities NEWLINE self_creature static_is_ch
 /* Both the cost and the source face's mana value are checked. */
 /* @sem CardSurface::CardSurface{transmute_mana_value:$number, abilities:[...$abilities, WithPresentation{reminder:true, ability:Mechanic{mechanic:$mechanic_transmute_name, cost:Cost::@agree($keyword_payment, $keyword_payment_2)}}]} */
 card_text_transmute_value ::= abilities NEWLINE mechanic_transmute_name keyword_payment "(" keyword_payment "," "↑" "discard" "this" "card" ":" "search" "your" "library" "for" "a" "card" "with" "mana" "value" NUMBER "," "reveal" "it" "," "put" "it" "into" "your" "hand" "," "then" "shuffle" "." "transmute" "only" "as" "a" "sorcery" "." ")"
-
 
 /* The color-defining ability contributes no color identity. The only other
    ability in this surface contains no colored mana symbols or characteristic definition. */

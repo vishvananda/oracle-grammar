@@ -799,9 +799,9 @@ die_exile_damaged ::= ("a" | "an") filter_phrase die_damage_history
 die_damage_history ::= modifier_dealt_damage_by | modifier_dealt_damage_by_yours
 
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($self_ref)}, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:SetTapped(true)}}]}}) */
-replacement_enters_tapped ::= self_ref "enters" entry_battlefield_words? "tapped" "."
-/* @sem () */
-entry_battlefield_words ::= "the" "battlefield"
+replacement_enters_tapped ::= self_ref "enters" battlefield_entry_zone? "tapped" "."
+
+
 
 /* @sem $replacement_enters_counters_clause */
 replacement_enters_counters ::= replacement_enters_counters_clause "."
@@ -1665,9 +1665,7 @@ line_battlefield_and_stack_traits ::= cross_battlefield_subject "and" cross_spel
    The pinned permanent and spell domains use their respective native changes. */
 /* @sem Ability::[Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$damage_source_color_filter}), changes:[Rule(Unique(ColorlessSourceOfDamage))]}, Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Stack), kind:Spell, filter:$damage_source_color_filter}), changes:[ColorlessDamageSource]}] */
 line_mixed_damage_zone ::= damage_source_color_filter "permanents" "and" "spells" "are" "colorless" "sources" "of" "damage" "."
-damage_source_color_filter ::= adjective_color | damage_source_color_pair
-/* @sem ObjectFilter::AnyOf(@unordered([$adjective_color, $adjective_color_2])) */
-damage_source_color_pair ::= adjective_color "and" "/" "or" adjective_color
+damage_source_color_filter ::= adjective_color | condition_color_and_or
 
 /* Ignore summoning sickness only for attacks at the stated defenders. This
    grants no Haste keyword and makes no exception for other players. The plural
@@ -12274,13 +12272,7 @@ clause_tap_group_live_while_tapped ::= tap_objects "." "they" rule_changes "for"
 /* @sem PlayerRule::ActivationGrant{abilities:AllOf([OnStack(Loyalty), AbilityOf($filter_plural)]), grant:AtLeastEachTurn($loyalty_allowance_each_turn)} */
 player_loyalty_extra_activation ::= "may" "activate" "the" "loyalty" "abilities" "of" filter_plural loyalty_allowance_each_turn
 
-/* @sem Expr::Constant(2) */
-loyalty_allowance_twice ::= "twice"
-
-/* @sem Expr::Constant(3) */
-loyalty_allowance_three ::= "three" "times"
-
-loyalty_turn_allowance ::= loyalty_allowance_twice | loyalty_allowance_three
+loyalty_turn_allowance ::= revealed_stat_factor | entry_roll_three_times
 
 /* @prefer always */
 /* @sem ObjectSet::$objects_self_and_target */
@@ -12889,8 +12881,6 @@ attached_copy_retains_land_and_gains ::= enchanted_other_ref "becomes" "a" "copy
 /* The two subtype choices belong to the same other controlled creature. */
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf(@unordered([CardType(Creature), AnyOf(@unordered([$creature_subtype, $creature_subtype_2])), ControlledBy(One(AbilityController)), Not(SameObject(Source))]))} */
 affected_each_other_controlled_either_kind ::= "each" "other" "creature" "you" "control" "that's" "a" creature_subtype "or" creature_subtype
-
-
 
 counted_reduction_spelling ::= counted_reduction_color | counted_reduction_generic_fallback
 /* @sem $counted_reduction_color */

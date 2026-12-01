@@ -863,7 +863,7 @@ library_depth_him ::= "him"
 /* @sem () */
 library_depth_owner ::= ("its" | "her" | "his" | "their") "owner's" | "their" "owners'"
 
-library_depth ::= ordinal | library_depth_fourth | library_depth_fifth | library_depth_seventh
+library_depth ::= ordinal | library_depth_fourth | library_depth_fifth | ordinal_seventh
 /* @sem Expr::Constant(4) */
 library_depth_fourth ::= "fourth"
 /* @sem Expr::Constant(5) */
@@ -1773,9 +1773,6 @@ search_selected_reveal ::= "reveal" "it"
 
 /* @sem Operation::Move{objects:Selected(@marked), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]} */
 search_selected_hand ::= "put" "that" "card" "into" "your" "hand"
-
-/* @sem Expr::Constant(7) */
-library_depth_seventh ::= "seventh"
 
 /* A look at the top supplies both alternative branches. The same look and
    count are printed in both branches from their current operands. */
@@ -7002,10 +6999,7 @@ instructions_player_exile_until_free_cast ::= player_ref "exiles" "cards" "from"
 /* @sem Operation::Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One($zone_that_player)}, kind:Card, filter:Any}, count:$card_count, from:Top}, destination:Battlefield{controller:Player(AbilityController), arrival:$milled_face_down_arrival}, qualifiers:[]} */
 put_top_player_library_face_down ::= "put" "the" "top" card_count "of" zone_that_player "library" "onto" "the" "battlefield" milled_face_down_arrival
 
-look_where_value ::= history_life_opponents_lost_simple | value | look_where_creature_types
-
-/* @sem Expr::CountDistinct{objects:$affected, property:CreatureTypes} */
-look_where_creature_types ::= "the" "number" "of" "creature" "types" "among" affected
+look_where_value ::= history_life_opponents_lost_simple | value | value_distinct_creature_types
 
 /* A single library search supplies the card cast before its controller shuffles. */
 /* @sem Instruction::[Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Selected(@marked), count:Exactly(Constant(1)), terms:_{cost:Free}}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}] */
@@ -9795,11 +9789,7 @@ exile_cleanup_visited_including_this ::= exile_cleanup_visited "(" "↓" "includ
 
 
 /* Color-only spending and any-type spending have different permissions. */
-random_library_cast_spending ::= random_library_cast_any_type | random_library_cast_any_color
-/* @sem SpendAs::AnyType */
-random_library_cast_any_type ::= "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" "it"
-/* @sem SpendAs::AnyColor */
-random_library_cast_any_color ::= "you" "may" "spend" "mana" "as" "though" "it" "were" "mana" "of" "any" "color" "to" "cast" "that" "spell"
+random_library_cast_spending ::= hidden_exile_any_type_it | chosen_exile_spending_color
 
 /* The counters belong to the selected card's arrival. */
 /* @sem Operation::@search_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{counters:[[$counter_kind, $counter_amount]]}}, qualifiers:[]}) */
@@ -9889,11 +9879,9 @@ instructions_each_opponent_top_exile_pick_land ::= "each" "opponent" "exiles" "t
 /* @sem Ability::Spell{announcement:@announcement,body:_{instructions:[Effect{result:@next,operation:LookAt{player:$target_opponent,objects:Take{objects:Zone{scope:Players{zone:Library,players:One(AbilityController)},kind:Card,filter:Any},count:Constant(1),from:Top}}},Effect{result:@next,operation:Move{objects:Observed(@prior),destination:Exile{visibility:FaceDown,arrival:ExileArrival{}},qualifiers:[]}},Effect{result:@next,operation:LookAt{player:AbilityController,objects:Take{objects:Zone{scope:Players{zone:Library,players:One($target_opponent)},kind:Card,filter:Any},count:$card_count,from:Top}}},Effect{result:@next,operation:Move{objects:Observed(@prior),destination:Exile{visibility:FaceDown,arrival:ExileArrival{}},qualifiers:[]}},Effect{result:@next,operation:CreateContinuousEffect{source:Source,affected:Players(One($target_opponent)),changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Transition{result:1,phase:After},origins:CardPlayOrigins([Exile]),action:Either,filter:Any},terms:_{cost:Normal,spend_as:AnyType,may_look:true}})],duration:WhileAnyExiled(Transition{result:1,phase:After}),evaluation:LiveObjects}},Effect{result:@next,operation:CreateContinuousEffect{source:Source,affected:Players(One(AbilityController)),changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Transition{result:3,phase:After},origins:CardPlayOrigins([Exile]),action:Either,filter:Any},terms:_{cost:Normal,spend_as:AnyType,may_look:true}})],duration:WhileAnyExiled(Transition{result:3,phase:After}),evaluation:LiveObjects}}]}} */
 spell_reciprocal_look_exile_play ::= target_opponent "looks" "at" "the" "top" "card" "of" "your" "library" "," "then" "exiles" "it" "face" "down" "." "you" "look" "at" "the" "top" card_count "of" "their" "library" "," "then" "exile" "them" "face" "down" "." "for" "each" "card" "exiled" "this" "way" "," "the" "player" "who" "exiled" "it" "may" "play" "it" "for" "as" "long" "as" "it" "remains" "exiled" "." "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" "spells" "this" "way" "."
 
-mill_hand_join ::= mill_hand_period | mill_hand_then
+mill_hand_join ::= mill_hand_period | postfix_join
 /* @sem () */
 mill_hand_period ::= "."
-/* @sem () */
-mill_hand_then ::= "," "then"
 
 /* @sem Instruction::[Effect{result:@mark, operation:Mill{players:One(AbilityController), amount:$card_count}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:Transition{result:@marked, phase:After}, filter:$filter_instant_or_sorcery}, count:Exactly(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{}), qualifiers:[]}}] */
 mill_choose_instant_or_sorcery ::= "mill" card_count "," "then" "put" "an" filter_instant_or_sorcery "card" "from" "among" "them" "into" "your" "hand"
@@ -9962,11 +9950,8 @@ instructions_look_then_combat ::= look_top "." look_exile_cast_this_turn_split "
 next_combat_this_turn_trigger ::= "at" "the" "beginning" "of" "the" "next" "combat" "phase" "this" "turn" "," combat_trigger_creature_damage
 
 /* The source and recipient are separate targets of the combat trigger. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$combat_damage_controlled_target, recipients:Objects(One($combat_damage_optional_other_target)), amount:ObjectProperty{object:$combat_damage_controlled_target, property:$creature_stat, information:CurrentOrLastKnown}, preventable:true}}]} */
-combat_trigger_creature_damage ::= combat_damage_controlled_target "deals" "damage" "equal" "to" "its" creature_stat "to" combat_damage_optional_other_target
-
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0} */
-combat_damage_controlled_target ::= "target" "creature" "you" "control"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$copy_chosen_creature, recipients:Objects(One($combat_damage_optional_other_target)), amount:ObjectProperty{object:$copy_chosen_creature, property:$creature_stat, information:CurrentOrLastKnown}, preventable:true}}]} */
+combat_trigger_creature_damage ::= copy_chosen_creature "deals" "damage" "equal" "to" "its" creature_stat "to" combat_damage_optional_other_target
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:AllOf([CardType(Creature), Not(ControlledBy(One(AbilityController)))])}), index:0} */
 combat_damage_optional_other_target ::= "up" "to" "one" "target" "creature" "you" "don't" "control"
