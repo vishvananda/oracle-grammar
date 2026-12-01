@@ -211,7 +211,7 @@ def check_crate_sizes(paths):
                              'crate limit; exclude repository-only data before publication')
 
 
-def code(out, tag):
+def code(out, tag, reuse_results=None, record_results=None):
     meta = metadata()
     if tag != 'grammar-v'+meta['grammar']['version']:
         raise ValueError('code tag must match grammar package version')
@@ -221,8 +221,12 @@ def code(out, tag):
         check_crate_sizes(archives.values())
         binaries = build()
         families = json.loads((ROOT/'tests/families.json').read_text())
-        subprocess.run([str(binaries/'family-check'), *families, '--compositional'],
-                       cwd=ROOT, env=env, check=True)
+        family_check = [str(binaries/'family-check'), *families, '--compositional']
+        if reuse_results is not None:
+            family_check.append(f'--reuse-results={Path(reuse_results).resolve()}')
+        if record_results is not None:
+            family_check.append(f'--record-results={Path(record_results).resolve()}')
+        subprocess.run(family_check, cwd=ROOT, env=env, check=True)
         native_smoke(binaries)
         out = fresh(out)
         for source in archives.values():
@@ -448,6 +452,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
     p = subs.add_parser('code'); p.add_argument('--out', required=True); p.add_argument('--tag', required=True)
+    p.add_argument('--reuse-family-results', help='trusted local family receipt for matching inputs')
+    p.add_argument('--record-family-results', help='write a receipt for subsequent identical checks')
     p = subs.add_parser('faces-code'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
     p = subs.add_parser('faces-tag'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
     p = subs.add_parser('faces'); p.add_argument('--source', required=True); p.add_argument('--source-manifest', required=True)
@@ -460,7 +466,8 @@ def main():
     p = subs.add_parser('github'); p.add_argument('directory'); p.add_argument('--repo', required=True)
     p.add_argument('--publish', action='store_true', help='publish after verifying uploaded draft assets')
     args = parser.parse_args()
-    if args.command == 'code': code(args.out, args.tag)
+    if args.command == 'code':
+        code(args.out, args.tag, args.reuse_family_results, args.record_family_results)
     elif args.command == 'faces-code':
         from face_releases import export
         export(args.out, grammar_tag=args.tag)

@@ -57,6 +57,11 @@ and verified default text, and reports disagreements on stderr. It can measure
 the grammar screen across a schema change because all cases still run. Release
 publication continues to run its full family gate.
 
+Local code preparation accepts `--record-family-results PATH`. A retry can use
+`--reuse-family-results PATH` with that trusted receipt. The checker verifies
+the executable, schema, grammar, and fixture identities before reusing passes
+and runs any case whose inputs changed.
+
 For the first registry publication, authenticate with `cargo login` locally:
 
 ```sh
