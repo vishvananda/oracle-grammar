@@ -10,7 +10,7 @@ mod keyword_payloads;
 mod mode_payloads;
 mod movement_payloads;
 mod number_tests;
-mod schema;
+pub(crate) mod schema;
 mod typed;
 pub use typed::{MappedMigration, abilities_from_194, mapped_read_json};
 
@@ -63,7 +63,7 @@ fn checked(value: Value) -> Result<UnifiedCard, String> {
 /// Only the unversioned authoring compatibility reader uses these descriptors.
 /// Portable current IR never includes the historical entry union.
 pub fn legacy_authoring_type(name: &str) -> Option<&'static crate::ir_schema::TypeDef> {
-    schema::input(185).ok()?.types.get(name)
+    schema::legacy_authoring().types.get(name)
 }
 pub fn upgrade_authoring_movement(
     owner: &str,

@@ -17,10 +17,28 @@ fn frozen_input(version: u32) -> &'static Schema {
         [const { OnceLock::new() }; FROZEN_EPOCH_COUNT];
     INPUTS[(version - FIRST_FROZEN_EPOCH) as usize].get_or_init(|| {
         let text = crate::ir_schema::frozen_json(version).expect("frozen descriptor exists");
-        let value: serde_json::Value =
-            serde_json::from_str(text).expect("frozen schema descriptor");
-        assert_eq!(value["schema_version"], version);
-        serde_json::from_value(value["schema"].clone()).expect("typed frozen schema descriptor")
+        decode_frozen(text, version).expect("typed frozen schema descriptor")
+    })
+}
+
+pub(crate) fn decode_frozen(source: &str, version: u32) -> Result<Schema, String> {
+    #[derive(serde::Deserialize)]
+    struct Descriptor {
+        schema_version: u32,
+        schema: Schema,
+    }
+    let descriptor: Descriptor = serde_json::from_str(source).map_err(|error| error.to_string())?;
+    if descriptor.schema_version != version {
+        return Err("frozen schema version mismatch".into());
+    }
+    Ok(descriptor.schema)
+}
+
+pub(super) fn legacy_authoring() -> &'static Schema {
+    static AUTHORING: OnceLock<Schema> = OnceLock::new();
+    AUTHORING.get_or_init(|| {
+        decode_frozen(crate::ir_schema::frozen_authoring_json(), 185)
+            .expect("frozen schema-185 descriptors")
     })
 }
 
@@ -33,7 +51,6 @@ pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
     static PAYLOAD: OnceLock<Schema> = OnceLock::new();
     static KEYWORD: OnceLock<Schema> = OnceLock::new();
     static MODES: OnceLock<Schema> = OnceLock::new();
-    static ROLES: OnceLock<Schema> = OnceLock::new();
     static MOVEMENT: OnceLock<Schema> = OnceLock::new();
     static FACTS: OnceLock<Schema> = OnceLock::new();
     static PREDICATES: OnceLock<Schema> = OnceLock::new();
@@ -75,14 +92,7 @@ pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
             assert_eq!(value["schema_version"], 184);
             serde_json::from_value(value["schema"].clone()).expect("typed schema-184 descriptors")
         })),
-        185 => Ok(ROLES.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(185).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-185 descriptors");
-            assert_eq!(value["schema_version"], 185);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-185 descriptors")
-        })),
+        185 => Ok(legacy_authoring()),
         186 => Ok(MOVEMENT.get_or_init(|| {
             let value: serde_json::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(186).expect("frozen descriptor exists"),

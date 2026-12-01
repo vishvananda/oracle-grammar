@@ -90,18 +90,10 @@ pub fn schema() -> Result<&'static Schema, String> {
 
 #[cfg(all(feature = "compiled-schema", any(target_arch = "wasm32", test)))]
 fn frozen_schema() -> Result<Schema, String> {
-    use crate::ir::SCHEMA_VERSION;
-    #[derive(serde::Deserialize)]
-    struct Descriptor {
-        schema_version: u32,
-        schema: Schema,
-    }
-    let source = crate::ir_schema::frozen_json(SCHEMA_VERSION).ok_or("missing frozen schema")?;
-    let descriptor: Descriptor = serde_json::from_str(source).map_err(|error| error.to_string())?;
-    if descriptor.schema_version != SCHEMA_VERSION {
-        return Err("frozen schema version mismatch".into());
-    }
-    Ok(descriptor.schema)
+    crate::migrate::schema::decode_frozen(
+        crate::ir_schema::frozen_current_json(),
+        crate::ir::SCHEMA_VERSION,
+    )
 }
 
 #[cfg(all(test, feature = "compiled-schema"))]

@@ -6,6 +6,16 @@ use syn::{Fields as SynFields, GenericArgument, Item, PathArguments, Type};
 #[cfg(test)]
 mod contract;
 
+/// Descriptor for the legacy movement notation accepted by the grammar author.
+pub fn frozen_authoring_json() -> &'static str {
+    include_str!("../schema/185.json")
+}
+
+/// Descriptor for the current IR, independent of historical migration data.
+pub fn frozen_current_json() -> &'static str {
+    include_str!("../schema/232.json")
+}
+
 /// Immutable historical wire descriptors used by portable migration tooling.
 /// Unknown epochs return `None`; callers must not substitute the current schema.
 pub fn frozen_json(version: u32) -> Option<&'static str> {
@@ -15,7 +25,7 @@ pub fn frozen_json(version: u32) -> Option<&'static str> {
         182 => include_str!("../schema/182.json"),
         183 => include_str!("../schema/183.json"),
         184 => include_str!("../schema/184.json"),
-        185 => include_str!("../schema/185.json"),
+        185 => frozen_authoring_json(),
         186 => include_str!("../schema/186.json"),
         187 => include_str!("../schema/187.json"),
         188 => include_str!("../schema/188.json"),
@@ -62,7 +72,7 @@ pub fn frozen_json(version: u32) -> Option<&'static str> {
         229 => include_str!("../schema/229.json"),
         230 => include_str!("../schema/230.json"),
         231 => include_str!("../schema/231.json"),
-        232 => include_str!("../schema/232.json"),
+        232 => frozen_current_json(),
         _ => return None,
     })
 }
