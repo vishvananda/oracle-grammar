@@ -25,10 +25,10 @@ and creates the `.crate` files, `grammar-sources.tar.xz`, `manifest.json` and
 flattened syntax-only `grammar.ebnf`. Extract just the flat grammar with
 `tar -xOf grammar-sources.tar.xz grammar.ebnf > grammar.ebnf`. The model
 dependencies are packaged with the grammar release so their precise bytes are
-independently inspectable. Full
-corpora and reference data are excluded. The large retirement-family fixtures
-stay in the repository and its full family gate; the published crate retains
-the smaller named families referenced by its library tests. Every prepared
+independently inspectable. Full corpora and reference data are excluded.
+The complete set of phrase families stays in the repository and its family
+gate. The published crate includes the named families embedded by its library
+tests. Every prepared
 crate is checked against the default 10 MiB compressed upload limit. `embedded-grammar` embeds syntax for
 portable binaries. Without that feature development retains hot-loading;
 `ORACLE_GRAMMAR_DIR` still overrides either mode explicitly. Release tooling
