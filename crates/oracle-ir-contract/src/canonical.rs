@@ -249,6 +249,13 @@ enum ReferenceForm {
     SubjectAnnouncements,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NormalForm {
+    Ordered,
+    Canonical,
+    Semantic,
+}
+
 impl ReferenceForm {
     fn for_field(self, owner: &str, field: &str) -> Self {
         let announcement = field == "announcement";
@@ -281,6 +288,7 @@ struct Walker {
     reference_form: ReferenceForm,
     /// Keep ids and list order, for callers that read the text back out.
     keep_order: bool,
+    semantic: bool,
     tracing: bool,
     /// The definitions each ability reads, by visiting order. The first of the two
     /// passes fills this; the second consults it.
@@ -549,6 +557,9 @@ impl Walker {
         match schema.types.get(name) {
             Some(TypeDef::Struct(fields)) => {
                 self.fields(value, fields, name);
+                if self.semantic && name == "DamageEvent" {
+                    events::semantic_damage_source(value);
+                }
                 if name == "CardPlayOrigins"
                     && let Some(origins) = value.as_array_mut()
                 {
@@ -1324,36 +1335,31 @@ fn defines(owner: &str, field: &str) -> bool {
         || (owner == "Instruction::Effect" && field == "result")
 }
 
-fn normalize(value: &mut Value, keep_order: bool) -> Result<(), String> {
-    normalize_with_trace(value, keep_order, false)
-}
-fn normalize_with_trace(value: &mut Value, keep_order: bool, tracing: bool) -> Result<(), String> {
+fn normalize_with_trace(value: &mut Value, form: NormalForm, tracing: bool) -> Result<(), String> {
     if tracing {
         trace::movement_groups(value)?;
     } else {
         movement_groups(value)?;
     }
-    walk_normal_form(value, keep_order, tracing)?;
+    walk_reference_form(value, form, tracing, ReferenceForm::Ordinary)?;
+    let keep_order = form == NormalForm::Ordered;
     let joined = !keep_order && spell_paragraphs::join_closed_draws(value, schema()?, tracing);
     let reduced = programs::normalize(value, schema()?, tracing, keep_order)?;
     if !keep_order && (joined || reduced) {
         // Program reductions and joins can change local definition scopes.
         // One final pass assigns identities in the new scopes.
-        walk_normal_form(value, keep_order, tracing)?;
+        walk_reference_form(value, form, tracing, ReferenceForm::Ordinary)?;
     }
     Ok(())
 }
 
-fn walk_normal_form(value: &mut Value, keep_order: bool, tracing: bool) -> Result<(), String> {
-    walk_reference_form(value, keep_order, tracing, ReferenceForm::Ordinary)
-}
-
 fn walk_reference_form(
     value: &mut Value,
-    keep_order: bool,
+    form: NormalForm,
     tracing: bool,
     reference_form: ReferenceForm,
 ) -> Result<(), String> {
+    let keep_order = form == NormalForm::Ordered;
     let mut walker = Walker {
         schema: schema()?,
         binding_namespace: "binding",
@@ -1365,6 +1371,7 @@ fn walk_reference_form(
         reference_reductions: true,
         reference_form,
         keep_order,
+        semantic: form == NormalForm::Semantic,
         tracing,
         read: Vec::new(),
         reading: !keep_order,
@@ -1395,7 +1402,7 @@ fn walk_reference_form(
 
 /// The canonical form of serialized abilities, in place.
 pub fn abilities(value: &mut impl crate::value::Input) -> Result<(), String> {
-    value.edit_semantic(|value| normalize(value, false))
+    value.edit_semantic(|value| normalize_with_trace(value, NormalForm::Canonical, false))
 }
 
 /// Meaning comparison explicitly removes presentation before canonicalizing.
@@ -1403,14 +1410,14 @@ pub fn abilities(value: &mut impl crate::value::Input) -> Result<(), String> {
 pub fn semantic_abilities(value: &mut impl crate::value::Input) -> Result<(), String> {
     value.edit_semantic(|value| {
         crate::presentation::erase_abilities(value)?;
-        normalize(value, false)
+        normalize_with_trace(value, NormalForm::Semantic, false)
     })
 }
 
 /// The same reductions with ids and list order left as lowered: the order is
 /// what a printer reads the card's wording back from.
 pub fn reduced(value: &mut impl crate::value::Input) -> Result<(), String> {
-    value.edit_semantic(|value| normalize(value, true))
+    value.edit_semantic(|value| normalize_with_trace(value, NormalForm::Ordered, false))
 }
 
 /// At most four additional print views of current operands, retaining IDs/order.
@@ -1427,7 +1434,7 @@ pub fn event_subject_print_views(value: &Value) -> Result<Vec<Value>, String> {
         ReferenceForm::Subject,
     ] {
         let mut view = value.clone();
-        walk_reference_form(&mut view, true, false, form)?;
+        walk_reference_form(&mut view, NormalForm::Ordered, false, form)?;
         if view != *value && !views.contains(&view) {
             views.push(view);
         }
@@ -1449,12 +1456,13 @@ pub fn card(card: &Card) -> Result<Card, String> {
     crate::value::from_value(value).map_err(|e| e.to_string())
 }
 
-/// Full-face meaning comparison, with the card context that derives intrinsic
-/// basic-land mana. A retained printed manifestation and its omission compare
-/// alike; ordinary `card` preserves the written definition for printing.
+/// Full-face meaning comparison, including intrinsic abilities and color sets.
 pub fn semantic_card(card: &Card) -> Result<Card, String> {
     crate::validate::card(card)?;
     let mut compared = card.clone();
+    let colors = &mut compared.characteristics.color_indicator;
+    colors.sort_by_key(|color| color.clone() as u8);
+    colors.dedup();
     compared.abilities = crate::intrinsic::nonintrinsic_printed_abilities(card)
         .cloned()
         .collect();

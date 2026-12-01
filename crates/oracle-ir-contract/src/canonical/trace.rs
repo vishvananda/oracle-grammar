@@ -120,7 +120,11 @@ fn normalize_tree(value: &mut Value, tracing: bool) -> Result<(), String> {
             }
             if single {
                 let mut wrapped = Value::Array(vec![v.take()]);
-                match super::normalize_with_trace(&mut wrapped, false, tracing) {
+                match super::normalize_with_trace(
+                    &mut wrapped,
+                    super::NormalForm::Canonical,
+                    tracing,
+                ) {
                     Ok(()) => {
                         let items = wrapped.as_array_mut().unwrap();
                         if items.len() != 1 {
@@ -131,7 +135,9 @@ fn normalize_tree(value: &mut Value, tracing: bool) -> Result<(), String> {
                     }
                     Err(e) => failure = Some(e),
                 }
-            } else if let Err(e) = super::normalize_with_trace(v, false, tracing) {
+            } else if let Err(e) =
+                super::normalize_with_trace(v, super::NormalForm::Canonical, tracing)
+            {
                 failure = Some(e);
             }
             false

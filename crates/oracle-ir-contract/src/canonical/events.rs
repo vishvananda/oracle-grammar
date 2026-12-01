@@ -53,6 +53,13 @@ pub(super) fn combat_source(value: &mut Value, tracing: bool) {
     }
 }
 
+/// A combat source is already a permanent by CR 510.1–2.
+pub(super) fn semantic_damage_source(damage: &mut Value) {
+    if damage["kind"] == "Combat" && damage["source_kind"] == "Any" {
+        damage["source_kind"] = Value::from("Permanent");
+    }
+}
+
 // A boon about a creature the beneficiary controls entering the battlefield
 // supplies that entrant to a switch of its two characteristics. The alternate
 // EntersUnderControl header adds no player or transition operand to the body.
