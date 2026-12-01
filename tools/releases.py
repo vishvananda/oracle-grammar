@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import io
 import json
+import lzma
 import os
 from pathlib import Path
 import re
@@ -107,15 +108,18 @@ def verify(out):
     return manifest
 
 
-def archive(path, files, root=ROOT):
-    with path.open('wb') as file:
-        with gzip.GzipFile(filename='', mode='wb', fileobj=file, mtime=0) as zipped:
-            with tarfile.open(fileobj=zipped, mode='w') as tar:
-                for source in sorted(files):
-                    data = source.read_bytes()
-                    info = tarfile.TarInfo(str(source.relative_to(root)))
-                    info.size, info.mode, info.mtime = len(data), 0o644, 0
-                    tar.addfile(info, io.BytesIO(data))
+def grammar_archive(path, flattened, root=ROOT):
+    files = [p for p in (root/'grammar').rglob('*') if p.is_file()]
+    files.extend([root/'LICENSE', root/'NOTICE'])
+    with tarfile.open(path, 'w:xz', preset=9 | lzma.PRESET_EXTREME) as tar:
+        for source in sorted(files):
+            with source.open('rb') as data:
+                info = tarfile.TarInfo(source.relative_to(root).as_posix())
+                info.size, info.mode = source.stat().st_size, 0o644
+                tar.addfile(info, data)
+        info = tarfile.TarInfo('grammar.ebnf')
+        info.size, info.mode = len(flattened), 0o644
+        tar.addfile(info, io.BytesIO(flattened))
 
 
 def environment():
@@ -231,10 +235,8 @@ def code(out, tag, reuse_results=None, record_results=None):
         out = fresh(out)
         for source in archives.values():
             shutil.copyfile(source, out/source.name)
-        sources = [p for p in (ROOT/'grammar').rglob('*') if p.is_file()]
-        archive(out/'grammar-sources.tar.gz', [*sources, ROOT/'LICENSE', ROOT/'NOTICE'])
-        with (out/'grammar.ebnf').open('w') as file:
-            subprocess.run([str(binaries/'grammar-export')], cwd=out, stdout=file, env=env, check=True)
+        flattened = subprocess.check_output([str(binaries/'grammar-export')], cwd=out, env=env)
+        grammar_archive(out/'grammar-sources.tar.xz', flattened)
         unchanged(meta)
         finish(out, {'format_version': 1, 'kind': 'oracle-grammar-code', 'tag': tag, **meta,
                      'build': {'locked': True, 'features': ['cli', 'embedded-grammar']}})

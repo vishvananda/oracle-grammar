@@ -20,9 +20,12 @@ python3 tools/releases.py verify .cache/release-code
 
 This verifies all three actual Cargo packages, builds the portable export tools,
 runs compositional family gates and a synthetic native-CLI smoke test,
-and creates the `.crate` files, modular grammar archive, flattened EBNF,
-`manifest.json` and `SHA256SUMS`. The model dependencies are packaged with the
-grammar release so their precise bytes are independently inspectable. Full
+and creates the `.crate` files, `grammar-sources.tar.xz`, `manifest.json` and
+`SHA256SUMS`. The archive contains the complete modular grammar and the
+flattened syntax-only `grammar.ebnf`. Extract just the flat grammar with
+`tar -xOf grammar-sources.tar.xz grammar.ebnf > grammar.ebnf`. The model
+dependencies are packaged with the grammar release so their precise bytes are
+independently inspectable. Full
 corpora and reference data are excluded. The large retirement-family fixtures
 stay in the repository and its full family gate; the published crate retains
 the smaller named families referenced by its library tests. Every prepared

@@ -119,11 +119,20 @@ class ReleaseTests(unittest.TestCase):
 
     def test_syntax_source_archive_is_deterministic(self):
         grammar = self.root/'grammar'; grammar.mkdir()
-        (grammar/'one.ebnf').write_text('rule ::= "word"')
-        files = list(grammar.iterdir())
-        releases.archive(self.root/'one.tar.gz', files, self.root)
-        releases.archive(self.root/'two.tar.gz', files, self.root)
-        self.assertEqual((self.root/'one.tar.gz').read_bytes(), (self.root/'two.tar.gz').read_bytes())
+        sources = {'LICENSE': b'license', 'NOTICE': b'notice',
+                   'grammar/one.ebnf': b'/* @sem Example::Unit */\nrule ::= "word"\n',
+                   'grammar/lexical.ebnf': b'lexical ::= "word"\n'}
+        for name, data in sources.items():
+            (self.root/name).write_bytes(data)
+        flat = b'lexical ::= "word"\nrule ::= "word"\n'
+        one, two = self.root/'one.tar.xz', self.root/'two.tar.xz'
+        releases.grammar_archive(one, flat, self.root)
+        os.utime(self.root/'grammar/one.ebnf', (123, 123))
+        releases.grammar_archive(two, flat, self.root)
+        self.assertEqual(one.read_bytes(), two.read_bytes())
+        with tarfile.open(one, 'r:xz') as archive:
+            self.assertEqual({m.name: archive.extractfile(m).read() for m in archive},
+                             {**sources, 'grammar.ebnf': flat})
 
     def test_face_tag_pins_the_source_specification(self):
         tag = 'faces-oracle-sha256-test-s190-g0.1.0-r1'
