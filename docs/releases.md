@@ -20,8 +20,8 @@ python3 tools/releases.py verify .cache/release-code
 
 This verifies all three actual Cargo packages, builds the portable export tools,
 runs compositional family gates and a synthetic native-CLI smoke test,
-and creates the `.crate` files, `grammar-sources.tar.xz`, `manifest.json` and
-`SHA256SUMS`. The archive contains the complete modular grammar and the
+and creates the `.crate` files, `grammar-sources.tar.xz`, `grammar.table.xz`,
+`manifest.json` and `SHA256SUMS`. The source archive contains the complete modular grammar and the
 flattened syntax-only `grammar.ebnf`. Extract just the flat grammar with
 `tar -xOf grammar-sources.tar.xz grammar.ebnf > grammar.ebnf`. The model
 dependencies are packaged with the grammar release so their precise bytes are
@@ -103,7 +103,14 @@ same workflow, avoiding GitHub's suppression of token-generated push events.
 Enable GitHub release immutability in repository settings for immutable tags and
 assets. Cargo registry publication is permanent.
 
-## Compile a portable runtime table
+## Portable runtime table
+
+The release's `grammar.table.xz` contains the complete compiled grammar.
+After verifying its checksum, use `xz -dc grammar.table.xz > grammar.table`
+to decode it. The release checks that the decoded asset reproduces the
+native CLI smoke outcomes.
+
+To generate a table from a checkout:
 
 ```sh
 mkdir -p .cache
@@ -113,7 +120,8 @@ xz -9e --keep .cache/grammar.table
 ```
 
 With the `compiled-grammar` feature, pass the decoded bytes to
-`Engine::from_compiled`. The compiler loads the production grammar through
+`Engine::from_compiled`, or pass a bounded decoded stream through
+`Engine::from_compiled_reader`. The compiler loads the production grammar through
 the ordinary source loader. The table preserves rule IDs, alternative order,
 presentation labels and declared print preferences. The runtime checks the
 table format, lexical and schema fingerprints, bundled print style and size

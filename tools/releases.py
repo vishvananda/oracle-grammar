@@ -20,6 +20,9 @@ import urllib.error
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = ('oracle-ir', 'oracle-ir-contract', 'oracle-ir-grammar')
 MAX_CRATE_BYTES = 10 * 1024 * 1024
+FACE_FEATURES = ('cli', 'embedded-grammar')
+CODE_FEATURES = (*FACE_FEATURES, 'compiled-grammar')
+RUNTIME_ASSET = 'grammar.table.xz'
 
 
 def run(*args, cwd=ROOT, **kwargs):
@@ -131,15 +134,29 @@ def environment():
     return env
 
 
-def build(root=ROOT):
+def build(root=ROOT, *, compiled=False):
     env = environment()
-    subprocess.run(['cargo', 'build', '--locked', '--release', '--features', 'cli,embedded-grammar',
-                    '--bin', 'native-export', '--bin', 'grammar-export', '--bin', 'family-check'], cwd=root, env=env, check=True)
+    features = CODE_FEATURES if compiled else FACE_FEATURES
+    binaries = ['native-export', 'grammar-export', 'family-check']
+    if compiled:
+        binaries.append('compile-grammar')
+    command = ['cargo', 'build', '--locked', '--release', '--features', ','.join(features)]
+    for name in binaries:
+        command += ['--bin', name]
+    subprocess.run(command, cwd=root, env=env, check=True)
     info = json.loads(run('cargo', 'metadata', '--locked', '--no-deps', '--format-version=1', cwd=root))
     return Path(info['target_directory'])/'release'
 
 
-def native_smoke(binaries):
+def runtime_archive(binaries, path, staging, env):
+    raw = staging/'grammar.table'
+    subprocess.run([str(binaries/'compile-grammar'), str(raw)],
+                   cwd=ROOT, env=env, check=True)
+    with raw.open('rb') as source, lzma.open(path, 'xb', preset=9 | lzma.PRESET_EXTREME) as packed:
+        shutil.copyfileobj(source, packed)
+
+
+def native_smoke(binaries, runtime=None):
     fixture = [{'oracle_id': 'synthetic-draw', 'name': 'Synthetic draw', 'layout': 'normal',
                 'type_line': 'Instant', 'mana_cost': '{U}', 'oracle_text': 'Draw a card.'},
                {'oracle_id': 'synthetic-refusal', 'name': 'Synthetic refusal', 'layout': 'normal',
@@ -149,7 +166,16 @@ def native_smoke(binaries):
         source.write_bytes(json_bytes(fixture))
         subprocess.run([str(binaries/'native-export'), str(source), str(result)],
                        cwd=directory, env=environment(), check=True)
-        rows = [json.loads(line) for line in result.read_text().splitlines()]
+        original = result.read_bytes()
+        rows = [json.loads(line) for line in original.splitlines()]
+        if runtime is not None:
+            table, compiled = Path(directory)/'grammar.table', Path(directory)/'compiled.jsonl'
+            with lzma.open(runtime, 'rb') as packed, table.open('xb') as decoded:
+                shutil.copyfileobj(packed, decoded)
+            subprocess.run([str(binaries/'native-export'), str(source), str(compiled),
+                            '--compiled-table', str(table)], cwd=directory, env=environment(), check=True)
+            if compiled.read_bytes() != original:
+                raise ValueError('packaged compiled table changes native CLI outcomes')
     if [r['status'] for r in rows] != ['unique', 'refused']:
         raise ValueError('packaged native CLI recognition/refusal smoke test failed')
 
@@ -223,7 +249,7 @@ def code(out, tag, reuse_results=None, record_results=None):
     with tempfile.TemporaryDirectory() as directory:
         archives = package_archives(meta, Path(directory))
         check_crate_sizes(archives.values())
-        binaries = build()
+        binaries = build(compiled=True)
         families = json.loads((ROOT/'tests/families.json').read_text())
         family_check = [str(binaries/'family-check'), *families, '--compositional']
         if reuse_results is not None:
@@ -231,15 +257,18 @@ def code(out, tag, reuse_results=None, record_results=None):
         if record_results is not None:
             family_check.append(f'--record-results={Path(record_results).resolve()}')
         subprocess.run(family_check, cwd=ROOT, env=env, check=True)
-        native_smoke(binaries)
+        packed = Path(directory)/RUNTIME_ASSET
+        runtime_archive(binaries, packed, Path(directory), env)
+        native_smoke(binaries, packed)
         out = fresh(out)
+        shutil.copyfile(packed, out/RUNTIME_ASSET)
         for source in archives.values():
             shutil.copyfile(source, out/source.name)
         flattened = subprocess.check_output([str(binaries/'grammar-export')], cwd=out, env=env)
         grammar_archive(out/'grammar-sources.tar.xz', flattened)
         unchanged(meta)
         finish(out, {'format_version': 1, 'kind': 'oracle-grammar-code', 'tag': tag, **meta,
-                     'build': {'locked': True, 'features': ['cli', 'embedded-grammar']}})
+                     'build': {'locked': True, 'features': CODE_FEATURES}})
 
 
 def population_id_field(scope):

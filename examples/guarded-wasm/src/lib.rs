@@ -93,20 +93,8 @@ fn load_table() -> Result<Engine, String> {
 
 #[cfg(feature = "xz-table")]
 fn load_table() -> Result<Engine, String> {
-    use std::io::Read;
-
-    const MAX_TABLE_BYTES: u64 = 40 * 1024 * 1024;
     // The input and dictionary are fixed by the embedded build asset.
-    let decoder = lzma_rust2::XzReader::new(TABLE, false);
-    let mut decoded = Vec::new();
-    decoder
-        .take(MAX_TABLE_BYTES + 1)
-        .read_to_end(&mut decoded)
-        .map_err(|error| error.to_string())?;
-    if decoded.len() as u64 > MAX_TABLE_BYTES {
-        return Err("embedded grammar table exceeds byte limit".into());
-    }
-    Engine::from_compiled(&decoded)
+    Engine::from_compiled_reader(lzma_rust2::XzReader::new(TABLE, false))
 }
 
 fn response(result: Result<Value, String>) -> usize {

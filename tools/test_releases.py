@@ -1,6 +1,7 @@
 """Release hashes, input scope, outcome accounting and deterministic assets."""
 import gzip
 import json
+import lzma
 import os
 from pathlib import Path
 import tempfile
@@ -133,6 +134,33 @@ class ReleaseTests(unittest.TestCase):
         with tarfile.open(one, 'r:xz') as archive:
             self.assertEqual({m.name: archive.extractfile(m).read() for m in archive},
                              {**sources, 'grammar.ebnf': flat})
+
+    def test_runtime_archive_preserves_the_table_used_by_the_smoke_check(self):
+        raw = b'ORACLE-GRAMMAR-2\nsynthetic table'
+        binaries = self.root/'bin'
+        compressed = self.root/releases.RUNTIME_ASSET
+        source_rows = b'{"status":"unique"}\n{"status":"refused"}\n'
+
+        def compile_table(command, **_options):
+            self.assertEqual(Path(command[0]), binaries/'compile-grammar')
+            Path(command[1]).write_bytes(raw)
+
+        with patch.object(releases.subprocess, 'run', side_effect=compile_table):
+            releases.runtime_archive(binaries, compressed, self.root, releases.environment())
+        self.assertEqual(lzma.decompress(compressed.read_bytes()), raw)
+
+        def smoke(command, **_options):
+            output = Path(command[2])
+            if len(command) > 3:
+                self.assertEqual(command[3], '--compiled-table')
+                self.assertEqual(Path(command[4]).read_bytes(), raw)
+                output.write_bytes(source_rows.replace(b'refused', b'unique'))
+            else:
+                output.write_bytes(source_rows)
+
+        with patch.object(releases.subprocess, 'run', side_effect=smoke):
+            with self.assertRaisesRegex(ValueError, 'changes native CLI outcomes'):
+                releases.native_smoke(binaries, compressed)
 
     def test_face_tag_pins_the_source_specification(self):
         tag = 'faces-oracle-sha256-test-s190-g0.1.0-r1'

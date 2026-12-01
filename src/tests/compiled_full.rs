@@ -5,7 +5,7 @@ use crate::test_support::engine;
 fn full_table_preserves_rule_ids_and_verified_printing() {
     let source = engine();
     let table = source.compile_full().expect("compile full grammar");
-    let compiled = Engine::from_compiled(&table).expect("load full table");
+    let compiled = Engine::from_compiled_reader(table.as_slice()).expect("load full table");
 
     assert_eq!(compiled.rule_count(), source.rule_count());
     assert_eq!(compiled.grammar.names, source.grammar.names);

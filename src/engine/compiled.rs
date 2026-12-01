@@ -5,7 +5,7 @@ use crate::model::ir::SCHEMA_VERSION;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::io;
+use std::io::{self, Read};
 
 const FORMAT: u16 = 1;
 const FULL_FORMAT: u16 = 2;
@@ -196,6 +196,16 @@ impl Engine {
             return Err("select the card rule".into());
         }
         Ok(())
+    }
+
+    /// Read a compiler-produced table, bounding its decoded size.
+    pub fn from_compiled_reader(reader: impl Read) -> Result<Self, String> {
+        let mut bytes = Vec::new();
+        reader
+            .take(FULL_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| error.to_string())?;
+        Self::from_compiled(&bytes)
     }
 
     /// Load a compiler-produced table without reading EBNF. The Wasm build

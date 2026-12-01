@@ -1,17 +1,38 @@
 //! Original Scryfall bulk JSON -> one explicit native outcome per face.
 use oracle_ir_grammar::{corpus, engine::Engine, export};
+use std::ffi::OsString;
 use std::io::{BufWriter, Write};
 
+fn load(options: &[OsString]) -> Result<Engine, String> {
+    match options {
+        [] => Engine::load(),
+        #[cfg(feature = "compiled-grammar")]
+        [flag, path] if flag == "--compiled-table" => {
+            let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+            Engine::from_compiled_reader(file)
+        }
+        _ => Err(usage().into()),
+    }
+}
+
+fn usage() -> &'static str {
+    if cfg!(feature = "compiled-grammar") {
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--compiled-table <file>]"
+    } else {
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl>"
+    }
+}
+
 fn run() -> Result<(), String> {
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    let [input, output] = args.as_slice() else {
-        return Err("usage: native-export <scryfall-oracle.json> <outcomes.jsonl>".into());
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let [input, output, options @ ..] = args.as_slice() else {
+        return Err(usage().into());
     };
     let bytes = std::fs::read(input).map_err(|e| e.to_string())?;
     let records: Vec<serde_json::Value> =
         serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let faces = export::scryfall(&records)?;
-    let engine = Engine::load()?;
+    let engine = load(options)?;
     let outcomes = corpus::parallel(&faces, |face| export::outcome(&engine, face))?;
     let file = std::fs::OpenOptions::new()
         .write(true)
