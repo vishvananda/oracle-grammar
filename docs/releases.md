@@ -18,6 +18,12 @@ python3 tools/releases.py code --tag grammar-v0.1.0 --out .cache/release-code
 python3 tools/releases.py verify .cache/release-code
 ```
 
+Use `python3 tools/releases.py prepare --tag grammar-v0.1.0 --out .cache/release-code
+--faces-out .cache/release-faces` to prepare both bundles from one build. It
+exports the default pinned Oracle snapshot while Cargo verifies crate archives.
+The release workflow runs workspace checks in parallel and requires both jobs
+to pass before publication.
+
 This verifies all three actual Cargo packages, builds the portable export tools,
 runs compositional family gates and a synthetic native-CLI smoke test,
 and creates the `.crate` files, `grammar-sources.tar.xz`, `grammar.table.xz`,
@@ -60,7 +66,7 @@ and verified default text, and reports disagreements on stderr. It can measure
 the grammar screen across a schema change because all cases still run. Release
 publication continues to run its full family gate.
 
-Local code preparation accepts `--record-family-results PATH`. A retry can use
+Both preparation commands accept `--record-family-results PATH`. A retry can use
 `--reuse-family-results PATH` with that trusted receipt. The checker verifies
 the executable, schema, grammar, and fixture identities before reusing passes
 and runs any case whose inputs changed.

@@ -71,6 +71,23 @@ def specification(tag=None, grammar_tag=None, root=releases.ROOT, meta=None):
     return spec
 
 
+def pushed_tag_route(tag, root=releases.ROOT):
+    releases.slug(tag)
+    if (root/'releases'/'faces'/(tag+'.json')).is_file():
+        return 'export'
+    model = releases.model_identity(root)
+    version = model['packages']['oracle-ir-grammar']
+    meta = {'grammar': {'version': version}, 'model': model}
+    grammar_tag = 'grammar-v'+version
+    spec = specification(grammar_tag=grammar_tag, root=root, meta=meta)
+    if tag != tag_for(spec, meta):
+        raise ValueError(f'missing explicit face specification for {tag}')
+    producer = releases.run('git', 'rev-parse', 'refs/tags/'+grammar_tag+'^{commit}', cwd=root)
+    if producer != releases.run('git', 'rev-parse', 'HEAD', cwd=root):
+        raise ValueError('companion face tag must point to its exact code tag')
+    return 'companion'
+
+
 def records(source, spec):
     if spec.get('encoding', 'json') not in ('json', 'jsonl-gzip'):
         raise ValueError('unsupported Oracle source encoding')
@@ -98,10 +115,8 @@ def records(source, spec):
     return remaining
 
 
-def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT):
-    exporter = releases.metadata(root)
-    spec = specification(tag, grammar_tag, root)
-    with producer(spec['grammar_tag'], root) as (checkout, meta), tempfile.TemporaryDirectory() as directory:
+def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter=None):
+    with tempfile.TemporaryDirectory() as directory:
         directory = Path(directory)
         source = directory/'oracle.source'
         releases.fetch(spec['source']['url'], source, spec['source']['sha256'])
@@ -109,15 +124,25 @@ def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT):
         expected = sum(len(r.get('card_faces', [r])) for r in selected)
         input_path, output_path = directory/'selected.json', directory/'outcomes.jsonl'
         input_path.write_bytes(releases.json_bytes(selected))
-        binaries = releases.build(checkout)
         subprocess.run([str(binaries/'native-export'), str(input_path), str(output_path)],
                        cwd=directory, env=releases.environment(), check=True)
         rows = [json.loads(line) for line in output_path.read_text().splitlines()]
         if len(rows) != expected:
             raise ValueError('missing input face outcomes')
         releases.unchanged(meta, checkout)
-        releases.unchanged(exporter, root)
-        releases.bundle(out, rows, meta, spec['source'], spec['revision'], exporter['grammar']['commit'], source,
+        exporter_commit = meta['grammar']['commit']
+        if exporter is not None:
+            root, export_meta = exporter
+            releases.unchanged(export_meta, root)
+            exporter_commit = export_meta['grammar']['commit']
+        releases.bundle(out, rows, meta, spec['source'], spec['revision'], exporter_commit, source,
                         features=releases.build_features(checkout))
         if releases.verify(out)['tag'] != tag_for(spec, meta):
             raise ValueError('export identity differs from requested tag')
+
+
+def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT):
+    exporter = releases.metadata(root)
+    spec = specification(tag, grammar_tag, root)
+    with producer(spec['grammar_tag'], root) as (checkout, meta):
+        export_bundle(out, spec, meta, releases.build(checkout), checkout=checkout, exporter=(root, exporter))

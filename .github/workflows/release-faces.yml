@@ -24,28 +24,42 @@ concurrency:
 jobs:
   export:
     runs-on: ubuntu-latest
+    outputs:
+      route: ${{ steps.route.outputs.route }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
-      - uses: dtolnay/rust-toolchain@1.98.0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate manual selector
-        if: github.event_name == 'workflow_dispatch'
+      - name: Select standalone face export
+        id: route
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSHED_TAG: ${{ github.ref_name }}
           FACE_TAG: ${{ inputs.tag }}
           GRAMMAR_TAG: ${{ inputs.grammar_tag }}
         run: |
-          if { [ -z "$FACE_TAG" ] && [ -z "$GRAMMAR_TAG" ]; } || { [ -n "$FACE_TAG" ] && [ -n "$GRAMMAR_TAG" ]; }; then
+          if [ "$EVENT_NAME" = push ]; then
+            route="$(python3 tools/releases.py face-tag-route --tag "$PUSHED_TAG")"
+          elif { [ -z "$FACE_TAG" ] && [ -z "$GRAMMAR_TAG" ]; } || { [ -n "$FACE_TAG" ] && [ -n "$GRAMMAR_TAG" ]; }; then
             echo 'Specify exactly one face tag or grammar tag' >&2
             exit 1
+          else
+            route=export
           fi
+          echo "route=$route" >> "$GITHUB_OUTPUT"
+          if [ "$route" = companion ]; then
+            echo 'Companion face bundle is handled by the code release.'
+          fi
+      - uses: dtolnay/rust-toolchain@1.98.0
+        if: steps.route.outputs.route == 'export'
       - uses: Swatinem/rust-cache@v2
+        if: steps.route.outputs.route == 'export'
       - name: Download pinned source and export the specified population
-        if: github.event_name == 'push' || inputs.tag != ''
+        if: steps.route.outputs.route == 'export' && (github.event_name == 'push' || inputs.tag != '')
         env:
           RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         run: python3 tools/releases.py faces-tag --tag "$RELEASE_TAG" --out .cache/release-faces
@@ -55,12 +69,13 @@ jobs:
           GRAMMAR_TAG: ${{ inputs.grammar_tag }}
         run: python3 tools/releases.py faces-code --tag "$GRAMMAR_TAG" --out .cache/release-faces
       - uses: actions/upload-artifact@v4
+        if: steps.route.outputs.route == 'export'
         with:
           name: native-faces
           path: .cache/release-faces/
           if-no-files-found: error
   publish:
-    if: github.event_name == 'push' || inputs.publish
+    if: needs.export.outputs.route == 'export' && (github.event_name == 'push' || inputs.publish)
     needs: export
     runs-on: ubuntu-latest
     environment: grammar-releases

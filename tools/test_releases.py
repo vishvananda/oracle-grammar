@@ -185,6 +185,51 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             specification(tag='../escape', root=self.root, meta=self.meta)
 
+    def test_pushed_face_tag_routes_only_an_exact_companion_away_from_export(self):
+        from face_releases import pushed_tag_route
+        tag = 'faces-oracle-sha256-test-s190-g0.1.0-r1'
+        directory = self.root/'releases/faces'
+        directory.mkdir(parents=True)
+        source = {'format_version': 1, **self.spec, 'url': 'https://example.invalid/oracle.json'}
+        (directory.parent/'oracle-source.json').write_text(json.dumps(
+            {'format_version': 1, 'revision': 1, 'source': source}))
+        model = {'schema_version': 190, 'packages': {'oracle-ir-grammar': '0.1.0'}}
+        with patch.object(releases, 'model_identity', return_value=model), \
+             patch.object(releases, 'run', return_value='a'*40):
+            self.assertEqual(pushed_tag_route(tag, self.root), 'companion')
+            with self.assertRaisesRegex(ValueError, 'missing explicit face specification'):
+                pushed_tag_route(tag[:-1]+'2', self.root)
+        with patch.object(releases, 'model_identity', return_value=model), \
+             patch.object(releases, 'run', side_effect=['a'*40, 'b'*40]):
+            with self.assertRaisesRegex(ValueError, 'exact code tag'):
+                pushed_tag_route(tag, self.root)
+        (directory/(tag+'.json')).write_text('{}')
+        self.assertEqual(pushed_tag_route(tag, self.root), 'export')
+
+    def test_prepare_uses_one_build_for_both_release_bundles(self):
+        import face_releases
+        tag = 'grammar-v0.1.0'
+        binaries = self.root/'binaries'
+        code, faces = self.root/'code', self.root/'faces'
+        bundle = {}
+        archives = {'oracle-ir': self.root/'oracle-ir.crate'}
+        receipt = self.root/'families.jsonl'
+        with patch.object(releases, 'metadata', return_value=self.meta), \
+             patch.object(face_releases, 'specification', return_value=bundle) as spec, \
+             patch.object(releases, 'build', return_value=binaries) as build, \
+             patch.object(releases, 'package_archives', return_value=archives) as package, \
+             patch.object(face_releases, 'export_bundle') as face_export, \
+             patch.object(releases, 'check_families') as families, \
+             patch.object(releases, 'code_bundle') as code_export:
+            releases.prepare(code, faces, tag, reuse_results=receipt)
+        build.assert_called_once_with()
+        spec.assert_called_once_with(grammar_tag=tag, meta=self.meta)
+        face_export.assert_called_once_with(faces, bundle, self.meta, binaries)
+        staging = package.call_args.args[1]
+        package.assert_called_once_with(self.meta, staging)
+        families.assert_called_once_with(binaries, reuse_results=receipt)
+        code_export.assert_called_once_with(code, tag, self.meta, binaries, archives, staging)
+
     def test_release_checkout_must_remain_immutable_during_build(self):
         with patch.object(releases, 'metadata', return_value=self.meta):
             releases.unchanged(self.meta)

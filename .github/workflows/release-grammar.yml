@@ -18,34 +18,38 @@ concurrency:
   group: grammar-release
   cancel-in-progress: false
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      checkout_ref: ${{ github.event_name == 'push' && github.ref || inputs.tag }}
+      checks_only: true
   prepare:
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      ORACLE_GRAMMAR_THREADS: '4'
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'push' && github.ref || inputs.tag }}
       - uses: dtolnay/rust-toolchain@1.98.0
-        with:
-          components: rustfmt, clippy
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: python3 tools/pin.py check
-      - run: python3 tools/hygiene.py
-      - run: python3 -m unittest discover -s tools -p 'test_*.py'
-      - run: python3 tools/dev.py test
-      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-      - name: Verify and package release
+      - name: Verify and package code and faces from one build
         env:
           RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-        run: python3 tools/releases.py code --tag "$RELEASE_TAG" --out .cache/release-code
-      - name: Prepare matching native face bundle before publication
-        env:
-          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-        run: python3 tools/releases.py faces-code --tag "$RELEASE_TAG" --out .cache/release-faces
+        run: |
+          if python3 tools/releases.py prepare --help >/dev/null 2>&1; then
+            python3 tools/releases.py prepare --tag "$RELEASE_TAG" \
+              --out .cache/release-code --faces-out .cache/release-faces
+          else
+            # Manual preparation can select a tag with older release tooling.
+            python3 tools/releases.py code --tag "$RELEASE_TAG" --out .cache/release-code
+            python3 tools/releases.py faces-code --tag "$RELEASE_TAG" --out .cache/release-faces
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: native-faces
@@ -58,9 +62,11 @@ jobs:
           if-no-files-found: error
   publish:
     if: github.event_name == 'push' || inputs.publish
-    needs: prepare
+    needs: [checks, prepare]
     runs-on: ubuntu-latest
     environment: crates-io
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
     permissions:
       id-token: write
       contents: write

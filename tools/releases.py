@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reproducible grammar packages and native face bundles; publication is explicit."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import gzip
 import hashlib
 import io
@@ -53,20 +54,25 @@ def slug(value):
     return value
 
 
+def model_identity(root):
+    manifests = [root/'crates'/p/'Cargo.toml' for p in PACKAGES[:-1]]+[root/'Cargo.toml']
+    versions = {p: tomllib.loads(path.read_text())['package']['version'] for p, path in zip(PACKAGES, manifests)}
+    pin = json.loads((root/'pins/model.json').read_text())
+    return {'schema_version': pin['schema_version'], 'packages': versions}
+
+
 def metadata(root=ROOT, clean=True):
     if clean and run('git', 'status', '--porcelain', cwd=root):
         raise ValueError('release requires a clean checkout, including untracked files')
     commit = run('git', 'rev-parse', 'HEAD', cwd=root)
-    manifests = [root/'crates'/p/'Cargo.toml' for p in PACKAGES[:-1]]+[root/'Cargo.toml']
-    versions = {p: tomllib.loads(path.read_text())['package']['version'] for p, path in zip(PACKAGES, manifests)}
-    version = versions['oracle-ir-grammar']
+    model = model_identity(root)
+    version = model['packages']['oracle-ir-grammar']
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError('release version must be plain SemVer')
     inputs = {str(p.relative_to(root)): digest(p) for p in sorted((root/'grammar').rglob('*')) if p.is_file()}
-    pin = json.loads((root/'pins/model.json').read_text())
     return {'grammar': {'crate': 'oracle-ir-grammar', 'version': version, 'commit': commit,
                         'inputs_sha256': hashlib.sha256(json_bytes(inputs)).hexdigest()},
-            'grammar_inputs': inputs, 'model': {'schema_version': pin['schema_version'], 'packages': versions},
+            'grammar_inputs': inputs, 'model': model,
             'toolchain': {'rustc': run('rustc', '-V', cwd=root),
                           'cargo': run('cargo', '-V', cwd=root)}}
 
@@ -250,34 +256,62 @@ def check_crate_sizes(paths):
                              'crate limit; exclude repository-only data before publication')
 
 
-def code(out, tag, reuse_results=None, record_results=None):
+def code_metadata(tag):
     meta = metadata()
     if tag != 'grammar-v'+meta['grammar']['version']:
         raise ValueError('code tag must match grammar package version')
+    return meta
+
+
+def check_families(binaries, *, reuse_results=None, record_results=None):
+    families = json.loads((ROOT/'tests/families.json').read_text())
+    family_check = [str(binaries/'family-check'), *families, '--compositional']
+    if reuse_results is not None:
+        family_check.append(f'--reuse-results={Path(reuse_results).resolve()}')
+    if record_results is not None:
+        family_check.append(f'--record-results={Path(record_results).resolve()}')
+    subprocess.run(family_check, cwd=ROOT, env=environment(), check=True)
+
+
+def code_bundle(out, tag, meta, binaries, archives, staging):
     env = environment()
+    check_crate_sizes(archives.values())
+    packed = staging/RUNTIME_ASSET
+    runtime_archive(binaries, packed, staging, env)
+    native_smoke(binaries, packed)
+    out = fresh(out)
+    shutil.copyfile(packed, out/RUNTIME_ASSET)
+    for source in archives.values():
+        shutil.copyfile(source, out/source.name)
+    flattened = subprocess.check_output([str(binaries/'grammar-export')], cwd=out, env=env)
+    grammar_archive(out/'grammar-sources.tar.xz', flattened)
+    unchanged(meta)
+    finish(out, {'format_version': 1, 'kind': 'oracle-grammar-code', 'tag': tag, **meta,
+                 'build': {'locked': True, 'features': CODE_FEATURES}})
+
+
+def code(out, tag, reuse_results=None, record_results=None):
+    meta = code_metadata(tag)
+    environment()
     with tempfile.TemporaryDirectory() as directory:
-        archives = package_archives(meta, Path(directory))
-        check_crate_sizes(archives.values())
+        staging = Path(directory)
+        archives = package_archives(meta, staging)
         binaries = build()
-        families = json.loads((ROOT/'tests/families.json').read_text())
-        family_check = [str(binaries/'family-check'), *families, '--compositional']
-        if reuse_results is not None:
-            family_check.append(f'--reuse-results={Path(reuse_results).resolve()}')
-        if record_results is not None:
-            family_check.append(f'--record-results={Path(record_results).resolve()}')
-        subprocess.run(family_check, cwd=ROOT, env=env, check=True)
-        packed = Path(directory)/RUNTIME_ASSET
-        runtime_archive(binaries, packed, Path(directory), env)
-        native_smoke(binaries, packed)
-        out = fresh(out)
-        shutil.copyfile(packed, out/RUNTIME_ASSET)
-        for source in archives.values():
-            shutil.copyfile(source, out/source.name)
-        flattened = subprocess.check_output([str(binaries/'grammar-export')], cwd=out, env=env)
-        grammar_archive(out/'grammar-sources.tar.xz', flattened)
-        unchanged(meta)
-        finish(out, {'format_version': 1, 'kind': 'oracle-grammar-code', 'tag': tag, **meta,
-                     'build': {'locked': True, 'features': CODE_FEATURES}})
+        check_families(binaries, reuse_results=reuse_results, record_results=record_results)
+        code_bundle(out, tag, meta, binaries, archives, staging)
+
+
+def prepare(out, faces_out, tag, **family_options):
+    from face_releases import export_bundle, specification
+    meta = code_metadata(tag)
+    spec = specification(grammar_tag=tag, meta=meta)
+    binaries = build()
+    with tempfile.TemporaryDirectory() as directory, ThreadPoolExecutor(max_workers=1) as pool:
+        staging = Path(directory)
+        archives = pool.submit(package_archives, meta, staging)
+        export_bundle(faces_out, spec, meta, binaries)
+        check_families(binaries, **family_options)
+        code_bundle(out, tag, meta, binaries, archives.result(), staging)
 
 
 def population_id_field(scope):
@@ -491,9 +525,13 @@ def faces_tag(tag, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
-    p = subs.add_parser('code'); p.add_argument('--out', required=True); p.add_argument('--tag', required=True)
-    p.add_argument('--reuse-family-results', help='trusted local family receipt for matching inputs')
-    p.add_argument('--record-family-results', help='write a receipt for subsequent identical checks')
+    for command in ('code', 'prepare'):
+        p = subs.add_parser(command); p.add_argument('--out', required=True); p.add_argument('--tag', required=True)
+        p.add_argument('--reuse-family-results', help='trusted local family receipt for matching inputs')
+        p.add_argument('--record-family-results', help='write a receipt for subsequent identical checks')
+        if command == 'prepare':
+            p.add_argument('--faces-out', required=True)
+    p = subs.add_parser('face-tag-route'); p.add_argument('--tag', required=True)
     p = subs.add_parser('faces-code'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
     p = subs.add_parser('faces-tag'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
     p = subs.add_parser('faces'); p.add_argument('--source', required=True); p.add_argument('--source-manifest', required=True)
@@ -507,7 +545,13 @@ def main():
     p.add_argument('--publish', action='store_true', help='publish after verifying uploaded draft assets')
     args = parser.parse_args()
     if args.command == 'code':
-        code(args.out, args.tag, args.reuse_family_results, args.record_family_results)
+        code(args.out, args.tag, reuse_results=args.reuse_family_results, record_results=args.record_family_results)
+    elif args.command == 'prepare':
+        prepare(args.out, args.faces_out, args.tag,
+                reuse_results=args.reuse_family_results, record_results=args.record_family_results)
+    elif args.command == 'face-tag-route':
+        from face_releases import pushed_tag_route
+        print(pushed_tag_route(args.tag))
     elif args.command == 'faces-code':
         from face_releases import export
         export(args.out, grammar_tag=args.tag)

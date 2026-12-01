@@ -5,6 +5,9 @@ the crates and prepares the matching native face bundle **before publishing**.
 It publishes the crates and code release first, then creates and publishes the
 corresponding face tag and GitHub release in the same workflow. This does not
 rely on a second workflow being triggered by `GITHUB_TOKEN`'s tag creation.
+When a locally published companion tag triggers **Release native faces**, the
+workflow recognizes the default snapshot and exact code tag and skips the
+standalone export.
 
 `releases/oracle-source.json` pins the default original Scryfall source URL,
 SHA-256, encoding, snapshot identity, export revision and allowed population.
@@ -24,9 +27,11 @@ complete example. The tag must be
 Change the snapshot ID for source changes; increment the revision for exporter
 changes. Grammar changes require a new grammar crate version.
 
-Both routes build the exact immutable grammar tag in a temporary worktree,
-independently of the exporter checkout. Thus a packaging fix can export an older
-released grammar without accidentally using newer parser code. The manifest
+The coordinated release uses one build of the code tag for both bundles. It
+prepares the face export alongside crate packaging while regular checks run in
+a separate job. The independent data workflow builds the exact grammar tag in
+a temporary worktree, so a packaging fix can export an older released grammar
+with its original parser. The manifest
 records both producer and exporter commits and all input hashes. Missing pins,
 checksum mismatches, absent requested IDs and incomplete outcome coverage fail.
 
