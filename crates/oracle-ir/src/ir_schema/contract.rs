@@ -43,6 +43,9 @@ fn frozen_descriptors_match_the_compiled_contract() {
         .expect("current IR schema descriptors must be frozen");
     assert_eq!(super::frozen_current_json(), fixture);
     let value: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    let compact: serde_json::Value =
+        serde_json::from_str(super::frozen_current_compact_json()).unwrap();
+    assert_eq!(value, compact);
     assert_eq!(
         value,
         serde_json::json!({"schema_version":crate::ir::SCHEMA_VERSION,"schema":Schema::of_ir().unwrap()})

@@ -170,9 +170,11 @@ pub(crate) fn expand(output: &Path) -> BuildResult<()> {
     patches.sort_by_key(|(epoch, _)| *epoch);
     let mut types = BTreeMap::new();
     let mut signatures = BTreeMap::new();
+    let mut current = None;
     for (epoch, path) in patches {
         let record: Epoch = serde_json::from_slice(&fs::read(path)?)?;
         if let Some(descriptor) = record.descriptor {
+            current = Some((epoch, descriptor.sha256.clone()));
             descriptor.write(&output, epoch, &mut types)?;
         }
         record

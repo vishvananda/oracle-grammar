@@ -42,8 +42,8 @@ struct FullMetadata<'a> {
     presentation_labels: Cow<'a, [String]>,
 }
 
-fn schema_descriptor() -> String {
-    grammar::fingerprint(crate::model::ir_schema::frozen_current_json())
+fn schema_descriptor() -> &'static str {
+    crate::model::ir_schema::frozen_current_sha256()
 }
 
 type Selection = BTreeMap<RuleId, BTreeSet<usize>>;
@@ -134,7 +134,7 @@ impl Engine {
             fingerprint: self.grammar.fingerprint.clone(),
             rules: Cow::Borrowed(&self.grammar.rules),
             full: Some(FullMetadata {
-                schema_descriptor: schema_descriptor(),
+                schema_descriptor: schema_descriptor().into(),
                 print_model: grammar::fingerprint(PRINT_MODEL),
                 print_weights: grammar::fingerprint(PRINT_WEIGHTS),
                 #[cfg(feature = "cli")]

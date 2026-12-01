@@ -91,7 +91,7 @@ pub fn schema() -> Result<&'static Schema, String> {
 #[cfg(all(feature = "compiled-schema", any(target_arch = "wasm32", test)))]
 fn frozen_schema() -> Result<Schema, String> {
     crate::migrate::schema::decode_frozen(
-        crate::ir_schema::frozen_current_json(),
+        crate::ir_schema::frozen_current_compact_json(),
         crate::ir::SCHEMA_VERSION,
     )
 }

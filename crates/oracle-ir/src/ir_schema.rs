@@ -23,6 +23,16 @@ pub fn frozen_current_json() -> &'static str {
     frozen_file!("232.json")
 }
 
+/// Current descriptor with whitespace trimmed for compiled runtimes.
+pub fn frozen_current_compact_json() -> &'static str {
+    frozen_file!("current.compact.json")
+}
+
+/// SHA-256 of the current immutable wire descriptor.
+pub fn frozen_current_sha256() -> &'static str {
+    frozen_file!("current.sha256")
+}
+
 /// Immutable historical wire descriptors used by portable migration tooling.
 /// Unknown epochs return `None`; callers must not substitute the current schema.
 pub fn frozen_json(version: u32) -> Option<&'static str> {
