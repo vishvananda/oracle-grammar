@@ -162,6 +162,13 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'changes native CLI outcomes'):
                 releases.native_smoke(binaries, compressed)
 
+    def test_release_build_features_follow_the_tagged_producer(self):
+        manifest = self.root/'Cargo.toml'
+        manifest.write_text('[[bin]]\nname = "compile-grammar-slice"\n')
+        self.assertEqual(releases.build_features(self.root), ('cli', 'embedded-grammar'))
+        manifest.write_text('[[bin]]\nname = "compile-grammar"\n')
+        self.assertEqual(releases.build_features(self.root), ('cli', 'embedded-grammar', 'compiled-grammar'))
+
     def test_face_tag_pins_the_source_specification(self):
         tag = 'faces-oracle-sha256-test-s190-g0.1.0-r1'
         directory = self.root/'releases/faces'; directory.mkdir(parents=True)

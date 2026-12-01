@@ -134,11 +134,18 @@ def environment():
     return env
 
 
-def build(root=ROOT, *, compiled=False):
+def build_features(root):
+    manifest = tomllib.loads((root/'Cargo.toml').read_text())
+    if any(target['name'] == 'compile-grammar' for target in manifest.get('bin', ())):
+        return CODE_FEATURES
+    return FACE_FEATURES
+
+
+def build(root=ROOT):
     env = environment()
-    features = CODE_FEATURES if compiled else FACE_FEATURES
+    features = build_features(root)
     binaries = ['native-export', 'grammar-export', 'family-check']
-    if compiled:
+    if 'compiled-grammar' in features:
         binaries.append('compile-grammar')
     command = ['cargo', 'build', '--locked', '--release', '--features', ','.join(features)]
     for name in binaries:
@@ -251,7 +258,7 @@ def code(out, tag, reuse_results=None, record_results=None):
     with tempfile.TemporaryDirectory() as directory:
         archives = package_archives(meta, Path(directory))
         check_crate_sizes(archives.values())
-        binaries = build(compiled=True)
+        binaries = build()
         families = json.loads((ROOT/'tests/families.json').read_text())
         family_check = [str(binaries/'family-check'), *families, '--compositional']
         if reuse_results is not None:
@@ -308,7 +315,7 @@ def gzip_rows(path, rows):
                 zipped.write(json_bytes(row))
 
 
-def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None):
+def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *, features=FACE_FEATURES):
     if revision < 1:
         raise ValueError('export revision must be positive')
     identities = [json_bytes(row['identity']) for row in rows]
@@ -360,7 +367,7 @@ def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None):
                  'source_oracle': {k: spec[k] for k in ('provider', 'snapshot_id', 'sha256', 'url', 'encoding') if k in spec},
                  'population': {**spec['population'], 'sha256': hashlib.sha256(json_bytes(spec['population'])).hexdigest()},
                  'exporter': {'commit': exporter_commit or meta['grammar']['commit'], 'revision': revision},
-                 'options': {'source_format': 'scryfall-oracle-json', 'features': ['cli', 'embedded-grammar'],
+                 'options': {'source_format': 'scryfall-oracle-json', 'features': features,
                              'parser_limits': 'crate defaults', 'all_readings': True}, 'counts': coverage})
 
 
@@ -392,7 +399,7 @@ def faces(source, spec_path, out, revision):
     if len(rows) != expected:
         raise ValueError('missing input face outcomes')
     unchanged(producer)
-    bundle(out, rows, meta, spec, revision, exporter_commit, source)
+    bundle(out, rows, meta, spec, revision, exporter_commit, source, features=build_features(ROOT))
 
 
 def registry_checksum(package, version):

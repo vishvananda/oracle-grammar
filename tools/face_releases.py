@@ -117,6 +117,7 @@ def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT):
             raise ValueError('missing input face outcomes')
         releases.unchanged(meta, checkout)
         releases.unchanged(exporter, root)
-        releases.bundle(out, rows, meta, spec['source'], spec['revision'], exporter['grammar']['commit'], source)
+        releases.bundle(out, rows, meta, spec['source'], spec['revision'], exporter['grammar']['commit'], source,
+                        features=releases.build_features(checkout))
         if releases.verify(out)['tag'] != tag_for(spec, meta):
             raise ValueError('export identity differs from requested tag')
