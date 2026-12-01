@@ -4,6 +4,9 @@
 mod declarations;
 #[path = "src/frozen_schema_build.rs"]
 mod frozen_schema_build;
+#[allow(dead_code)]
+#[path = "src/ir_schema/wire.rs"]
+mod schema_wire;
 #[path = "src/visit_spec.rs"]
 mod visit_spec;
 fn main() {

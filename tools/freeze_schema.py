@@ -17,23 +17,21 @@ def changes(previous, current):
 
 
 def replay(history):
-    types, signatures = {}, {}
+    types = {}
     paths = sorted(history.glob('*.json'), key=lambda path: int(path.stem))
     for path in paths:
-        record = json.loads(path.read_bytes())
-        for part, table in [('descriptor', types), ('signature', signatures)]:
-            if part in record:
-                delta = record[part]['changes']
-                for name in delta['remove']:
-                    del table[name]
-                table.update(delta['set'])
-    return int(paths[-1].stem), types, signatures
-
+        descriptor = json.loads(path.read_bytes()).get('descriptor')
+        if descriptor:
+            delta = descriptor['changes']
+            for name in delta['remove']:
+                del types[name]
+            types.update(delta['set'])
+    return int(paths[-1].stem), types
 
 def append(history, descriptor, signature):
     data = json.loads(descriptor)
     epoch = data['schema_version']
-    prior, types, signatures = replay(history)
+    prior, types = replay(history)
     if type(epoch) is not int or epoch != prior + 1:
         raise ValueError(f'expected schema epoch {prior + 1}')
     current = data['schema']['types']
@@ -48,8 +46,7 @@ def append(history, descriptor, signature):
     record = {
         'descriptor': {'newline': True, 'changes': changes(types, current),
                        'sha256': hashlib.sha256(descriptor).hexdigest()},
-        'signature': {'changes': changes(signatures, debug),
-                      'sha256': hashlib.sha256(signature).hexdigest()},
+        'signature': {'sha256': hashlib.sha256(signature).hexdigest()},
     }
     path = history / f'{epoch}.json'
     with tempfile.TemporaryDirectory(dir=history) as temporary:

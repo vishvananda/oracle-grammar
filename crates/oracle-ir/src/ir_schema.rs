@@ -1,10 +1,12 @@
 //! The IR's shape, read from its Rust source, for tools that walk serialized cards
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use syn::{Fields as SynFields, GenericArgument, Item, PathArguments, Type};
 
 #[cfg(test)]
 mod contract;
+
+mod wire;
+pub use wire::{Fields, Schema, Ty, TypeDef};
 
 macro_rules! frozen_file {
     ($name:literal) => {
@@ -144,40 +146,6 @@ pub fn frozen_signature(version: u32) -> Option<&'static str> {
         232 => frozen_file!("232.txt"),
         _ => return None,
     })
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Ty {
-    Named(String),
-    Vec(Box<Ty>),
-    Option(Box<Ty>),
-    Tuple(Vec<Ty>),
-    /// A type the table does not hold, such as a source enum. Only its serialized
-    /// form is checked, by the final deserialization into the real IR type.
-    Opaque,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum Fields {
-    Unit,
-    Tuple(Vec<Ty>),
-    Named(Vec<(String, Ty)>),
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum TypeDef {
-    Struct(Fields),
-    Enum {
-        /// `#[serde(tag = "kind", content = "args")]`
-        adjacent: bool,
-        variants: Vec<(String, Fields)>,
-    },
-}
-
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Schema {
-    pub types: HashMap<String, TypeDef>,
 }
 
 impl Schema {

@@ -1,4 +1,5 @@
 //! Expand immutable schema snapshots from the changed type definitions.
+use crate::schema_wire::TypeDef;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -35,7 +36,7 @@ struct Descriptor {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Signature {
-    changes: Changes<String>,
+    changes: Option<Changes<String>>,
     sha256: String,
 }
 
@@ -103,6 +104,38 @@ impl Descriptor {
     }
 }
 
+impl Signature {
+    fn write(
+        self,
+        output: &Path,
+        epoch: u32,
+        types: &BTreeMap<String, Value>,
+        legacy: &mut BTreeMap<String, String>,
+    ) -> BuildResult<()> {
+        let mut text = format!("schema_version={epoch}\n");
+        match self.changes {
+            Some(changes) => {
+                changes.apply(legacy)?;
+                for (name, body) in legacy {
+                    writeln!(text, "{name}: {body}")?;
+                }
+            }
+            None => {
+                for (name, body) in types {
+                    let definition: TypeDef = serde_json::from_value(body.clone())?;
+                    writeln!(text, "{name}: {definition:?}")?;
+                }
+            }
+        }
+        write_snapshot(
+            &output.join(format!("{epoch}.txt")),
+            text.as_bytes(),
+            &self.sha256,
+        )?;
+        Ok(())
+    }
+}
+
 fn write_snapshot(path: &Path, bytes: &[u8], sha256: &str) -> io::Result<()> {
     let actual = format!("{:x}", Sha256::digest(bytes));
     if actual != sha256 {
@@ -136,22 +169,15 @@ pub(crate) fn expand(output: &Path) -> BuildResult<()> {
     }
     patches.sort_by_key(|(epoch, _)| *epoch);
     let mut types = BTreeMap::new();
-    let mut signature = BTreeMap::new();
+    let mut signatures = BTreeMap::new();
     for (epoch, path) in patches {
         let record: Epoch = serde_json::from_slice(&fs::read(path)?)?;
         if let Some(descriptor) = record.descriptor {
             descriptor.write(&output, epoch, &mut types)?;
         }
-        record.signature.changes.apply(&mut signature)?;
-        let mut text = format!("schema_version={epoch}\n");
-        for (name, body) in &signature {
-            writeln!(text, "{name}: {body}")?;
-        }
-        write_snapshot(
-            &output.join(format!("{epoch}.txt")),
-            text.as_bytes(),
-            &record.signature.sha256,
-        )?;
+        record
+            .signature
+            .write(&output, epoch, &types, &mut signatures)?;
     }
     Ok(())
 }
