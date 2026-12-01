@@ -181,5 +181,10 @@ pub(crate) fn expand(output: &Path) -> BuildResult<()> {
             .signature
             .write(&output, epoch, &types, &mut signatures)?;
     }
+    let (epoch, digest) = current.ok_or_else(|| io::Error::other("missing current descriptor"))?;
+    let compact =
+        serde_json::to_vec(&json!({"schema": {"types": types}, "schema_version": epoch}))?;
+    fs::write(output.join("current.compact.json"), compact)?;
+    fs::write(output.join("current.sha256"), digest)?;
     Ok(())
 }
