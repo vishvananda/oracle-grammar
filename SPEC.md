@@ -48,6 +48,10 @@ headings remain semantic input; decorative labels belong to presentation.
 - Syntax modules load at runtime. Lexical and print-model inputs are compiled
   inputs and require a rebuild. A lexical fast path must validate its EBNF
   declaration before use.
+- The full table compiler uses the validated source loader. It carries rule
+  IDs, alternatives, preferences, presentation labels, and lexical, schema
+  and built-in print style fingerprints. The runtime checks those fingerprints
+  and the table limits before constructing its indexes.
 - The grammar reads Oracle's words. An upstream rewrite cannot make a different
   input count as recognized.
 - Compositional checks disable seeded `m_` and `t_` rules. Seeded recognition and

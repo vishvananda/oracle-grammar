@@ -52,7 +52,7 @@ pub extern "C" fn output() -> *const u8 {
 pub extern "C" fn init() -> usize {
     response(ENGINE.with_borrow_mut(|slot| {
         if slot.is_none() {
-            *slot = Some(Engine::from_compiled(TABLE)?);
+            *slot = Some(load_table()?);
         }
         let rules = slot.as_ref().map_or(0, Engine::rule_count);
         Ok(json!({"rules": rules, "schema": SCHEMA_VERSION}))
@@ -84,6 +84,29 @@ pub extern "C" fn run() -> usize {
             }
         }
     }))
+}
+
+#[cfg(not(feature = "xz-table"))]
+fn load_table() -> Result<Engine, String> {
+    Engine::from_compiled(TABLE)
+}
+
+#[cfg(feature = "xz-table")]
+fn load_table() -> Result<Engine, String> {
+    use std::io::Read;
+
+    const MAX_TABLE_BYTES: u64 = 40 * 1024 * 1024;
+    // The input and dictionary are fixed by the embedded build asset.
+    let decoder = lzma_rust2::XzReader::new(TABLE, false);
+    let mut decoded = Vec::new();
+    decoder
+        .take(MAX_TABLE_BYTES + 1)
+        .read_to_end(&mut decoded)
+        .map_err(|error| error.to_string())?;
+    if decoded.len() as u64 > MAX_TABLE_BYTES {
+        return Err("embedded grammar table exceeds byte limit".into());
+    }
+    Engine::from_compiled(&decoded)
 }
 
 fn response(result: Result<Value, String>) -> usize {

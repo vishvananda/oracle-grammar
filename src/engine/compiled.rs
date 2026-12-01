@@ -1,11 +1,20 @@
-//! Build and load a bounded subset of the elaborated bidirectional grammar.
-use super::{Engine, LEXICAL};
+//! Build and load bounded tables of the elaborated bidirectional grammar.
+use super::{Engine, LEXICAL, PRINT_MODEL, PRINT_WEIGHTS};
 use crate::grammar::{self, Grammar, Rule, RuleId, Sym};
 use crate::model::ir::SCHEMA_VERSION;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io;
 
 const FORMAT: u16 = 1;
+const FULL_FORMAT: u16 = 2;
+const FULL_MAGIC: &[u8] = b"ORACLE-GRAMMAR-2\n";
+const FULL_BYTES: usize = 40 * 1024 * 1024;
+const FULL_RULES: usize = 49152;
+const FULL_ALTERNATIVES: usize = 131072;
+const LABELS: usize = 4096;
+const LABEL_BYTES: usize = 1024;
 const BYTES: usize = 8 * 1024 * 1024;
 const RULES: usize = 4096;
 const ALTERNATIVES: usize = 32768;
@@ -13,12 +22,28 @@ const WIDTH: usize = 256;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Table {
+struct Table<'a> {
     format: u16,
     schema: u32,
     lexical: String,
     fingerprint: String,
-    rules: Vec<Rule>,
+    rules: Cow<'a, [Rule]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    full: Option<FullMetadata<'a>>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct FullMetadata<'a> {
+    schema_descriptor: String,
+    print_model: String,
+    print_weights: String,
+    input_sha256: Option<[u8; 32]>,
+    presentation_labels: Cow<'a, [String]>,
+}
+
+fn schema_descriptor() -> String {
+    grammar::fingerprint(crate::model::ir_schema::frozen_current_json())
 }
 
 type Selection = BTreeMap<RuleId, BTreeSet<usize>>;
@@ -92,7 +117,32 @@ impl Engine {
             schema: SCHEMA_VERSION,
             lexical: grammar::fingerprint(LEXICAL),
             fingerprint: self.grammar.fingerprint.clone(),
-            rules,
+            rules: Cow::Owned(rules),
+            full: None,
+        }
+        .encode()
+    }
+
+    /// Serialize the entire loaded grammar, preserving rule IDs, alternative
+    /// order, print preferences and presentation metadata. The loaded engine
+    /// uses the bundled print style and normal runtime limits by default.
+    pub fn compile_full(&self) -> Result<Vec<u8>, String> {
+        Table {
+            format: FULL_FORMAT,
+            schema: SCHEMA_VERSION,
+            lexical: grammar::fingerprint(LEXICAL),
+            fingerprint: self.grammar.fingerprint.clone(),
+            rules: Cow::Borrowed(&self.grammar.rules),
+            full: Some(FullMetadata {
+                schema_descriptor: schema_descriptor(),
+                print_model: grammar::fingerprint(PRINT_MODEL),
+                print_weights: grammar::fingerprint(PRINT_WEIGHTS),
+                #[cfg(feature = "cli")]
+                input_sha256: self.grammar.input_sha256,
+                #[cfg(not(feature = "cli"))]
+                input_sha256: None,
+                presentation_labels: Cow::Borrowed(&self.grammar.presentation_labels),
+            }),
         }
         .encode()
     }
@@ -151,27 +201,58 @@ impl Engine {
     /// Load a compiler-produced table without reading EBNF. The Wasm build
     /// uses frozen schema descriptors. Native validation checks constructed IR.
     pub fn from_compiled(bytes: &[u8]) -> Result<Self, String> {
-        if bytes.len() > BYTES {
+        let (format, limit, payload) = match bytes.strip_prefix(FULL_MAGIC) {
+            Some(payload) => (FULL_FORMAT, FULL_BYTES, payload),
+            None => (FORMAT, BYTES, bytes),
+        };
+        if bytes.len() > limit {
             return Err("compiled grammar exceeds byte limit".into());
         }
-        let table: Table = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
-        if table.format != FORMAT
+        let table: Table<'_> =
+            serde_json::from_slice(payload).map_err(|error| error.to_string())?;
+        if table.format != format
             || table.schema != SCHEMA_VERSION
             || table.lexical != grammar::fingerprint(LEXICAL)
+            || table.full.is_some() != (format == FULL_FORMAT)
         {
             return Err("compiled grammar version, schema or lexical mismatch".into());
         }
         table.validate()?;
-        let source = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
         let mut grammar = Grammar {
-            rules: table.rules,
-            fingerprint: format!("compiled-{}", grammar::fingerprint(source)),
+            rules: table.rules.into_owned(),
             ..Grammar::default()
         };
+        if let Some(metadata) = table.full {
+            if metadata.schema_descriptor != schema_descriptor()
+                || metadata.print_model != grammar::fingerprint(PRINT_MODEL)
+                || metadata.print_weights != grammar::fingerprint(PRINT_WEIGHTS)
+            {
+                return Err("compiled grammar schema descriptor or print style mismatch".into());
+            }
+            grammar.fingerprint = table.fingerprint;
+            grammar.presentation_labels = metadata.presentation_labels.into_owned();
+            #[cfg(feature = "cli")]
+            {
+                grammar.input_sha256 = metadata.input_sha256;
+            }
+        } else {
+            let source = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+            grammar.fingerprint = format!("compiled-{}", grammar::fingerprint(source));
+        }
         for (id, rule) in grammar.rules.iter().enumerate() {
             let id = RuleId::try_from(id).map_err(|error| error.to_string())?;
-            if grammar.names.insert(rule.name.clone(), id).is_some() {
-                return Err(format!("duplicate compiled rule {}", rule.name));
+            if let Some(previous) = grammar.names.insert(rule.name.clone(), id) {
+                // Source loading reserves empty slots for earlier declarations
+                // of a name. Keep the slots and the final lookup unchanged.
+                let shadowed = &grammar.rules[previous as usize];
+                if format != FULL_FORMAT
+                    || !shadowed.alternatives.is_empty()
+                    || shadowed.sem.is_some()
+                    || shadowed.ty.is_some()
+                    || !shadowed.prefer.is_empty()
+                {
+                    return Err(format!("duplicate compiled rule {}", rule.name));
+                }
             }
         }
         grammar::initialize(&mut grammar)?;
@@ -180,28 +261,48 @@ impl Engine {
     }
 }
 
-impl Table {
+impl Table<'_> {
     fn encode(&self) -> Result<Vec<u8>, String> {
         self.validate()?;
-        let encoded = serde_json::to_vec(self).map_err(|error| error.to_string())?;
-        if encoded.len() > BYTES {
-            return Err("compiled grammar exceeds byte limit".into());
-        }
-        Ok(encoded)
+        let (prefix, limit) = if self.format == FULL_FORMAT {
+            (FULL_MAGIC.to_vec(), FULL_BYTES)
+        } else {
+            (Vec::new(), BYTES)
+        };
+        let mut encoded = TableBytes {
+            bytes: prefix,
+            limit,
+        };
+        serde_json::to_writer(&mut encoded, self).map_err(|error| error.to_string())?;
+        Ok(encoded.bytes)
     }
 
     fn validate(&self) -> Result<(), String> {
-        if self.rules.len() > RULES
+        let (rule_limit, alternative_limit) = if self.format == FULL_FORMAT {
+            (FULL_RULES, FULL_ALTERNATIVES)
+        } else {
+            (RULES, ALTERNATIVES)
+        };
+        if self.rules.len() > rule_limit
             || self
                 .rules
                 .iter()
                 .map(|rule| rule.alternatives.len())
                 .sum::<usize>()
-                > ALTERNATIVES
+                > alternative_limit
         {
             return Err("compiled grammar exceeds rule or alternative limit".into());
         }
-        for rule in &self.rules {
+        if self.full.as_ref().is_some_and(|metadata| {
+            metadata.presentation_labels.len() > LABELS
+                || metadata
+                    .presentation_labels
+                    .iter()
+                    .any(|label| label.len() > LABEL_BYTES)
+        }) {
+            return Err("compiled grammar exceeds presentation label limit".into());
+        }
+        for rule in self.rules.iter() {
             for alternative in &rule.alternatives {
                 if alternative.syms.len() > WIDTH
                     || alternative.syms.len() != alternative.holes.len()
@@ -217,6 +318,25 @@ impl Table {
                 }
             }
         }
+        Ok(())
+    }
+}
+
+struct TableBytes {
+    bytes: Vec<u8>,
+    limit: usize,
+}
+
+impl io::Write for TableBytes {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() > self.limit - self.bytes.len() {
+            return Err(io::Error::other("compiled grammar exceeds byte limit"));
+        }
+        self.bytes.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
         Ok(())
     }
 }

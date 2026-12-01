@@ -46,6 +46,26 @@ loading and grammar initialization, linear memory before and after warm work,
 and per-call medians for parse, verified print and standalone verification. A
 second module path enables an interleaved comparison with the packed baseline.
 
+## Full grammar in a compact module
+
+Use the full compiler and the `xz-table` feature with the same buffer API.
+
+```sh
+mkdir -p .cache/guarded-wasm
+cargo run --locked --release --features cli,compiled-grammar \
+  --bin compile-grammar -- .cache/guarded-wasm/full.table
+xz -9e --keep .cache/guarded-wasm/full.table
+ORACLE_SLICE_PATH="$PWD/.cache/guarded-wasm/full.table.xz" \
+  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/.cache/guarded-wasm/target}" \
+  cargo build --locked --release --features xz-table --target wasm32-unknown-unknown \
+  --manifest-path examples/guarded-wasm/Cargo.toml
+```
+
+The module bounds the decoded table size before loading it. The full table
+carries the production grammar, presentation labels, and the schema and
+print-style fingerprints. Run the same measurement script against this
+module to check bidirectional behavior.
+
 ## Measurements
 
 Five interleaved runs in Node 22.22.1 used the same four texts and checked all

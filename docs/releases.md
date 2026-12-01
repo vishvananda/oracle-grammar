@@ -103,6 +103,23 @@ same workflow, avoiding GitHub's suppression of token-generated push events.
 Enable GitHub release immutability in repository settings for immutable tags and
 assets. Cargo registry publication is permanent.
 
+## Compile a portable runtime table
+
+```sh
+mkdir -p .cache
+cargo run --locked --release --features cli,compiled-grammar --bin compile-grammar \
+  -- .cache/grammar.table
+xz -9e --keep .cache/grammar.table
+```
+
+With the `compiled-grammar` feature, pass the decoded bytes to
+`Engine::from_compiled`. The compiler loads the production grammar through
+the ordinary source loader. The table preserves rule IDs, alternative order,
+presentation labels and declared print preferences. The runtime checks the
+table format, lexical and schema fingerprints, bundled print style and size
+limits. Callers can set their usual runtime limits and style on the loaded
+engine. Existing grammar slices use the same loader.
+
 ## Native face exports
 
 The provider adapter reads **original Scryfall Oracle bulk JSON**, either an
