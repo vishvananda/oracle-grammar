@@ -80,6 +80,9 @@ pub enum Protection {
     /// A separate protection quality for each distinct creature type recorded
     /// by the linked entry note for this source incarnation.
     EachNotedCreatureType,
+    /// One quality per color tied at the highest positive total in the
+    /// producing instruction's completed color ballot.
+    EachWinningColor,
 }
 
 /// Defines the keyword abilities with one table, so the enum and the rows that

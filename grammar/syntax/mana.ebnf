@@ -217,7 +217,7 @@ mana_spell_outside_zone ::= "a" "spell" "from" "anywhere" "other" "than" card_zo
 activated_conditional_mana_alternative ::= cost ":" mana_clause_plain "." "if" condition "," "instead" mana_clause_plain "."
 
 /* A linked card is selected from the exiled cards of its own source. */
-/* @sem ObjectFilter::SameObject(Query{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}), index:0}) */
+/* @sem ObjectFilter::SameObject(@last_exiled($object_ref)) */
 mana_last_linked_card ::= "the" "last" "card" "exiled" "with" object_ref
 
 /* Spending purposes retain the filters on each independently named use. */
@@ -253,9 +253,8 @@ mana_spent_gives_riot ::= "if" "that" "mana" "is" "spent" "on" "a" filter_phrase
 /* @sem Operation::KeywordEach{actor:$players_singular, action:ObjectKeywordAction::ActivateManaAbility, objects:$affected} */
 mana_abilities_of_population ::= players_singular "activates" "a" "mana" "ability" "of" affected
 
-/* Keep the loss and its receipt in one production so the printed receipt has
-   the same producer in both directions. */
-/* @sem Instruction::[Effect{result:@next, operation:Together([$mana_abilities_of_population, Keyword{actor:$players_singular, action:KeywordAction::LoseUnspentMana}])}, Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:LostThisWay(@prior)}}] */
+/* Mana abilities finish before the loss whose receipt supplies the transfer. */
+/* @sem Instruction::[Effect{result:@next, operation:$mana_abilities_of_population}, Effect{result:@next, operation:Keyword{actor:$players_singular, action:KeywordAction::LoseUnspentMana}}, Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:LostThisWay(@prior)}}] */
 instructions_mana_abilities_lost_receipt ::= mana_abilities_of_population "." "then" players_singular "loses" "all" "unspent" "mana" "and" "you" "add" "the" "mana" "lost" "this" "way"
 
 /* A replacement of mana that would otherwise be lost. */

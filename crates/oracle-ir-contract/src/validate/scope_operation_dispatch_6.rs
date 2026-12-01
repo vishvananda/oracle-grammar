@@ -4,6 +4,14 @@ impl<'a> Scope<'a> {
     #[inline]
     pub(super) fn operation_dispatch_6(&self, operation: &Operation) -> Result {
         match operation {
+            Operation::FirstWillingPayment { players, cost } => {
+                self.players(players)?;
+                self.cost(cost)
+            }
+            Operation::NotePlayerFor { object, player } => {
+                self.object(object)?;
+                self.player(player)
+            }
             Operation::PerformPhysicalAction { actor, action } => {
                 self.player(actor)?;
                 self.physical_action(action)

@@ -390,6 +390,10 @@ pub enum Expr {
         objects: Box<ObjectSet>,
         allowed: Vec<CreatureType>,
     },
+    /// Life actually paid as this object entered, from that entry's linked
+    /// replacement. A later incarnation does not inherit the amount. Zero
+    /// when unavailable, including before entry (CR 208.2a).
+    EntryLifePaid(ObjectRef),
 }
 
 /// Mana a number or filter reads that did not pay for a whole spell.
@@ -435,6 +439,10 @@ pub enum Moment {
         event: Box<EventSpec>,
         window: HistoryWindow,
     },
+    /// The creation time held by the current delayed trigger's closure.
+    DelayedRegistration,
+    /// The beginning of the turn containing the given point in time.
+    StartOfTurnContaining(Box<Moment>),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

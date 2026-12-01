@@ -57,6 +57,11 @@ impl<'a> Scope<'a> {
                             ResultKind::Mana
                         } else if matches!(
                             operation,
+                            Operation::PayCost { .. } | Operation::FirstWillingPayment { .. }
+                        ) {
+                            ResultKind::Payment
+                        } else if matches!(
+                            operation,
                             Operation::FlipCoin { .. }
                                 | Operation::FlipCoins { .. }
                                 | Operation::FlipCoinSeries { .. }
@@ -301,7 +306,9 @@ impl<'a> Scope<'a> {
                             Operation::DraftExternalLoyaltyAbilities { .. } if matches!(operation, Operation::DraftExternalLoyaltyAbilities { .. }) => ResultKind::ExternalAbilityDraft,
                             Operation::Surveil { .. } => ResultKind::Surveil,
                             Operation::Search { .. } => ResultKind::Search,
-                            Operation::PayCost { .. } | Operation::PayRepeatedly { .. } => {
+                            Operation::PayCost { .. }
+                            | Operation::PayRepeatedly { .. }
+                            | Operation::FirstWillingPayment { .. } => {
                                 ResultKind::Payment
                             }
                             Operation::CreateTokens { .. } => ResultKind::CreatedObjects,

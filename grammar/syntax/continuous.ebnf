@@ -1821,7 +1821,7 @@ change_block_additional ::= "can" "block" counter_amount "additional" "creature"
 change_is_goaded ::= "is" "goaded"
 
 /* Skipping its controller's next untap. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:LiveObjects} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:Snapshot} */
 skip_controllers_next_untap ::= affected "doesn't" "untap" "during" "its" "controller's" "next" "untap" "step"
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($untap_plural_subject)), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:LiveObjects} */
 skip_controllers_next_untap_plural ::= untap_plural_subject "don't" "untap" "during" "their" "controllers'" "next" "untap" "steps"
@@ -4128,7 +4128,7 @@ shared_boast_turn_static ::= affected shared_boast_twice "."
 shared_noncreature_artifacts_controlled ::= "noncreature" "artifacts" "you" "control"
 
 /* The attached objects named by both sentences are Auras. */
-/* @sem Change::[Rule(Prohibit(BeAttachedBy{attachments:Subtype(Aura), keep_existing:true})), Rule(Prohibit(ChangeControl)), GrantKeyword($keyword_value)] */
+/* @sem Change::[Rule(Prohibit(BeAttachedBy{attachments:Subtype(Aura), keep_existing:true})), Rule(CantGainControl(OthersThan(AbilityController))), GrantKeyword($keyword_value)] */
 shared_artifact_protection_changes ::= "can't" "be" "enchanted" "," "they" "have" keyword_value "," "and" "other" "players" "can't" "gain" "control" "of" "them" "." "this" "effect" "doesn't" "remove" "Auras" "already" "attached" "to" "those" "artifacts" "."
 
 /* @sem Ability::Static{kind:Ordinary, affected:Objects($shared_noncreature_artifacts_controlled), changes:$shared_artifact_protection_changes} */
@@ -7679,8 +7679,8 @@ added_type_list_last_pair ::= subtype "," "and" subtype
 static_type_base_keyword_loss ::= affected "is" base_subtypes "." "it" "has" keyword_value "and" "loses" "all" "other" "abilities" "."
 
 /* The later loss removes other abilities; the written keyword is retained. */
-/* @sem Change::[...$base_artifact_creature, RemoveAllAbilities, GrantKeyword($keyword_value)] */
-static_artifact_base_keyword_loss ::= "is" base_artifact_creature "and" "has" keyword_value "," "and" "it" "loses" "all" "other" "abilities" "," "card" "types" "," "and" "creature" "types"
+/* @sem Change::[...$replacing_artifact_creature_base, RemoveAllAbilities, GrantKeyword($keyword_value)] */
+static_artifact_base_keyword_loss ::= "is" replacing_artifact_creature_base "and" "has" keyword_value "," "and" "it" "loses" "all" "other" "abilities" "," "card" "types" "," "and" "creature" "types"
 
 /* A counter-qualified exile population independently supplies copied traits. */
 /* @sem ObjectSet::Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([$filter_phrase, Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})])}) */
@@ -10281,10 +10281,10 @@ player_cast_no_more_than_many ::= "can" "cast" "no" "more" "than" count_plural "
 
 /* The definite creature is bound to the previously established permanent.
    The condition identifies the recipients of its damage in the same turn. */
-/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:$damage_recipient_history_condition} */
+/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), $damage_recipient_history_condition])} */
 affected_damage_recipient_condition ::= "if" damage_recipient_history_condition "," "the" "creature" "dealt" "damage"
 
-/* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject($boosted_creature), recipients:Objects(SameObject(Candidate)), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$conjure_singular_amount}}) */
+/* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject($boosted_creature), recipients:Objects(AllOf([CardType(Creature), SameObject(Candidate)])), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$conjure_singular_amount}}) */
 damage_recipient_history_condition ::= boosted_creature "deals" "damage" "to" conjure_singular_amount "creature" "this" "turn"
 
 /* An animation can add both card types without setting base statistics. */
@@ -11259,10 +11259,11 @@ delve_shared_origin ::= "if" "a" "creature" "card" "with" "flying" "was" "exiled
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$control_untap_creature_keyword, Effect{result:@next, operation:$deal_damage_other_prior_target}]}} */
 spell_control_untap_other_damage ::= control_untap_creature_keyword "." deal_damage_other_prior_target "."
 
-equal_stat_value ::= linked_property_value | defining_life_paid_entering
+equal_stat_value ::= linked_property_value
 
-/* @sem Expr::Game(LifePaid) */
-defining_life_paid_entering ::= "the" "life" "paid" "as" "it" "entered"
+/* The characteristic-defining ability reads the actual payment for this entry. */
+/* @sem Ability::Static{kind:CharacteristicDefining{contributes_to_color_identity:false}, affected:Objects(One($self_explicit_ref)), changes:[SetBasePowerToughness{power:EntryLifePaid(Source), toughness:EntryLifePaid(Source)}]} */
+static_entry_life_defines_stats ::= self_explicit_ref "'s" "power" "and" "toughness" "are" "each" "equal" "to" "the" "life" "paid" "as" "it" "entered" "."
 
 /* The granted trigger retains its event and the property-difference program. */
 /* @prefer always */
@@ -13262,3 +13263,7 @@ loyalty_graveyard_flashback_storm ::= duration "," card_filter_and "cards" "in" 
 
 /* @sem () */
 controller_rule_separator ::= "." | "." NEWLINE
+
+/* The accompanying loss clause specifies exact card types (CR 205.1b). */
+/* @sem Change::[CreatureTypes{mode:Set, types:Listed($becomes_types)}, ReplaceCardTypes([Artifact, Creature]), SetBasePowerToughness{power:$value, toughness:$value_2}] */
+replacing_artifact_creature_base ::= ("a" | "an") becomes_types "artifact" "creature" "with" "base" "power" "and" "toughness" value "/" value

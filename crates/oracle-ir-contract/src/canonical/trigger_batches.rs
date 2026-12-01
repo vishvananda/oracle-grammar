@@ -39,6 +39,7 @@ fn event_read(value: &Value, work: &mut usize, depth: usize) -> Result<bool, Str
                 | "EventAmount"
                 | "EventActivationX"
                 | "EventActivationCountersRemoved"
+                | "EventWasSacrifice"
                 | "Damage"
                 | "DamageRecipients"
                 | "DamagedByEvent"

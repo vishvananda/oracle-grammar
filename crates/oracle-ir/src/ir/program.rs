@@ -35,7 +35,8 @@ pub enum Instruction {
     /// object selections, creations and transitions, including an empty outcome
     /// when declined. Other local results and branch receipt groups stay private.
     Optional { decider: PlayerRef, body: Program },
-    /// Run `body`, then run it again each time it reached `RepeatProcess`.
+    /// Run `body`, then run it again if it reached `RepeatProcess`. Multiple
+    /// requests in one run still schedule only one next run.
     /// Immediate body choices/results are gathered; private nested choice groups
     /// do not escape. This is a repeatable process, not a fixed-count action.
     Repeatable(Program),
@@ -1267,6 +1268,18 @@ pub enum Operation {
     PerformPhysicalAction {
         actor: PlayerRef,
         action: PhysicalAction,
+    },
+    /// Offer the optional cost to eligible players in APNAP order. Stop on
+    /// the first chosen payment or when each player declined or cannot pay.
+    /// Inside an object loop, the payment receipt belongs to that object.
+    FirstWillingPayment {
+        players: PlayerSet,
+        cost: Cost,
+    },
+    /// Record the player on this exact incarnation for NotedFor reads.
+    NotePlayerFor {
+        object: ObjectRef,
+        player: PlayerRef,
     },
 }
 

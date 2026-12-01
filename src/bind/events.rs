@@ -659,11 +659,13 @@ impl Frame {
             return singular_sacrifice(&event["Player"]["objects"]);
         }
         if event["Object"]["event"] == "LeavesBattlefield" {
-            let own = source_filter(&event["Object"]["objects"]);
+            let objects = &event["Object"]["objects"];
+            let own = source_filter(objects);
             return Self {
                 before: true,
                 own,
                 left_source: own,
+                enchanted_left: enchanted_filter(objects, bound),
                 destination: Destination::Absent,
                 ..Self::default()
             };

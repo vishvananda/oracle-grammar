@@ -38,6 +38,10 @@ pub fn action(part: &CostPart) -> Option<PaymentAction> {
             ..
         } => Some(PaymentAction::Choose),
         CostPart::ExiledToGraveyard(_) => Some(PaymentAction::Exile),
+        CostPart::ObjectAction {
+            action: CostObjectAction::Ante,
+            ..
+        } => Some(PaymentAction::Ante),
         CostPart::Primitive { name, .. } => match name.as_str() {
             "Cost::SacrificeUptoNumberPermanents" => Some(PaymentAction::Sacrifice),
             _ => None,

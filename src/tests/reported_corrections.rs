@@ -405,7 +405,7 @@ fn delayed_group_exile_returns_the_named_departure_and_only_then_reattaches() {
             assert_eq!(note["operation"]["kind"], "NoteObjects");
             assert_eq!(
                 note["operation"]["args"]["objects"]["args"]["kind"],
-                "AttachedTo"
+                "AttachedToCurrentOrLastKnown"
             );
             (
                 json!({"kind":"Recorded","args":{"result":note["result"],"by":null}}),

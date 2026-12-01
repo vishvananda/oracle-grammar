@@ -501,6 +501,17 @@ pub(super) fn event_bindings_case_1(
                 ObjectFilter::SameObject(ObjectRef::AttachedTo(aura)) if matches!(aura.as_ref(), ObjectRef::Source)),
             ..EventBindings::default()
         },
+        EventSpec::Object {
+            event: ObjectEvent::LeavesBattlefield,
+            objects,
+        } => EventBindings {
+            object: true,
+            permanent: true,
+            departure_subject: true,
+            enchanted_left: matches!(objects,
+                ObjectFilter::SameObject(ObjectRef::AttachedTo(aura)) if matches!(aura.as_ref(), ObjectRef::Source)),
+            ..EventBindings::default()
+        },
         EventSpec::Object { event, .. } => {
             OBJECT_EVENTS.iter().find(|(_, row)| row == event).map_or(
                 EventBindings {

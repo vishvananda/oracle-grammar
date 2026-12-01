@@ -126,6 +126,7 @@ struct Scope<'a> {
     /// Picks gathered over a player loop: a set, never one object.
     gathered: BTreeSet<u32>,
     repeatable: bool,
+    delayed_registration: bool,
     open_searches: Vec<PlayerRef>,
     /// Inside `Operation::Clash`, where `PlayerRef::ClashOpponent` has a value.
     clashing: bool,

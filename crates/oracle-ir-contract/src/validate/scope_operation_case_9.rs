@@ -472,7 +472,15 @@ impl<'a> Scope<'a> {
                 if has_rules && changes.iter().any(|c| !rule(c)) {
                     return Err("mixed rule and characteristic changes require independently evaluated parts".into());
                 }
-                if has_rules != matches!(evaluation, EffectEvaluation::LiveObjects) {
+                let captured_untap_subjects = matches!(evaluation, EffectEvaluation::Snapshot)
+                    && matches!(duration, Duration::DuringControllersNextUntapStep)
+                    && matches!(affected, EffectSubjects::Objects(_))
+                    && changes
+                        .iter()
+                        .all(|change| matches!(change, Change::Rule(RuleChange::UntapStep { .. })));
+                if !captured_untap_subjects
+                    && has_rules != matches!(evaluation, EffectEvaluation::LiveObjects)
+                {
                     return Err("rule changes require live subject queries with captured resolution variables".into());
                 }
                 self.object(source)?;

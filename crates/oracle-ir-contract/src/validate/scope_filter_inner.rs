@@ -74,6 +74,10 @@ impl<'a> Scope<'a> {
             ObjectFilter::DamagedBy(result) => Err(format!("result {} is unavailable", result.0)),
             ObjectFilter::Primitive { name, operands } => self.primitive(name, operands),
             ObjectFilter::History { event, window } => self.object_history(event, window),
+            ObjectFilter::ControlledContinuouslySince { player, since } => {
+                self.player(player)?;
+                self.moment(since)
+            }
             ObjectFilter::ManaSpent {
                 sources,
                 payers,
@@ -241,6 +245,7 @@ impl<'a> Scope<'a> {
             | ObjectWindow::SinceLastUpkeepOf(player)
             | ObjectWindow::SinceLastTurnOf(player)
             | ObjectWindow::LastCombatOf(player) => self.player(player),
+            ObjectWindow::TurnOf(moment) => self.moment(moment),
             _ => Ok(()),
         }
     }
@@ -309,7 +314,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn cast_receipt(&self, result: &ResultId) -> Result {
+    pub(super) fn cast_receipt(&self, result: &ResultId) -> Result {
         if self.cast_results.contains(&result.0) {
             Ok(())
         } else {
@@ -430,11 +435,21 @@ impl<'a> Scope<'a> {
             Condition::ChosenWord(_) | Condition::GiftPromised(_) => Ok(()),
             Condition::PlayerTook { player, result } => {
                 self.player(player)?;
-                if self.results.contains_key(&result.0) {
-                    Ok(())
-                } else {
-                    Err(format!("result {} is unavailable", result.0))
-                }
+                self.results
+                    .contains_key(&result.0)
+                    .then_some(())
+                    .ok_or_else(|| format!("result {} is unavailable", result.0))
+            }
+            Condition::PlayerPaymentChosen { player, result } => {
+                self.player(player)?;
+                self.payment_decision(result)
+            }
+            Condition::EventWasSacrifice if self.event.departure_subject => Ok(()),
+            Condition::EventWasSacrifice => {
+                Err("sacrifice condition requires a singular battlefield departure".into())
+            }
+            Condition::PaymentAlternative { result, index } => {
+                self.payment_alternative(result, *index)
             }
             Condition::MovedToOwnersLibrary { result, .. } => self.move_placement_receipt(result),
             Condition::CastPerformed(result) => self.cast_receipt(result),
@@ -473,13 +488,7 @@ impl<'a> Scope<'a> {
                     result.0
                 )),
             },
-            Condition::PaymentChosen(result) => match self.results.get(&result.0) {
-                Some(ResultKind::Payment) => Ok(()),
-                _ => Err(format!(
-                    "result {} is not an available payment decision",
-                    result.0
-                )),
-            },
+            Condition::PaymentChosen(result) => self.payment_decision(result),
             Condition::PlayerIsActive(player) => self.player(player),
             Condition::Compare { left, test } => {
                 self.expr(left)?;
@@ -516,6 +525,27 @@ impl<'a> Scope<'a> {
         }
     }
 
+    fn payment_decision(&self, result: &ResultId) -> Result {
+        match self.results.get(&result.0) {
+            Some(ResultKind::Payment) => Ok(()),
+            _ => Err(format!(
+                "result {} is not an available payment decision",
+                result.0
+            )),
+        }
+    }
+
+    fn payment_alternative(&self, result: &ResultId, index: u32) -> Result {
+        match self
+            .payment_costs
+            .get(&result.0)
+            .map(|cost| cost.parts.as_slice())
+        {
+            Some([CostPart::Choice(options)]) if (index as usize) < options.len() => Ok(()),
+            _ => Err("payment alternative requires an available choice and index".into()),
+        }
+    }
+
     fn player_did(&self, event: &PlayerHistory, window: &ObjectWindow) -> Result {
         match event {
             PlayerHistory::AttackedWithTotalPower(_, value)
@@ -540,6 +570,7 @@ impl<'a> Scope<'a> {
             | ObjectWindow::SinceLastUpkeepOf(player)
             | ObjectWindow::SinceLastTurnOf(player)
             | ObjectWindow::LastCombatOf(player) => self.player(player),
+            ObjectWindow::TurnOf(moment) => self.moment(moment),
             _ => Ok(()),
         }
     }
@@ -614,6 +645,7 @@ impl<'a> Scope<'a> {
         match rule {
             RuleChange::Primitive { name, operands } => self.primitive(name, operands),
             RuleChange::Prohibit(action) => self.object_action(action),
+            RuleChange::CantGainControl(players) => self.players(players),
             RuleChange::GoadedBy(player) => self.player(player),
             RuleChange::CantAttackDefenderIf(condition) => self.condition(condition),
             RuleChange::TapPowerBonus { bonus, .. } => self.expr(bonus),
@@ -747,6 +779,7 @@ impl<'a> Scope<'a> {
             | Change::AddArtifactType(_)
             | Change::SetArtifactType(_)
             | Change::SetCardTypes(_)
+            | Change::ReplaceCardTypes(_)
             | Change::SetEnchantmentTypes(_)
             | Change::RemoveAllAbilities
             | Change::ChosenType { .. }

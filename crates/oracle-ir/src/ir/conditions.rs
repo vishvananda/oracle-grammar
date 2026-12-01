@@ -209,6 +209,21 @@ pub enum Condition {
         result: ResultId,
         test: PhysicalFlipTest,
     },
+    /// This player chose the optional cost on their visit to the payment
+    /// instruction. Declining does not qualify even if the visit reached it.
+    PlayerPaymentChosen {
+        player: PlayerRef,
+        result: ResultId,
+    },
+    /// The exact matched battlefield departure resulted from a sacrifice.
+    /// Other movements of this or a previous incarnation do not qualify.
+    EventWasSacrifice,
+    /// An optional payment selected this alternative of its single top-level
+    /// choice. False if the payment was declined or unavailable.
+    PaymentAlternative {
+        result: ResultId,
+        index: u32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

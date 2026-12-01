@@ -262,9 +262,11 @@ impl<'a> Scope<'a> {
                 Err("keyword host used outside its keyword definition".into())
             }
             ObjectRef::SoleTargetOf(spell) => self.object(spell),
-            ObjectRef::AttachedTo(attachment) | ObjectRef::PairedWith(attachment) => {
-                self.object(attachment)
-            }
+            ObjectRef::AttachedTo(attachment)
+            | ObjectRef::AttachedToCurrentOrLastKnown(attachment)
+            | ObjectRef::PairedWith(attachment) => self.object(attachment),
+            ObjectRef::CurrentCard(original) => self.object(original),
+            ObjectRef::PermanentFromCast(result) => self.cast_receipt(result),
             ObjectRef::Affected if self.affected => Ok(()),
             ObjectRef::Affected => {
                 Err("affected object used outside a characteristic change".into())
@@ -472,6 +474,10 @@ impl<'a> Scope<'a> {
                 self.object(object)?;
                 self.filter(filter)
             }
+            Duration::WhileCastPermanentMatches { cast, filter } => {
+                self.cast_receipt(cast)?;
+                self.filter(filter)
+            }
             Duration::UntilNext { players, .. } => self.players(players),
             Duration::Either(durations) => durations.iter().try_for_each(|d| self.duration(d)),
         }
@@ -482,10 +488,7 @@ impl<'a> Scope<'a> {
             PlayerRef::NotedFor(object) => self.object(object),
             PlayerRef::OtherChosen(player) => self.player(player),
             PlayerRef::AsOf { moment, player } => {
-                if let Moment::LastEvent { event, window } = moment.as_ref() {
-                    self.event(event)?;
-                    self.history_window(window)?;
-                }
+                self.moment(moment)?;
                 self.player(player)
             }
             PlayerRef::InChosenDirection { from, among } => {

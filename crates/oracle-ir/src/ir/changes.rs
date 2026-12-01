@@ -150,6 +150,10 @@ pub enum Change {
     ChosenName,
     /// Replaces the object's enchantment subtypes with this list (CR 205.1a).
     SetEnchantmentTypes(Vec<crate::mtg_types::EnchantmentType>),
+    /// Replaces the card types exactly, including the artifact-creature pair
+    /// when the text explicitly removes all other card types (CR 205.1a–b).
+    /// Supertypes stay and subtypes follow CR 205.1a.
+    ReplaceCardTypes(Vec<CardType>),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
@@ -306,6 +310,8 @@ pub enum RuleChange {
         recipient: ObjectFilter,
         factor: u32,
     },
+    /// Prevent these players from becoming the affected object's controller.
+    CantGainControl(PlayerSet),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
@@ -563,4 +569,11 @@ pub enum Duration {
     /// already left when an exile-until effect would start, no exile occurs.
     /// A later face-up incarnation is not the same plane object (CR 311.6).
     WhileFaceUpPlane(ObjectRef),
+    /// Starts when the cast resolves to a matching permanent. Ends the first
+    /// time that incarnation ceases to match. A cast that produces no
+    /// permanent never starts the effect.
+    WhileCastPermanentMatches {
+        cast: ResultId,
+        filter: ObjectFilter,
+    },
 }

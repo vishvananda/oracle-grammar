@@ -380,6 +380,16 @@ impl<'a> Scope<'a> {
                 self.players(actor)?;
                 match ballot {
                     Ballot::Words(_) => Ok(()),
+                    Ballot::Colors(colors) => {
+                        if colors.is_empty()
+                            || colors.iter().any(|color| {
+                                matches!(color, ManaColor::Colorless | ManaColor::Chosen)
+                            })
+                        {
+                            return Err("color ballot requires one or more actual colors".into());
+                        }
+                        Ok(())
+                    }
                     Ballot::Players(players) => self.players(players),
                     Ballot::Objects(objects) | Ballot::UpToOne(objects) => self.objects(objects),
                     Ballot::GraveyardCards(cards) => self.filter(cards),
@@ -651,6 +661,7 @@ impl<'a> Scope<'a> {
                 // future invocation; its mutations do not occur at creation.
                 let mut child = self.clone();
                 child.replacement = false;
+                child.delayed_registration = true;
                 child.open_searches.clear();
                 child.join_groups.clear();
                 // A row's event says what it binds, as a typed one's creator did.

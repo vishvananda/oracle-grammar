@@ -140,6 +140,7 @@ impl Engine {
                 bind::group_contrast::projection(item),
                 bind::spell_x::projection(item)?,
                 canonical::observed_top::projection(item)?,
+                crate::functions::attachment_view::projection(item)?,
             ];
             for view in views.iter().flatten() {
                 for form in bind::unbind_ability(view) {

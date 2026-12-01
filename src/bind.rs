@@ -421,6 +421,7 @@ pub(crate) fn bind_held_ability_with_source(
     ordered_zones::lower(ability);
     single_receipts::lower(ability);
     direct_receipts::returned_payment_pump(ability);
+    crate::functions::attachment_view::resolution(ability)?;
     spell_focus::check_spell_grants(ability)?;
     crate::functions::contextual_reminder::check_bound_claims(
         ability,

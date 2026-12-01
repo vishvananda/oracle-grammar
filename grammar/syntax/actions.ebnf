@@ -451,6 +451,12 @@ clause_required_if_you_do ::= payment "." "if" "you" "do" "," conjoined
 /* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::PayCost{player:AbilityController, cost:$payment, optional:false}}, Instruction::If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
 clause_required_if_you_cant ::= payment "." "if" "you" "can't" "," conjoined
 
+/* A resolving sacrifice of a stated quantity still performs the eligible
+   portion. The following clause tests the performed count. */
+/* @prefer always */
+/* @sem Instruction::[Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, choose:AsManyAsCan(@that_many)}}, If{condition:Compare{left:CountObjects(Transition{result:@prior, phase:Before}), test:Compare{comparison:Less, value:@that_many}}, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
+clause_sacrifice_quantity_if_short ::= "sacrifice" "that" "many" filter_plural "." "if" "you" "can't" "," conjoined
+
 /* "Sacrifice a creature. Rupture deals damage equal to that creature's power …" and
    "Target player sacrifices an artifact or creature of their choice. Hit deals damage
    to that player equal to that permanent's mana value": damage measured by the
@@ -4570,7 +4576,7 @@ put_event_batch_selection ::= "put" value "of" event_batch_them selected_onto_ba
 mill_optional_batch_battlefield ::= "mill" card_count "." "you" "may" "put" counter_amount milled_return_filter "card" "from" "among" "them" selected_onto_battlefield
 
 /* Test the actual returned objects before the move, retaining the event subject. */
-/* @sem Instruction::[...$return_chosen_to_owners_hand, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@last_result, phase:Before}, filter:AllOf([Not(SameObject(EventSubject)), $filter_phrase])}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}] */
+/* @sem Instruction::[...$return_chosen_to_owners_hand, If{condition:Compare{left:CountObjects(Matching{objects:TransitionWhere{result:@last_result, phase:Before, from:Battlefield, to:Hand}, filter:AllOf([Not(SameObject(EventSubject)), $filter_phrase])}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}] */
 return_chosen_other_callback ::= return_chosen_to_owners_hand "." "if" "another" filter_phrase "was" "returned" "this" "way" "," program
 
 /* Counter transfers retain both announced targets; "second" excludes the first. */
@@ -4871,7 +4877,7 @@ damage_group_recipient ::= damage_other_target | damage_each_recipient
 /* @sem Ability::Triggered{event:$event_you_lose_life, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$life_loss_sacrifice_unless}} */
 triggered_life_loss_sacrifice_unless ::= "whenever" event_you_lose_life "," life_loss_sacrifice_unless "."
 
-/* @sem Instruction::[Effect{result:@next, operation:PayRepeatedly{player:AbilityController, cost:$cost, at_most:EventAmount}}, Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, choose:AsManyAsCan(Subtract(EventAmount, Performed(@prior)))})}] */
+/* @sem Instruction::[RepeatableWithLimit{amount:EventAmount, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, choose:AsManyAsCan(Constant(1))}}]}, otherwise:Program{}}, Effect{result:@next, operation:RepeatProcess}]}}] */
 life_loss_sacrifice_unless ::= "for" "each" "1" "life" "you" "lost" "," "sacrifice" "a" filter_phrase "unless" "you" cost
 
 /* @sem Operation::PutCounters{placements:[_{recipients:$recipients, kind:$counter_kind, amount:Multiply([Constant(2), EventAmount])}]} */
@@ -7836,7 +7842,7 @@ destroy_intervening_loss ::= "you" "lose" life_phrase
 program_opponent_payment_declined ::= target_opponent "may" "pay" number "life" "." "if" "that" "player" "doesn't" "," random_reveal_ownership_exchange
 
 /* The observation and its exchange and moves form one scoped receipt chain. */
-/* @sem Instruction::[Effect{result:@next, operation:RevealFromHand{actor:One(Target{slot:@last_slot, index:0}), cards:Any, count:Constant(1), at_random:true}}, Effect{result:@next, operation:Exchange(_{kind:Ownership, first:Object(Query{objects:Observed(@prior), index:0}), second:Object(Source)})}, Effect{result:@next, operation:Move{objects:One(Query{objects:Observed(@back(3)), index:0}), destination:Hand{player:AbilityController, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:One(Source), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
+/* @sem Instruction::[Effect{result:@next, operation:RevealFromHand{actor:One(Target{slot:@last_slot, index:0}), cards:Any, count:Constant(1), at_random:true}}, Effect{result:@next, operation:Exchange(_{kind:Ownership, first:Object(Query{objects:Observed(@prior), index:0}), second:Object(CurrentCard(Source))})}, Effect{result:@next, operation:Move{objects:One(Query{objects:Observed(@back(3)), index:0}), destination:Hand{player:AbilityController, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:One(CurrentCard(Source)), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
 random_reveal_ownership_exchange ::= "they" "reveal" "a" "card" "at" "random" "from" "their" "hand" "." "exchange" "ownership" "of" "the" "revealed" "card" "and" SELF_NAME "." "put" "the" "revealed" "card" "into" "your" "hand" "and" SELF_NAME "from" "anywhere" "into" "that" "player's" "graveyard" "." "this" "change" "in" "ownership" "is" "permanent"
 
 /* The choice is a payment; the branch consumes the selected card receipt. */
@@ -7853,7 +7859,7 @@ chosen_face_down_cast_replacement ::= cast_chosen_face_down "." face_down_activi
 /* @sem Operation::PlayWith{actor:One(AbilityController), action:CastSpell, cards:One(Result{result:@prior, phase:After, index:0}), count:UpTo(Constant(1)), terms:_{cost:Free, face_down:_{power:$number_digits, toughness:$number_digits_2}}} */
 cast_chosen_face_down ::= "you" "may" "cast" "that" "card" "face" "down" "as" "a" number_digits "/" number_digits "creature" "spell" "without" "paying" "its" "mana" "cost"
 
-/* @sem Operation::CreateReplacement{event:Either([Object{event:AssignsCombatDamage, objects:SameObject(Recorded{result:@prior})}, Damage(_{source_kind:Permanent, sources:SameObject(Recorded{result:@prior}), recipients:Any, kind:Any, grouping:SourceRecipient, subject:Source}), Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Recorded{result:@prior})), kind:Any, grouping:SourceRecipient, subject:Recipient}), Object{event:BecomesTapped, objects:SameObject(Recorded{result:@prior})}]), limit:UntilExpired, duration:WhileMatches{object:Recorded{result:@prior}, filter:State(FaceDown)}, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::TurnFaceUp{object:EventSubject}}}]}} */
+/* @sem Operation::CreateReplacement{event:Either([Object{event:AssignsCombatDamage, objects:SameObject(PermanentFromCast(@prior))}, Damage(_{source_kind:Permanent, sources:SameObject(PermanentFromCast(@prior)), recipients:Any, kind:Any, grouping:SourceRecipient, subject:Source}), Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(PermanentFromCast(@prior))), kind:Any, grouping:SourceRecipient, subject:Recipient}), Object{event:BecomesTapped, objects:SameObject(PermanentFromCast(@prior))}]), limit:UntilExpired, duration:WhileCastPermanentMatches{cast:@prior, filter:State(FaceDown)}, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::TurnFaceUp{object:EventSubject}}}]}} */
 face_down_activity_replacement ::= "if" "the" "creature" "that" "spell" "becomes" "as" "it" "resolves" "has" "not" "been" "turned" "face" "up" "and" "would" "assign" "or" "deal" "damage" "," "be" "dealt" "damage" "," "or" "become" "tapped" "," "instead" "it's" "turned" "face" "up" "and" "assigns" "or" "deals" "damage" "," "is" "dealt" "damage" "," "or" "becomes" "tapped"
 
 /* Both populations receive the same named counters; the battlefield filter is
@@ -8592,11 +8598,11 @@ repeat_hand_choice_an ::= "an" card_filter "card"
 
 repeat_hand_choice ::= repeat_hand_choice_a | repeat_hand_choice_an
 
-/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, starting_with:AbilityController, body:Program{instructions:[Optional{decider:Bound(0), body:Program{instructions:[Effect{result:@next, operation:$repeat_hand_choice}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(Bound(0)), arrival:BattlefieldArrival{}}, qualifiers:[]}}]}}]}}] */
+/* @sem Instruction::[ForEachPlayerInTurnOrder{players:$players_singular, binding:0, starting_with:AbilityController, body:Program{instructions:[Optional{decider:Bound(0), body:Program{instructions:[Effect{result:@next, operation:$repeat_hand_choice}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(Bound(0)), arrival:BattlefieldArrival{}}, qualifiers:[]}}, If{condition:Compare{left:CountObjects(TransitionWhere{result:@last_result, phase:After, from:Hand, to:Battlefield}), test:Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:RepeatProcess}]}, otherwise:Program{}}]}}]}}] */
 starting_hand_entry ::= "starting" "with" "you" "," players_singular "may" "put" repeat_hand_choice "from" "their" "hand" "onto" "the" "battlefield"
 
 /* The repeat condition names the arrival of this exact two-effect loop. */
-/* @sem Instruction::[Repeatable{instructions:[...$starting_hand_entry, If{condition:Not(Compare{left:CountPlayers(Matching{binding:0, condition:PlayerTook{player:Bound(0), result:1}}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}}), then:Program{instructions:[Effect{result:@next, operation:RepeatProcess}]}, otherwise:Program{}}]}] */
+/* @sem Instruction::[Repeatable{instructions:[...$starting_hand_entry]}] */
 instructions_repeat_hand_entry ::= starting_hand_entry "." "repeat" "this" "process" "until" "no" "one" "puts" "a" "card" "onto" "the" "battlefield"
 
 /* This payment component fixes the producer, owner, and arrival destination. */
@@ -9900,7 +9906,7 @@ program_exile_dead_evidence_return ::= "you" "may" "exile" "it" "and" "collect" 
 
 /* The payment and ownership exchange refer to the two arrivals of this
    exact exile instruction; keep the producer and its consumers in one scope. */
-/* @sem Instruction::[Effect{result:@next, operation:Move{objects:Union([One(Source), One($owned_opponent_target)]), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:PayCost{player:OwnerOf($owned_opponent_target), cost:_{parts:[Life($number)]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(Source), zone:Exile}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:Exchange(_{kind:Ownership, first:Object(Result{result:@back(4), phase:After, index:0}), second:Object(Result{result:@back(4), phase:After, index:1})})}]}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Union([One(Source), One($owned_opponent_target)]), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:PayCost{player:OwnerOf($owned_opponent_target), cost:_{parts:[Life($number)]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(MoveArrivalFrom{result:@marked, departure:Source, zone:Exile}), zone:Exile}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:Exchange(_{kind:Ownership, first:Object(MoveArrivalFrom{result:@marked, departure:Source, zone:Exile}), second:Object(MoveArrivalFrom{result:@marked, departure:$owned_opponent_target, zone:Exile})})}]}}] */
 instructions_exile_pair_ownership_payment ::= "exile" "this" "artifact" "and" owned_opponent_target "." "that" "player" "may" "pay" number "life" "." "if" "they" "do" "," "put" "this" "card" "into" "its" "owner's" "graveyard" "." "otherwise" "," "that" "player" "owns" "this" "card" "and" "you" "own" "the" "other" "exiled" "card"
 
 /* The test and its consequence consume this particular discard receipt. */
@@ -10323,7 +10329,7 @@ chosen_fighter_if_type ::= "the" "creature" "you" "control" static_changes durat
 
 /* A controller chooses a payment for the currently bound creature. The repeated
    amount names the same option, including when the operands are edited. */
-/* @sem Instruction::[ChooseOne{decider:ControllerOf(Bound(0)), options:[_{instructions:[Effect{result:@next, operation:PayCost{player:ControllerOf(Bound(0)), cost:@agree($bound_controller_mana_payment, $bound_controller_mana_payment_3)}}, ...$bound_controller_combat_prevention]}, _{instructions:[Effect{result:@next, operation:PayCost{player:ControllerOf(Bound(0)), cost:$bound_controller_mana_payment_2}}]}, _{instructions:$bound_controller_combat_destroy}]}] */
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:ControllerOf(Bound(0)), optional:true, cost:Cost{parts:[Choice([@agree($bound_controller_mana_payment, $bound_controller_mana_payment_3), $bound_controller_mana_payment_2])]}}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:$bound_controller_combat_destroy}, otherwise:Program{}}, If{condition:PaymentAlternative{result:@marked, index:0}, then:Program{instructions:$bound_controller_combat_prevention}, otherwise:Program{}}] */
 bound_controller_two_mana_choices ::= "its" "controller" "may" "pay" bound_controller_mana_payment "or" bound_controller_mana_payment "." "if" "that" "player" "doesn't" "," bound_controller_combat_destroy "." "if" "that" "player" "pays" "only" bound_controller_mana_payment "," bound_controller_combat_prevention
 
 /* @sem Instruction::[Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:Destroy{objects:One(Bound(0)), regeneration:true}}]}}}] */
@@ -10455,7 +10461,7 @@ instructions_target_sacrifice_reveal ::= each_player_target_sacrifice "." "each"
 /* @sem Operation::Move{objects:$owned_target_and_library_top, destination:Exile{visibility:FaceDown, arrival:ExileArrival{counters:[], states:[ExilePile{shuffled:true}]}}, qualifiers:[]} */
 exile_owned_target_library_pile ::= "exile" owned_target_and_library_top "in" "a" "face-down" "pile" "," "shuffle" "that" "pile"
 
-/* @sem Instruction::[Effect{result:@next, operation:$exile_owned_target_library_pile}, Effect{result:@next, operation:Manifest{actor:One(AbilityController), source:Cards(Transition{result:@prior, phase:After}), cloak:true, entry:BattlefieldArrival{tapped:true, counters:[], states:[]}}}] */
+/* @sem Instruction::[Effect{result:@next, operation:$exile_owned_target_library_pile}, Effect{result:@next, operation:Manifest{actor:One(AbilityController), source:Cards(TransitionWhere{result:@prior, phase:After, from:None, to:Exile}), cloak:true, entry:BattlefieldArrival{tapped:true, counters:[], states:[]}}}] */
 cloak_shuffled_exile_pile_tapped ::= exile_owned_target_library_pile "," "then" "cloak" "those" "cards" "." "they" "enter" "tapped"
 
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$cloak_shuffled_exile_pile_tapped}} */
@@ -11744,10 +11750,10 @@ aura_host_return_trigger ::= "when" aura_host_departure "," host_controller_retu
 /* @sem EventSpec::Object{event:LeavesBattlefield, objects:SameObject($enchanted_creature_ref)} */
 aura_host_departure ::= enchanted_creature_ref "leaves" "the" "battlefield"
 
-/* @sem Operation::Move{objects:One($self_explicit_ref), destination:Battlefield{controller:Player($host_return_controller), arrival:$host_return_arrival_choice}, qualifiers:[]} */
+/* @sem Operation::Move{objects:One(AuraAfterEnchantedLeft{aura:$self_explicit_ref, host:EventSubject}), destination:Battlefield{controller:Player($host_return_controller), arrival:$host_return_arrival_choice}, qualifiers:[]} */
 host_controller_return ::= host_return_controller "returns" self_explicit_ref "from" "its" "owner's" "graveyard" host_return_arrival_choice
 
-/* @sem PlayerRef::ControllerOf(AttachedTo(Source)) */
+/* @sem PlayerRef::ControllerOf(EventSubject) */
 host_return_controller ::= "that" "creature's" "controller"
 
 host_return_arrival_choice ::= host_return_arrival | host_return_arrival_tapped
@@ -13590,7 +13596,7 @@ spell_event_retarget_action ::= retarget_event_subject_if_able | retarget_event_
 /* @sem Instruction::[ForEachPlayer{players:All, binding:0, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:Bound(0), cost:$unpaid_mana_payment, optional:true}}]}}, Effect{result:@next, operation:$damage_to_unpaid_player}] */
 clause_each_player_unless_mana_payment ::= "for" "each" "player" "," damage_to_unpaid_player "unless" "they" "pay" unpaid_mana_payment
 
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Players(Intersection([All, Matching{binding:0, condition:Not(PlayerTook{player:Bound(0), result:@prior})}])), amount:$value, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Players(Intersection([All, Matching{binding:0, condition:Not(PlayerPaymentChosen{player:Bound(0), result:@prior})}])), amount:$value, preventable:true} */
 damage_to_unpaid_player ::= object_ref "deals" value "damage" "to" "that" "player"
 
 /* Destruction and damage refer independently to the event subject and its controller. */
@@ -17110,8 +17116,8 @@ active_attack_delayed_instructions ::= active_attack_requirement "." NEWLINE act
 active_attack_requirement ::= plural "the" "active" "player" "controls" "attack" this_duration "if" "able"
 
 /* The exception belongs to the delayed destruction population, not the attack requirement. */
-/* @sem Operation::CreateDelayedTrigger{event:$delayed_move_end_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($subtype_negated, ObjectFilter::@agree($plural, $noun), ObjectFilter::ControlledBy(One(Active)), $object_did_not_attack_turn, ObjectFilter::Not(Not(State(ControlledSinceTurnBegan))))}, regeneration:true}}]}} */
-active_nonattacker_delayed_destroy ::= "at" delayed_move_end_event "," "destroy" "all" subtype_negated plural "that" "player" "controls" "that" object_did_not_attack_turn "." "ignore" "this" "effect" "for" "each" noun "the" "player" "didn't" "control" "continuously" "since" "the" "beginning" "of" "the" "turn"
+/* @sem Operation::CreateDelayedTrigger{event:$delayed_move_end_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($subtype_negated, ObjectFilter::@agree($plural, $noun), ObjectFilter::ControlledBy(One(AsOf{moment:DelayedRegistration, player:Active})), ObjectFilter::Not(History{event:Attacked, window:TurnOf(DelayedRegistration)}), ObjectFilter::ControlledContinuouslySince{player:AsOf{moment:DelayedRegistration, player:Active}, since:StartOfTurnContaining(DelayedRegistration)})}, regeneration:true}}]}} */
+active_nonattacker_delayed_destroy ::= "at" delayed_move_end_event "," "destroy" "all" subtype_negated plural "that" "player" "controls" "that" "didn't" "attack" "this" "turn" "." "ignore" "this" "effect" "for" "each" noun "the" "player" "didn't" "control" "continuously" "since" "the" "beginning" "of" "the" "turn"
 
 /* This continuation is scoped to the adjacent singular battlefield arrival. */
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_name), GrantKeyword($keyword_name_2), GrantKeyword($keyword_name_3)], duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:One(AbilityController)}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@back(4), phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject(Result{result:@back(5), phase:After, index:0})}, limit:UntilExpired, duration:WhileOnBattlefield(Result{result:@back(5), phase:After, index:0}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
@@ -17361,10 +17367,10 @@ milled_cast_second ::= spell_sorcery | noun_enchantment
 milled_instant_enchantment ::= "instant" "or" "enchantment"
 
 /* The choice, its payment test and both attachment outcomes share one receipt. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:ControllerOf(EventSubject), cost:_{parts:[PlayerAction{player:ControllerOf(EventSubject), body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:ControllerOf(EventSubject), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$aura_return_creature_filter, CouldBeEnchantedBy(AuraAfterEnchantedLeft{aura:Source, host:EventSubject})])}, count:AsManyAsCan(Constant(1))}}]}}]}}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:Move{objects:One(@return_ref(@self)), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo(Result{result:@prior, phase:After, index:0})]}}, qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:Move{objects:One(@return_ref(@self)), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[NotAnAura]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[LosesAbility(Term{family:CheckHasable, form:Enchant, operands:[Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$aura_enchant_loss_filter})]}), GrantAbility(@scope($aura_return_upkeep_trigger))], duration:Indefinite, evaluation:Snapshot}}]}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:ChooseObjects{player:ControllerOf(EventSubject), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$aura_return_creature_filter, CouldBeEnchantedBy(AuraAfterEnchantedLeft{aura:Source, host:EventSubject})])}, count:AsManyAsCan(Constant(1))}}, If{condition:Compare{left:CountObjects(Selected(@marked)), test:Compare{comparison:Greater, value:Constant(0)}}, then:_{instructions:[Effect{result:@next, operation:Move{objects:One(@return_ref(@self)), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo(Result{result:@marked, phase:After, index:0})]}}, qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:Move{objects:One(@return_ref(@self)), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[NotAnAura]}}, qualifiers:[]}}, Effect{result:@next, operation:NotePlayerFor{object:MoveArrivalAt{result:@prior, zone:Battlefield}, player:ControllerOf(EventSubject)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(MoveArrivalAt{result:@back(3), zone:Battlefield})), changes:[LosesAbility(Term{family:CheckHasable, form:Enchant, operands:[Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$aura_enchant_loss_filter})]}), GrantAbility(@scope($aura_return_upkeep_trigger))], duration:Indefinite, evaluation:Snapshot}}]}}]} */
 aura_controller_choice_return ::= "that" "creature's" "controller" "chooses" "a" aura_return_creature_filter "that" "this" "card" "could" "enchant" "." "if" "the" "player" "does" "," "return" "this" "card" "to" "the" "battlefield" "under" "your" "control" "attached" "to" "that" "creature" "." "if" "they" "don't" "," "return" "this" "card" "to" "the" "battlefield" "under" "your" "control" "as" "a" "non-Aura" "enchantment" "." "it" "loses" '"' "↓" "enchant" aura_enchant_loss_filter '"' "and" "gains" '"' aura_return_upkeep_trigger '"'
 
-/* @sem Ability::Triggered{event:Turn{point:UpkeepBegins, players:One(ControllerOf(Scoped))}, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(EventSubject)), amount:$number, preventable:true}}]}} */
+/* @sem Ability::Triggered{event:Turn{point:UpkeepBegins, players:One(NotedFor(Source))}, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(EventSubject)), amount:$number, preventable:true}}]}} */
 aura_return_upkeep_trigger ::= "at" "the" "beginning" "of" "that" "player's" "upkeep" "," "this" "enchantment" "deals" number "damage" "to" "that" "player" "."
 
 /* @sem Ability::Triggered{event:$kin_enchanted_creature_death, limits:_{}, announcement:@announcement, body:$aura_controller_choice_return} */
@@ -17956,10 +17962,10 @@ spell_exile_graveyard_reflexive_copy ::= exile_graveyard_reflexive_copy_program 
 reflexive_graveyard_exile ::= "exile" "each" "opponent's" "graveyard"
 
 /* The same damage history can select the subject of a temporary death replacement. */
-/* @sem Operation::CreateReplacement{event:ZoneChange{objects:$history_recipient_by_targeted_creature, from:Battlefield, to:Graveyard}, limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}} */
+/* @sem Operation::CreateReplacement{event:ZoneChange{objects:AllOf([CardType(Creature), $history_recipient_by_targeted_creature]), from:Battlefield, to:Graveyard}, limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}} */
 exile_history_recipient_instead_of_dying ::= "if" history_recipient_by_targeted_creature "would" "die" this_duration "," "exile" "that" "creature" "instead"
 
-/* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject($targeted_creature_reference), recipients:Objects(SameObject(Candidate)), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$conjure_singular_amount}}) */
+/* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject($targeted_creature_reference), recipients:Objects(AllOf([CardType(Creature), SameObject(Candidate)])), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$conjure_singular_amount}}) */
 history_recipient_by_targeted_creature ::= conjure_singular_amount "creature" "dealt" "damage" "by" targeted_creature_reference
 
 /* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Creature)) */
@@ -19244,7 +19250,7 @@ controlled_face_up_disguise_population ::= "face-up" filter_plural "you" "contro
 selected_shuffled_exile ::= "exile" "any" "number" "of" controlled_face_up_disguise_population "in" "a" "face-down" "pile" "," "shuffle" "that" "pile"
 
 /* This continuation consumes the immediately preceding selected exile arrival. */
-/* @sem Instruction::[...$selected_shuffled_exile, Effect{result:@next, operation:Manifest{actor:One(AbilityController), source:Cards(Transition{result:@prior, phase:After}), cloak:true, entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
+/* @sem Instruction::[...$selected_shuffled_exile, Effect{result:@next, operation:Manifest{actor:One(AbilityController), source:Cards(TransitionWhere{result:@prior, phase:After, from:Battlefield, to:Exile}), cloak:true, entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
 selected_shuffled_exile_cloak ::= selected_shuffled_exile "," "then" "cloak" "them"
 
 /* The negative participation test is scoped to the immediately preceding
@@ -22468,7 +22474,7 @@ owned_population_command ::= "the" "command" "zone"
 instructions_choose_blocking_coin_exile_or_damage ::= "choose" "target" noun "that's" "blocking" "equipped" "creature" "." "flip" "a" "coin" "." "if" "you" "win" "the" "flip" "," "exile" "the" "chosen" noun "." "otherwise" "," self_ref "deals" value "damage" "to" "it"
 
 /* Ante this object as a required payment, then move all other owned cards from ante into your graveyard and draw. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[ObjectAction{objects:One($self_explicit_ref), action:Ante}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone(_{scope:Shared(Ante), kind:Card, filter:AllOf([Not(SameObject($self_explicit_ref)), OwnedBy(One(AbilityController))])}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[ObjectAction{objects:One($self_explicit_ref), action:Ante}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone(_{scope:Shared(Ante), kind:Card, filter:AllOf([Not(InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})), OwnedBy(One(AbilityController))])}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}, otherwise:Program{}}] */
 instructions_ante_self_return_others_draw ::= "ante" self_explicit_ref "." "if" "you" "do" "," "put" "all" "other" "cards" "you" "own" "from" "the" "ante" "into" "your" "graveyard" "," "then" "draw" card_count
 
 /* Anaphoric spell pronoun paired with a defined X payment cost. */
@@ -22707,9 +22713,6 @@ instructions_copy_owned_cards_cast ::= copy_owned_exiled_cards_with_counter "." 
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:AllOf([AnyOf([CardType(Instant), CardType(Sorcery)]), Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:$value}}])}), count:AsManyAsCan($counter_amount), constraints:[AtRandom]}}, Effect{result:@mark, operation:@seek_move_result(Operation::Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]})}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:One(Result{result:@marked, phase:After, index:0}), count:Exactly(Constant(1)), cost:Free}}]}}] */
 instructions_random_graveyard_mv_exile_free_cast ::= "exile" counter_amount "instant" "or" "sorcery" "card" "with" "mana" "value" value "or" "less" "from" "your" "graveyard" "at" "random" "." "you" "may" "cast" "it" "without" "paying" "its" "mana" "cost"
 
-/* @prefer always */
-/* @sem Instruction::[...$return_chosen_to_owners_hand, If{condition:ObjectMatches{object:Result{result:@last_result, phase:Before, index:0}, filter:AllOf([Not(SameObject(Source)), $filter_phrase])}, then:$program, otherwise:Program{}}] */
-return_chosen_other_source_callback ::= return_chosen_to_owners_hand "." "if" "another" filter_phrase "was" "returned" "this" "way" "," program
 
 /* Triggered named-card conjure onto the battlefield tapped and attacking. */
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Named($referenced_card_name), count:$card_count, destination:Battlefield(BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]})}}]}} */

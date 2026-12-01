@@ -4,6 +4,7 @@ use crate::pattern::{Bindings, Pattern};
 use serde_json::Value;
 
 pub(crate) mod arrival;
+pub(crate) mod attachment_view;
 mod branches;
 pub(crate) mod capture_amount;
 pub(crate) mod class_levels;

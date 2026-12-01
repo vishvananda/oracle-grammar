@@ -318,6 +318,7 @@ pub enum Ballot {
     /// Votes for up to one of these, so a voter may abstain.
     UpToOne(ObjectSet),
     GraveyardCards(ObjectFilter),
+    Colors(Vec<ManaColor>),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

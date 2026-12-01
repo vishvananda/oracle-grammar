@@ -342,7 +342,8 @@ fn goad_duration_keeps_its_permanent_separate_from_its_recipients() {
     );
     printed(&reading);
     reading[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["action"]["Goad"]
-        ["until"]["WhileOnBattlefield"] = json!({"kind":"AttachedTo","args":{"kind":"Source"}});
+        ["until"]["WhileOnBattlefield"] =
+        json!({"kind":"AttachedToCurrentOrLastKnown","args":{"kind":"Source"}});
     let text = printed_types(&reading, &["Enchantment", "Aura"]);
     assert!(
         text.contains("enchanted") && text.contains("remains"),

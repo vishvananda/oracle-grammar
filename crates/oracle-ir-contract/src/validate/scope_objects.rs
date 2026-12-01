@@ -353,8 +353,25 @@ impl<'a> Scope<'a> {
     }
 
     #[inline]
+    pub(super) fn moment(&self, moment: &Moment) -> Result {
+        match moment {
+            Moment::ThisSpellCast | Moment::TurnBegan => Ok(()),
+            Moment::Cast(object) => self.object(object),
+            Moment::LastEvent { event, window } => {
+                self.event(event)?;
+                self.history_window(window)
+            }
+            Moment::DelayedRegistration if self.delayed_registration => Ok(()),
+            Moment::DelayedRegistration => {
+                Err("registration time requires a delayed trigger".into())
+            }
+            Moment::StartOfTurnContaining(at) => self.moment(at),
+        }
+    }
+
     pub(super) fn expr(&self, expression: &Expr) -> Result {
         match expression {
+            Expr::EntryLifePaid(object) => self.object(object),
             Expr::CountersPlaced {
                 result,
                 objects,
@@ -539,7 +556,10 @@ impl<'a> Scope<'a> {
                 self.object(object)?;
                 self.filter(sources)
             }
-            Expr::AsOf { value, .. } => self.expr(value),
+            Expr::AsOf { moment, value } => {
+                self.moment(moment)?;
+                self.expr(value)
+            }
             Expr::Exponentiate(base, exponent) => {
                 self.expr(base)?;
                 self.expr(exponent)

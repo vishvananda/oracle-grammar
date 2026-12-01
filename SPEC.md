@@ -97,6 +97,21 @@ of the grammar.
 Context binding and spelling metadata remain separate. Retained text, labels,
 JSON key order and debug names cannot act as hidden semantic operands.
 
+A resolving attachment reference first identifies the host in the attachment's
+current applicable view. If the attachment has left its expected public zone,
+read its last-known view. A departed attachment can have no host. Any host
+identified this way retains its own incarnation, and a second attachment hop
+can read a live relation. This resolution reference leaves static selectors
+and trigger matching in their own views. Separately printed damage triggers
+for the source and recipient remain distinct when one event can satisfy both.
+
+Movement continuations inspect the stated arrival and the original object
+independently. Choosing a payment, reaching an instruction, and actually
+moving an object have separate receipts. A reference to the last card exiled
+by a linked ability is fixed by the latest successful exile occurrence.
+If that incarnation leaves exile, the reference stays empty even if older
+cards are still exiled.
+
 Gift spell text specializes one bound spell into promised and unpromised
 resolution branches, each with its own target announcement. The gift recipient
 remains GiftedPlayer, independently of the caster and other targets. Only pure

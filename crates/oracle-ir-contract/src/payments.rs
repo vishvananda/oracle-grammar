@@ -15,4 +15,5 @@ pub enum PaymentAction {
     /// The cost picked one object and left it where it was.
     Choose,
     Return,
+    Ante,
 }

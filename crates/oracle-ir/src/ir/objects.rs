@@ -216,6 +216,18 @@ pub enum ObjectRef {
         departure: Box<ObjectRef>,
         zone: EventZone,
     },
+    /// The attachment's host when this operand is evaluated (CR 608.2h).
+    /// Use the attachment's last-known view if it left its expected public
+    /// zone. A live or last-known unattached view yields no host. The host
+    /// reference retains its incarnation through later reads and effects.
+    AttachedToCurrentOrLastKnown(Box<ObjectRef>),
+    /// The current incarnation of the original physical card. Used when the
+    /// text expressly finds that card from anywhere, across additional moves.
+    CurrentCard(Box<ObjectRef>),
+    /// The exact battlefield incarnation produced when the recorded spell
+    /// resolves. A failed cast, countered spell, redirected arrival or later
+    /// incarnation supplies no permanent (CR 400.7).
+    PermanentFromCast(ResultId),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
@@ -766,6 +778,12 @@ pub enum ObjectFilter {
     MatchesAnyCreatureType {
         allowed: Vec<CreatureType>,
     },
+    /// This player has controlled this incarnation continuously from the
+    /// given time through evaluation.
+    ControlledContinuouslySince {
+        player: PlayerRef,
+        since: Moment,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
@@ -847,6 +865,7 @@ pub enum ObjectWindow {
     SinceLastUpkeepOf(PlayerRef),
     SinceLastTurnOf(PlayerRef),
     LastCombatOf(PlayerRef),
+    TurnOf(Box<Moment>),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

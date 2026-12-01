@@ -220,12 +220,36 @@ fn trigger_events(ability: &Value) -> Vec<Value> {
     }
 }
 
-/// `Whenever a or b, do c`, held as one ability with `Either` or as two sharing a
-/// body, means the same either way, so comparison sees one ability in event order.
+/// A damage occurrence can match both the source and recipient abilities
+/// simultaneously, for example when the same creature deals damage to itself.
+fn damage_roles_overlap(a: &Value, b: &Value) -> bool {
+    fn cases(ability: &Value) -> &[Value] {
+        let event = &ability["args"]["event"];
+        event["AnyOf"]
+            .as_array()
+            .map_or_else(|| std::slice::from_ref(event), Vec::as_slice)
+    }
+
+    cases(a).iter().any(|first| {
+        cases(b).iter().any(|second| {
+            matches!(
+                (
+                    first["Damage"]["subject"].as_str(),
+                    second["Damage"]["subject"].as_str()
+                ),
+                (Some("Source"), Some("Recipient")) | (Some("Recipient"), Some("Source"))
+            )
+        })
+    })
+}
+
+/// Normalize redundant branch spellings without merging opposite damage
+/// roles that can independently trigger on the same occurrence.
 pub(super) fn merge(items: &mut Vec<Value>, schema: &Schema, tracing: bool) {
     let mut merged: Vec<Value> = Vec::with_capacity(items.len());
     for mut item in items.drain(..) {
         if let Some(last) = merged.last_mut()
+            && !damage_roles_overlap(last, &item)
             && compatible(last, &mut item, schema, tracing)
         {
             if tracing {
