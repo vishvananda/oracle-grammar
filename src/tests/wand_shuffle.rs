@@ -67,7 +67,7 @@ fn all_shuffles_precede_draws_and_each_draw_reads_its_own_players_receipt() {
         assert_eq!(instructions[1]["kind"], "ForEachPlayer");
         let shuffle = &instructions[0]["args"];
         let drawing = &instructions[1]["args"];
-        assert_eq!(shuffle["players"], json!({"kind":"All"}));
+        assert_eq!(shuffle["players"], node!({"kind":"All"}));
         assert_eq!(drawing["players"], shuffle["players"]);
         let movement = &shuffle["body"]["instructions"][0]["args"];
         assert_eq!(movement["operation"]["kind"], "Move");
@@ -78,11 +78,11 @@ fn all_shuffles_precede_draws_and_each_draw_reads_its_own_players_receipt() {
         assert_eq!(shuffle["body"]["instructions"].as_array().unwrap().len(), 1);
         let draw = &drawing["body"]["instructions"][0]["args"]["operation"];
         assert_eq!(draw["kind"], "Draw");
-        let player = json!({"kind":"Bound","args":drawing["binding"]});
-        assert_eq!(draw["args"]["players"], json!({"kind":"One","args":player}));
+        let player = node!({"kind":"Bound","args":drawing["binding"]});
+        assert_eq!(draw["args"]["players"], node!({"kind":"One","args":player}));
         assert_eq!(
             draw["args"]["amount"],
-            json!({"kind":"CountObjects","args":{"kind":"MovedBy","args":{"result":movement["result"],"phase":"Before","player":player}}})
+            node!({"kind":"CountObjects","args":{"kind":"MovedBy","args":{"result":movement["result"],"phase":"Before","player":player}}})
         );
     }
     let text = "Each player shuffles the cards from their hand into their library, then draws that many cards.";
@@ -95,9 +95,9 @@ fn edited_shuffle_population_and_prefix_print_from_current_receipts() {
     let instructions = body(&mut reading, 0);
     for instruction in instructions.iter_mut() {
         instruction["args"]["players"] =
-            json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
+            node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
     }
-    instructions.insert(0, json!({"kind":"Effect","args":{"result":19,"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":4}}}}}));
+    instructions.insert(0, node!({"kind":"Effect","args":{"result":19,"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":4}}}}}));
     let text = printed(&reading);
     assert!(text.contains("opponent"), "{text}");
     assert!(text.contains('4') || text.contains("four"), "{text}");
@@ -113,28 +113,28 @@ fn wand_counts_observed_lands_and_nonlands_without_negating_existence() {
         true
     );
     for (i, filter) in [
-        (1, json!({"kind":"CardType","args":"Land"})),
+        (1, node!({"kind":"CardType","args":"Land"})),
         (
             2,
-            json!({"kind":"Not","args":{"kind":"CardType","args":"Land"}}),
+            node!({"kind":"Not","args":{"kind":"CardType","args":"Land"}}),
         ),
     ] {
         let condition = &instructions[i]["args"]["condition"];
         assert_eq!(condition["kind"], "Compare");
         assert_eq!(
             condition["args"]["test"],
-            json!({"kind":"Compare","args":{"comparison":"GreaterOrEqual","value":{"kind":"Constant","args":1}}})
+            node!({"kind":"Compare","args":{"comparison":"GreaterOrEqual","value":{"kind":"Constant","args":1}}})
         );
         assert_eq!(
             condition["args"]["left"],
-            json!({"kind":"CountObjects","args":{"kind":"Matching","args":{"objects":{"kind":"Observed","args":reveal},"filter":filter}}})
+            node!({"kind":"CountObjects","args":{"kind":"Matching","args":{"objects":{"kind":"Observed","args":reveal},"filter":filter}}})
         );
         let payment = &instructions[i]["args"]["then"]["instructions"][0]["args"]["operation"];
         assert_eq!(payment["kind"], "PayCost");
         assert_eq!(payment["args"]["optional"], true);
         assert_eq!(payment["args"]["player"]["kind"], "Target");
     }
-    reading[0]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] = json!(5);
+    reading[0]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] = node!(5);
     assert!(printed(&reading).contains("{5}"));
 }
 

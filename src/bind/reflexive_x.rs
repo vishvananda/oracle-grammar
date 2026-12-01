@@ -1,6 +1,6 @@
 //! A sacrifice callback cannot borrow an announced X that this scope never had.
 use crate::model::ir::{CostPart, Count, Expr, Operation};
-use serde_json::Value;
+use crate::model::value::Value;
 
 fn announced(count: &Option<Count>) -> bool {
     matches!(
@@ -40,7 +40,7 @@ fn bound_operation(
     crate::functions::branch_bounds(raw)?;
     let mut plain = super::references::bound_reference(raw, introduced, scope.target_base)?;
     super::filters::strip(&mut plain);
-    Ok(serde_json::from_value(plain).ok())
+    Ok(crate::model::value::from_value(plain).ok())
 }
 
 fn prior_x_payment(
@@ -132,18 +132,18 @@ pub(super) fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn fixture(payment: bool) -> Value {
-        let count = json!({"Exactly":{"kind":"AnnouncedX"}});
-        let objects = json!({"kind":"One","args":{"kind":"Source"}});
+        let count = node!({"Exactly":{"kind":"AnnouncedX"}});
+        let objects = node!({"kind":"One","args":{"kind":"Source"}});
         let op = if payment {
-            json!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},
+            node!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},
                 "cost":{"parts":[{"Sacrifice":{"objects":objects,"choose":count}}]},"optional":false}})
         } else {
-            json!({"kind":"Sacrifice","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"objects":objects,"choose":count}})
+            node!({"kind":"Sacrifice","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"objects":objects,"choose":count}})
         };
-        json!({"instructions":[{"kind":"Effect","args":{"result":7,"operation":op}},
+        node!({"instructions":[{"kind":"Effect","args":{"result":7,"operation":op}},
             {"kind":"Effect","args":{"result":8,"operation":{"kind":"ReflexiveTrigger","args":{"performed":7}}}}]})
     }
 
@@ -160,7 +160,7 @@ mod tests {
             let mut value = fixture(payment);
             let operation = value["instructions"][1]["args"]["operation"].take();
             value["instructions"][1]["args"]["operation"] =
-                json!({"$sym":"reflexive","args":[operation],"at":9});
+                node!({"$sym":"reflexive","args":[operation],"at":9});
             assert!(check(&mut value, &path, &Scope::default(), &[]).is_err());
             let scope = Scope {
                 defined_x: true,
@@ -168,7 +168,7 @@ mod tests {
             };
             assert!(check(&mut value, &path, &scope, &[]).is_ok());
             value["instructions"][1]["args"]["operation"]["args"][0]["args"]["performed"] =
-                json!(6);
+                node!(6);
             assert!(check(&mut value, &path, &Scope::default(), &[]).is_err());
         }
     }
@@ -199,7 +199,7 @@ mod tests {
         let mut value = fixture(false);
         let op = value["instructions"][1]["args"]["operation"].take();
         value["instructions"][1]["args"]["operation"] =
-            json!({"$sym":"reflexive","args":[op],"at":9});
+            node!({"$sym":"reflexive","args":[op],"at":9});
         let scope = Scope {
             snapshot_payment: true,
             ..Scope::default()
@@ -211,7 +211,7 @@ mod tests {
             Step::Key("operation".into()),
         ];
         assert!(check(&mut value, &path, &scope, &[]).is_err());
-        let payment = json!({"kind":"Effect","args":{"result":2,"operation":{"kind":"PayCost","args":{
+        let payment = node!({"kind":"Effect","args":{"result":2,"operation":{"kind":"PayCost","args":{
             "player":{"kind":"AbilityController"},"cost":{"parts":[{"ManaWithX":{"mana":["X"],"x":null}}]},"optional":true
         }}}});
         value["instructions"]
@@ -240,13 +240,13 @@ mod tests {
                 ..Scope::default()
             },
         ] {
-            assert!(addresses::result("choice_mark", &json!({}), &mut scope).is_err());
+            assert!(addresses::result("choice_mark", &node!({}), &mut scope).is_err());
             assert!(scope.marked.is_none());
         }
         let mut scope = Scope::default();
         assert_eq!(
-            addresses::result("choice_mark", &json!({}), &mut scope).unwrap(),
-            json!(0)
+            addresses::result("choice_mark", &node!({}), &mut scope).unwrap(),
+            node!(0)
         );
         assert!(scope.marked.is_some());
     }

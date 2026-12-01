@@ -9,10 +9,10 @@
 //! the alternative.
 use super::{Saved, has};
 use crate::grammar::{Alternative, Grammar, Rule, RuleId, Sym};
+use crate::model::value::Value;
 use crate::pattern::Pattern;
 use crate::print_trace::{literal_key, pair_key, word_key};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use serde_json::Value;
 use std::cmp::Reverse;
 
 /// The rules the engine parses a whole text from, besides those no alternative names.

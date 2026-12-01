@@ -461,8 +461,8 @@ fn rule_features(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::value::{Value, node};
     use crate::print_trace::{lookup, record};
-    use serde_json::{Value, json};
 
     fn looked_up(value: &Value) -> Saved {
         let ((), trace) = record(|| lookup(value, std::iter::empty()));
@@ -491,8 +491,8 @@ mod tests {
     #[test]
     fn a_conjunction_fits_its_conjuncts_at_any_depth() {
         let (a, b) = (
-            json!({"kind": "A", "args": 1}),
-            json!({"kind": "B", "args": 2}),
+            node!({"kind": "A", "args": 1}),
+            node!({"kind": "B", "args": 2}),
         );
         let pattern = Pattern::Symbol(
             "and".into(),
@@ -500,15 +500,15 @@ mod tests {
         );
         let mut deep = a.clone();
         for _ in 0..7 {
-            deep = json!({"kind": "AllOf", "args": [deep, {"kind": "Any"}]});
+            deep = node!({"kind": "AllOf", "args": [deep, {"kind": "Any"}]});
         }
         assert_fits_as_it_unifies(
             &pattern,
             &[
-                json!({"kind": "AllOf", "args": [b, a]}),
-                json!({"kind": "AllOf", "args": [{"kind": "AllOf", "args": [a]}, b]}),
-                json!({"kind": "AllOf", "args": [deep, b]}),
-                json!({"kind": "AllOf", "args": [a, {"kind": "C", "args": 2}]}),
+                node!({"kind": "AllOf", "args": [b, a]}),
+                node!({"kind": "AllOf", "args": [{"kind": "AllOf", "args": [a]}, b]}),
+                node!({"kind": "AllOf", "args": [deep, b]}),
+                node!({"kind": "AllOf", "args": [a, {"kind": "C", "args": 2}]}),
                 a.clone(),
             ],
         );
@@ -516,7 +516,7 @@ mod tests {
 
     #[test]
     fn either_event_fits_both_orders() {
-        let (a, b) = (json!({"kind": "A"}), json!({"kind": "B"}));
+        let (a, b) = (node!({"kind": "A"}), node!({"kind": "B"}));
         let pattern = Pattern::Symbol(
             "either_event".into(),
             vec![Pattern::Value(a.clone()), Pattern::Value(b.clone())],
@@ -524,9 +524,9 @@ mod tests {
         assert_fits_as_it_unifies(
             &pattern,
             &[
-                json!({"AnyOf": [b, a]}),
-                json!({"AnyOf": [a, b]}),
-                json!({"AnyOf": [a, {"kind": "C"}]}),
+                node!({"AnyOf": [b, a]}),
+                node!({"AnyOf": [a, b]}),
+                node!({"AnyOf": [a, {"kind": "C"}]}),
             ],
         );
     }
@@ -545,23 +545,23 @@ mod tests {
     #[test]
     fn an_edited_match_requires_nothing_where_the_edit_writes() {
         // Each argument matches only the edited value, never the value itself.
-        let source = json!({"kind": "Source"});
-        let damage = |source: Value, amount: i64| json!({"kind": "Effect", "args": {"operation": {"kind": "DealDamage", "args": {"source": source, "amount": amount}}}});
+        let source = node!({"kind": "Source"});
+        let damage = |source: Value, amount: i64| node!({"kind": "Effect", "args": {"operation": {"kind": "DealDamage", "args": {"source": source, "amount": amount}}}});
         let contrast = |later: Value| {
-            json!({"kind": "If", "args": {"condition": {"kind": "Monstrous"},
+            node!({"kind": "If", "args": {"condition": {"kind": "Monstrous"},
                 "then": {"instructions": [damage(later, 2)]},
                 "otherwise": {"instructions": [damage(source.clone(), 1)]}}})
         };
-        let it = json!({"$sym": "member_count_it", "args": [{"$sym": "it", "args": [], "at": 0}], "at": 0});
+        let it = node!({"$sym": "member_count_it", "args": [{"$sym": "it", "args": [], "at": 0}], "at": 0});
         let repeated = Pattern::Symbol(
             "repeated_damage_actor".into(),
             vec![Pattern::Value(contrast(it))],
         );
         assert_fits_where_it_unifies(&repeated, &contrast(source.clone()));
-        let players = json!({"kind": "One", "args": {"kind": "AbilityController"}});
-        let marker = json!({"$sym": "subject", "args": [], "at": 0});
+        let players = node!({"kind": "One", "args": {"kind": "AbilityController"}});
+        let marker = node!({"$sym": "subject", "args": [], "at": 0});
         let draw =
-            |players: Value| json!({"kind": "Draw", "args": {"players": players, "amount": 1}});
+            |players: Value| node!({"kind": "Draw", "args": {"players": players, "amount": 1}});
         let apply = Pattern::Symbol(
             "apply".into(),
             vec![
@@ -576,71 +576,71 @@ mod tests {
             .replace("DealDamage", "LoseLife");
         let other: Value = serde_json::from_str(&other).unwrap();
         assert!(!fit_of(&repeated).may_fit(&looked_up(&other)));
-        let discard = json!({"kind": "Discard", "args": {"players": players, "amount": 1}});
+        let discard = node!({"kind": "Discard", "args": {"players": players, "amount": 1}});
         assert!(!fit_of(&apply).may_fit(&looked_up(&discard)));
-        let gain = |amount: Value| json!({"kind": "GainLife", "args": {"amount": amount}});
+        let gain = |amount: Value| node!({"kind": "GainLife", "args": {"amount": amount}});
         let opaque = crate::model::ir_schema::Ty::Opaque;
         let x = Pattern::Symbol(
             "where".into(),
             vec![
-                Pattern::Value(gain(json!({"kind": "AnnouncedX"}))),
+                Pattern::Value(gain(node!({"kind": "AnnouncedX"}))),
                 Pattern::Hole("x".into(), opaque),
             ],
         );
-        assert_fits_where_it_unifies(&x, &gain(json!({"kind": "CountCards", "args": 3})));
+        assert_fits_where_it_unifies(&x, &gain(node!({"kind": "CountCards", "args": 3})));
         assert!(!fit_of(&x).may_fit(&looked_up(
-            &json!({"kind": "LoseLife", "args": {"amount": 3}})
+            &node!({"kind": "LoseLife", "args": {"amount": 3}})
         )));
     }
 
     #[test]
     fn an_entering_controller_is_also_met_by_the_controller_it_reads() {
-        let replacement = |players: Value| json!({"kind": "Replacement", "args": {"active": "SourceEntering", "body": {"players": players}}});
+        let replacement = |players: Value| node!({"kind": "Replacement", "args": {"active": "SourceEntering", "body": {"players": players}}});
         let pattern = Pattern::Symbol(
             "entering_controller".into(),
             vec![Pattern::Value(replacement(
-                json!({"kind": "AbilityController"}),
+                node!({"kind": "AbilityController"}),
             ))],
         );
         let fit = fit_of(&pattern);
-        let incoming = json!({"kind": "ControllerOf", "args": {"kind": "EventSubject"}});
+        let incoming = node!({"kind": "ControllerOf", "args": {"kind": "EventSubject"}});
         assert!(fit.may_fit(&looked_up(&replacement(incoming))));
-        assert!(!fit.may_fit(&looked_up(&replacement(json!({"kind": "Opponent"})))));
+        assert!(!fit.may_fit(&looked_up(&replacement(node!({"kind": "Opponent"})))));
     }
 
     #[test]
     fn a_node_under_a_transparent_symbol_is_also_met_by_the_symbol_node() {
         let pattern = Pattern::Symbol(
             "sacrificed_result".into(),
-            vec![Pattern::Value(json!({"kind": "Sacrifice", "args": 1}))],
+            vec![Pattern::Value(node!({"kind": "Sacrifice", "args": 1}))],
         );
         let set = inverse_features(&pattern, &HashMap::default());
         let fit = Fit(vec![Shape {
             prefix: None,
             features: set.iter().map(Feature::keys).collect(),
         }]);
-        assert!(fit.may_fit(&looked_up(&json!({"kind": "Sacrifice", "args": 1}))));
-        assert!(!fit.may_fit(&looked_up(&json!({"kind": "Sacrifice", "args": 2}))));
-        let symbol = json!({"$sym": "sacrificed_result", "args": [{"kind": "Exile"}]});
+        assert!(fit.may_fit(&looked_up(&node!({"kind": "Sacrifice", "args": 1}))));
+        assert!(!fit.may_fit(&looked_up(&node!({"kind": "Sacrifice", "args": 2}))));
+        let symbol = node!({"$sym": "sacrificed_result", "args": [{"kind": "Exile"}]});
         assert!(fit.may_fit(&looked_up(&symbol)));
     }
 
     #[test]
     fn sequence_concatenation_requires_element_features_from_both_sides() {
-        let draw = json!({"kind": "Effect", "args": {"operation": {"kind": "Draw", "args": 1}}});
+        let draw = node!({"kind": "Effect", "args": {"operation": {"kind": "Draw", "args": 1}}});
         let gain =
-            json!({"kind": "Effect", "args": {"operation": {"kind": "GainLife", "args": 2}}});
+            node!({"kind": "Effect", "args": {"operation": {"kind": "GainLife", "args": 2}}});
         let lose =
-            json!({"kind": "Effect", "args": {"operation": {"kind": "LoseLife", "args": 2}}});
+            node!({"kind": "Effect", "args": {"operation": {"kind": "LoseLife", "args": 2}}});
         for name in ["and_sequence", "then_sequence", "optional_then"] {
             let pattern = Pattern::Symbol(
                 name.into(),
-                vec![Pattern::Value(json!([draw])), Pattern::Value(json!([gain]))],
+                vec![Pattern::Value(node!([draw])), Pattern::Value(node!([gain]))],
             );
             let fit = fit_of(&pattern);
-            assert!(fit.may_fit(&looked_up(&json!([draw, gain]))), "{name}");
-            assert!(!fit.may_fit(&looked_up(&json!([draw, lose]))), "{name}");
-            assert!(!fit.may_fit(&looked_up(&json!([lose, gain]))), "{name}");
+            assert!(fit.may_fit(&looked_up(&node!([draw, gain]))), "{name}");
+            assert!(!fit.may_fit(&looked_up(&node!([draw, lose]))), "{name}");
+            assert!(!fit.may_fit(&looked_up(&node!([lose, gain]))), "{name}");
             assert!(!fit.may_fit(&looked_up(&draw)), "{name}");
         }
     }

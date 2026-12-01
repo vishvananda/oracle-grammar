@@ -1,6 +1,6 @@
 //! One available ability, preserving any zones in which it functions.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn wrap(condition: Value, mut ability: Value) -> Value {
     if ability["kind"] == "Scoped" {
@@ -8,7 +8,7 @@ pub(crate) fn wrap(condition: Value, mut ability: Value) -> Value {
         ability["args"]["ability"] = wrap(condition, inner);
         ability
     } else {
-        json!({"kind":"Conditional","args":{
+        node!({"kind":"Conditional","args":{
             "condition":condition,"then":[ability],"otherwise":[]
         }})
     }

@@ -2,9 +2,9 @@
 //! lookup. Sites address typed ID leaves, so the same numeric ID in two abilities
 //! can have different names. The temporary tagged projection is codec-only.
 use super::{checked, codec, schema, syntax};
+use crate::value::{Value, node};
 use crate::{ir::*, ir_schema::Ty};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 mod migration;
 mod transport;
@@ -50,7 +50,7 @@ pub struct Document {
 }
 
 pub(super) fn tagged(id: u64, binding: usize) -> Value {
-    json!({"$mtgish_id":id,"binding":binding})
+    node!({"$mtgish_id":id,"binding":binding})
 }
 pub(super) fn id_number(value: &Value) -> Option<u64> {
     value
@@ -59,7 +59,7 @@ pub(super) fn id_number(value: &Value) -> Option<u64> {
 }
 pub(super) fn untag(value: &Value) -> Value {
     if let Some(id) = value.get("$mtgish_id").and_then(Value::as_u64) {
-        return json!(id);
+        return node!(id);
     }
     match value {
         Value::Object(fields) => fields.iter().map(|(k, v)| (k.clone(), untag(v))).collect(),
@@ -87,7 +87,7 @@ pub(super) fn extract(
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
         });
-        *value = json!(id);
+        *value = node!(id);
         return Ok(());
     }
     match value {
@@ -125,7 +125,7 @@ impl Document {
     pub fn rebind_ids(&self, card: &UnifiedCard) -> Result<Self, String> {
         checked(card)?;
         fn shape(card: &UnifiedCard) -> Result<Value, String> {
-            let mut value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+            let mut value = crate::value::to_value(card).map_err(|e| e.to_string())?;
             let mut sites = BTreeMap::new();
             id_sites(&Ty::Named("UnifiedCard".into()), &value, "", &mut sites);
             for path in sites.keys() {
@@ -149,8 +149,8 @@ impl Document {
         if matches!(value["card"]["schema_version"].as_u64(), Some(180..=187)) {
             migration::upgrade_schema(&mut value)?;
         }
-        let mut doc: Self = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-        if serde_json::to_value(&doc).map_err(|e| e.to_string())? != value {
+        let mut doc: Self = crate::value::from_value(&value).map_err(|e| e.to_string())?;
+        if crate::value::to_value(&doc).map_err(|e| e.to_string())? != value {
             return Err("unknown or missing authoring document fields".into());
         }
         if doc.version == 1 {
@@ -211,7 +211,7 @@ impl Document {
             return Err("unsupported authoring document version".into());
         }
         checked(&self.card)?;
-        let value = serde_json::to_value(&self.card).map_err(|e| e.to_string())?;
+        let value = crate::value::to_value(&self.card).map_err(|e| e.to_string())?;
         let mut sites = BTreeMap::new();
         id_sites(&Ty::Named("UnifiedCard".into()), &value, "", &mut sites);
         let resolved = resolve_card(&self.card)?;
@@ -273,7 +273,7 @@ impl Document {
                 .ok_or("binding annotation must address an ID")?;
             *leaf = tagged(id, site.binding);
             if site.qualified {
-                leaf["qualified"] = json!(true);
+                leaf["qualified"] = node!(true);
             }
         }
         for (index, binding) in self.bindings.iter().enumerate() {
@@ -332,7 +332,7 @@ fn resolve_card(card: &UnifiedCard) -> Result<Document, String> {
     let code = super::write(card)?;
     let mut doc = read(&code)?;
     doc.card = card.clone();
-    let value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+    let value = crate::value::to_value(card).map_err(|e| e.to_string())?;
     for site in &doc.uses {
         let binding = &mut doc.bindings[site.binding];
         binding.explicit = false;
@@ -352,8 +352,8 @@ pub fn read(text: &str) -> Result<Document, String> {
     let (mut value, bindings) = codec::read_with_bindings(&node)?;
     let mut uses = Vec::new();
     extract(&mut value, "", &mut uses)?;
-    let card: UnifiedCard = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-    if serde_json::to_value(&card).map_err(|e| e.to_string())? != value {
+    let card: UnifiedCard = crate::value::from_value(&value).map_err(|e| e.to_string())?;
+    if crate::value::to_value(&card).map_err(|e| e.to_string())? != value {
         return Err("unknown or missing card-code fields".into());
     }
     checked(&card)?;
@@ -365,7 +365,7 @@ pub fn read(text: &str) -> Result<Document, String> {
     })
 }
 fn meaning(card: &UnifiedCard) -> Result<Value, String> {
-    serde_json::to_value(crate::canonical::unified(card)?).map_err(|e| e.to_string())
+    crate::value::to_value(crate::canonical::unified(card)?).map_err(|e| e.to_string())
 }
 
 fn first_difference(a: &Value, b: &Value, path: &str) -> Option<String> {

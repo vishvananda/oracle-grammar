@@ -6,7 +6,7 @@ use crate::ir::{
     PlayerRef, PlayerSet, TargetKind,
 };
 use crate::ir_schema::Ty;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 #[derive(Default)]
 struct TargetUse(bool);
@@ -25,7 +25,7 @@ impl Visit for TargetUse {
 }
 
 fn remainder(filter: &Value, slot: u64, tracing: bool) -> Option<Value> {
-    let distinct = json!({"kind":"Not","args":{"kind":"SameObject","args":{
+    let distinct = node!({"kind":"Not","args":{"kind":"SameObject","args":{
         "kind":"Target","args":{"slot":slot,"index":0}
     }}});
     let mut parts = if filter["kind"] == "AllOf" {
@@ -38,9 +38,9 @@ fn remainder(filter: &Value, slot: u64, tracing: bool) -> Option<Value> {
         .position(|part| trace::same(part, &distinct, tracing))?;
     parts.remove(index);
     Some(match parts.len() {
-        0 => json!({"kind":"Any"}),
+        0 => node!({"kind":"Any"}),
         1 => parts.remove(0),
-        _ => json!({"kind":"AllOf","args":parts}),
+        _ => node!({"kind":"AllOf","args":parts}),
     })
 }
 
@@ -135,11 +135,11 @@ pub(super) fn normalize(
     let merged = trace::with_number(&second["slot"], slot);
     trace::merge(&mut first["slot"], &merged);
     trace::merge(&mut first["filter"], &rest);
-    first["count"] = json!({"Exactly":{"kind":"Constant","args":2}});
+    first["count"] = node!({"Exactly":{"kind":"Constant","args":2}});
     let reference = &mut value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["action"]
         ["ExchangeControl"]["second"]["args"];
     trace::set_number(&mut reference["slot"], slot);
-    reference["index"] = json!(1);
+    reference["index"] = node!(1);
     Ok(true)
 }
 

@@ -5,7 +5,7 @@ fn effect(value: &mut Value) -> &mut Value {
     &mut value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
 }
 fn controller() -> Value {
-    json!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Affected"}}})
+    node!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Affected"}}})
 }
 
 fn untap_effects(value: &Value, out: &mut Vec<Value>) {
@@ -93,20 +93,20 @@ fn live_controller_population_implies_only_its_literal_stable_untap_player() {
         let mut unproved = legacy.clone();
         let op = effect(&mut unproved);
         match change {
-            "snapshot" => op["evaluation"] = json!("Snapshot"),
+            "snapshot" => op["evaluation"] = node!("Snapshot"),
             "unfiltered" => {
                 op["affected"]["Objects"]["args"]["filter"] =
-                    json!({"kind":"CardType","args":"Land"})
+                    node!({"kind":"CardType","args":"Land"})
             }
-            "fixed" => op["affected"] = json!({"Objects":{"kind":"One","args":{"kind":"Source"}}}),
-            "controller_window" => op["duration"] = json!("DuringControllersNextUntapStep"),
+            "fixed" => op["affected"] = node!({"Objects":{"kind":"One","args":{"kind":"Source"}}}),
+            "controller_window" => op["duration"] = node!("DuringControllersNextUntapStep"),
             "conjunction_bound" => {
                 let filter = &mut op["affected"]["Objects"]["args"]["filter"];
                 let parts = filter["args"].as_array_mut().unwrap();
-                parts.extend((0..65).map(|_| json!({"kind":"CardType","args":"Land"})));
+                parts.extend((0..65).map(|_| node!({"kind":"CardType","args":"Land"})));
             }
             "extra" => {
-                op["extra"] = json!(true);
+                op["extra"] = node!(true);
             }
             _ => unreachable!(),
         }
@@ -129,15 +129,15 @@ fn named_untap_player_and_later_controller_are_distinct_printable_operands() {
         compositional("Target creature doesn't untap during its controller's next untap step.");
     assert_eq!(
         effect(&mut named)["duration"],
-        json!({"DuringNextUntapStep":{"kind":"AbilityController"}})
+        node!({"DuringNextUntapStep":{"kind":"AbilityController"}})
     );
     assert_eq!(
         effect(&mut named)["changes"][0]["args"]["UntapStep"]["players"],
-        json!({"kind":"One","args":{"kind":"AbilityController"}})
+        node!({"kind":"One","args":{"kind":"AbilityController"}})
     );
     assert_eq!(
         effect(&mut following)["duration"],
-        json!("DuringControllersNextUntapStep")
+        node!("DuringControllersNextUntapStep")
     );
     assert_eq!(
         effect(&mut following)["changes"][0]["args"]["UntapStep"]["players"],

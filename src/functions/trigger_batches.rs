@@ -1,6 +1,6 @@
 //! Validate event independence on the guarded scalar parse before canonicalizing.
 use crate::model::canonical::trigger_batches::{event_independent, limited_single_event};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const MARKER: &str = "$event_free_once";
 
@@ -11,7 +11,7 @@ pub(crate) fn mark(value: &Value) -> Result<Value, String> {
         );
     }
     let mut marked = value.clone();
-    marked["args"][MARKER] = json!(true);
+    marked["args"][MARKER] = node!(true);
     Ok(marked)
 }
 

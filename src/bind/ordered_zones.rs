@@ -2,7 +2,7 @@
 //! it names. "Exile the top card of your graveyard" moves `Take(Zone, 1, Top)`, which
 //! "the top card" also spells as a one-card slice; the scalar `Query(Zone, 0)` stays
 //! where a condition or an amount reads that card in place.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 use crate::traverse::{Visit, rewrite};
 
@@ -20,7 +20,7 @@ fn slice(set: &Value) -> Option<Value> {
         && scope["players"]["kind"] == "One"
         && ordered)
         .then(|| {
-            json!({"kind":"Take","args":{"objects":zone,
+            node!({"kind":"Take","args":{"objects":zone,
                 "count":{"kind":"Constant","args":1},"from":"Top"}})
         })
 }
@@ -41,33 +41,33 @@ mod tests {
     use super::*;
 
     fn zone(zone: &str) -> Value {
-        json!({"kind":"Zone","args":{"scope":{"Players":{"zone":zone,
+        node!({"kind":"Zone","args":{"scope":{"Players":{"zone":zone,
             "players":{"kind":"One","args":{"kind":"AbilityController"}}}},
             "kind":"Card","filter":{"kind":"Any"}}})
     }
 
     #[test]
     fn a_top_card_set_is_its_slice_and_a_scalar_read_stays() {
-        let read = json!({"kind":"Query","args":{"objects":zone("Graveyard"),"index":0}});
-        let mut value = json!({"moved":{"kind":"One","args":read},"tested":read});
+        let read = node!({"kind":"Query","args":{"objects":zone("Graveyard"),"index":0}});
+        let mut value = node!({"moved":{"kind":"One","args":read},"tested":read});
         lower(&mut value);
         assert_eq!(
             value,
-            json!({"moved":{"kind":"Take","args":{"objects":zone("Graveyard"),
+            node!({"moved":{"kind":"Take","args":{"objects":zone("Graveyard"),
                 "count":{"kind":"Constant","args":1},"from":"Top"}},"tested":read})
         );
     }
 
     #[test]
     fn an_unordered_zone_keeps_its_one_card() {
-        let exile = json!({"kind":"Zone","args":{"scope":{"Shared":"Exile"},
+        let exile = node!({"kind":"Zone","args":{"scope":{"Shared":"Exile"},
             "kind":"Card","filter":{"kind":"Any"}}});
-        let mut value = json!({"kind":"One","args":{"kind":"Query",
+        let mut value = node!({"kind":"One","args":{"kind":"Query",
             "args":{"objects":exile,"index":0}}});
         let before = value.clone();
         lower(&mut value);
         assert_eq!(value, before);
-        let mut hand = json!({"kind":"One","args":{"kind":"Query",
+        let mut hand = node!({"kind":"One","args":{"kind":"Query",
             "args":{"objects":zone("Hand"),"index":0}}});
         let before = hand.clone();
         lower(&mut hand);

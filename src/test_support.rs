@@ -1,6 +1,6 @@
 //! Read-only test fixtures; production loading remains uncached.
+use crate::model::value::Value;
 use crate::{engine::Engine, model::migrate};
-use serde_json::Value;
 use std::sync::OnceLock;
 
 pub(crate) fn engine() -> &'static Engine {

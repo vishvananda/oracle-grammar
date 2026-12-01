@@ -3,10 +3,10 @@
 use crate::engine::{CardNote, PrintedPowerToughness};
 use crate::model::ir::Characteristics;
 use crate::model::mtg_types::{CardType, SubType};
+use crate::model::value::node;
 use crate::test_support::engine;
 use crate::tokens::{Names, Token, detokenize, tokenize};
 use rustc_hash::FxHashSet as HashSet;
-use serde_json::json;
 
 fn vocab(words: &[&str]) -> HashSet<String> {
     words.iter().map(|word| (*word).to_string()).collect()
@@ -61,7 +61,7 @@ fn single_stage_bare_station_animates_while_multi_stage_bare_station_refuses() {
     assert_eq!(reading.abilities[1]["args"]["stages"][0]["animates"], true);
     assert_eq!(
         reading.abilities[1]["args"]["stages"][0]["power_toughness"],
-        json!([4, 4])
+        node!([4, 4])
     );
     assert_eq!(
         reading.notes,

@@ -1,5 +1,5 @@
 //! One activation's explicit input query can name its proven holder source.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 const MAX_PARTS: usize = 64;
 
@@ -91,6 +91,6 @@ pub(super) fn reference(value: &mut Value, components: &[usize]) -> bool {
     // No typed identifier leaves are erased: Activation and the source are
     // roles; a top-level component address and index are ordinary integers.
     // Performed may be empty or redirected; After names a new incarnation.
-    *value = json!({"kind":"Source"});
+    *value = node!({"kind":"Source"});
     true
 }

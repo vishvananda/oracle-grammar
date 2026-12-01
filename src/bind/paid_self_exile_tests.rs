@@ -77,8 +77,8 @@ fn edited_control_and_entry_print_current_full_group_without_scalar_fallback() {
     let path = "/1/args/body/instructions/1/args/then/instructions/0/args/operation/args/body/instructions/0/args/operation/args";
     let ret = edited.pointer_mut(path).unwrap();
     ret["destination"]["Battlefield"]["controller"] =
-        json!({"Player":{"kind":"AbilityController"}});
-    ret["destination"]["Battlefield"]["arrival"]["tapped"] = json!(true);
+        node!({"Player":{"kind":"AbilityController"}});
+    ret["destination"]["Battlefield"]["arrival"]["tapped"] = node!(true);
     let name = "Hikari, Twilight Guardian";
     let text = verified_print(name, &edited);
     assert!(text.to_ascii_lowercase().contains("tapped"));
@@ -94,9 +94,9 @@ fn edited_control_and_entry_print_current_full_group_without_scalar_fallback() {
     );
     assert_eq!(returned(&edited)["objects"]["args"]["zone"], "Exile");
     for (field, value) in [
-        ("phase", json!("Before")),
-        ("view", json!("Inputs")),
-        ("component", json!([1])),
+        ("phase", node!("Before")),
+        ("view", node!("Inputs")),
+        ("component", node!([1])),
     ] {
         let mut wrong = edited.clone();
         wrong.pointer_mut(path).unwrap()["objects"]["args"]["objects"]["args"][field] = value;
@@ -124,7 +124,7 @@ fn public_prefixed_activation_keeps_its_cost_and_actual_resolution_namespace() {
     assert_eq!(op["optional"], true);
     assert_eq!(
         wanted[0]["args"]["cost"]["parts"],
-        json!([{"Mana":[{"Generic":2},{"Color":"White"}]}])
+        node!([{"Mana":[{"Generic":2},{"Color":"White"}]}])
     );
 }
 
@@ -144,18 +144,18 @@ fn public_explicit_foreign_target_is_not_replaced_by_the_self_payment() {
 }
 
 fn raw(action: bool) -> Value {
-    let moved = json!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}},"qualifiers":[]}});
+    let moved = node!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}},"qualifiers":[]}});
     let part = if action {
-        json!({"PlayerAction":{"player":controller(),"body":{"instructions":[{"kind":"Effect","args":{"result":24,"operation":moved}}]}}})
+        node!({"PlayerAction":{"player":controller(),"body":{"instructions":[{"kind":"Effect","args":{"result":24,"operation":moved}}]}}})
     } else {
-        json!({"Move":{"selections":[{"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}],"destination":normal_exile()}})
+        node!({"Move":{"selections":[{"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}],"destination":normal_exile()}})
     };
-    let implicit = json!({"$sym":"zone_members","args":[{"$sym":"exile_followup","args":[{"kind":"One","args":{"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":10}],"at":10}}],"at":9}],"at":9});
-    let returned = json!({"kind":"Effect","args":{"result":32,"operation":{"kind":"Move","args":{"objects":implicit,"destination":{"Battlefield":{"controller":"Owner","arrival":normal_entry()}},"qualifiers":[]}}}});
-    let delay = json!({"kind":"Effect","args":{"result":31,"operation":{"kind":"CreateDelayedTrigger","args":{"event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},"start":"Immediately","expires":null,"intervening_if":null,"body":{"instructions":[returned]}}}}});
-    let branch = json!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":17},"then":{"instructions":[delay]},"otherwise":{"instructions":[]}}});
-    let pay = json!({"kind":"Effect","args":{"result":17,"operation":{"kind":"PayCost","args":{"player":controller(),"cost":{"parts":[part]},"optional":true}}}});
-    json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[pay,branch]}}})
+    let implicit = node!({"$sym":"zone_members","args":[{"$sym":"exile_followup","args":[{"kind":"One","args":{"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":10}],"at":10}}],"at":9}],"at":9});
+    let returned = node!({"kind":"Effect","args":{"result":32,"operation":{"kind":"Move","args":{"objects":implicit,"destination":{"Battlefield":{"controller":"Owner","arrival":normal_entry()}},"qualifiers":[]}}}});
+    let delay = node!({"kind":"Effect","args":{"result":31,"operation":{"kind":"CreateDelayedTrigger","args":{"event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},"start":"Immediately","expires":null,"intervening_if":null,"body":{"instructions":[returned]}}}}});
+    let branch = node!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":17},"then":{"instructions":[delay]},"otherwise":{"instructions":[]}}});
+    let pay = node!({"kind":"Effect","args":{"result":17,"operation":{"kind":"PayCost","args":{"player":controller(),"cost":{"parts":[part]},"optional":true}}}});
+    node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[pay,branch]}}})
 }
 fn apply(value: &mut Value) {
     let note = prepare(value).unwrap();
@@ -171,11 +171,11 @@ fn full_performed_after_population_and_strict_source_payment_share_actual_parent
     for action in [false, true] {
         let mut value = raw(action);
         let mut wanted = value.clone();
-        ret_mut(&mut wanted)["objects"] = json!({"kind":"InZone","args":{"objects":{"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[0],"view":"Performed","phase":"After"}},"zone":"Exile"}});
+        ret_mut(&mut wanted)["objects"] = node!({"kind":"InZone","args":{"objects":{"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[0],"view":"Performed","phase":"After"}},"zone":"Exile"}});
         wanted["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] = raw(false)["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"].clone();
         apply(&mut value);
         assert_eq!(value, wanted);
-        validate_abilities(&json!([value])).unwrap();
+        validate_abilities(&node!([value])).unwrap();
     }
 }
 

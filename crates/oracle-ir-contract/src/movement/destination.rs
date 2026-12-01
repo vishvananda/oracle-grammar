@@ -2,7 +2,7 @@
 //! destinations. Source lowering and saved-document migration use the same
 //! conversion; generators consume the resulting typed destination.
 use super::*;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub struct DestinationTransfer {
     pub destination: MovementDestination,
@@ -78,7 +78,7 @@ pub fn destination_from_parts(
         ),
         _ => unreachable!("all library destinations handled"),
     };
-    let raw = serde_json::to_value(entry).map_err(|e| e.to_string())?;
+    let raw = crate::value::to_value(entry).map_err(|e| e.to_string())?;
     let (arrival, hidden) = arrival(
         &raw,
         zone,
@@ -96,20 +96,20 @@ pub fn destination_from_parts(
                     format!("{new_destination}/Battlefield/controller/Player"),
                 ));
             }
-            json!({"Battlefield":{"controller":{"Player":player},"arrival":arrival}})
+            node!({"Battlefield":{"controller":{"Player":player},"arrival":arrival}})
         }
         Destination::OwnersBattlefield => {
-            json!({"Battlefield":{"controller":"Owner","arrival":arrival}})
+            node!({"Battlefield":{"controller":"Owner","arrival":arrival}})
         }
         Destination::Exile => {
-            json!({"Exile":{"visibility":if face_down||hidden{"FaceDown"}else{"FaceUp"},"arrival":arrival}})
+            node!({"Exile":{"visibility":if face_down||hidden{"FaceDown"}else{"FaceUp"},"arrival":arrival}})
         }
         _ if library => {
             let position = match destination {
-                Destination::OwnersLibraryTop => json!("Top"),
-                Destination::OwnersLibraryBottom => json!("Bottom"),
-                Destination::OwnersLibraryShuffled => json!("Shuffled"),
-                Destination::OwnersLibraryBottomRandom => json!("BottomRandom"),
+                Destination::OwnersLibraryTop => node!("Top"),
+                Destination::OwnersLibraryBottom => node!("Bottom"),
+                Destination::OwnersLibraryShuffled => node!("Shuffled"),
+                Destination::OwnersLibraryBottomRandom => node!("BottomRandom"),
                 Destination::OwnersLibraryFromTop(n) => {
                     if record {
                         moves.push((
@@ -117,23 +117,23 @@ pub fn destination_from_parts(
                             format!("{new_destination}/Library/position/FromTop"),
                         ));
                     }
-                    json!({"FromTop":n})
+                    node!({"FromTop":n})
                 }
                 Destination::OwnersLibraryTopOrBottom => {
                     let chooser = match &terms.placement {
-                        MovementPlacement::DestinationDefault => json!("Owners"),
+                        MovementPlacement::DestinationDefault => node!("Owners"),
                         MovementPlacement::By(players) => {
                             if record {
                                 moves.push((format!("{old_terms}/placement/By"),format!("{new_destination}/Library/position/TopOrBottom/chooser/Players")));
                             }
-                            json!({"Players":players})
+                            node!({"Players":players})
                         }
                     };
-                    json!({"TopOrBottom":{"chooser":chooser}})
+                    node!({"TopOrBottom":{"chooser":chooser}})
                 }
                 _ => unreachable!(),
             };
-            json!({"Library":{"position":position,"order":terms.order,"arrival":arrival}})
+            node!({"Library":{"position":position,"order":terms.order,"arrival":arrival}})
         }
         Destination::Hand(player) => {
             if record {
@@ -142,13 +142,13 @@ pub fn destination_from_parts(
                     format!("{new_destination}/Hand/player"),
                 ));
             }
-            json!({"Hand":{"player":player,"arrival":arrival}})
+            node!({"Hand":{"player":player,"arrival":arrival}})
         }
         Destination::OwnersPlanarDeck(end) => {
-            json!({"OwnersPlanarDeck":{"end":end,"arrival":arrival}})
+            node!({"OwnersPlanarDeck":{"end":end,"arrival":arrival}})
         }
         _ => {
-            let mut value = serde_json::Map::new();
+            let mut value = crate::value::Map::new();
             value.insert(variant.into(), arrival);
             Value::Object(value)
         }
@@ -157,7 +157,7 @@ pub fn destination_from_parts(
         moves.push((format!("{old_terms}/qualifiers"), new_qualifiers.into()));
     }
     Ok(DestinationTransfer {
-        destination: serde_json::from_value(value).map_err(|e| e.to_string())?,
+        destination: crate::value::from_value(value).map_err(|e| e.to_string())?,
         qualifiers: terms.qualifiers.clone(),
         moves,
     })
@@ -179,7 +179,7 @@ fn arrival(
             "tapped arrival and entering controller require a battlefield destination".into(),
         );
     }
-    let mut output = serde_json::Map::new();
+    let mut output = crate::value::Map::new();
     output.insert("counters".into(), raw["counters"].clone());
     if record {
         moves.push((format!("{from}/counters"), format!("{to}/counters")));
@@ -293,7 +293,7 @@ pub fn destination_view(
             };
             (
                 address,
-                entry_view(serde_json::to_value(arrival).expect("typed battlefield arrival")),
+                entry_view(crate::value::to_value(arrival).expect("typed battlefield arrival")),
                 false,
             )
         }
@@ -302,7 +302,7 @@ pub fn destination_view(
             arrival,
         } => (
             Destination::Exile,
-            entry_view(serde_json::to_value(arrival).expect("typed exile arrival")),
+            entry_view(crate::value::to_value(arrival).expect("typed exile arrival")),
             matches!(visibility, ExileVisibility::FaceDown),
         ),
         MovementDestination::Library {
@@ -327,18 +327,18 @@ pub fn destination_view(
             };
             (
                 address,
-                entry_view(serde_json::to_value(arrival).expect("typed card arrival")),
+                entry_view(crate::value::to_value(arrival).expect("typed card arrival")),
                 false,
             )
         }
         MovementDestination::Hand { player, arrival } => (
             Destination::Hand(player.clone()),
-            entry_view(serde_json::to_value(arrival).expect("typed card arrival")),
+            entry_view(crate::value::to_value(arrival).expect("typed card arrival")),
             false,
         ),
         MovementDestination::OwnersPlanarDeck { end, arrival } => (
             Destination::OwnersPlanarDeck(end.clone()),
-            entry_view(serde_json::to_value(arrival).expect("typed card arrival")),
+            entry_view(crate::value::to_value(arrival).expect("typed card arrival")),
             false,
         ),
         MovementDestination::OwnersHand(arrival)
@@ -353,7 +353,7 @@ pub fn destination_view(
             };
             (
                 address,
-                entry_view(serde_json::to_value(arrival).expect("typed card arrival")),
+                entry_view(crate::value::to_value(arrival).expect("typed card arrival")),
                 false,
             )
         }
@@ -369,7 +369,7 @@ fn entry_view(mut value: Value) -> EntrySpec {
     fn fill(value: &mut Value) {
         let fields = value.as_object_mut().expect("typed arrival record");
         fields.entry("controller").or_insert(Value::Null);
-        fields.entry("tapped").or_insert(json!(false));
+        fields.entry("tapped").or_insert(node!(false));
         for state in fields
             .get_mut("states")
             .expect("typed arrival states")
@@ -384,7 +384,7 @@ fn entry_view(mut value: Value) -> EntrySpec {
         }
     }
     fill(&mut value);
-    serde_json::from_value(value).expect("zone-specific state is a subset of entry vocabulary")
+    crate::value::from_value(value).expect("zone-specific state is a subset of entry vocabulary")
 }
 
 #[cfg(test)]
@@ -399,8 +399,8 @@ mod tests {
         let typed = destination_from_parts(&destination, &entry, face_down, &terms, None).unwrap();
         let view = destination_view(&typed.destination, &typed.qualifiers);
         assert_eq!(
-            serde_json::to_value((&destination, &entry, face_down, &terms)).unwrap(),
-            serde_json::to_value((&view.destination, &view.entry, view.face_down, &view.terms))
+            crate::value::to_value((&destination, &entry, face_down, &terms)).unwrap(),
+            crate::value::to_value((&view.destination, &view.entry, view.face_down, &view.terms))
                 .unwrap()
         );
     }
@@ -506,10 +506,10 @@ mod tests {
             .is_err()
         );
         assert!(
-            serde_json::from_value::<CardArrival>(json!({"counters":[],"states":["FaceDown"]}))
+            crate::value::from_value::<CardArrival>(node!({"counters":[],"states":["FaceDown"]}))
                 .is_err()
         );
-        assert!(serde_json::from_value::<BattlefieldArrival>(json!({"controller":null,"tapped":false,"counters":[],"states":[{"ExilePile":{"shuffled":true}}]})).is_err());
+        assert!(crate::value::from_value::<BattlefieldArrival>(node!({"controller":null,"tapped":false,"counters":[],"states":[{"ExilePile":{"shuffled":true}}]})).is_err());
     }
     #[test]
     fn mappings_follow_nested_fields_instead_of_numeric_labels() {
@@ -570,7 +570,7 @@ pub fn conjure_from_parts(
     let (old_entry, old_spot, new_destination) = paths.unwrap_or(("", "", ""));
     let record = paths.is_some();
     let mut moves = vec![];
-    let name = serde_json::to_value(zone)
+    let name = crate::value::to_value(zone)
         .map_err(|e| e.to_string())?
         .as_str()
         .ok_or("expected a zone")?
@@ -582,7 +582,7 @@ pub fn conjure_from_parts(
         _ => (Zone::Other, format!("{new_destination}/{name}")),
     };
     let (arrival, hidden) = arrival(
-        &serde_json::to_value(entry).map_err(|e| e.to_string())?,
+        &crate::value::to_value(entry).map_err(|e| e.to_string())?,
         kind,
         old_entry,
         &at,
@@ -592,13 +592,13 @@ pub fn conjure_from_parts(
     )?;
     let value = match zone {
         EventZone::Exile => {
-            json!({"Exile":{"visibility":if hidden{"FaceDown"}else{"FaceUp"},"arrival":arrival}})
+            node!({"Exile":{"visibility":if hidden{"FaceDown"}else{"FaceUp"},"arrival":arrival}})
         }
         EventZone::Library => {
             let position = match spot {
-                None => json!("Random"),
-                Some(ConjureSpot::Top) => json!("Top"),
-                Some(ConjureSpot::Shuffled) => json!("Shuffled"),
+                None => node!("Random"),
+                Some(ConjureSpot::Top) => node!("Top"),
+                Some(ConjureSpot::Shuffled) => node!("Shuffled"),
                 Some(ConjureSpot::AmongTop(n)) => {
                     if record {
                         moves.push((
@@ -606,7 +606,7 @@ pub fn conjure_from_parts(
                             format!("{new_destination}/Library/position/AmongTop"),
                         ));
                     }
-                    json!({"AmongTop":n})
+                    node!({"AmongTop":n})
                 }
                 Some(ConjureSpot::FromTop(n)) => {
                     if record {
@@ -615,19 +615,19 @@ pub fn conjure_from_parts(
                             format!("{new_destination}/Library/position/FromTop"),
                         ));
                     }
-                    json!({"FromTop":n})
+                    node!({"FromTop":n})
                 }
             };
-            json!({"Library":{"position":position,"arrival":arrival}})
+            node!({"Library":{"position":position,"arrival":arrival}})
         }
         _ => {
-            let mut value = serde_json::Map::new();
+            let mut value = crate::value::Map::new();
             value.insert(name, arrival);
             Value::Object(value)
         }
     };
     Ok(ConjureTransfer {
-        destination: serde_json::from_value(value).map_err(|e| e.to_string())?,
+        destination: crate::value::from_value(value).map_err(|e| e.to_string())?,
         moves,
     })
 }
@@ -638,7 +638,7 @@ pub fn conjure_view(
         ConjureDestination::Battlefield(entry) => (
             EventZone::Battlefield,
             None,
-            serde_json::to_value(entry).expect("typed arrival"),
+            crate::value::to_value(entry).expect("typed arrival"),
             false,
         ),
         ConjureDestination::Exile {
@@ -647,7 +647,7 @@ pub fn conjure_view(
         } => (
             EventZone::Exile,
             None,
-            serde_json::to_value(arrival).expect("typed arrival"),
+            crate::value::to_value(arrival).expect("typed arrival"),
             matches!(visibility, ExileVisibility::FaceDown),
         ),
         ConjureDestination::Library { position, arrival } => {
@@ -661,7 +661,7 @@ pub fn conjure_view(
             (
                 EventZone::Library,
                 spot,
-                serde_json::to_value(arrival).expect("typed arrival"),
+                crate::value::to_value(arrival).expect("typed arrival"),
                 false,
             )
         }
@@ -684,7 +684,7 @@ pub fn conjure_view(
             (
                 zone,
                 None,
-                serde_json::to_value(entry).expect("typed arrival"),
+                crate::value::to_value(entry).expect("typed arrival"),
                 false,
             )
         }
@@ -728,8 +728,8 @@ mod corpus_tests {
             let converted = conjure_from_parts(&zone, &spot, &entry, None).unwrap();
             let projected = conjure_view(&converted.destination);
             assert_eq!(
-                serde_json::to_value((&zone, &spot, &entry)).unwrap(),
-                serde_json::to_value(projected).unwrap()
+                crate::value::to_value((&zone, &spot, &entry)).unwrap(),
+                crate::value::to_value(projected).unwrap()
             );
         }
         assert!(
@@ -769,8 +769,8 @@ mod corpus_tests {
                             )
                             .unwrap();
                             assert_eq!(
-                                serde_json::to_value((destination, qualifiers)).unwrap(),
-                                serde_json::to_value((
+                                crate::value::to_value((destination, qualifiers)).unwrap(),
+                                crate::value::to_value((
                                     &converted.destination,
                                     &converted.qualifiers
                                 ))
@@ -790,8 +790,8 @@ mod corpus_tests {
                             )
                             .unwrap();
                             assert_eq!(
-                                serde_json::to_value(destination).unwrap(),
-                                serde_json::to_value(converted.destination).unwrap()
+                                crate::value::to_value(destination).unwrap(),
+                                crate::value::to_value(converted.destination).unwrap()
                             );
                             self.movements += 1;
                         }
@@ -799,8 +799,8 @@ mod corpus_tests {
                             let (zone, spot, entry) = conjure_view(destination);
                             let converted = conjure_from_parts(&zone, &spot, &entry, None).unwrap();
                             assert_eq!(
-                                serde_json::to_value(destination).unwrap(),
-                                serde_json::to_value(converted.destination).unwrap()
+                                crate::value::to_value(destination).unwrap(),
+                                crate::value::to_value(converted.destination).unwrap()
                             );
                             self.conjures += 1;
                         }
@@ -992,7 +992,7 @@ impl ArrivalView for EntrySpec {
 impl ArrivalView for BattlefieldArrival {
     fn entry_view(&self) -> std::borrow::Cow<'_, EntrySpec> {
         std::borrow::Cow::Owned(entry_view(
-            serde_json::to_value(self).expect("typed battlefield arrival"),
+            crate::value::to_value(self).expect("typed battlefield arrival"),
         ))
     }
 }
@@ -1013,6 +1013,6 @@ pub fn battlefield_state_from_parts(state: &EntryState) -> Result<BattlefieldSta
     .ok_or_else(|| "missing battlefield state".into())
 }
 pub fn battlefield_state_view(state: &BattlefieldState) -> EntryState {
-    serde_json::from_value(serde_json::to_value(state).expect("typed battlefield state"))
+    crate::value::from_value(crate::value::to_value(state).expect("typed battlefield state"))
         .expect("battlefield state has an ABI view")
 }

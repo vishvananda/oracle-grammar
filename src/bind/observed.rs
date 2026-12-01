@@ -1,6 +1,6 @@
 //! A local where clause cannot accidentally leave another X as a casting value.
+use crate::model::value::Value;
 use crate::traverse::{Boundary, Visit, boundary, children, rewrite};
-use serde_json::Value;
 
 pub(super) fn inline(root: &mut Value) -> Result<(), String> {
     let mut marked = false;
@@ -43,26 +43,26 @@ pub(super) fn inline(root: &mut Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn look() -> Value {
-        json!({"$sym":"look_inline","args":[{"kind":"LookAt","args":{"objects":{
+        node!({"$sym":"look_inline","args":[{"kind":"LookAt","args":{"objects":{
             "kind":"Take","args":{"count":{"kind":"Constant","args":3}}
         }}}],"at":0})
     }
 
     #[test]
     fn inline_look_rejects_owned_and_inherited_x_but_keeps_independent_abilities() {
-        let x = json!({"kind":"AnnouncedX"});
-        for tail in [x.clone(), json!({"$sym":"scope","args":[x.clone()],"at":1})] {
-            let mut root = json!({"instructions":[look(),tail]});
+        let x = node!({"kind":"AnnouncedX"});
+        for tail in [x.clone(), node!({"$sym":"scope","args":[x.clone()],"at":1})] {
+            let mut root = node!({"instructions":[look(),tail]});
             assert!(inline(&mut root).is_err());
         }
         for child in [
-            json!({"kind":"Activated","args":{"amount":x}}),
-            json!({"$sym":"holder","args":[x],"at":1}),
+            node!({"kind":"Activated","args":{"amount":x}}),
+            node!({"$sym":"holder","args":[x],"at":1}),
         ] {
-            let mut root = json!({"instructions":[look(),child.clone()]});
+            let mut root = node!({"instructions":[look(),child.clone()]});
             inline(&mut root).unwrap();
             assert_eq!(root["instructions"][0]["kind"], "LookAt");
             assert_eq!(root["instructions"][1], child);

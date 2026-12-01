@@ -2,8 +2,8 @@
 //! Private derivation marks distinguish an explicit where-definition from an
 //! unrelated numeric effect with the same native shape; none survive binding.
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, UnifyCtx, elaborate};
-use serde_json::{Value, json};
 
 const DEFINITION: &str = "$where_x_definition";
 const CONDITION: &str = "$number_condition";
@@ -132,7 +132,7 @@ pub(crate) fn definition(mut value: Value) -> Value {
         Some(&mut value)
     };
     if let Some(fields) = node.and_then(Value::as_object_mut) {
-        fields.insert(DEFINITION.into(), json!(true));
+        fields.insert(DEFINITION.into(), node!(true));
     }
     value
 }
@@ -142,7 +142,7 @@ pub(crate) fn annotate(mut condition: Value) -> Result<Value, String> {
     if condition["kind"] != "Compare" {
         return Err("a numeric condition needs its comparison".into());
     }
-    condition[CONDITION] = json!(true);
+    condition[CONDITION] = node!(true);
     Ok(condition)
 }
 

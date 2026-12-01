@@ -11,7 +11,7 @@ fn a_searched_card_never_falls_back_to_the_source() {
     assert_eq!(body[0]["args"]["operation"]["kind"], "Search");
     assert_eq!(
         body[1]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Selected","args":body[0]["args"]["result"]})
+        node!({"kind":"Selected","args":body[0]["args"]["result"]})
     );
     assert_eq!(body[2]["args"]["operation"]["kind"], "Shuffle");
 }
@@ -25,11 +25,11 @@ fn declining_all_mana_payments_keeps_the_complete_search_branch() {
     assert_eq!(body.as_array().unwrap().len(), 2);
     assert_eq!(
         body[0]["args"]["operation"]["args"]["player"],
-        json!({"kind":"FirstWilling","args":{"kind":"All"}})
+        node!({"kind":"FirstWilling","args":{"kind":"All"}})
     );
     assert_eq!(
         body[1]["args"]["condition"],
-        json!({"kind":"Not","args":{
+        node!({"kind":"Not","args":{
         "kind":"PaymentChosen","args":body[0]["args"]["result"]}})
     );
     let branch = &body[1]["args"]["then"]["instructions"];
@@ -42,7 +42,7 @@ fn declining_all_mana_payments_keeps_the_complete_search_branch() {
     assert_eq!(operations, ["Search", "Move", "Shuffle"]);
     assert_eq!(
         branch[1]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Selected","args":branch[0]["args"]["result"]})
+        node!({"kind":"Selected","args":branch[0]["args"]["result"]})
     );
 }
 
@@ -69,7 +69,7 @@ fn subtype_search_lists_print_their_edited_members() {
     let mut frame = compositional(
         "Search your library for a Plains, Island, Swamp, Mountain, or Forest card and put that card onto the battlefield. Then shuffle.",
     );
-    frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["choices"][0]["filter"] = json!({"kind":"AnyOf","args":[
+    frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["choices"][0]["filter"] = node!({"kind":"AnyOf","args":[
         {"kind":"Subtype","args":"Elf"},
         {"kind":"Subtype","args":"Goblin"},
         {"kind":"Subtype","args":"Merfolk"}

@@ -1,5 +1,5 @@
 //! Two cast-time declarations of the same receiving spell's ability.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 /// Cast filters have access to the proposal during payment. For a continuous
 /// grant to this player's matching proposed spells, the stack-object grant
@@ -9,7 +9,7 @@ pub(super) fn normalize(value: &mut Value, tracing: bool) {
         return;
     }
     let args = &value["args"];
-    let controller = json!({"kind":"One","args":{"kind":"AbilityController"}});
+    let controller = node!({"kind":"One","args":{"kind":"AbilityController"}});
     let Some([change]) = args["changes"].as_array().map(Vec::as_slice) else {
         return;
     };
@@ -53,23 +53,23 @@ pub(super) fn normalize(value: &mut Value, tracing: bool) {
         }
         Some("Replicate")
             if operand["kind"] == "Cost"
-                && operand["args"]["parts"] == json!([{"ManaCostOf":{"kind":"Source"}}]) =>
+                && operand["args"]["parts"] == node!([{"ManaCostOf":{"kind":"Source"}}]) =>
         {
             cost = &operand["args"];
         }
         _ => return,
     }
-    let cast = json!({"kind":"Cast","args":{"by":controller,"from":null}});
+    let cast = node!({"kind":"Cast","args":{"by":controller,"from":null}});
     let spells = match rule["spells"]["kind"].as_str() {
         Some("Any") => cast,
         Some("Subtype") => {
             let mut predicates = [cast, rule["spells"].clone()];
-            predicates.sort_by_cached_key(|filter| super::trace::key(filter, tracing));
-            json!({"kind":"AllOf","args":predicates})
+            predicates.sort_by(|a, b| super::trace::compare(a, b, tracing));
+            node!({"kind":"AllOf","args":predicates})
         }
         _ => return,
     };
-    *value = json!({"kind":"Static","args":{"kind":"Ordinary",
+    *value = node!({"kind":"Static","args":{"kind":"Ordinary",
         "affected":{"Objects":{"kind":"Zone","args":{
             "scope":{"Shared":"Stack"},"kind":"Spell","filter":spells
         }}},
@@ -89,8 +89,8 @@ fn typed_replicate_population(value: &mut Value, tracing: bool) -> bool {
     let Some([first, second]) = filter["args"].as_array().map(Vec::as_slice) else {
         return false;
     };
-    let controller = json!({"kind":"One","args":{"kind":"AbilityController"}});
-    let cast = json!({"kind":"Cast","args":{"by":controller,"from":null}});
+    let controller = node!({"kind":"One","args":{"kind":"AbilityController"}});
+    let cast = node!({"kind":"Cast","args":{"by":controller,"from":null}});
     let types = if *first == cast {
         second
     } else if *second == cast {
@@ -101,9 +101,9 @@ fn typed_replicate_population(value: &mut Value, tracing: bool) -> bool {
     let Some([left, right]) = types["args"].as_array().map(Vec::as_slice) else {
         return false;
     };
-    let instant = json!({"kind":"CardType","args":"Instant"});
-    let sorcery = json!({"kind":"CardType","args":"Sorcery"});
-    let cost = json!({"parts":[{"ManaCostOf":{"kind":"Source"}}]});
+    let instant = node!({"kind":"CardType","args":"Instant"});
+    let sorcery = node!({"kind":"CardType","args":"Sorcery"});
+    let cost = node!({"parts":[{"ManaCostOf":{"kind":"Source"}}]});
     if args["kind"] != "Ordinary"
         || subjects["kind"] != "Zone"
         || zone["scope"]["Shared"] != "Stack"
@@ -112,14 +112,14 @@ fn typed_replicate_population(value: &mut Value, tracing: bool) -> bool {
         || types["kind"] != "AnyOf"
         || !([left, right].contains(&&instant) && [left, right].contains(&&sorcery))
         || args["changes"]
-            != json!([{"kind":"GrantAbility","args":{"kind":"Mechanic","args":{
+            != node!([{"kind":"GrantAbility","args":{"kind":"Mechanic","args":{
                 "mechanic":"Replicate","cost":cost,"amount":null,"filter":null
             }}}])
         || super::walk::lossless::<crate::ir::Ability>(value, tracing).is_none()
     {
         return false;
     }
-    *value = json!({"kind":"Static","args":{"kind":"Ordinary",
+    *value = node!({"kind":"Static","args":{"kind":"Ordinary",
         "affected":{"Players":controller},"changes":[{"kind":"PlayerRule","args":{
             "SpellsHaveAbilities":{"spells":types,"from":null,"nth_each_turn":null,
                 "abilities":{"kind":"List","args":[{"kind":"Term","args":{

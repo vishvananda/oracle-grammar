@@ -24,7 +24,7 @@ fn damage_dealt_to_this_creature_is_damage_from_any_source() {
          from this creature.",
     );
     let event = &reading[0]["args"]["event"]["Damage"];
-    assert_eq!(event["sources"], json!({"kind":"Any"}), "{event}");
+    assert_eq!(event["sources"], node!({"kind":"Any"}), "{event}");
     assert_eq!(event["subject"], "Recipient", "{event}");
     assert_eq!(body(&reading), ["ModifyEvent", "RemoveCounters"]);
     printed(&reading);
@@ -58,7 +58,7 @@ fn a_pronoun_in_a_self_damage_replacement_names_the_damaged_object() {
         [0];
     assert_eq!(
         placement["recipients"]["args"],
-        json!({"kind":"One","args":{"kind":"Source"}}),
+        node!({"kind":"One","args":{"kind":"Source"}}),
         "{placement}"
     );
     printed(&reading);

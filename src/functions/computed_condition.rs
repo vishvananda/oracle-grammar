@@ -1,6 +1,6 @@
 //! Direct object statistics use their object-predicate production instead.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(crate) fn guard(condition: &Value) -> Result<&Value, String> {
     let left = &condition["args"]["left"];

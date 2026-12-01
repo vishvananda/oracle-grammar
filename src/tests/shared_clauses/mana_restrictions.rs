@@ -29,7 +29,7 @@ fn mana_spending_keeps_spell_filters_and_ability_source_domains_separate() {
     let use_ = &operation(body(&mut any_source))["restriction"];
     assert_eq!(
         *use_,
-        json!({"Either":[{"CastSpell":{"kind":"CardType","args":"Artifact"}},
+        node!({"Either":[{"CastSpell":{"kind":"CardType","args":"Artifact"}},
         {"ActivateAbility":{"sources":{"kind":"CardType","args":"Artifact"},"permanents_only":false}}]})
     );
     let mut permanent = compositional(
@@ -45,7 +45,7 @@ fn mana_spending_keeps_spell_filters_and_ability_source_domains_separate() {
     let mut any = compositional("Add {G}. Spend this mana only to activate abilities.");
     assert_eq!(
         operation(body(&mut any))["restriction"],
-        json!({"ActivateAbility":{"sources":{"kind":"Any"},"permanents_only":false}})
+        node!({"ActivateAbility":{"sources":{"kind":"Any"},"permanents_only":false}})
     );
 }
 
@@ -57,20 +57,20 @@ fn optional_mana_keeps_the_named_choice_and_recipient() {
     let optional = &body(&mut reading)[0]["args"];
     assert_eq!(
         optional["decider"],
-        json!({"kind":"Target","args":{"slot":0,"index":0}})
+        node!({"kind":"Target","args":{"slot":0,"index":0}})
     );
     let op = operation(&optional["body"]["instructions"]);
     assert_eq!(
         op["players"],
-        json!({"kind":"One","args":optional["decider"]})
+        node!({"kind":"One","args":optional["decider"]})
     );
-    assert_eq!(op["restriction"], json!({"Purpose":"CumulativeUpkeep"}));
+    assert_eq!(op["restriction"], node!({"Purpose":"CumulativeUpkeep"}));
     printed(&reading);
     let optional = &mut body(&mut reading)[0]["args"];
-    optional["decider"] = json!({"kind":"AbilityController"});
+    optional["decider"] = node!({"kind":"AbilityController"});
     optional["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
-    reading[0]["args"]["announcement"]["targets"] = json!([]);
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
+    reading[0]["args"]["announcement"]["targets"] = node!([]);
     let text = printed(&reading);
     assert!(!text.to_lowercase().contains("target player"), "{text}");
 }
@@ -81,26 +81,26 @@ fn optional_instead_mana_qualifies_both_exclusive_alternatives() {
     let arms = alternatives(&mut reading);
     assert_eq!(
         arms["condition"],
-        json!({"kind":"ObjectMatches","args":{
+        node!({"kind":"ObjectMatches","args":{
         "object":{"kind":"EventSubject"},"filter":{"kind":"Supertype","args":"Snow"}}})
     );
-    let blue = |n: u32| json!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":n}}});
+    let blue = |n: u32| node!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":n}}});
     // Declining the snow replacement keeps the one-blue option (issue #25).
-    let snow = json!({"ChooseOne":[blue(1), blue(2)]});
+    let snow = node!({"ChooseOne":[blue(1), blue(2)]});
     for (arm, mana) in [("then", snow), ("otherwise", blue(1))] {
         let optional = &arms[arm]["instructions"][0];
         assert_eq!(optional["kind"], "Optional");
         assert_eq!(
             optional["args"]["decider"],
-            json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+            node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
         );
         let op = producer(arms, arm);
         assert_eq!(
             op["players"],
-            json!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"EventSubject"}}})
+            node!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"EventSubject"}}})
         );
         assert_eq!(op["mana"], mana);
-        assert_eq!(op["restriction"], json!({"Purpose":"CumulativeUpkeep"}));
+        assert_eq!(op["restriction"], node!({"Purpose":"CumulativeUpkeep"}));
     }
     printed(&reading);
     let text = "Whenever an Island is tapped for mana, its controller may add an additional {U}. If that Island is snow, its controller may add an additional {U}{U} instead. Spend this mana only to pay cumulative upkeep costs.";
@@ -121,16 +121,16 @@ fn optional_instead_mana_qualifies_both_exclusive_alternatives() {
 fn edited_mana_alternatives_print_current_filters_amounts_and_restrictions() {
     let mut reading = conditional();
     let arms = alternatives(&mut reading);
-    arms["condition"]["args"]["filter"] = json!({"kind":"Supertype","args":"Legendary"});
-    let red = json!({"Amount":{"color":"Red","amount":{"kind":"Constant","args":1}}});
-    let green = json!({"Amount":{"color":"Green","amount":{"kind":"Constant","args":3}}});
+    arms["condition"]["args"]["filter"] = node!({"kind":"Supertype","args":"Legendary"});
+    let red = node!({"Amount":{"color":"Red","amount":{"kind":"Constant","args":1}}});
+    let green = node!({"Amount":{"color":"Green","amount":{"kind":"Constant","args":3}}});
     for (arm, mana) in [
-        ("then", json!({"ChooseOne":[red, green]})),
+        ("then", node!({"ChooseOne":[red, green]})),
         ("otherwise", red.clone()),
     ] {
         let op = producer(arms, arm);
         op["mana"] = mana;
-        op["restriction"] = json!({"CastSpell":{"kind":"CardType","args":"Artifact"}});
+        op["restriction"] = node!({"CastSpell":{"kind":"CardType","args":"Artifact"}});
     }
     let text = printed(&reading);
     assert!(
@@ -149,7 +149,7 @@ fn a_common_spending_sentence_cannot_merge_different_branch_restrictions() {
     use crate::pattern::Pattern;
     let mut reading = conditional();
     producer(alternatives(&mut reading), "then")["restriction"] =
-        json!({"CastSpell":{"kind":"CardType","args":"Artifact"}});
+        node!({"CastSpell":{"kind":"CardType","args":"Artifact"}});
     let patterns = [
         Pattern::Hole(
             "body".into(),
@@ -166,11 +166,11 @@ fn a_common_spending_sentence_cannot_merge_different_branch_restrictions() {
 fn mana_qualification_refuses_other_actions_unknown_fields_and_unbounded_data() {
     let mut mana = compositional("Add {R}.");
     let base = body(&mut mana).clone();
-    let use_ = json!({"CastSpell":{"kind":"CardType","args":"Creature"}});
+    let use_ = node!({"CastSpell":{"kind":"CardType","args":"Creature"}});
     let mut draw = compositional("Draw a card.");
     assert!(mana_restriction::attach(body(&mut draw), &use_).is_err());
     let mut extra = base.clone();
-    extra[0]["extra"] = json!(true);
+    extra[0]["extra"] = node!(true);
     assert!(mana_restriction::attach(&extra, &use_).is_err());
     let mut sequential = base.clone();
     sequential.as_array_mut().unwrap().push(base[0].clone());
@@ -179,10 +179,10 @@ fn mana_qualification_refuses_other_actions_unknown_fields_and_unbounded_data() 
     assert!(mana_restriction::attach(&qualified, &use_).is_err());
     let mut deep = Value::Null;
     for _ in 0..140 {
-        deep = json!([deep]);
+        deep = node!([deep]);
     }
     assert!(mana_restriction::attach(&deep, &use_).is_err());
-    assert!(mana_restriction::attach(&base, &json!("x".repeat(1024 * 1024 + 1))).is_err());
+    assert!(mana_restriction::attach(&base, &node!("x".repeat(1024 * 1024 + 1))).is_err());
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn alternative_casting_uses_one_predicate_and_prints_shared_spell_phrases() {
     let filters = current["CastSpell"]["args"].as_array().unwrap();
     let mut legacy = reading.clone();
     body(&mut legacy)[0]["args"]["operation"]["args"]["restriction"] =
-        json!({"Either":filters.iter().map(|f| json!({"CastSpell":f})).collect::<Vec<_>>()});
+        node!({"Either":filters.iter().map(|f| node!({"CastSpell":f})).collect::<Vec<_>>()});
     validate_abilities(&legacy).unwrap();
     assert_eq!(canonical_abilities(&legacy).unwrap(), reading);
     assert_eq!(canonical_abilities(&reading).unwrap(), reading);
@@ -241,13 +241,13 @@ fn alternative_casting_uses_one_predicate_and_prints_shared_spell_phrases() {
 fn alternative_casting_preserves_target_filter_origins_and_invalid_fields() {
     use crate::model::ir;
     let mut reading = compositional("Destroy target creature.");
-    body(&mut reading)[0]["args"]["operation"] = json!({"kind":"AddMana","args":{
+    body(&mut reading)[0]["args"]["operation"] = node!({"kind":"AddMana","args":{
         "players":{"kind":"One","args":{"kind":"AbilityController"}},
         "mana":{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}},
         "restriction":{"Either":[{"CastSpell":{"kind":"SameObject","args":{"kind":"Target","args":{"slot":0,"index":0}}}},
             {"CastSpell":{"kind":"CardType","args":"Creature"}}]}}});
     validate_abilities(&reading).unwrap();
-    let card: ir::UnifiedCard = serde_json::from_value(json!({
+    let card: ir::UnifiedCard = crate::model::value::from_value(node!({
         "schema_version":ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":ir::SCHEMA_VERSION,"name":"Context example",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -263,7 +263,7 @@ fn alternative_casting_preserves_target_filter_origins_and_invalid_fields() {
     assert!(mapped.map.introduced.is_empty());
     let mut invalid = reading;
     invalid[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["restriction"]["Either"]
-        [0]["extra"] = json!(true);
+        [0]["extra"] = node!(true);
     assert!(validate_abilities(&invalid).is_err());
     assert!(validate_abilities(&canonical_abilities(&invalid).unwrap()).is_err());
 }

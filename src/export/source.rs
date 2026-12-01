@@ -2,13 +2,13 @@
 use super::SourceFace;
 use crate::engine::{PrintedPowerToughness, PrintedStat};
 use crate::model::mtg_types::{CardType, CustomSubtype, SubType, SubtypeDomain, SuperType};
+use crate::model::value::{Input, Value, node};
 use crate::model::{
     ir,
     ir_schema::{Fields, Schema, TypeDef},
 };
 use crate::vocabulary::{CustomVocabulary, key as word_key};
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -409,11 +409,13 @@ fn adventure_partner_types(layout: &str, faces: &[Value], face_index: usize) -> 
 }
 
 pub(super) fn scryfall(
-    records: &[Value],
+    records: &[impl Input],
     custom: Option<&CustomVocabulary>,
 ) -> Result<Vec<SourceFace>, String> {
     let mut out = Vec::new();
     for (record_index, record) in records.iter().enumerate() {
+        let semantic = record.semantic();
+        let record = semantic.as_ref();
         if !record.is_object() {
             return Err(format!("record {record_index} is not an object"));
         }
@@ -452,7 +454,7 @@ pub(super) fn scryfall(
                 None
             };
             out.push(SourceFace {
-                identity: json!({"provider_id":id,"record_index":record_index,"face_index":face_index,"layout":layout,"record_name":record["name"]}),
+                identity: node!({"provider_id":id,"record_index":record_index,"face_index":face_index,"layout":layout,"record_name":record["name"]}),
                 name, text, source, context,
                 adventure_partner_types: adventure_partner_types(layout, faces, face_index),
                 transform_front,

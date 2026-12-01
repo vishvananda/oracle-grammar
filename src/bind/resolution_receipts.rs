@@ -1,8 +1,8 @@
 //! Property anaphora after a positively chosen resolution sacrifice, offered or required.
 use super::{Scope, Step, sacrificed::Information};
 use crate::model::ir::{Condition, CostPart, Count, Expr, ResultId};
+use crate::model::value::Value;
 use serde::Deserialize;
-use serde_json::Value;
 
 #[derive(Deserialize)]
 enum SacrificeProbe {
@@ -46,7 +46,7 @@ pub(super) fn record(
     };
     let mut sacrifice = None;
     for (index, part) in parts.iter().enumerate() {
-        if let Ok(SacrificeProbe::Sacrifice { choose }) = serde_json::from_value(part.clone()) {
+        if let Ok(SacrificeProbe::Sacrifice { choose }) = crate::model::value::from_value(part) {
             if sacrifice.is_some() {
                 forget_resolution(scope);
                 return Ok(());
@@ -59,7 +59,7 @@ pub(super) fn record(
             }
             sacrifice = Some(index);
         } else if !matches!(
-            serde_json::from_value::<CostPart>(part.clone()),
+            crate::model::value::from_value::<CostPart>(&part),
             Ok(CostPart::Mana(_) | CostPart::Life(_) | CostPart::TapSymbol)
         ) {
             forget_resolution(scope);
@@ -67,7 +67,7 @@ pub(super) fn record(
         }
     }
     if let Some(component) = sacrifice {
-        let result: ResultId = serde_json::from_value(value.clone())
+        let result: ResultId = crate::model::value::from_value(value)
             .map_err(|why| format!("resolution sacrifice result: {why}"))?;
         let component = u32::try_from(component)
             .map_err(|_| "resolution sacrifice component address exhausted")?;
@@ -93,7 +93,7 @@ pub(super) fn paid_guard(root: &Value, path: &[Step], result: u32) -> bool {
         if parent["kind"] == "If"
             && matches!(path.get(depth), Some(Step::Key(key)) if key == "args")
             && matches!(path.get(depth + 1), Some(Step::Key(key)) if key == "then")
-            && matches!(serde_json::from_value::<Condition>(parent["args"]["condition"].clone()),
+            && matches!(crate::model::value::from_value::<Condition>(&parent["args"]["condition"]),
                 Ok(Condition::PaymentChosen(id)) if id.0 == result)
         {
             paid = true;
@@ -140,11 +140,11 @@ fn forget_resolution(scope: &mut Scope) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn fixture(count: i64) -> (Value, Vec<Step>, Vec<Step>, Scope) {
-        let property = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
-        let root = json!({"kind":"Spell","args":{"body":{"instructions":[
+        let property = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
+        let root = node!({"kind":"Spell","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"result":17,"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"optional":true,"cost":{"parts":[{"Mana":[{"Generic":2}]},{"Sacrifice":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}},"choose":{"Exactly":{"kind":"Constant","args":count}}}}]}}}}},
             {"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":17},"then":{"instructions":[{"kind":"Effect","args":{"result":18,"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":property}}}}]},"otherwise":{"instructions":[]}}}
         ]}}});
@@ -170,17 +170,17 @@ mod tests {
             "object",
         ]));
         let mut scope = Scope::default();
-        scope.objects.push(json!({"kind":"Source"}));
+        scope.objects.push(node!({"kind":"Source"}));
         (root, effect, property, scope)
     }
 
     #[test]
     fn actual_result_and_component_address_pre_action_inputs() {
         let (root, effect, property, mut scope) = fixture(1);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
         let reference = super::super::sacrificed::reference(
             "defined_named_object",
-            json!({"kind":"Source"}),
+            node!({"kind":"Source"}),
             &property,
             &root,
             &mut scope,
@@ -188,39 +188,39 @@ mod tests {
         .unwrap();
         assert_eq!(
             reference,
-            json!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[1],"view":"Inputs","phase":"Before"}},"index":0}})
+            node!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[1],"view":"Inputs","phase":"Before"}},"index":0}})
         );
         assert_eq!(
             super::super::sacrificed::reference(
                 "self",
-                json!({"kind":"Source"}),
+                node!({"kind":"Source"}),
                 &property,
                 &root,
                 &mut scope
             )
             .unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
 
     #[test]
     fn exact_positive_guard_and_scalar_cardinality_are_required() {
         let (mut root, effect, property, mut scope) = fixture(1);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
-        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = json!(9);
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
+        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = node!(9);
         assert_eq!(
             super::super::sacrificed::reference(
                 "defined_named_object",
-                json!({"kind":"Source"}),
+                node!({"kind":"Source"}),
                 &property,
                 &root,
                 &mut scope
             )
             .unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
         let (root, effect, _, mut scope) = fixture(2);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
         assert!(scope.sacrificed_result.is_none());
     }
 
@@ -228,11 +228,11 @@ mod tests {
     fn alternatives_and_explicit_source_costs_do_not_invent_selection_receipts() {
         let (mut root, effect, _, mut scope) = fixture(1);
         root["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] =
-            json!([{"Choice":[{"parts":[]},{"parts":[]}]}]);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
+            node!([{"Choice":[{"parts":[]},{"parts":[]}]}]);
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
         assert!(scope.sacrificed_result.is_none());
-        root["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] = json!([{"Sacrifice":{"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}}]);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
+        root["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] = node!([{"Sacrifice":{"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}}]);
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
         assert!(scope.sacrificed_result.is_none());
     }
     #[test]
@@ -247,7 +247,7 @@ mod tests {
             let (mut root, _, property, _) = fixture(1);
             let instruction =
                 root["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0].take();
-            root["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0] = json!({"kind":"Effect","args":{"result":19,"operation":{"kind":kind,"args":{"body":{"instructions":[instruction]}}}}});
+            root["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0] = node!({"kind":"Effect","args":{"result":19,"operation":{"kind":kind,"args":{"body":{"instructions":[instruction]}}}}});
             let mut nested = property[..10].to_vec();
             nested.extend([
                 Step::Key("args".into()),
@@ -261,17 +261,17 @@ mod tests {
             assert!(!paid_guard(&root, &nested, 17), "{kind}");
         }
         assert!(independent(
-            &json!({"weight":1,"announcement":{},"body":{}})
+            &node!({"weight":1,"announcement":{},"body":{}})
         ));
     }
 
     #[test]
     fn later_payment_cannot_borrow_the_previous_positive_guard() {
         let (mut root, effect, property, mut scope) = fixture(1);
-        record(&root, &effect, &json!(17), &mut scope).unwrap();
+        record(&root, &effect, &node!(17), &mut scope).unwrap();
         let mut child = scope.nested();
-        record(&root, &effect, &json!(23), &mut child).unwrap();
-        let source = json!({"kind":"Source"});
+        record(&root, &effect, &node!(23), &mut child).unwrap();
+        let source = node!({"kind":"Source"});
         assert_eq!(
             super::super::sacrificed::reference(
                 "named_object",
@@ -293,9 +293,9 @@ mod tests {
         .unwrap();
         assert_eq!(
             outer["args"]["objects"]["args"]["payment"],
-            json!({"Resolution":17})
+            node!({"Resolution":17})
         );
-        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = json!(23);
+        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = node!(23);
         let inner = super::super::sacrificed::reference(
             "named_object",
             source,
@@ -306,11 +306,11 @@ mod tests {
         .unwrap();
         assert_eq!(
             inner["args"]["objects"]["args"]["payment"],
-            json!({"Resolution":23})
+            node!({"Resolution":23})
         );
         root["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] =
-            json!([{"Choice":[{"parts":[]},{"parts":[]}]}]);
-        record(&root, &effect, &json!(24), &mut child).unwrap();
+            node!([{"Choice":[{"parts":[]},{"parts":[]}]}]);
+        record(&root, &effect, &node!(24), &mut child).unwrap();
         assert!(child.sacrificed_result.is_none());
     }
 }

@@ -1,6 +1,6 @@
 //! A singular description of the attached permanent keeps the Aura's host.
 use super::{Attachment, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn named_enchanted_set(set: &Value, subtype: &str) -> bool {
     let set = if symbol_name(set) == Some("distributive_pump_subject") {
@@ -16,8 +16,8 @@ fn named_enchanted_set(set: &Value, subtype: &str) -> bool {
         && filter["kind"] == "AllOf"
         && filter["args"].as_array().is_some_and(|parts| {
             parts.len() == 2
-                && parts.contains(&json!({"kind":"Subtype","args":subtype}))
-                && parts.contains(&json!({"kind":"State","args":"Enchanted"}))
+                && parts.contains(&node!({"kind":"Subtype","args":subtype}))
+                && parts.contains(&node!({"kind":"State","args":"Enchanted"}))
         })
 }
 
@@ -31,7 +31,7 @@ pub(super) fn global_host(ability: &Value, attachment: Attachment) -> bool {
     if ability["kind"] == "Static" {
         return named_enchanted_set(&args["affected"]["Objects"], "Equipment")
             && args["changes"]
-                == json!([{"kind":"SetController","args":{"kind":"AbilityController"}}]);
+                == node!([{"kind":"SetController","args":{"kind":"AbilityController"}}]);
     }
     if ability["kind"] != "Activated" {
         return false;
@@ -87,7 +87,7 @@ pub(super) fn uncaptured_damage_source(ability: &Value, attachment: Attachment) 
     }
     let relative = symbol_name(reference) == Some("counter_reference_single")
         || symbol_name(reference) == Some("qualified_object")
-            && reference["args"] == json!(["Permanent",{"kind":"CardType","args":"Creature"}]);
+            && reference["args"] == node!(["Permanent",{"kind":"CardType","args":"Creature"}]);
     if !relative
         || effect["kind"] != "Effect"
         || operation["kind"] != "PutCounters"
@@ -108,9 +108,9 @@ pub(super) fn uncaptured_damage_source(ability: &Value, attachment: Attachment) 
                     && history["kind"] == "EventHistory"
                     && damage["sources"]["kind"] == "SameObject"
                     && symbol_name(source) == Some("enchanted_operand")
-                    && source["args"][0] == json!({"kind":"AttachedTo","args":{"kind":"Source"}})
+                    && source["args"][0] == node!({"kind":"AttachedTo","args":{"kind":"Source"}})
                     && damage["recipients"]
-                        == json!({"Objects":{"kind":"SameObject","args":{"kind":"Candidate"}}})
+                        == node!({"Objects":{"kind":"SameObject","args":{"kind":"Candidate"}}})
             })
     })
 }

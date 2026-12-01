@@ -1,6 +1,6 @@
 //! Public whole-card checks keep linked history and one activation's receipt distinct.
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 fn engine() -> &'static Engine {
     crate::test_support::engine()
 }
@@ -86,8 +86,8 @@ fn edited_linked_hand_selection_filter_and_return_cost_print_current_operands() 
         .iter_mut()
         .find(|f| f["kind"] == "Property")
         .unwrap();
-    property["args"]["test"]["args"]["value"]["args"] = json!(9);
-    expected[2]["args"]["cost"]["parts"] = json!([{"Mana":[{"Generic":2}]},"TapSymbol"]);
+    property["args"]["test"]["args"]["value"]["args"] = node!(9);
+    expected[2]["args"]["cost"]["parts"] = node!([{"Mana":[{"Generic":2}]},"TapSymbol"]);
     let text = case["text"]
         .as_str()
         .unwrap()
@@ -126,7 +126,7 @@ fn prefix_target_and_result_namespaces_keep_the_full_actual_after_group_and_tapp
             ["args"];
         assert_eq!(
             moved["objects"],
-            json!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{"result":producer["args"]["result"],"phase":"After"}},"zone":"Exile"}})
+            node!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{"result":producer["args"]["result"],"phase":"After"}},"zone":"Exile"}})
         );
         assert_eq!(moved["destination"]["Battlefield"]["controller"], "Owner");
         assert_eq!(
@@ -135,7 +135,7 @@ fn prefix_target_and_result_namespaces_keep_the_full_actual_after_group_and_tapp
         );
         assert_eq!(
             ability["args"]["cost"]["parts"][0],
-            json!({"Mana":[{"Generic":3}]})
+            node!({"Mana":[{"Generic":3}]})
         );
         let printed = engine()
             .print_keyed("Receipt prefix", &readings[0], &["Artifact".into()], &[])
@@ -181,10 +181,10 @@ fn an_explicit_foreign_linked_population_keeps_its_announced_target() {
             let objects = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
                 ["objects"];
             assert_eq!(objects["kind"], "Zone");
-            assert_eq!(objects["args"]["scope"], json!({"Shared":"Exile"}));
+            assert_eq!(objects["args"]["scope"], node!({"Shared":"Exile"}));
             assert_eq!(
                 objects["args"]["filter"],
-                json!({"kind":"ExiledWith","args":{"kind":"Target","args":{"slot":0,"index":0}}})
+                node!({"kind":"ExiledWith","args":{"kind":"Target","args":{"slot":0,"index":0}}})
             );
         }
     }

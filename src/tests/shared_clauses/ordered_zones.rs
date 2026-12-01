@@ -6,12 +6,12 @@
 use super::*;
 
 fn zone(zone: &str, player: Value) -> Value {
-    json!({"kind":"Zone","args":{"scope":{"Players":{"zone":zone,
+    node!({"kind":"Zone","args":{"scope":{"Players":{"zone":zone,
         "players":{"kind":"One","args":player}}},"kind":"Card","filter":{"kind":"Any"}}})
 }
 
 fn target() -> Value {
-    json!({"kind":"Target","args":{"slot":0,"index":0}})
+    node!({"kind":"Target","args":{"slot":0,"index":0}})
 }
 
 #[test]
@@ -21,14 +21,14 @@ fn either_end_of_any_players_zone_is_one_slice() {
     let moved = &reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(
         moved["objects"],
-        json!({"kind":"Take","args":{"objects":zone("Graveyard", target()),
+        node!({"kind":"Take","args":{"objects":zone("Graveyard", target()),
             "count":{"kind":"Constant","args":1},"from":"Bottom"}})
     );
     assert_eq!(printed_types(&reading, &["Sorcery"]), text);
     let text = "Put the top card of your graveyard on the bottom of your library.";
     let reading = compositional(text);
     let moved = &reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
-    let controller = json!({"kind":"AbilityController"});
+    let controller = node!({"kind":"AbilityController"});
     assert_eq!(
         moved["objects"]["args"]["objects"],
         zone("Graveyard", controller)
@@ -45,7 +45,7 @@ fn a_top_card_is_tested_where_it_is() {
     assert_eq!(condition["kind"], "ObjectMatches");
     assert_eq!(
         condition["args"]["object"],
-        json!({"kind":"Query","args":{"objects":zone("Graveyard", target()),"index":0}})
+        node!({"kind":"Query","args":{"objects":zone("Graveyard", target()),"index":0}})
     );
     printed_types(&reading, &["Sorcery"]);
 }
@@ -58,7 +58,7 @@ fn a_written_kind_filters_the_graveyard_before_its_top_card_is_paid() {
     let taken = &part["selections"][0]["objects"]["args"];
     assert_eq!(
         taken["objects"]["args"]["filter"],
-        json!({"kind":"CardType","args":"Creature"})
+        node!({"kind":"CardType","args":"Creature"})
     );
     assert_eq!(taken["from"], "Top");
     assert_eq!(printed_types(&reading, &["Artifact"]), text);
@@ -88,7 +88,7 @@ fn players_act_on_their_own_slices() {
     );
     assert_eq!(
         moved["objects"]["args"]["count"],
-        json!({"kind":"Constant","args":3})
+        node!({"kind":"Constant","args":3})
     );
     printed_types(&reading, &["Sorcery"]);
     // Each library shows its own top card at once; each opponent exiles from their own.
@@ -97,7 +97,7 @@ fn players_act_on_their_own_slices() {
     let revealed = &reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(
         revealed["objects"],
-        json!({"kind":"LibraryTops","args":{"kind":"All"}})
+        node!({"kind":"LibraryTops","args":{"kind":"All"}})
     );
     printed_types(&reading, &["Sorcery"]);
     let text = "Each opponent exiles the top card of their library.";
@@ -108,7 +108,7 @@ fn players_act_on_their_own_slices() {
     let moved = &each["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(
         moved["objects"]["args"]["objects"],
-        zone("Library", json!({"kind":"Bound","args":binding}))
+        zone("Library", node!({"kind":"Bound","args":binding}))
     );
     printed_types(&reading, &["Sorcery"]);
 }

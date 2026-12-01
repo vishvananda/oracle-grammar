@@ -23,7 +23,7 @@ fn effects(spell: &Value) -> Vec<Value> {
 fn overload_changes_each_target_to_each() {
     let reading = compositional("Tap target creature you don't control.\nOverload {3}{U}");
     let branch = branch(&reading, "Overload");
-    assert_eq!(branch["paid"]["args"]["announcement"]["targets"], json!([]));
+    assert_eq!(branch["paid"]["args"]["announcement"]["targets"], node!([]));
     let [tap] = effects(&branch["paid"]).try_into().unwrap();
     assert_eq!(tap["args"]["objects"]["kind"], "Zone", "{tap:#}");
     assert_eq!(
@@ -41,7 +41,7 @@ fn an_overloaded_player_target_is_each_player() {
     let [discard] = effects(&branch(&reading, "Overload")["paid"])
         .try_into()
         .unwrap();
-    assert_eq!(discard["args"]["players"], json!({"kind":"All"}));
+    assert_eq!(discard["args"]["players"], node!({"kind":"All"}));
     printed_types(&reading, &["Sorcery"]);
 }
 
@@ -86,7 +86,7 @@ fn a_beheld_dragon_lets_that_spell_ask_for_more() {
     assert_eq!(pay("paid")["player"], pay("unpaid")["player"]);
     assert_eq!(
         pay("paid")["cost"]["parts"][0]["Mana"],
-        json!([{"Generic":4}])
+        node!([{"Generic":4}])
     );
     printed_types(&reading, &["Instant"]);
 }
@@ -111,8 +111,8 @@ fn a_replacing_action_may_trail_its_condition() {
     );
     let branch = branch(&reading, "AdditionalCost");
     let amount = |side: &str| effects(&branch[side])[0]["args"]["amount"].clone();
-    assert_eq!(amount("paid"), json!({"kind":"Constant","args":4}));
-    assert_eq!(amount("unpaid"), json!({"kind":"Constant","args":2}));
+    assert_eq!(amount("paid"), node!({"kind":"Constant","args":4}));
+    assert_eq!(amount("unpaid"), node!({"kind":"Constant","args":2}));
     printed_types(&reading, &["Sorcery"]);
 }
 
@@ -127,7 +127,7 @@ fn a_leading_condition_may_raise_damage_with_its_recipient_unsaid() {
     let damage = |side: &str| effects(&additional[side])[0]["args"].clone();
     assert_eq!(
         damage("paid")["amount"],
-        json!({"kind":"Constant","args":4})
+        node!({"kind":"Constant","args":4})
     );
     assert_eq!(damage("paid")["recipients"], damage("unpaid")["recipients"]);
     printed_types(&reading, &["Instant"]);
@@ -137,7 +137,7 @@ fn a_leading_condition_may_raise_damage_with_its_recipient_unsaid() {
     );
     let branch = branch(&reading, "Kicker");
     let source = |side: &str| effects(&branch[side])[0]["args"]["source"].clone();
-    assert_eq!(source("paid"), json!({"kind":"Source"}));
+    assert_eq!(source("paid"), node!({"kind":"Source"}));
     assert_eq!(source("paid"), source("unpaid"));
     printed_types(&reading, &["Instant"]);
 }
@@ -158,7 +158,7 @@ fn a_returned_card_deals_the_damage_it_names() {
     let result = moved["args"]["result"].clone();
     assert_eq!(
         damage["args"]["operation"]["args"]["source"],
-        json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+        node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
     );
     printed(&reading);
 }

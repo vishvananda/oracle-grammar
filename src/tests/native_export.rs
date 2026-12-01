@@ -1,8 +1,8 @@
 use super::*;
-use serde_json::json;
+use crate::model::value::node;
 
 fn raw(id: &str, name: &str, text: &str) -> Value {
-    json!({"oracle_id":id,"name":name,"layout":"normal","type_line":"Instant","mana_cost":"{U}","oracle_text":text})
+    node!({"oracle_id":id,"name":name,"layout":"normal","type_line":"Instant","mana_cost":"{U}","oracle_text":text})
 }
 
 #[test]
@@ -10,7 +10,7 @@ fn sticker_sheet_export_preserves_costs_abilities_and_stats() {
     let engine = crate::test_support::engine();
     let name = "Three Hot Dog Words";
     let text = "{TK}{TK} — Flying\n{TK}{TK}{TK} — 4/5";
-    let faces = scryfall(&[json!({
+    let faces = scryfall(&[node!({
         "oracle_id":"sheet", "layout":"normal", "name":name,
         "type_line":"Stickers", "oracle_text":text
     })])
@@ -19,7 +19,7 @@ fn sticker_sheet_export_preserves_costs_abilities_and_stats() {
     assert_eq!(row["status"], "unique", "{}", row);
     assert_eq!(row["format_version"], 2);
     let mut card: ir::UnifiedCard =
-        serde_json::from_value(row["readings"][0]["card"].clone()).unwrap();
+        crate::model::value::from_value(&row["readings"][0]["card"]).unwrap();
     assert!(card.faces.is_empty());
     validate::unified(&card).unwrap();
     assert_eq!(
@@ -72,7 +72,7 @@ fn sticker_sheet_export_preserves_costs_abilities_and_stats() {
 
 #[test]
 fn plane_type_line_keeps_the_printed_compound_subtype() {
-    let faces = scryfall(&[json!({
+    let faces = scryfall(&[node!({
         "oracle_id":"plane", "layout":"planar", "name":"Example Plane",
         "type_line":"Plane — Unknown Planet",
         "oracle_text":"Whenever chaos ensues, draw a card."
@@ -80,8 +80,8 @@ fn plane_type_line_keeps_the_printed_compound_subtype() {
     .unwrap();
     let (characteristics, _) = faces[0].context.as_ref().unwrap();
     assert_eq!(
-        serde_json::to_value(&characteristics.subtypes).unwrap(),
-        json!(["UnknownPlanet"])
+        crate::model::value::to_value(&characteristics.subtypes).unwrap(),
+        node!(["UnknownPlanet"])
     );
 }
 
@@ -94,7 +94,7 @@ fn source_printer_can_split_coalesced_triggers() {
         "Whenever a creature an opponent controls enters, Gideon deals 1 damage to that player.\n",
         "Whenever an opponent activates a loyalty ability, Gideon deals 1 damage to that player."
     );
-    let faces = scryfall(&[json!({
+    let faces = scryfall(&[node!({
         "oracle_id":"joined", "layout":"normal", "name":name,
         "type_line":"Legendary Creature — Human Soldier", "mana_cost":"{2}{W}",
         "power":"3", "toughness":"3", "oracle_text":text,
@@ -102,7 +102,7 @@ fn source_printer_can_split_coalesced_triggers() {
     .unwrap();
     let row = outcome(engine, &faces[0]);
     assert_eq!(row["status"], "unique", "{}", row);
-    let context = serde_json::from_value(row["context"].clone()).unwrap();
+    let context = crate::model::value::from_value(&row["context"]).unwrap();
     let reading = CardReading {
         abilities: row["readings"][0]["card"]["abilities"].clone(),
         notes: Vec::new(),
@@ -120,7 +120,7 @@ fn source_printer_can_split_coalesced_triggers() {
 fn source_identity_includes_record_and_face_position() {
     let records = vec![
         raw("one", "Same", "Draw a card."),
-        json!({"oracle_id":"two","name":"Pair","layout":"split","card_faces":[
+        node!({"oracle_id":"two","name":"Pair","layout":"split","card_faces":[
             {"name":"Same","type_line":"Instant","oracle_text":"Draw two cards."},
             {"name":"Other","type_line":"Sorcery","oracle_text":"Draw a card."}
         ]}),
@@ -140,16 +140,16 @@ fn superscript_draw_uses_a_typed_exponent() {
         "(2⁰ = 1, 2¹ = 2, 2² = 4, 2³ = 8, 2⁴ = 16, 2⁵ = 32, and so on.)"
     );
     let mut source = raw("power", "Exponential Example", text);
-    source["mana_cost"] = json!("{X}{U}");
+    source["mana_cost"] = node!("{X}{U}");
     let faces = scryfall(&[source.clone()]).unwrap();
     let row = outcome(engine, &faces[0]);
     assert_eq!(row["status"], "unique", "{}", row);
     let spell = &row["readings"][0]["card"]["abilities"][0];
     assert_eq!(
         spell["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"],
-        json!({"kind":"Exponentiate","args":[{"kind":"Constant","args":2},{"kind":"AnnouncedX"}]})
+        node!({"kind":"Exponentiate","args":[{"kind":"Constant","args":2},{"kind":"AnnouncedX"}]})
     );
-    source["oracle_text"] = json!(text.replace("2ˣ", "3ˣ"));
+    source["oracle_text"] = node!(text.replace("2ˣ", "3ˣ"));
     assert_eq!(
         outcome(engine, &scryfall(&[source]).unwrap()[0])["stage"],
         "lexical"
@@ -164,19 +164,19 @@ fn rainbow_cost_note_checks_the_source_symbol() {
         "two or more colors of mana. This card is all colors.)\nFlying"
     );
     let mut source = raw("rainbow", "Colored Example", text);
-    source["mana_cost"] = json!("{2}{Z}");
-    source["type_line"] = json!("Creature");
+    source["mana_cost"] = node!("{2}{Z}");
+    source["type_line"] = node!("Creature");
     let row = outcome(engine, &scryfall(&[source.clone()]).unwrap()[0]);
     assert_eq!(row["status"], "unique", "{}", row);
     assert_eq!(
         row["readings"][0]["card"]["characteristics"]["mana_cost"],
-        json!([{"Generic":2},"Rainbow"])
+        node!([{"Generic":2},"Rainbow"])
     );
     assert_eq!(
         row["readings"][0]["notes"],
-        json!([{"kind":"ManaCost","args":{"slot":1}}])
+        node!([{"kind":"ManaCost","args":{"slot":1}}])
     );
-    source["mana_cost"] = json!("{2}{W}");
+    source["mana_cost"] = node!("{2}{W}");
     assert_eq!(
         outcome(engine, &scryfall(&[source]).unwrap()[0])["stage"],
         "binding"
@@ -187,7 +187,7 @@ fn rainbow_cost_note_checks_the_source_symbol() {
 fn native_export_validates_and_keeps_refusals_explicit() {
     let engine = crate::test_support::engine();
     let mut unsupported = raw("three", "Unsupported stats", "Flying");
-    unsupported["power"] = json!("*");
+    unsupported["power"] = node!("*");
     let faces = scryfall(&[
         raw("one", "Synthetic draw", "Draw a card."),
         raw("two", "Unknown", "Nonsense not in Oracle."),
@@ -196,11 +196,11 @@ fn native_export_validates_and_keeps_refusals_explicit() {
     .unwrap();
     let rows: Vec<_> = faces.iter().map(|f| outcome(engine, f)).collect();
     assert_eq!(rows[0]["status"], "unique", "{}", rows[0]);
-    let card: ir::Card = serde_json::from_value(rows[0]["readings"][0]["card"].clone()).unwrap();
+    let card: ir::Card = crate::model::value::from_value(&rows[0]["readings"][0]["card"]).unwrap();
     validate::card(&card).unwrap();
     assert_eq!(rows[1]["status"], "refused");
     assert_eq!(rows[2]["stage"], "unsupported_source");
-    assert_eq!(rows[2]["readings"], json!([]));
+    assert_eq!(rows[2]["readings"], node!([]));
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn empower_jace_explanations_keep_the_actual_count() {
         &abilities[0]["args"]["ability"]["args"]["body"]["instructions"][0]["args"]["operation"];
     assert_eq!(
         operation["args"]["action"]["EmpowerJace"]["amount"],
-        json!({"kind":"Constant","args":2}),
+        node!({"kind":"Constant","args":2}),
         "{abilities}"
     );
     assert_eq!(outcome(engine, &faces[1])["status"], "refused");
@@ -240,12 +240,12 @@ fn a_prepared_entry_licenses_the_prepared_cast_reminder() {
         "Synthetic preparer",
         &format!("This creature enters prepared. {reminder}"),
     );
-    prepared["type_line"] = json!("Creature — Human");
-    prepared["power"] = json!("2");
-    prepared["toughness"] = json!("2");
+    prepared["type_line"] = node!("Creature — Human");
+    prepared["power"] = node!("2");
+    prepared["toughness"] = node!("2");
     let mut unrelated = prepared.clone();
-    unrelated["oracle_id"] = json!("unrelated");
-    unrelated["oracle_text"] = json!(format!("This creature enters tapped. {reminder}"));
+    unrelated["oracle_id"] = node!("unrelated");
+    unrelated["oracle_text"] = node!(format!("This creature enters tapped. {reminder}"));
     let faces = scryfall(&[prepared, unrelated]).unwrap();
     let parsed = outcome(engine, &faces[0]);
     assert_eq!(parsed["status"], "unique", "{parsed}");
@@ -253,7 +253,7 @@ fn a_prepared_entry_licenses_the_prepared_cast_reminder() {
     assert_eq!(replacement["kind"], "Replacement");
     assert_eq!(
         replacement["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["change"],
-        json!({"Entry":"Prepared"})
+        node!({"Entry":"Prepared"})
     );
     assert_eq!(outcome(engine, &faces[1])["status"], "refused");
 }
@@ -265,12 +265,12 @@ fn resource_limit_cannot_export_partial_success() {
     let faces = scryfall(&[raw("one", "Draw", "Draw a card.")]).unwrap();
     let row = outcome(&engine, &faces[0]);
     assert_eq!(row["status"], "limit");
-    assert_eq!(row["readings"], json!([]));
+    assert_eq!(row["readings"], node!([]));
 }
 
 #[test]
 fn every_supported_reading_survives_export() {
-    let one: Vec<ir::Ability> = serde_json::from_value(
+    let one: Vec<ir::Ability> = crate::model::value::from_value(
         crate::test_support::engine()
             .parse("Synthetic example", "Draw a card.")
             .unwrap()
@@ -278,7 +278,7 @@ fn every_supported_reading_survives_export() {
             .clone(),
     )
     .unwrap();
-    let two: Vec<ir::Ability> = serde_json::from_value(
+    let two: Vec<ir::Ability> = crate::model::value::from_value(
         crate::test_support::engine()
             .parse("Synthetic example", "Draw two cards.")
             .unwrap()
@@ -288,11 +288,11 @@ fn every_supported_reading_survives_export() {
     .unwrap();
     let readings = vec![
         CardReading {
-            abilities: json!(one),
+            abilities: node!(one),
             notes: vec![],
         },
         CardReading {
-            abilities: json!(two),
+            abilities: node!(two),
             notes: vec![],
         },
     ];
@@ -308,7 +308,7 @@ fn every_supported_reading_survives_export() {
 
 #[test]
 fn provider_fields_are_converted_without_reference_rules() {
-    let face = json!({"oracle_id":"one","name":"Body","layout":"normal", "type_line":"Legendary Creature — Elf Druid", "mana_cost":"{2}{G}{W/U}{B/P}", "power":"1", "toughness":"2", "oracle_text":"Flying"});
+    let face = node!({"oracle_id":"one","name":"Body","layout":"normal", "type_line":"Legendary Creature — Elf Druid", "mana_cost":"{2}{G}{W/U}{B/P}", "power":"1", "toughness":"2", "oracle_text":"Flying"});
     let faces = scryfall(&[face]).unwrap();
     let (c, printed) = faces[0].context.as_ref().unwrap();
     assert_eq!(c.subtypes.len(), 2);
@@ -321,15 +321,15 @@ fn provider_fields_are_converted_without_reference_rules() {
 #[test]
 fn compound_subtypes_can_share_a_type_line() {
     let mut known = raw("known", "Synthetic doctor", "Flying");
-    known["type_line"] = json!("Legendary Creature — Time Lord Doctor");
+    known["type_line"] = node!("Legendary Creature — Time Lord Doctor");
     let mut unknown = known.clone();
-    unknown["type_line"] = json!("Legendary Creature — Time Lord UnknownSubtype");
+    unknown["type_line"] = node!("Legendary Creature — Time Lord UnknownSubtype");
     let mut over_limit = known.clone();
-    over_limit["type_line"] = json!(format!("Creature — {}", "Doctor ".repeat(33)));
+    over_limit["type_line"] = node!(format!("Creature — {}", "Doctor ".repeat(33)));
     let faces = scryfall(&[known, unknown, over_limit]).unwrap();
     assert_eq!(
-        json!(faces[0].context.as_ref().unwrap().0.subtypes),
-        json!(["TimeLord", "Doctor"])
+        node!(faces[0].context.as_ref().unwrap().0.subtypes),
+        node!(["TimeLord", "Doctor"])
     );
     assert!(faces[1].context.is_err());
     assert!(faces[2].context.is_err());
@@ -339,23 +339,23 @@ fn compound_subtypes_can_share_a_type_line() {
 fn variable_stats_require_a_matching_source_definition() {
     let text = "This creature's power is equal to 1 plus the number of creatures you control.";
     let mut defined = raw("defined", "Synthetic Star", text);
-    defined["type_line"] = json!("Creature — Elf");
-    defined["power"] = json!("1+*");
-    defined["toughness"] = json!("3");
+    defined["type_line"] = node!("Creature — Elf");
+    defined["power"] = node!("1+*");
+    defined["toughness"] = node!("3");
     let mut mismatched = defined.clone();
-    mismatched["power"] = json!("2+*");
+    mismatched["power"] = node!("2+*");
     let mut unrelated = defined.clone();
-    unrelated["oracle_text"] = json!("Flying");
+    unrelated["oracle_text"] = node!("Flying");
     let faces = scryfall(&[defined, mismatched, unrelated]).unwrap();
     let engine = crate::test_support::engine();
     let row = outcome(engine, &faces[0]);
     assert_eq!(row["status"], "unique", "{row}");
     assert_eq!(
         row["readings"][0]["card"]["characteristics"]["power_toughness"],
-        json!([1, 3])
+        node!([1, 3])
     );
     let context: crate::engine::CardInputContext =
-        serde_json::from_value(row["context"].clone()).unwrap();
+        crate::model::value::from_value(&row["context"]).unwrap();
     assert_eq!(context.printed_power_toughness.values(), None);
     let reading = CardReading {
         abilities: row["readings"][0]["card"]["abilities"].clone(),
@@ -375,7 +375,7 @@ fn variable_stats_require_a_matching_source_definition() {
     for face in &faces[1..] {
         let rejected = outcome(engine, face);
         assert_eq!(rejected["stage"], "binding", "{rejected}");
-        assert_eq!(rejected["readings"], json!([]));
+        assert_eq!(rejected["readings"], node!([]));
     }
 }
 
@@ -386,16 +386,16 @@ fn source_print_keys_preserve_legendary_short_names() {
         "Anaxor Ember Speaker",
         "When Anaxor enters, draw a card.",
     );
-    record["type_line"] = json!("Legendary Creature — Human Wizard");
-    record["power"] = json!("2");
-    record["toughness"] = json!("3");
+    record["type_line"] = node!("Legendary Creature — Human Wizard");
+    record["power"] = node!("2");
+    record["toughness"] = node!("3");
     let faces = scryfall(&[record]).unwrap();
     let face = &faces[0];
     let engine = crate::test_support::engine();
     let row = outcome(engine, face);
     assert_eq!(row["status"], "unique", "{row}");
     let context: crate::engine::CardInputContext =
-        serde_json::from_value(row["context"].clone()).unwrap();
+        crate::model::value::from_value(&row["context"]).unwrap();
     let reading = CardReading {
         abilities: row["readings"][0]["card"]["abilities"].clone(),
         notes: vec![],
@@ -424,7 +424,7 @@ fn printed_cost_explanations_roundtrip_with_matching_mana() {
         let text = format!("({explanation})\nDraw a card.");
         let mut input = raw("printed", "Synthetic", &text);
         let mismatched = input.clone();
-        input["mana_cost"] = json!(symbol);
+        input["mana_cost"] = node!(symbol);
         let faces = scryfall(&[input, mismatched]).unwrap();
         let context = &faces[0].context.as_ref().unwrap().0;
         let parsed = engine.parse_card("Synthetic", &text, context).unwrap();
@@ -592,7 +592,7 @@ fn contextual_action_amount_is_checked_in_both_directions() {
     );
     let mut edited = reading.clone();
     let action = edited.abilities.pointer_mut("/0/args/ability/args/body/instructions/0/args/operation/args/action/Monstrosity/amount/args").unwrap();
-    *action = json!(6);
+    *action = node!(6);
     let printed = engine
         .print_card_keyed(name, &edited, &context, &[])
         .unwrap()
@@ -676,7 +676,7 @@ fn typecycling_reminder_agrees_on_payment_and_search() {
         *edited
             .abilities
             .pointer_mut("/0/args/ability/args/ability/args/cost/parts/0/Mana/0/Generic")
-            .unwrap() = json!(3);
+            .unwrap() = node!(3);
         assert_eq!(
             engine
                 .print_card_keyed(name, &edited, &context, &[])
@@ -738,12 +738,12 @@ fn layout_notes_require_the_printed_battle_or_scheme() {
     let battle = "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, draw a card.";
     let scheme = "(An ongoing scheme remains face up until it's abandoned.)\nAt the beginning of your upkeep, draw a card.";
     let records = [
-        json!({"oracle_id":"battle","name":"Front // Back","layout":"transform","card_faces":[
+        node!({"oracle_id":"battle","name":"Front // Back","layout":"transform","card_faces":[
             {"name":"Front","type_line":"Battle — Siege","defense":"4","oracle_text":battle},
             {"name":"Back","type_line":"Creature — Elf","power":"1","toughness":"2","oracle_text":"Flying"}
         ]}),
-        json!({"oracle_id":"scheme","name":"Synthetic scheme","layout":"scheme","type_line":"Ongoing Scheme","oracle_text":scheme}),
-        json!({"oracle_id":"wrong","name":"Non-ongoing scheme","layout":"scheme","type_line":"Scheme","oracle_text":scheme}),
+        node!({"oracle_id":"scheme","name":"Synthetic scheme","layout":"scheme","type_line":"Ongoing Scheme","oracle_text":scheme}),
+        node!({"oracle_id":"wrong","name":"Non-ongoing scheme","layout":"scheme","type_line":"Scheme","oracle_text":scheme}),
     ];
     let faces = scryfall(&records).unwrap();
     let engine = crate::test_support::engine();
@@ -790,15 +790,15 @@ fn ambiguity_is_reported_through_the_complete_export_path() {
 #[test]
 fn absent_mana_cost_is_not_a_zero_mana_cost() {
     let mut land = raw("one", "Plain land", "");
-    land["type_line"] = json!("Land");
-    land["mana_cost"] = json!("");
+    land["type_line"] = node!("Land");
+    land["mana_cost"] = node!("");
     let mut zero = raw("two", "Zero", "");
-    zero["mana_cost"] = json!("{0}");
+    zero["mana_cost"] = node!("{0}");
     let faces = scryfall(&[land, zero]).unwrap();
     assert!(faces[0].context.as_ref().unwrap().0.mana_cost.is_none());
     assert_eq!(
-        serde_json::to_value(&faces[1].context.as_ref().unwrap().0.mana_cost).unwrap(),
-        json!([{"Generic":0}])
+        crate::model::value::to_value(&faces[1].context.as_ref().unwrap().0.mana_cost).unwrap(),
+        node!([{"Generic":0}])
     );
 }
 
@@ -898,8 +898,8 @@ fn presentation_keeps_native_meaning_and_exact_wording() {
         let ability = &row["readings"][0]["card"]["abilities"];
         assert_eq!(ability.as_array().unwrap().len(), 1, "{text}: {row}");
         assert_eq!(ability[0]["kind"], "WithPresentation", "{text}");
-        assert_eq!(ability[0]["args"]["label"], json!(label), "{text}");
-        assert_eq!(ability[0]["args"]["reminder"], json!(reminder), "{text}");
+        assert_eq!(ability[0]["args"]["label"], node!(label), "{text}");
+        assert_eq!(ability[0]["args"]["reminder"], node!(reminder), "{text}");
         let meaning = crate::engine::semantic_abilities(ability).unwrap();
         let baseline = outcome(engine, &faces[1]);
         assert!(
@@ -955,11 +955,11 @@ fn layout_reminders_bind_to_the_native_face_and_source_record() {
         "Draw a card. (Then exile this card. You may cast the creature later from exile.)";
     let room = "When you unlock this door, draw a card.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)";
     let records = [
-        json!({"oracle_id":"adventure","layout":"adventure","name":"Creature // Quest","card_faces":[
+        node!({"oracle_id":"adventure","layout":"adventure","name":"Creature // Quest","card_faces":[
             {"name":"Creature","type_line":"Creature — Human","power":"1","toughness":"1"},
             {"name":"Quest","type_line":"Sorcery — Adventure","oracle_text":adventure}
         ]}),
-        json!({"oracle_id":"room","layout":"split","name":"Library // Hall","card_faces":[
+        node!({"oracle_id":"room","layout":"split","name":"Library // Hall","card_faces":[
             {"name":"Library","type_line":"Enchantment — Room","oracle_text":room},
             {"name":"Hall","type_line":"Enchantment — Room"}
         ]}),
@@ -978,7 +978,7 @@ fn layout_reminders_bind_to_the_native_face_and_source_record() {
             abilities: row["readings"][0]["card"]["abilities"].clone(),
             notes: vec![CardNote::LayoutReminder(note)],
         };
-        assert_eq!(row["readings"][0]["notes"], json!(reading.notes));
+        assert_eq!(row["readings"][0]["notes"], node!(reading.notes));
         let context = &face.context.as_ref().unwrap().0;
         let trail = engine
             .card_key_of(&face.name, &reading, context, &face.text, true)
@@ -994,7 +994,7 @@ fn layout_reminders_bind_to_the_native_face_and_source_record() {
     }
 
     let mut wrong = records[0].clone();
-    wrong["card_faces"][0]["type_line"] = json!("Artifact");
+    wrong["card_faces"][0]["type_line"] = node!("Artifact");
     let wrong = scryfall(&[wrong]).unwrap();
     assert_eq!(outcome(engine, &wrong[1])["stage"], "source_context");
     let wrong = scryfall(&[raw("ordinary", "Quest", adventure)]).unwrap();
@@ -1015,7 +1015,7 @@ fn edited_scry_amount_prints_in_the_action_and_its_reminder() {
         .pop()
         .unwrap();
     let amount = "/0/args/ability/args/body/instructions/0/args/operation/args/amount/args";
-    *reading.abilities.pointer_mut(amount).unwrap() = json!(3);
+    *reading.abilities.pointer_mut(amount).unwrap() = node!(3);
     let printed = engine
         .print_card_keyed(name, &reading, context, &[])
         .unwrap()
@@ -1034,7 +1034,7 @@ fn saga_reminder_prints_the_current_final_chapter() {
     let name = "Synthetic Saga";
     let text = "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after II.)\nI — Draw a card.\nII — Draw two cards.";
     let mut record = raw("one", name, text);
-    record["type_line"] = json!("Enchantment — Saga");
+    record["type_line"] = node!("Enchantment — Saga");
     let faces = scryfall(&[record]).unwrap();
     let face = &faces[0];
     let context = &face.context.as_ref().unwrap().0;
@@ -1059,7 +1059,7 @@ fn saga_reminder_prints_the_current_final_chapter() {
         .as_array_mut()
         .unwrap();
     let mut third = stage[1].clone();
-    third["args"]["event"]["SagaChapter"] = json!(3);
+    third["args"]["event"]["SagaChapter"] = node!(3);
     stage.push(third);
     let edited =
         text.replace("Sacrifice after II.", "Sacrifice after III.") + "\nIII — Draw two cards.";
@@ -1085,8 +1085,8 @@ fn saga_reminder_prints_the_current_final_chapter() {
 fn meld_reminder_requires_the_other_printed_component() {
     let text = "Draw a card.\n(Melds with Graf Rats.)";
     let mut record = raw("front", "Synthetic meld component", text);
-    record["layout"] = json!("meld");
-    record["all_parts"] = json!([
+    record["layout"] = node!("meld");
+    record["all_parts"] = node!([
         {"component":"meld_part","name":"Synthetic meld component"},
         {"component":"meld_result","name":"Synthetic result"},
         {"component":"meld_part","name":"Graf Rats"}
@@ -1113,6 +1113,6 @@ fn meld_reminder_requires_the_other_printed_component() {
         Some(text)
     );
 
-    face.source["all_parts"][2]["name"] = json!("Different partner");
+    face.source["all_parts"][2]["name"] = node!("Different partner");
     assert_eq!(outcome(engine, face)["stage"], "source_context");
 }

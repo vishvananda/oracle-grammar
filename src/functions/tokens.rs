@@ -1,6 +1,6 @@
 //! One reversible operation on a token description: its intrinsic abilities.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn with_token_abilities(base: &Value, abilities: &Value) -> Result<Value, String> {
     let mut recipe = base.clone();
@@ -26,7 +26,7 @@ pub(crate) fn unify_token_abilities<'p, 'v>(
         return Vec::new();
     };
     let mut stripped = value.clone();
-    stripped["Defined"]["abilities"] = json!([]);
+    stripped["Defined"]["abilities"] = node!([]);
     base.unify_made(&stripped, &bindings)
         .into_iter()
         .flat_map(|b| abilities.unify(list, b))
@@ -87,8 +87,8 @@ mod tests {
 
     #[test]
     fn appended_abilities_keep_the_exact_intrinsic_prefix() {
-        let base = json!({"Defined":{"abilities":[{"kind":"IntrinsicFood"}],"subtypes":["Food"]}});
-        let suffix = json!([{"kind":"Vanishing"}, {"kind":"Triggered"}]);
+        let base = node!({"Defined":{"abilities":[{"kind":"IntrinsicFood"}],"subtypes":["Food"]}});
+        let suffix = node!([{"kind":"Vanishing"}, {"kind":"Triggered"}]);
         let value = append_token_abilities(&base, &suffix).unwrap();
         let args = [
             Pattern::Value(base.clone()),
@@ -98,13 +98,13 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].get("added"), Some(&suffix));
         let mut changed = value.clone();
-        changed["Defined"]["abilities"][0] = json!({"kind":"Other"});
+        changed["Defined"]["abilities"][0] = node!({"kind":"Other"});
         assert!(unify_appended_token_abilities(&args, &changed, Bindings::new()).is_empty());
-        assert!(append_token_abilities(&base, &json!(vec![0; 16])).is_err());
+        assert!(append_token_abilities(&base, &node!(vec![0; 16])).is_err());
         assert!(
             unify_appended_token_abilities(
                 &args,
-                &json!({"Defined":{"abilities":vec![0; 17]}}),
+                &node!({"Defined":{"abilities":vec![0; 17]}}),
                 Bindings::new()
             )
             .is_empty()
@@ -115,10 +115,10 @@ mod tests {
     fn attaching_and_extracting_abilities_are_inverses() {
         for color in ["White", "Blue", "Green"] {
             for size in [0, 1, 3] {
-                let base = json!({"Defined":{"colors":[color],"abilities":[],"subtypes":["Elf"]}});
+                let base = node!({"Defined":{"colors":[color],"abilities":[],"subtypes":["Elf"]}});
                 let abilities = Value::Array(
                     (0..size)
-                        .map(|_| json!({"kind":"Keyword","args":{"kind":"Flying"}}))
+                        .map(|_| node!({"kind":"Keyword","args":{"kind":"Flying"}}))
                         .collect(),
                 );
                 let value = with_token_abilities(&base, &abilities).unwrap();
@@ -140,7 +140,7 @@ mod tests {
                 );
             }
         }
-        assert!(with_token_abilities(&json!({"Copy":{}}), &json!([])).is_err());
-        assert!(with_token_abilities(&json!({"Defined":{"abilities":[1]}}), &json!([])).is_err());
+        assert!(with_token_abilities(&node!({"Copy":{}}), &node!([])).is_err());
+        assert!(with_token_abilities(&node!({"Defined":{"abilities":[1]}}), &node!([])).is_err());
     }
 }

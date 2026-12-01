@@ -21,8 +21,8 @@ fn a_self_entry_trigger_prints_its_subjects_cast_x() {
     let name = "Farmer Cotton";
     let text =
         "When Farmer Cotton enters, create X 1/1 white Halfling creature tokens and X Food tokens.";
-    let source_x = json!({"kind": "CastX", "args": {"kind": "Source"}}).to_string();
-    let subject_x = json!({"kind": "CastX", "args": {"kind": "EventSubject"}}).to_string();
+    let source_x = node!({"kind": "CastX", "args": {"kind": "Source"}}).to_string();
+    let subject_x = node!({"kind": "CastX", "args": {"kind": "EventSubject"}}).to_string();
     let written = only_reading(name, text).to_string();
     assert!(written.contains(&source_x), "{written}");
     let lowered: Value = serde_json::from_str(&written.replace(&source_x, &subject_x)).unwrap();
@@ -37,7 +37,7 @@ fn triggers_join_when_their_bodies_differ_only_in_how_they_name_the_source() {
     let name = "Pashalik Mons";
     let text = "Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.";
     let trigger = |objects: Value, source: &str| {
-        json!({"kind": "Triggered", "args": {
+        node!({"kind": "Triggered", "args": {
             "event": {"ZoneChange": {"objects": objects, "from": "Battlefield", "to": "Graveyard"}},
             "intervening_if": null, "limits": {"per_turn": null, "total": null},
             "announcement": {"targets": [{"slot": 0, "kind": "DamageRecipient",
@@ -48,12 +48,12 @@ fn triggers_join_when_their_bodies_differ_only_in_how_they_name_the_source() {
                 "recipients": {"kind": "Targets", "args": 0},
                 "amount": {"kind": "Constant", "args": 1}, "preventable": true}}}}]}}})
     };
-    let itself = json!({"kind": "SameObject", "args": {"kind": "Source"}});
-    let another = json!({"kind": "AllOf", "args": [
+    let itself = node!({"kind": "SameObject", "args": {"kind": "Source"}});
+    let another = node!({"kind": "AllOf", "args": [
         {"kind": "Not", "args": itself},
         {"kind": "AllOf", "args": [{"kind": "Subtype", "args": "Goblin"},
             {"kind": "ControlledBy", "args": {"kind": "One", "args": {"kind": "AbilityController"}}}]}]});
-    let lowered = json!([trigger(itself, "EventSubject"), trigger(another, "Source")]);
+    let lowered = node!([trigger(itself, "EventSubject"), trigger(another, "Source")]);
     let types = ["Creature".to_string()];
     assert_eq!(keyed(name, &lowered, &types, text).as_deref(), Some(text));
 }
@@ -266,7 +266,7 @@ fn a_reference_form_prints_along_its_canonical_derivation() {
             case["name"].as_str().unwrap(),
             case["text"].as_str().unwrap(),
         );
-        let types: Vec<String> = serde_json::from_value(case["types"].clone()).unwrap();
+        let types: Vec<String> = crate::model::value::from_value(&case["types"]).unwrap();
         let reference = &case["reference"];
         assert_ne!(*reference, only_reading(name, text));
         if case["plain"] == true {
@@ -288,14 +288,14 @@ fn a_reference_form_prints_along_its_canonical_derivation() {
 fn a_granted_ability_tests_its_granting_aura_as_it() {
     let name = "Heliod's Punishment";
     let text = "Enchant creature\nThis Aura enters with four task counters on it.\nEnchanted creature can't attack or block. It loses all abilities and has \"{T}: Remove a task counter from Heliod's Punishment. Then if it has no task counters on it, destroy Heliod's Punishment.\"";
-    let face = json!({"characteristics": {"supertypes": [], "card_types": ["Enchantment"],
+    let face = node!({"characteristics": {"supertypes": [], "card_types": ["Enchantment"],
         "subtypes": ["Aura"], "mana_cost": [{"Generic": 1}, {"Color": "White"}],
         "color_indicator": [], "power_toughness": null, "loyalty": null, "defense": null}});
-    let context = serde_json::from_value(face["characteristics"].clone()).unwrap();
+    let context = crate::model::value::from_value(&face["characteristics"]).unwrap();
     let parsed = engine().parse_card(name, text, &context).unwrap();
     assert_eq!(parsed.readings.len(), 1);
     let abilities = &parsed.readings[0].abilities;
-    let granting = json!({"kind": "GrantingObject"}).to_string();
+    let granting = node!({"kind": "GrantingObject"}).to_string();
     assert_eq!(abilities.to_string().matches(&granting).count(), 3);
     let types = crate::corpus::print_context(&face);
     let key = engine()

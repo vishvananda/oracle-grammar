@@ -16,7 +16,7 @@ fn entering_counters_take_their_number_from_the_where_clause() {
     let counted = amounts(&reading, "CountObjects");
     assert_eq!(
         counted[0]["args"]["scope"],
-        json!({"Players":{"zone":"Graveyard","players":{"kind":"All"}}})
+        node!({"Players":{"zone":"Graveyard","players":{"kind":"All"}}})
     );
     assert!(amounts(&reading, "AnnouncedX").is_empty());
     assert_eq!(printed(&reading), text);
@@ -81,13 +81,13 @@ fn shared_x_is_captured_after_the_prefix_and_prints_from_edited_operands() {
             "Destroy target creature. You draw X cards and you lose X life, where X is the \
              number of counters on that creature.",
             "Destroy",
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
         ),
         (
             "Put a +1/+1 counter on this creature. Then you draw X cards and lose X life, \
              where X is the number of counters on this creature.",
             "PutCounters",
-            json!({"kind":"Source"}),
+            node!({"kind":"Source"}),
         ),
     ] {
         let mut reading = compositional(text);
@@ -106,12 +106,12 @@ fn shared_x_is_captured_after_the_prefix_and_prints_from_edited_operands() {
         for instruction in &instructions[2..] {
             assert_eq!(
                 instruction["args"]["operation"]["args"]["amount"],
-                json!({"kind":"BoundValue","args":instructions[1]["args"]["result"]})
+                node!({"kind":"BoundValue","args":instructions[1]["args"]["result"]})
             );
         }
         printed_types(&reading, &["Sorcery"]);
         reading[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["value"]["args"]
-            ["kind"] = json!({"Named":"ChargeCounter"});
+            ["kind"] = node!({"Named":"ChargeCounter"});
         let edited = printed_types(&reading, &["Sorcery"]);
         assert!(edited.contains("charge counters"), "{edited}");
     }
@@ -224,7 +224,7 @@ fn editing_a_named_card_population_prints_its_current_zone() {
     // The shared value can occur inside the replacement tree; edit its typed zone.
     fn library(value: &mut Value) {
         if value["kind"] == "Zone" && value["args"]["filter"]["kind"] == "Name" {
-            value["args"]["scope"]["Players"]["zone"] = json!("Library");
+            value["args"]["scope"]["Players"]["zone"] = node!("Library");
         }
         match value {
             Value::Object(fields) => fields.values_mut().for_each(library),
@@ -248,7 +248,7 @@ fn a_same_name_population_keeps_the_cast_spell_and_its_own_zone() {
     assert_eq!(counted[0]["args"]["scope"]["Players"]["zone"], "Library");
     assert_eq!(
         counted[0]["args"]["filter"],
-        json!({"kind":"SharesNameWith","args":{"kind":"EventSubject"}})
+        node!({"kind":"SharesNameWith","args":{"kind":"EventSubject"}})
     );
     printed(&reading);
 }

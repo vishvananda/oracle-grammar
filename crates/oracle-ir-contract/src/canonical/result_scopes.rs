@@ -1,10 +1,10 @@
+use crate::value::{Value, node};
 use crate::{canonical, ir::Ability, validate};
-use serde_json::{Value, json};
 fn norm(mut v: Value) -> Value {
-    let a: Vec<Ability> = serde_json::from_value(v.clone()).unwrap();
+    let a: Vec<Ability> = crate::value::from_value(&v).unwrap();
     validate::abilities(&a).unwrap();
     canonical::abilities(&mut v).unwrap();
-    let a: Vec<Ability> = serde_json::from_value(v.clone()).unwrap();
+    let a: Vec<Ability> = crate::value::from_value(&v).unwrap();
     validate::abilities(&a).unwrap();
     let mut twice = v.clone();
     canonical::abilities(&mut twice).unwrap();
@@ -26,21 +26,21 @@ fn delayed_local_read_does_not_make_its_creators_result_live() {
     );
 }
 fn effect(id: u32, op: Value) -> Value {
-    json!({"kind":"Effect","args":{"result":id,"operation":op}})
+    node!({"kind":"Effect","args":{"result":id,"operation":op}})
 }
 fn capture(outer: u32, creator: u32) -> Value {
     let mut p = pair()["collision_input"].clone();
     let steps = p[0]["args"]["body"]["instructions"].as_array_mut().unwrap();
-    steps[0]["args"]["result"] = json!(creator);
-    steps[0]["args"]["operation"]["args"]["body"]["instructions"] = json!([effect(
+    steps[0]["args"]["result"] = node!(creator);
+    steps[0]["args"]["operation"]["args"]["body"]["instructions"] = node!([effect(
         80,
-        json!({"kind":"GainLife","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"BoundValue","args":outer}}})
+        node!({"kind":"GainLife","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"BoundValue","args":outer}}})
     )]);
     steps.insert(
         0,
         effect(
             outer,
-            json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":3}}}),
+            node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":3}}}),
         ),
     );
     p
@@ -57,20 +57,20 @@ fn sibling_branches_resolve_their_own_definitions() {
     let body = p[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["body"].clone();
     let unused = effect(
         1,
-        json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":4}}}),
+        node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":4}}}),
     );
-    p[0]["args"]["body"]["instructions"] = json!([{"kind":"If","args":{"condition":{"kind":"Compare","args":{"left":{"kind":"Constant","args":1}, "test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":1}}}}},"then":{"instructions":[unused]},"otherwise":body}}]);
+    p[0]["args"]["body"]["instructions"] = node!([{"kind":"If","args":{"condition":{"kind":"Compare","args":{"left":{"kind":"Constant","args":1}, "test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":1}}}}},"then":{"instructions":[unused]},"otherwise":body}}]);
     let first = norm(p.clone());
     p[0]["args"]["body"]["instructions"][0]["args"]["then"]["instructions"][0]["args"]["result"] =
-        json!(99);
+        node!(99);
     assert_eq!(first, norm(p));
 }
 #[test]
 fn optional_numeric_locals_do_not_shadow_a_later_payment_receipt() {
     let mut p = pair()["collision_input"].clone();
-    p[0]["args"]["body"]["instructions"] = json!([
-        {"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[effect(9,json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":2}}}))]}}},
-        effect(9,json!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"cost":{"parts":[{"Life":{"kind":"Constant","args":1}}]},"optional":true}})),
+    p[0]["args"]["body"]["instructions"] = node!([
+        {"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[effect(9,node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":2}}}))]}}},
+        effect(9,node!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"cost":{"parts":[{"Life":{"kind":"Constant","args":1}}]},"optional":true}})),
         {"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":9},"then":{"instructions":[]},"otherwise":{"instructions":[]}}}
     ]);
     let normal = norm(p);
@@ -89,13 +89,13 @@ fn optional_numeric_locals_do_not_shadow_a_later_payment_receipt() {
 fn payment_action_parts_have_private_definitions_and_publish_receipts_at_the_end() {
     fn payment(first: u32, last: u32) -> Value {
         let move_to = |destination: &str| {
-            json!({"kind":"Move","args":{
+            node!({"kind":"Move","args":{
             "objects":{"kind":"One","args":{"kind":"Source"}},"destination":{destination:crate::ir::CardArrival::default()},"qualifiers":[]}})
         };
-        let part = |id, destination| json!({"PlayerAction":{"player":{"kind":"AbilityController"},"body":{"instructions":[effect(id,move_to(destination))]}}});
-        json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
-            effect(500,json!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"optional":false,"cost":{"parts":[part(first,"OwnersHand"),part(last,"OwnersGraveyard")]}}})),
-            effect(501,json!({"kind":"NoteObjects","args":{"objects":{"kind":"Transition","args":{"result":last,"phase":"After"}}}}))
+        let part = |id, destination| node!({"PlayerAction":{"player":{"kind":"AbilityController"},"body":{"instructions":[effect(id,move_to(destination))]}}});
+        node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
+            effect(500,node!({"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"optional":false,"cost":{"parts":[part(first,"OwnersHand"),part(last,"OwnersGraveyard")]}}})),
+            effect(501,node!({"kind":"NoteObjects","args":{"objects":{"kind":"Transition","args":{"result":last,"phase":"After"}}}}))
         ]}}}])
     }
     let a = norm(payment(17, 17));
@@ -119,22 +119,22 @@ fn after_event_program_results_do_not_leak_into_the_replacement_body() {
         let define = |id| {
             effect(
                 id,
-                json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":2}}}),
+                node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":2}}}),
             )
         };
-        let use_value = |id| {
+        let use_value = |id: u32| {
             effect(
                 500,
-                json!({"kind":"GainLife","args":{
+                node!({"kind":"GainLife","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},
             "amount":{"kind":"BoundValue","args":id}}}),
             )
         };
-        json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
-            effect(501, json!({"kind":"CreateReplacement","args":{
+        node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
+            effect(501, node!({"kind":"CreateReplacement","args":{
                 "event":{"Enter":{"objects":{"kind":"Any"}}},"limit":"UntilExpired","duration":"EndOfTurn",
                 "body":{"instructions":[
-                    effect(502,json!({"kind":"ModifyEvent","args":{"change":{"Then":{"instructions":[define(inner),use_value(inner)]}}}})),
+                    effect(502,node!({"kind":"ModifyEvent","args":{"change":{"Then":{"instructions":[define(inner),use_value(inner)]}}}})),
                     define(outer),use_value(outer)
                 ]}
             }}))

@@ -4,7 +4,7 @@ use super::{
     walk::{Visit, Walker},
 };
 use crate::ir_schema::{Schema, Ty};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 const MAX_COMPARISON_WORK: usize = 8192;
 
@@ -107,7 +107,7 @@ pub(super) fn delayed_bounce(ability: &mut Value) {
     let trigger = &mut delay["args"]["operation"];
     if trigger["kind"] != "CreateDelayedTrigger"
         || trigger["args"]["event"]
-            != json!({"Turn":{"point":"CombatEnds","players":{"kind":"All"}}})
+            != node!({"Turn":{"point":"CombatEnds","players":{"kind":"All"}}})
         || trigger["args"]["start"] != "Immediately"
         || !trigger["args"]["expires"].is_null()
         || !trigger["args"]["intervening_if"].is_null()
@@ -125,12 +125,12 @@ pub(super) fn delayed_bounce(ability: &mut Value) {
     }
     let movement = &mut returning["args"]["operation"];
     if movement["kind"] == "Move"
-        && movement["args"]["qualifiers"] == json!([])
+        && movement["args"]["qualifiers"] == node!([])
         && movement["args"]["destination"].get("OwnersHand").is_some()
         && movement["args"]["objects"]
-            == json!({"kind":"One","args":{"kind":"BlockPair","args":"Other"}})
+            == node!({"kind":"One","args":{"kind":"BlockPair","args":"Other"}})
     {
-        movement["args"]["objects"]["args"]["args"] = json!(role);
+        movement["args"]["objects"]["args"]["args"] = node!(role);
     }
 }
 
@@ -175,16 +175,16 @@ pub(super) fn order_shared_cost(items: &mut [Value]) {
     };
     let block = &blocking["args"]["CombatCost"];
     let attack = &attacking["args"]["CombatCost"];
-    let payer = json!({"kind":"DeclaringPlayer"});
+    let payer = node!({"kind":"DeclaringPlayer"});
     let cost = &block["cost"];
     if cost.is_object()
-        && block["action"] == json!({"Block":{"kind":"Any"}})
-        && attack["action"] == json!({"Attack":"Any"})
+        && block["action"] == node!({"Block":{"kind":"Any"}})
+        && attack["action"] == node!({"Attack":"Any"})
         && [(&*blocking, block), (&*attacking, attack)]
             .iter()
             .all(|(change, payload)| {
                 *change
-                    == &json!({"kind":"Rule","args":{"CombatCost":{
+                    == &node!({"kind":"Rule","args":{"CombatCost":{
                         "action":payload["action"], "payer":payer, "cost":cost
                     }}})
             })

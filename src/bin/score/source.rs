@@ -2,7 +2,7 @@
 use oracle_ir_grammar::engine::{
     CardInputContext, Engine, PrintedPowerToughness, empty_card_characteristics,
 };
-use serde_json::Value;
+use oracle_ir_grammar::model::value::Value;
 use std::collections::{BTreeSet, HashMap, hash_map::Entry};
 use std::io::{BufRead, BufReader};
 
@@ -33,7 +33,7 @@ pub(super) fn faces(path: &str, wanted: &BTreeSet<String>) -> Result<Vec<Value>,
                 .is_some_and(|name| wanted.contains(name))
             {
                 let mut face = face.clone();
-                face["_source_record_names"] = serde_json::json!(names);
+                face["_source_record_names"] = oracle_ir_grammar::model::value::node!(names);
                 selected.push(face);
             }
         }
@@ -84,7 +84,8 @@ pub(super) fn input(engine: &Engine, sources: &Sources, face: &Value) -> Result<
     };
     if context.station_present {
         context.characteristics =
-            serde_json::from_value(face["characteristics"].clone()).map_err(|e| e.to_string())?;
+            oracle_ir_grammar::model::value::from_value(&face["characteristics"])
+                .map_err(|e| e.to_string())?;
     }
     Ok(Input {
         text: original.text.clone(),
@@ -156,33 +157,33 @@ fn records_source(records: &[Value]) -> Result<Sources, String> {
 #[cfg(test)]
 mod tests {
     use super::records_source;
-    use serde_json::json;
+    use oracle_ir_grammar::model::value::node;
     #[test]
     fn duplicate_source_names_require_identical_text_and_raw_printed_fields() {
-        let card = json!({"name":"Duplicate","text":"Station","power":"3","toughness":"3"});
+        let card = node!({"name":"Duplicate","text":"Station","power":"3","toughness":"3"});
         assert_eq!(
-            records_source(&[json!({"cards":[card.clone(),card.clone()]})])
+            records_source(&[node!({"cards":[card.clone(),card.clone()]})])
                 .unwrap()
                 .len(),
             1
         );
         for (field, value) in [("text", "Station\n7+ | Flying"), ("power", "4")] {
             let mut changed = card.clone();
-            changed[field] = json!(value);
-            assert!(records_source(&[json!({"cards":[card.clone(),changed]})]).is_err());
+            changed[field] = node!(value);
+            assert!(records_source(&[node!({"cards":[card.clone(),changed]})]).is_err());
         }
         let mut star = card.clone();
-        star["power"] = json!("*");
+        star["power"] = node!("*");
         let mut changed = star.clone();
-        changed["power"] = json!("1+*");
-        assert!(records_source(&[json!({"cards":[star,changed]})]).is_err());
+        changed["power"] = node!("1+*");
+        assert!(records_source(&[node!({"cards":[star,changed]})]).is_err());
     }
 
     #[test]
     fn same_face_name_on_distinct_cards_has_independent_source_metadata() {
         let sources = records_source(&[
-            json!({"cards":[{"name":"Saw","text":"Equip {2}."}]}),
-            json!({"cards":[{"name":"Smelt","text":"Destroy target artifact."},
+            node!({"cards":[{"name":"Saw","text":"Equip {2}."}]}),
+            node!({"cards":[{"name":"Smelt","text":"Destroy target artifact."},
                 {"name":"Saw","text":"Destroy target creature."}]}),
         ])
         .unwrap();
@@ -195,7 +196,7 @@ mod tests {
         assert_eq!(
             super::original(
                 &sources,
-                &json!({"name":"Saw","_source_record_names":["Saw","Smelt"]})
+                &node!({"name":"Saw","_source_record_names":["Saw","Smelt"]})
             )
             .unwrap()
             .text,

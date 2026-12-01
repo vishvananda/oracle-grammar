@@ -1,6 +1,6 @@
 //! Semantic refusals independent of presentation and reference assignment.
 use super::{ability_kind, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// Rule 603.4: ordinary and reflexive `When X, if Y, Z` check Y as part
 /// of the trigger. An `otherwise`
@@ -30,7 +30,7 @@ pub(super) fn resolution_surface(ability: &mut Value) {
     if opens_with_if(ability, true) {
         let first = &mut ability["args"]["body"]["instructions"][0];
         if first["kind"] == "If" {
-            *first = json!({"$sym":"resolution", "args":[first.take()], "at":0});
+            *first = node!({"$sym":"resolution", "args":[first.take()], "at":0});
         }
     }
 }
@@ -83,7 +83,7 @@ pub(super) fn condition_placement(value: &mut Value) -> Result<(), String> {
 pub(super) fn cancels_before_choice(value: &Value) -> bool {
     match value {
         Value::Object(object) => {
-            let cancel = json!({"kind": "ModifyEvent", "args": {"change": "Cancel"}});
+            let cancel = node!({"kind": "ModifyEvent", "args": {"change": "Cancel"}});
             let lost = value["kind"] == "Replacement"
                 && value["args"]["body"]["instructions"]
                     .as_array()
@@ -106,7 +106,7 @@ pub(super) fn cancels_before_choice(value: &Value) -> bool {
 /// granted statics are not held to this form.
 pub(super) fn single_holder_affected(ability: &Value) -> bool {
     let args = &ability["args"];
-    let affected = json!({"kind": "Affected"});
+    let affected = node!({"kind": "Affected"});
     ability["kind"] == "Static"
         && args["affected"]["Objects"]["kind"] == "One"
         && args["changes"].as_array().is_some_and(|changes| {
@@ -158,7 +158,7 @@ pub(super) fn misplaced_domain_controller(ability: &Value) -> bool {
         return false;
     };
     let controller =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     conjuncts.len() == 4
         && conjuncts.iter().filter(|term| **term == controller).count() == 2
         && conjuncts.iter().any(|term| term["kind"] == "CardType" && term["args"] == "Creature")
@@ -169,7 +169,7 @@ pub(super) fn misplaced_domain_controller(ability: &Value) -> bool {
             term["kind"] == "Property" && args["property"] == "Toughness"
                 && test["kind"] == "Compare" && test["args"]["comparison"] == "Less"
                 && count["kind"] == "CountDistinct" && count["args"]["property"] == "BasicLandTypes"
-                && count["args"]["objects"] == json!({"kind":"Zone","args":{
+                && count["args"]["objects"] == node!({"kind":"Zone","args":{
                     "scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Land"}
                 }})
         })
@@ -187,7 +187,7 @@ pub(super) fn blocks_itself(value: &Value) -> bool {
                 && args["changes"].as_array().is_some_and(|changes| {
                     changes.iter().any(|change| {
                         change["args"]["RequireCombat"]["action"]["Block"]
-                            == json!({"kind": "SameObject", "args": affected["args"]})
+                            == node!({"kind": "SameObject", "args": affected["args"]})
                     })
                 });
             own || object.values().any(blocks_itself)
@@ -239,7 +239,7 @@ pub(super) fn attaches_to_itself(value: &Value) -> bool {
                                     || host["kind"] == "Target"
                                         && mentions(
                                             objects,
-                                            &json!({"kind": "Targets", "args": host["args"]["slot"]}),
+                                            &node!({"kind": "Targets", "args": host["args"]["slot"]}),
                                         ))
                         })
                     });
@@ -349,7 +349,7 @@ fn library_owner(objects: &Value) -> Option<&Value> {
 pub(super) fn damage_after_unpaid_sacrifice(value: &Value) -> bool {
     let measured = |sacrifice: &Value, damage: &Value| {
         let result = &sacrifice["args"]["result"];
-        let before = json!({"kind":"Query","args":{"objects":{"kind":"Transition",
+        let before = node!({"kind":"Query","args":{"objects":{"kind":"Transition",
             "args":{"result":result,"phase":"Before"}},"index":0}});
         sacrifice["args"]["operation"]["kind"] == "Sacrifice"
             && damage["args"]["operation"]["kind"] == "DealDamage"
@@ -424,7 +424,7 @@ pub(super) fn graveyard_looks_back(ability: &Value) -> bool {
         && (departs(event)
             || contains(
                 event,
-                &json!({"kind":"AttachedTo","args":{"kind":"Source"}}),
+                &node!({"kind":"AttachedTo","args":{"kind":"Source"}}),
             ))
 }
 
@@ -488,7 +488,7 @@ pub(super) fn has_cost_as_action(value: &Value) -> bool {
     match value {
         Value::Object(object) => {
             let redundant = value.pointer("/args/cost").is_some_and(|cost| {
-                let controller = json!({"kind":"AbilityController"});
+                let controller = node!({"kind":"AbilityController"});
                 let payer = value.pointer("/args/player").unwrap_or(&controller);
                 redundant_action(cost, payer)
             });
@@ -518,11 +518,11 @@ fn cost_like(action: &Value) -> bool {
         && draw["kind"] == "Effect"
         && draw["args"]["operation"]["kind"] == "Draw"
         && discard["args"]["operation"]["args"]["amount"]
-            == json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":{"kind":"One","args":action["player"]}}},"kind":"Card","filter":{"kind":"Any"}}}})
+            == node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":{"kind":"One","args":action["player"]}}},"kind":"Card","filter":{"kind":"Any"}}}})
         && discard["args"]["operation"]["args"]["players"]
-            == json!({"kind":"One","args":action["player"]})
+            == node!({"kind":"One","args":action["player"]})
         && draw["args"]["operation"]["args"]["players"]
-            == json!({"kind":"One","args":action["player"]})
+            == node!({"kind":"One","args":action["player"]})
     {
         return true;
     }
@@ -588,11 +588,11 @@ fn drawn_compound_completion(value: &Value) -> bool {
         return false;
     };
     let payer = &value["args"]["decider"];
-    let players = json!({"kind":"One","args":payer});
+    let players = node!({"kind":"One","args":payer});
     discard["args"]["operation"]["kind"] == "Discard"
         && discard["args"]["operation"]["args"]["players"] == players
         && discard["args"]["operation"]["args"]["amount"]
-            == json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":players}},"kind":"Card","filter":{"kind":"Any"}}}})
+            == node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":players}},"kind":"Card","filter":{"kind":"Any"}}}})
         && draw["args"]["operation"]["kind"] == "Draw"
         && draw["args"]["operation"]["args"]["players"] == players
         && trigger["args"]["operation"]["kind"] == "ReflexiveTrigger"
@@ -617,7 +617,7 @@ pub(super) fn optional_target_payment(ability: &mut Value) {
         || branch["kind"] != "If"
         || branch["args"]["condition"]["kind"] != "PaymentChosen"
         || branch["args"]["condition"]["args"] != payment["args"]["result"]
-        || branch["args"]["otherwise"]["instructions"] != json!([])
+        || branch["args"]["otherwise"]["instructions"] != node!([])
     {
         return;
     }
@@ -635,12 +635,12 @@ pub(super) fn optional_target_payment(ability: &mut Value) {
     if selection["choose"].is_null()
         && objects["kind"] == "Targets"
         && objects["args"] == target["slot"]
-        && target["kind"] == json!({"Object":{"kind":"Card","zones":["Graveyard"]}})
-        && target["count"] == json!({"UpTo":{"kind":"Constant","args":1}})
+        && target["kind"] == node!({"Object":{"kind":"Card","zones":["Graveyard"]}})
+        && target["count"] == node!({"UpTo":{"kind":"Constant","args":1}})
         && part["Move"]["destination"]["Exile"]["visibility"] == "FaceUp"
     {
         args["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"][0]["Move"]
-            ["selections"][0]["choose"] = json!({"Exactly":{"kind":"Constant","args":1}});
+            ["selections"][0]["choose"] = node!({"Exactly":{"kind":"Constant","args":1}});
     }
 }
 
@@ -649,8 +649,8 @@ mod tests {
     use super::*;
 
     fn reflexive(marker: &str, otherwise: Value) -> Value {
-        let condition = json!({"kind":"Compare","args":{"left":{"kind":"Constant","args":1},"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":1}}}}});
-        json!({"kind":"Spell","args":{"body":{"instructions":[{
+        let condition = node!({"kind":"Compare","args":{"left":{"kind":"Constant","args":1},"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":1}}}}});
+        node!({"kind":"Spell","args":{"body":{"instructions":[{
             "kind":"Effect","args":{"operation":{"$sym":"reflexive","args":[{
                 "kind":"ReflexiveTrigger","args":{"condition":null,"body":{"instructions":[{
                     "$sym":marker,"args":[{"kind":"If","args":{
@@ -664,29 +664,29 @@ mod tests {
     #[test]
     fn an_object_never_becomes_a_copy_of_itself() {
         let copy = |object: Value| {
-            json!({"kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
+            node!({"kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
                 "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
                 "changes":[{"kind":"CopyOf","args":{"object":object,"exceptions":[]}}],
                 "duration":"EndOfTurn","evaluation":"Snapshot"}})
         };
-        assert!(copies_itself(&copy(json!({"kind":"Source"}))));
-        let chosen = json!({"kind":"Result","args":{"result":0,"phase":"After","index":0}});
+        assert!(copies_itself(&copy(node!({"kind":"Source"}))));
+        let chosen = node!({"kind":"Result","args":{"result":0,"phase":"After","index":0}});
         assert!(!copies_itself(&copy(chosen)));
     }
 
     #[test]
     fn reflexive_leading_if_requires_a_native_intervening_condition() {
-        let mut value = reflexive("leading_if", json!({"instructions":[]}));
+        let mut value = reflexive("leading_if", node!({"instructions":[]}));
         assert!(condition_placement(&mut value).is_err());
     }
 
     #[test]
     fn reflexive_resolution_and_otherwise_keep_resolution_time_conditions() {
-        let mut resolution = reflexive("resolution", json!({"instructions":[]}));
+        let mut resolution = reflexive("resolution", node!({"instructions":[]}));
         condition_placement(&mut resolution).unwrap();
         let mut otherwise = reflexive(
             "leading_if",
-            json!({"instructions":[{"kind":"Group","args":{"instructions":[]}}]}),
+            node!({"instructions":[{"kind":"Group","args":{"instructions":[]}}]}),
         );
         condition_placement(&mut otherwise).unwrap();
     }

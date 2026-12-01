@@ -273,7 +273,7 @@ fn valid_cycling_body(origin: &ActivationOrigin, body: &Program) -> bool {
     choices.len() == 1
         && matches!(choices[0].count, Count::UpTo(Expr::Constant(1)))
         && choices[0].constraints.is_empty()
-        && serde_json::to_value(&choices[0].filter).ok() == serde_json::to_value(filter).ok()
+        && crate::value::to_value(&choices[0].filter).ok() == crate::value::to_value(filter).ok()
         && reveal.0 == result.0
         && moved.0 == result.0
         && destination.is_plain()

@@ -1,6 +1,6 @@
 //! A historical death is not a new name for the ability holder.
 use super::{Step, symbol_name};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn unproved_source(root: &Value, path: &[Step]) -> bool {
     if root["kind"] != "Triggered" || path.len() < 9 {

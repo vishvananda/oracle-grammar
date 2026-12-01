@@ -2,14 +2,14 @@ use super::*;
 use crate::{ir::*, validate};
 
 fn bound() -> Value {
-    json!({"kind":"BoundValue","args":7})
+    node!({"kind":"BoundValue","args":7})
 }
 fn count() -> Value {
-    json!({"kind":"CountObjects","args":{"kind":"Zone","args":{
+    node!({"kind":"CountObjects","args":{"kind":"Zone","args":{
         "scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}}})
 }
 fn token(amount: Value) -> Value {
-    json!({"kind":"CreateTokens","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
+    node!({"kind":"CreateTokens","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
         "tokens":[{"amount":{"kind":"Constant","args":1},"words":"CreatingEffect","recipe":{"Defined":{
             "name":"FromSubtypes","colors":["Green"],"chosen_color":false,"chosen_creature_type":false,
             "supertypes":[],"card_types":["Creature"],"subtypes":["Saproling"],
@@ -19,13 +19,13 @@ fn token(amount: Value) -> Value {
 fn consumers(amount: Value) -> Vec<Value> {
     let mut out = Vec::new();
     for kind in ["Draw", "GainLife", "LoseLife", "Mill"] {
-        out.push(json!({"kind":kind,"args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":amount}}));
+        out.push(node!({"kind":kind,"args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":amount}}));
     }
     out.push(
-        json!({"kind":"DealDamage","args":{"source":{"kind":"Source"},
+        node!({"kind":"DealDamage","args":{"source":{"kind":"Source"},
         "recipients":{"kind":"Players","args":{"kind":"All"}},"amount":amount,"preventable":true}}),
     );
-    out.push(json!({"kind":"PutCounters","args":{"placements":[{"recipients":{"kind":"Objects","args":{"kind":"One","args":{"kind":"Source"}}},
+    out.push(node!({"kind":"PutCounters","args":{"placements":[{"recipients":{"kind":"Objects","args":{"kind":"One","args":{"kind":"Source"}}},
         "kind":{"PowerToughness":[1,1]},"amount":amount,"selection":null}]}}));
     out.push(token(amount));
     out
@@ -33,19 +33,19 @@ fn consumers(amount: Value) -> Vec<Value> {
 fn ability(value: Value, operation: Value, capture: bool) -> Value {
     let mut instructions = Vec::new();
     if capture {
-        instructions.push(json!({"kind":"Effect","args":{"result":7,
+        instructions.push(node!({"kind":"Effect","args":{"result":7,
         "operation":{"kind":"BindValue","args":{"value":value}}}}));
     }
-    instructions.push(json!({"kind":"Effect","args":{"result":9,"operation":operation}}));
-    json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":instructions}}})
+    instructions.push(node!({"kind":"Effect","args":{"result":9,"operation":operation}}));
+    node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":instructions}}})
 }
 fn compared(value: Value) -> Value {
-    let mut value = json!([value]);
+    let mut value = node!([value]);
     semantic_abilities(&mut value).unwrap();
     value
 }
 fn valid(value: &Value) {
-    validate::validate_ability(&serde_json::from_value(value.clone()).unwrap()).unwrap();
+    validate::validate_ability(&crate::value::from_value(value).unwrap()).unwrap();
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn immediate_scalar_parameters_and_one_token_share_the_captures_evaluation_point
                 .len(),
             1
         );
-        let mut authored = json!([a]);
+        let mut authored = node!([a]);
         reduced(&mut authored).unwrap();
         assert_eq!(
             authored[0]["args"]["body"]["instructions"]
@@ -80,7 +80,7 @@ fn immediate_scalar_parameters_and_one_token_share_the_captures_evaluation_point
 #[test]
 fn inverse_parameter_views_use_fresh_ids_and_preserve_current_operands() {
     for direct in consumers(count()) {
-        let original = json!([ability(count(), direct, false)]);
+        let original = node!([ability(count(), direct, false)]);
         let views = immediate_parameter_print_views(&original).unwrap();
         assert!(!views.is_empty());
         assert!(views.len() <= 3);
@@ -103,13 +103,13 @@ fn inverse_captures_have_a_fixed_bound_and_avoid_unused_definition_ids() {
         (0..66)
             .map(|id| {
                 let mut next = item.clone();
-                next["args"]["result"] = json!(id);
+                next["args"]["result"] = node!(id);
                 next
             })
             .collect(),
     );
     valid(&original);
-    let views = immediate_parameter_print_views(&json!([original.clone()])).unwrap();
+    let views = immediate_parameter_print_views(&node!([original.clone()])).unwrap();
     assert_eq!(views.len(), 1);
     let items = views[0][0]["args"]["body"]["instructions"]
         .as_array()
@@ -132,12 +132,12 @@ fn later_uses_intervening_effects_and_multi_player_parameters_keep_the_capture()
         let mut a = ability(count(), operation.clone(), true);
         if variant == 2 {
             a["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["players"] =
-                json!({"kind":"All"});
+                node!({"kind":"All"});
         } else {
             let mut extra = a["args"]["body"]["instructions"][1].clone();
-            extra["args"]["result"] = json!(10);
+            extra["args"]["result"] = node!(10);
             if variant == 1 {
-                extra["args"]["operation"]["args"]["amount"] = json!({"kind":"Constant","args":1});
+                extra["args"]["operation"]["args"]["amount"] = node!({"kind":"Constant","args":1});
             }
             let at = if variant == 0 { 2 } else { 1 };
             a["args"]["body"]["instructions"]
@@ -158,13 +158,13 @@ fn token_batches_entry_state_and_ability_scopes_keep_the_capture() {
     for variant in 0..6 {
         let mut operation = token(bound());
         match variant {
-            0 => operation["args"]["players"] = json!({"kind":"All"}),
-            1 => operation["args"]["tokens"][0]["amount"] = json!({"kind":"Constant","args":2}),
-            2 => operation["args"]["tokens"][0]["words"] = json!("Rules"),
-            3 => operation["args"]["entry"]["tapped"] = json!(true),
+            0 => operation["args"]["players"] = node!({"kind":"All"}),
+            1 => operation["args"]["tokens"][0]["amount"] = node!({"kind":"Constant","args":2}),
+            2 => operation["args"]["tokens"][0]["words"] = node!("Rules"),
+            3 => operation["args"]["entry"]["tapped"] = node!(true),
             4 => {
                 operation["args"]["tokens"][0]["recipe"]["Defined"]["abilities"] =
-                    json!([{"kind":"Keyword","args":{"kind":"FirstStrike"}}])
+                    node!([{"kind":"Keyword","args":{"kind":"FirstStrike"}}])
             }
             _ => {
                 let copy = operation["args"]["tokens"][0].clone();
@@ -185,7 +185,7 @@ fn token_batches_entry_state_and_ability_scopes_keep_the_capture() {
 
 #[test]
 fn live_effects_history_and_invalid_captured_information_are_not_pure_parameters() {
-    let operation = json!({"kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
+    let operation = node!({"kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
         "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
         "changes":[{"kind":"Pump","args":{"power":bound(),"toughness":bound()}}],
         "duration":"EndOfTurn","evaluation":"LiveObjects"}});
@@ -194,25 +194,25 @@ fn live_effects_history_and_invalid_captured_information_are_not_pure_parameters
             .to_string()
             .contains("BindValue")
     );
-    let history = json!({"kind":"EventHistory","args":{"event":{"Object":{"event":"Attacks","objects":{"kind":"Any"}}},
+    let history = node!({"kind":"EventHistory","args":{"event":{"Object":{"event":"Attacks","objects":{"kind":"Any"}}},
         "window":"ThisTurn","measure":"Occurrences"}});
     let a = ability(history, consumers(bound()).remove(0), true);
     valid(&a);
     assert!(compared(a).to_string().contains("BindValue"));
-    let captured = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":{"Captured":2}}});
+    let captured = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":{"Captured":2}}});
     let a = ability(captured, consumers(bound()).remove(0), true);
-    let typed: Ability = serde_json::from_value(a.clone()).unwrap();
+    let typed: Ability = crate::value::from_value(&a).unwrap();
     assert!(validate::validate_ability(&typed).is_err());
     let a = compared(a);
-    assert!(validate::validate_ability(&serde_json::from_value(a[0].clone()).unwrap()).is_err());
+    assert!(validate::validate_ability(&crate::value::from_value(&a[0]).unwrap()).is_err());
     assert!(a.to_string().contains("BindValue"));
 }
 
 #[test]
 fn signed_literals_never_make_a_dynamic_counter_count_invalid() {
-    let signed = json!({"kind":"Multiply","args":[{"kind":"Constant","args":-1},bound()]});
+    let signed = node!({"kind":"Multiply","args":[{"kind":"Constant","args":-1},bound()]});
     let a = ability(
-        json!({"kind":"Constant","args":2}),
+        node!({"kind":"Constant","args":2}),
         consumers(signed).remove(5),
         true,
     );
@@ -227,13 +227,13 @@ fn scalar_substitution_keeps_cloned_target_origins_and_removed_capture_sites_con
     let packet: Value =
         serde_json::from_str(include_str!("../fixtures/extraction-190.json")).unwrap();
     let mut card = crate::migrate::read_json(&packet["records"][0]["card"].to_string()).unwrap();
-    let value = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Target","args":{"slot":11,"index":0}},
+    let value = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Target","args":{"slot":11,"index":0}},
         "property":"Power","information":"CurrentOrLastKnown"}});
     let mut a = ability(value, token(bound()), true);
-    a["args"]["announcement"]["targets"] = json!([{"slot":11,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
+    a["args"]["announcement"]["targets"] = node!([{"slot":11,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
         "count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"CardType","args":"Creature"},
         "players":null,"distribute":null,"constraints":[],"chooser":null}]);
-    card.faces[0].abilities = vec![serde_json::from_value(a).unwrap()];
+    card.faces[0].abilities = vec![crate::value::from_value(a).unwrap()];
     validate::unified(&card).unwrap();
     let mapped = mapped_unified(&card).unwrap();
     assert!(

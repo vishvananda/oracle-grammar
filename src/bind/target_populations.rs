@@ -9,18 +9,18 @@
 //! else inside a cost changes. Created triggers, modes and reflexive closures see the
 //! slots their creator announced; an independent ability sees only its own.
 //! Binding lowers the scalar spelling; the surface restores it for the printer.
+use crate::model::value::{Map, Value, node};
 use crate::traverse::{Boundary, boundary};
-use serde_json::{Map, Value, json};
 
 /// Slot counts in scope.
 type Slots = Map<String, Value>;
 
 fn up_to_one() -> Value {
-    json!({"UpTo": {"kind": "Constant", "args": 1}})
+    node!({"UpTo": {"kind": "Constant", "args": 1}})
 }
 
 fn exactly_one() -> Value {
-    json!({"Exactly": {"kind": "Constant", "args": 1}})
+    node!({"Exactly": {"kind": "Constant", "args": 1}})
 }
 
 /// The slots in scope at this node: an independent ability's own announcement, or the
@@ -58,11 +58,11 @@ fn first_target(target: &Value) -> Option<u64> {
 }
 
 fn set(slot: u64) -> Value {
-    json!({"kind": "One", "args": {"kind": "Target", "args": {"slot": slot, "index": 0}}})
+    node!({"kind": "One", "args": {"kind": "Target", "args": {"slot": slot, "index": 0}}})
 }
 
 fn recipient(slot: u64) -> Value {
-    json!({"kind": "Target", "args": {"slot": slot, "index": 0}})
+    node!({"kind": "Target", "args": {"slot": slot, "index": 0}})
 }
 
 /// One population node in the given direction; `scalar` spells its single member.
@@ -82,7 +82,7 @@ fn population(value: &mut Value, slots: &Slots, lower: bool, scalar: fn(u64) -> 
         return false;
     };
     *value = if lower {
-        json!({"kind": "Targets", "args": slot})
+        node!({"kind": "Targets", "args": slot})
     } else {
         scalar(slot)
     };
@@ -186,29 +186,29 @@ mod tests {
     use super::*;
 
     fn ability(count: Value, instructions: Value) -> Value {
-        json!({"kind":"Spell","args":{"announcement":{"targets":[{"slot":0,"count":count}]},
+        node!({"kind":"Spell","args":{"announcement":{"targets":[{"slot":0,"count":count}]},
             "body":{"instructions":instructions}}})
     }
 
     fn effect(operation: Value) -> Value {
-        json!([{"kind":"Effect","args":{"operation":operation}}])
+        node!([{"kind":"Effect","args":{"operation":operation}}])
     }
 
     fn whole() -> Value {
-        json!({"kind": "Targets", "args": 0})
+        node!({"kind": "Targets", "args": 0})
     }
 
     #[test]
     fn an_optional_population_is_its_whole_slot_in_every_operation_and_back() {
         let exile = |objects: Value| {
-            effect(json!({"kind":"Move","args":{"objects":objects,"destination":{"Exile":{}}}}))
+            effect(node!({"kind":"Move","args":{"objects":objects,"destination":{"Exile":{}}}}))
         };
         let mut spell = ability(up_to_one(), exile(set(0)));
         lower(&mut spell);
         assert_eq!(spell, ability(up_to_one(), exile(whole())));
         assert!(surface(&mut spell));
         assert_eq!(spell, ability(up_to_one(), exile(set(0))));
-        let damage = |to: Value| effect(json!({"kind":"DealDamage","args":{"recipients":to}}));
+        let damage = |to: Value| effect(node!({"kind":"DealDamage","args":{"recipients":to}}));
         let mut dealt = ability(up_to_one(), damage(recipient(0)));
         lower(&mut dealt);
         assert_eq!(dealt, ability(up_to_one(), damage(whole())));
@@ -216,11 +216,11 @@ mod tests {
 
     #[test]
     fn mandatory_targets_and_scalar_references_keep_their_identity() {
-        let destroy = effect(json!({"kind":"Destroy","args":{"objects":set(0)}}));
+        let destroy = effect(node!({"kind":"Destroy","args":{"objects":set(0)}}));
         let mut mandatory = ability(exactly_one(), destroy.clone());
         lower(&mut mandatory);
         assert_eq!(mandatory, ability(exactly_one(), destroy));
-        let attach = effect(json!({"kind":"Attach","args":{"host":recipient(0)}}));
+        let attach = effect(node!({"kind":"Attach","args":{"host":recipient(0)}}));
         let mut host = ability(up_to_one(), attach.clone());
         lower(&mut host);
         assert_eq!(host, ability(up_to_one(), attach));
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn a_cost_selects_the_population_exactly_once() {
         let pay = |objects: Value, choose: Value| {
-            effect(json!({"kind":"PayCost","args":{"cost":{"parts":[
+            effect(node!({"kind":"PayCost","args":{"cost":{"parts":[
                 {"Sacrifice":{"objects":objects,"choose":choose}}]}}}))
         };
         let mut paid = ability(up_to_one(), pay(set(0), Value::Null));
@@ -241,10 +241,10 @@ mod tests {
 
     #[test]
     fn an_independent_ability_does_not_borrow_its_creators_slots() {
-        let destroy = effect(json!({"kind":"Destroy","args":{"objects":set(0)}}));
-        let granted = json!({"kind":"Triggered","args":{"announcement":{"targets":[]},
+        let destroy = effect(node!({"kind":"Destroy","args":{"objects":set(0)}}));
+        let granted = node!({"kind":"Triggered","args":{"announcement":{"targets":[]},
             "body":{"instructions":destroy}}});
-        let grant = effect(json!({"kind":"CreateContinuousEffect","args":{"changes":[granted]}}));
+        let grant = effect(node!({"kind":"CreateContinuousEffect","args":{"changes":[granted]}}));
         let mut spell = ability(up_to_one(), grant.clone());
         lower(&mut spell);
         assert_eq!(spell, ability(up_to_one(), grant));

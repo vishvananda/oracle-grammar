@@ -1,6 +1,6 @@
 //! Presentation survives exact IR round trips without becoming a new rules scope.
+use crate::value::{Value, node};
 use crate::{canonical, ir::*, presentation, validate};
-use serde_json::{Value, json};
 
 fn draw() -> Ability {
     Ability::Spell {
@@ -29,7 +29,7 @@ fn presented(ability: Ability, label: Option<&str>, reminder: bool) -> Ability {
 }
 
 fn value(ability: &Ability) -> Value {
-    serde_json::to_value(vec![ability]).unwrap()
+    crate::value::to_value(vec![ability]).unwrap()
 }
 
 #[test]
@@ -44,16 +44,16 @@ fn labels_and_reminder_flags_roundtrip_through_typed_json_ron_and_binary() {
         }),
     ] {
         validate::validate_ability(&ability).unwrap();
-        let encoded = serde_json::to_value(&ability).unwrap();
-        let decoded: Ability = serde_json::from_value(encoded.clone()).unwrap();
-        assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
+        let encoded = crate::value::to_value(&ability).unwrap();
+        let decoded: Ability = crate::value::from_value(&encoded).unwrap();
+        assert_eq!(crate::value::to_value(decoded).unwrap(), encoded);
         let decoded: Ability = ron::from_str(&ron::to_string(&ability).unwrap()).unwrap();
-        assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
+        assert_eq!(crate::value::to_value(decoded).unwrap(), encoded);
         let bytes = bincode::encode_to_vec(&ability, bincode::config::standard()).unwrap();
         let (decoded, used): (Ability, usize) =
             bincode::decode_from_slice(&bytes, bincode::config::standard()).unwrap();
         assert_eq!(used, bytes.len());
-        assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
+        assert_eq!(crate::value::to_value(decoded).unwrap(), encoded);
     }
 }
 
@@ -75,11 +75,11 @@ fn ordinary_canonicalization_preserves_presentation_and_meaning_erasure_is_expli
 
 #[test]
 fn presentation_does_not_change_a_trigger_subject_or_result_scope() {
-    let mut plain = json!([{"kind":"Triggered","args":{
+    let mut plain = node!([{"kind":"Triggered","args":{
         "event":{"Object":{"event":"Attacks","objects":{"kind":"SameObject","args":{"kind":"Source"}}}},
         "body":{"instructions":[{"kind":"Effect","args":{"result":9,"operation":{"kind":"Destroy","args":{
             "objects":{"kind":"One","args":{"kind":"EventSubject"}},"regeneration":true}}}}]}}}]);
-    let mut labeled = json!([{"kind":"WithPresentation","args":{
+    let mut labeled = node!([{"kind":"WithPresentation","args":{
         "label":"Test label", "reminder":false,"ability":plain[0]}}]);
     canonical::abilities(&mut plain).unwrap();
     canonical::abilities(&mut labeled).unwrap();
@@ -185,7 +185,7 @@ fn clearing_a_flag_or_label_restores_the_plain_canonical_form() {
             value(&Ability::Keyword(Keyword::Flying)),
         ),
     ] {
-        let typed: Vec<Ability> = serde_json::from_value(annotated.clone()).unwrap();
+        let typed: Vec<Ability> = crate::value::from_value(&annotated).unwrap();
         validate::validate_ability(&typed[0]).unwrap();
         canonical::reduced(&mut annotated).unwrap();
         canonical::reduced(&mut plain).unwrap();
@@ -281,7 +281,7 @@ fn a_labeled_additional_cost_keeps_its_payment_namespace() {
 #[test]
 fn erasure_only_visits_typed_metadata_and_preserves_opaque_lookalikes() {
     let mut input = value(&draw());
-    let opaque = json!({"WithReminder":{"keyword":"Flying","reminder":true}});
+    let opaque = node!({"WithReminder":{"keyword":"Flying","reminder":true}});
     input[0]["args"]["untyped"] = opaque.clone();
     presentation::erase_abilities(&mut input).unwrap();
     assert_eq!(input[0]["args"]["untyped"], opaque);
@@ -289,11 +289,11 @@ fn erasure_only_visits_typed_metadata_and_preserves_opaque_lookalikes() {
 
 #[test]
 fn erasure_has_a_depth_bound_and_failure_does_not_mutate_the_input() {
-    let mut ability = json!({"kind":"Keyword","args":"Flying"});
+    let mut ability = node!({"kind":"Keyword","args":"Flying"});
     for _ in 0..300 {
-        ability = json!({"kind":"WithPresentation","args":{"label":"Test","reminder":false,"ability":ability}});
+        ability = node!({"kind":"WithPresentation","args":{"label":"Test","reminder":false,"ability":ability}});
     }
-    let mut input = json!([ability]);
+    let mut input = node!([ability]);
     let original = input.clone();
     assert_eq!(
         presentation::erase_abilities(&mut input),

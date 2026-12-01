@@ -1,6 +1,6 @@
 //! Matched-event referents and the current incarnation of moved objects.
-use super::{Scope, ability_kind, holder, json, names_self, presentation};
-use serde_json::Value;
+use super::{Scope, ability_kind, holder, names_self, node, presentation};
+use crate::model::value::Value;
 
 pub(super) fn inner(event: &Value) -> Option<&Value> {
     for wrapper in ["FirstEachTurn", "FirstForObjectEachTurn", "FirstEachGame"] {
@@ -36,8 +36,8 @@ pub(super) enum Quantity {
 impl Quantity {
     pub(super) fn expression(self) -> Value {
         match self {
-            Self::Amount => json!({"kind":"EventAmount"}),
-            Self::Objects => json!({"kind":"CountObjects","args":{"kind":"EventGroup"}}),
+            Self::Amount => node!({"kind":"EventAmount"}),
+            Self::Objects => node!({"kind":"CountObjects","args":{"kind":"EventGroup"}}),
         }
     }
 }
@@ -161,7 +161,7 @@ pub(super) fn bind_controller_turn_header(
     }
     let mut header = ability["args"]["event"].take();
     let mut prefix = scope.nested();
-    prefix.objects = vec![json!({"kind": "Source"})];
+    prefix.objects = vec![node!({"kind": "Source"})];
     prefix.others.clear();
     prefix.players.clear();
     prefix.ambiguous_owner = None;
@@ -235,12 +235,12 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
     }
     let role = |name: &str| {
         if surfaced {
-            json!({"kind": "Damage", "args": name})
+            node!({"kind": "Damage", "args": name})
         } else {
-            json!({"kind": "EventSubject"})
+            node!({"kind": "EventSubject"})
         }
     };
-    let subject = json!({"kind":"EventSubject"});
+    let subject = node!({"kind":"EventSubject"});
     let spell = super::spell_focus::facts(event);
     // Chapters, state checks and ordinary turn events introduce no new object.
     if has_object(event) {
@@ -251,13 +251,13 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
         // A permanent's event: its player is the one who held it.
         Some(objects) if mentions(objects, "OwnedBy") => scope
             .players
-            .push(json!({"kind": "OwnerOf", "args": subject})),
+            .push(node!({"kind": "OwnerOf", "args": subject})),
         Some(_) => scope
             .players
-            .push(json!({"kind": "ControllerOf", "args": subject})),
+            .push(node!({"kind": "ControllerOf", "args": subject})),
         None if super::player_event::opponent_owns_entrant(event) => scope
             .players
-            .push(json!({"kind": "OwnerOf", "args": subject})),
+            .push(node!({"kind": "OwnerOf", "args": subject})),
         // "Attack with a creature an opponent owns": that player owns the attacker.
         None if event
             .get("Attack")
@@ -265,13 +265,13 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
         {
             scope
                 .players
-                .push(json!({"kind": "OwnerOf", "args": subject}));
+                .push(node!({"kind": "OwnerOf", "args": subject}));
         }
         // "Causes you to discard": `that player` controls the cause, not the discarder.
         None if event.get("BecomesTarget").is_some()
             || event["Discard"]["kind"].get("CausedBy").is_some() =>
         {
-            scope.players.push(json!({
+            scope.players.push(node!({
                 "kind": "ControllerOf",
                 "args": {"kind": "EventStackObject"},
             }))
@@ -284,9 +284,9 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
                 .get("Players")
                 .is_some()
             && event["Batch"]["event"]["Attack"]["by"]
-                == json!({"kind": "One", "args": {"kind": "AbilityController"}}) =>
+                == node!({"kind": "One", "args": {"kind": "AbilityController"}}) =>
         {
-            scope.players.push(json!({"kind": "EventOtherPlayer"}))
+            scope.players.push(node!({"kind": "EventOtherPlayer"}))
         }
         None => scope.players.push(subject),
     }
@@ -301,17 +301,17 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
         } else {
             scope
                 .others
-                .push(json!({"kind": "Damage", "args": "Recipient"}));
+                .push(node!({"kind": "Damage", "args": "Recipient"}));
         }
     }
     if event["Pair"]["event"] == "BecomesBlockedBy" {
         scope
             .others
-            .push(json!({"kind": "BlockPair", "args": "Blocker"}));
+            .push(node!({"kind": "BlockPair", "args": "Blocker"}));
     } else if event["AnyOf"][0].get("Pair").is_some() || event.get("Pair").is_some() {
         scope
             .others
-            .push(json!({"kind": "BlockPair", "args": "Other"}));
+            .push(node!({"kind": "BlockPair", "args": "Other"}));
     }
     scope.named_object = scope.object();
     if has_object(event) {
@@ -327,16 +327,16 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
     }
     if spell.stack {
         scope.references.push(super::qualified::event(
-            json!({"kind":"EventStackObject"}),
-            &json!({"kind":"Any"}),
+            node!({"kind":"EventStackObject"}),
+            &node!({"kind":"Any"}),
             false,
             true,
         ));
     }
     if spell.damage_source {
         scope.references.push(super::qualified::event(
-            json!({"kind":"Damage","args":"Source"}),
-            &json!({"kind":"Any"}),
+            node!({"kind":"Damage","args":"Source"}),
+            &node!({"kind":"Any"}),
             false,
             true,
         ));
@@ -344,7 +344,7 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
     let paired = if let Some(vehicle) = pair_other_filter(event, |kind| kind == "Crews") {
         // Every arm names the same Vehicle role, even if the creature that
         // paid the crew cost can itself have the Vehicle subtype.
-        Some((json!({"kind":"EventOther"}), vehicle))
+        Some((node!({"kind":"EventOther"}), vehicle))
     } else {
         pair_other_filter(event, |kind| matches!(kind, "Blocks" | "BecomesBlockedBy"))
             .zip(scope.others.last().cloned())
@@ -368,7 +368,7 @@ pub(super) fn scope_for(ability: &Value, card_name: &str, holders: u16) -> Scope
     };
     let mut scope = Scope {
         card_name: card_name.to_string(),
-        objects: vec![json!({"kind": "Source"})],
+        objects: vec![node!({"kind": "Source"})],
         leaving: event.left_source,
         objectless_player_event: triggered
             && object_availability(&ability["args"]["event"], false)
@@ -397,7 +397,7 @@ pub(super) fn scope_for(ability: &Value, card_name: &str, holders: u16) -> Scope
         let event = &ability["args"]["event"];
         if own_entry_alternatives(event, holders)
             && !scope.leaving
-            && scope.object() == Some(json!({"kind": "EventSubject"}))
+            && scope.object() == Some(node!({"kind": "EventSubject"}))
         {
             scope.objects.pop();
         }
@@ -407,14 +407,14 @@ pub(super) fn scope_for(ability: &Value, card_name: &str, holders: u16) -> Scope
         // `If this artifact has ..., put a counter on it`: the condition named the card last.
         let condition = &ability["args"]["intervening_if"];
         if mentions(condition, "Source") || names_self(condition) {
-            scope.pronoun = Some(json!({"kind": "Source"}));
+            scope.pronoun = Some(node!({"kind": "Source"}));
         }
     } else if ability_kind(ability) == Some("Replacement")
         && damage_to_self(&ability["args"]["event"])
     {
         // `If damage would be dealt to this creature, put that many counters on it
         // instead`: the pronoun names the event's recipient; card words stay the card.
-        scope.pronoun = Some(json!({"kind": "EventSubject"}));
+        scope.pronoun = Some(node!({"kind": "EventSubject"}));
     }
     scope
 }
@@ -461,7 +461,7 @@ pub(super) fn bind_nested(node: &mut Value, parent: &mut Scope) -> Result<Value,
         holder::event_sources(&mut inner, parent.holders)?;
         // The creating effect announces targets in the event/duration. Targets
         // in the future body belong to that trigger's own announcement.
-        let mut header = json!({"event":inner["args"]["event"].take(),
+        let mut header = node!({"event":inner["args"]["event"].take(),
             "duration":inner["args"]["duration"].take()});
         super::bind_scope(&mut header, parent)?;
         inner["args"]["event"] = header["event"].take();
@@ -525,7 +525,7 @@ pub(super) struct Frame {
 }
 
 fn source_filter(value: &Value) -> bool {
-    value == &json!({"kind":"SameObject","args":{"kind":"Source"}})
+    value == &node!({"kind":"SameObject","args":{"kind":"Source"}})
         || value["kind"] == "AllOf"
             && value["args"]
                 .as_array()
@@ -548,7 +548,7 @@ fn enchanted_filter(value: &Value, bound: bool) -> bool {
         };
         object = inner;
     }
-    enchanted && *object == json!({"kind":"AttachedTo","args":{"kind":"Source"}})
+    enchanted && *object == node!({"kind":"AttachedTo","args":{"kind":"Source"}})
 }
 
 fn public(zone: &Value) -> bool {
@@ -684,7 +684,7 @@ impl Frame {
 
     pub(super) fn source_destination(&self) -> Option<Value> {
         self.own
-            .then(|| self.reference(json!({"kind":"EventSubject"}), true).ok())
+            .then(|| self.reference(node!({"kind":"EventSubject"}), true).ok())
             .flatten()
     }
 
@@ -699,7 +699,7 @@ impl Frame {
     /// independent of the host's destination and of the Aura's live attachment.
     pub(super) fn aura_destination(&self) -> Option<Value> {
         self.enchanted_left.then(|| {
-            json!({"kind":"AuraAfterEnchantedLeft","args":{
+            node!({"kind":"AuraAfterEnchantedLeft","args":{
             "aura":{"kind":"Source"},"host":{"kind":"EventSubject"}}})
         })
     }
@@ -750,10 +750,10 @@ impl Frame {
             return Ok(reference);
         }
         match &self.destination {
-            Destination::Zone(zone) => Ok(json!({"kind":"Query","args":{"objects":{
+            Destination::Zone(zone) => Ok(node!({"kind":"Query","args":{"objects":{
                 "kind":"InZone","args":{"objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":zone}},"index":0}})),
-            Destination::Public => Ok(json!({"kind":"EventDestination"})),
-            Destination::Discarded => Ok(json!({"kind":"Discarded"})),
+            Destination::Public => Ok(node!({"kind":"EventDestination"})),
+            Destination::Discarded => Ok(node!({"kind":"Discarded"})),
             Destination::Absent if !self.before => Ok(reference),
             Destination::Absent => Err(
                 "the event has no uniformly available public destination for this action".into(),
@@ -768,23 +768,23 @@ mod player_object_availability_tests {
 
     #[test]
     fn only_changed_player_object_inference_disables_default_card_antecedent() {
-        let draw = json!({"Player":{"event":"Draws"}});
-        let attack = json!({"Object":{"event":"Attacks"}});
+        let draw = node!({"Player":{"event":"Draws"}});
+        let attack = node!({"Object":{"event":"Attacks"}});
         for (event, old, new) in [
             (draw.clone(), true, false),
             (attack.clone(), true, true),
-            (json!({"AnyOf":[draw.clone(),attack]}), true, false),
-            (json!({"AnyOf":[draw,{"Turn":{}}]}), false, false),
-            (json!({"Player":{"event":"CreatesToken"}}), true, true),
+            (node!({"AnyOf":[draw.clone(),attack]}), true, false),
+            (node!({"AnyOf":[draw,{"Turn":{}}]}), false, false),
+            (node!({"Player":{"event":"CreatesToken"}}), true, true),
             (
-                json!({"NthEachTurn":{"event":{"AnyOf":[
+                node!({"NthEachTurn":{"event":{"AnyOf":[
                     {"Player":{"event":"Draws"}},{"Object":{"event":"Attacks"}}
                 ]}}}),
                 true,
                 false,
             ),
             (
-                json!({"Filtered":{"event":{"Player":{"event":"Draws"}}}}),
+                node!({"Filtered":{"event":{"Player":{"event":"Draws"}}}}),
                 true,
                 false,
             ),

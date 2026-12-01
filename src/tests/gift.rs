@@ -80,17 +80,17 @@ fn gift_keywords_share_the_defined_effect_and_keep_the_promised_opponent() {
         let recipient = gift.get("players").or_else(|| gift.get("actor")).unwrap();
         assert_eq!(
             recipient,
-            &json!({"kind":"One","args":{"kind":"GiftedPlayer"}})
+            &node!({"kind":"One","args":{"kind":"GiftedPlayer"}})
         );
         assert!(!printed(&frame).is_empty());
     }
     let octopus = gift_frame("Gift an Octopus");
     let token =
         &octopus[0]["args"]["gift"][0]["instructions"][0]["args"]["operation"]["args"]["tokens"][0];
-    assert_eq!(token["amount"], json!({"kind":"Constant","args":1}));
+    assert_eq!(token["amount"], node!({"kind":"Constant","args":1}));
     assert_eq!(
         token["recipe"]["Defined"]["power_toughness"],
-        json!([{"kind":"Constant","args":8},{"kind":"Constant","args":8}])
+        node!([{"kind":"Constant","args":8},{"kind":"Constant","args":8}])
     );
 }
 
@@ -179,11 +179,11 @@ fn gift_sentence_boundaries_keep_the_following_draw_outside_the_condition() {
     };
     assert_eq!(
         amounts(&frame[0]["args"]["promised"]),
-        vec![json!(1), json!(2), json!(3)]
+        vec![node!(1), node!(2), node!(3)]
     );
     assert_eq!(
         amounts(&frame[0]["args"]["unpromised"]),
-        vec![json!(1), json!(3)]
+        vec![node!(1), node!(3)]
     );
     assert!(!printed(&frame).is_empty());
 }
@@ -204,7 +204,7 @@ fn edited_gift_branch_counts_and_card_restrictions_print_from_current_operands()
         .readings
         .remove(0);
     frame[0]["args"]["promised"]["args"]["announcement"]["targets"][0]["count"]["UpTo"]["args"] =
-        json!(5);
+        node!(5);
     let text = printed_types(&frame, &["Sorcery"]);
     assert!(text.contains("five"), "{text}");
     assert_eq!(
@@ -223,10 +223,10 @@ fn plural_seek_moves_the_whole_random_selection_without_a_scalar_receipt() {
     );
     assert_eq!(
         steps[1]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Selected","args":steps[0]["args"]["result"]})
+        node!({"kind":"Selected","args":steps[0]["args"]["result"]})
     );
     assert!(!steps.to_string().contains("\"index\":0"));
-    steps[0]["args"]["operation"]["args"]["count"]["AsManyAsCan"]["args"] = json!(3);
+    steps[0]["args"]["operation"]["args"]["count"]["AsManyAsCan"]["args"] = node!(3);
     let text = printed_types(&frame, &["Sorcery"]);
     assert!(text.contains("three"), "{text}");
     assert!(
@@ -260,7 +260,7 @@ fn gifted_targets_exist_only_in_the_resolving_branch_that_uses_them() {
 fn gift_definition_printing_refuses_unrepresented_stats_and_counts() {
     let mut frame = gift_frame("Gift an Octopus");
     frame[0]["args"]["gift"][0]["instructions"][0]["args"]["operation"]["args"]["tokens"][0]["recipe"]
-        ["Defined"]["power_toughness"][0]["args"] = json!(1);
+        ["Defined"]["power_toughness"][0]["args"] = node!(1);
     assert!(
         engine()
             .print_keyed("Context example", &frame, &["Creature".into()], &[])

@@ -4,7 +4,7 @@ use crate::model::ir::{
     Cost, CostObjectView, CostPart, Instruction, MovementDestination, ObjectPhase, ObjectRef,
     ObjectSet, Operation, PaymentRef, ResultId,
 };
-use serde_json::Value;
+use crate::model::value::Value;
 
 fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
     for step in path {
@@ -20,7 +20,7 @@ fn same(objects: &ObjectSet, reference: &Value) -> Result<bool, String> {
     let ObjectSet::One(object) = objects else {
         return Ok(false);
     };
-    Ok(serde_json::to_value(object).map_err(|e| e.to_string())? == *reference)
+    Ok(crate::model::value::to_value(object).map_err(|e| e.to_string())? == *reference)
 }
 
 fn output(cost: Cost, payment: u32, reference: &Value) -> Result<Option<ObjectRef>, String> {
@@ -167,11 +167,11 @@ pub(super) fn reference(
         crate::functions::branch_bounds(raw)?;
         let mut raw = references::bound_reference(raw, introductions.keys, introductions.base)?;
         super::filters::strip(&mut raw);
-        let Ok(cost) = serde_json::from_value::<Cost>(raw) else {
+        let Ok(cost) = crate::model::value::from_value::<Cost>(raw) else {
             continue;
         };
         if let Some(value) = output(cost, payment, reference)? {
-            let value = serde_json::to_value(value).map_err(|e| e.to_string())?;
+            let value = crate::model::value::to_value(value).map_err(|e| e.to_string())?;
             if found.as_ref().is_some_and(|previous| *previous != value) {
                 return Err("implicit return has multiple enclosing exile payments".into());
             }
@@ -184,40 +184,42 @@ pub(super) fn reference(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn cost(action: bool) -> Cost {
-        let objects = json!({"kind":"One","args":{"kind":"EventSubject"}});
-        let exile = json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}});
+        let objects = node!({"kind":"One","args":{"kind":"EventSubject"}});
+        let exile = node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}});
         let part = if action {
-            json!({"PlayerAction":{"player":{"kind":"AbilityController"},"body":{"instructions":[
+            node!({"PlayerAction":{"player":{"kind":"AbilityController"},"body":{"instructions":[
                 {"kind":"Effect","args":{"result":13,"operation":{"kind":"Move","args":{
                     "objects":objects,"destination":exile,"qualifiers":[]
                 }}}}
             ]}}})
         } else {
-            json!({"Move":{"selections":[{"objects":objects,"choose":null}],"destination":exile}})
+            node!({"Move":{"selections":[{"objects":objects,"choose":null}],"destination":exile}})
         };
-        serde_json::from_value(json!({"parts":[part]})).unwrap()
+        crate::model::value::from_value(node!({"parts":[part]})).unwrap()
     }
 
     #[test]
     fn native_and_action_costs_name_their_actual_distinct_outputs() {
-        let input = json!({"kind":"EventSubject"});
+        let input = node!({"kind":"EventSubject"});
         let native =
-            serde_json::to_value(output(cost(false), 7, &input).unwrap().unwrap()).unwrap();
+            crate::model::value::to_value(output(cost(false), 7, &input).unwrap().unwrap())
+                .unwrap();
         assert_eq!(
             native["args"]["objects"]["args"]["payment"],
-            json!({"Resolution":7})
+            node!({"Resolution":7})
         );
         assert_eq!(native["args"]["objects"]["args"]["phase"], "After");
-        let action = serde_json::to_value(output(cost(true), 7, &input).unwrap().unwrap()).unwrap();
+        let action =
+            crate::model::value::to_value(output(cost(true), 7, &input).unwrap().unwrap()).unwrap();
         assert_eq!(
             action,
-            json!({"kind":"Result","args":{"result":13,"phase":"After","index":0}})
+            node!({"kind":"Result","args":{"result":13,"phase":"After","index":0}})
         );
         assert!(
-            output(cost(false), 7, &json!({"kind":"Source"}))
+            output(cost(false), 7, &node!({"kind":"Source"}))
                 .unwrap()
                 .is_none()
         );
@@ -227,7 +229,7 @@ mod tests {
     }
 
     fn fixture() -> (Value, Vec<Step>) {
-        let root = json!({"kind":"CreateTrigger","args":{"body":{"instructions":[
+        let root = node!({"kind":"CreateTrigger","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"result":7,"operation":{"kind":"PayCost","args":{
                 "player":{"kind":"AbilityController"},"optional":true,"cost":cost(false)
             }}}},
@@ -251,22 +253,22 @@ mod tests {
             keys: &[],
         };
         let (mut root, path) = fixture();
-        let object = json!({"kind":"EventSubject"});
+        let object = node!({"kind":"EventSubject"});
         assert!(
             reference(&root, &path, &introductions, &object)
                 .unwrap()
                 .is_some()
         );
-        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = json!(6);
+        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = node!(6);
         assert!(
             reference(&root, &path, &introductions, &object)
                 .unwrap()
                 .is_none()
         );
-        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = json!(7);
+        root["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = node!(7);
         let objects = &mut root["args"]["body"]["instructions"][1]["args"]["then"]["instructions"]
             [0]["args"]["operation"]["args"]["objects"];
-        *objects = json!({"kind":"One","args":{"kind":"EventSubject"}});
+        *objects = node!({"kind":"One","args":{"kind":"EventSubject"}});
         assert!(
             reference(&root, &path[..path.len() - 2], &introductions, &object)
                 .unwrap()

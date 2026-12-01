@@ -4,12 +4,12 @@
 use crate::derivation::{Derivation, Node, Rope};
 use crate::grammar::{Alternative, Class, Grammar, RuleId, Sym};
 use crate::heads::{Reach, Values};
+use crate::model::value::Value;
 use crate::pattern::Bindings;
 use crate::rtoken::{CompiledStep, RToken};
 use crate::style::Model;
 use crate::tokens::Token;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use serde_json::Value;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 

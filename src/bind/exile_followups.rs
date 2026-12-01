@@ -4,8 +4,8 @@ use crate::model::ir::{
     Cost, CostObjectView, CostPart, MovementDestination, ObjectPhase, ObjectRef, ObjectSet,
     Operation, PaymentRef,
 };
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -36,7 +36,7 @@ pub(crate) fn lexical(objects: &Value, at: usize) -> Value {
                 super::symbol_name(reference),
                 Some("current_named_object" | "it" | "current_it")
             );
-        json!({"$sym":MARKER,"args":[objects],"at":at,"same_antecedent":same_antecedent})
+        node!({"$sym":MARKER,"args":[objects],"at":at,"same_antecedent":same_antecedent})
     } else {
         objects.clone()
     }
@@ -79,7 +79,7 @@ impl Context {
             return Ok(());
         }
         crate::functions::branch_bounds(value)?;
-        let Ok(operation) = serde_json::from_value::<Operation>(value.clone()) else {
+        let Ok(operation) = crate::model::value::from_value::<Operation>(&value) else {
             return Ok(());
         };
         if super::exiled_card::single_top_card(&operation) {
@@ -173,7 +173,7 @@ impl Context {
         }
         let cost = &value["args"]["cost"];
         crate::functions::branch_bounds(cost)?;
-        let Ok(cost) = serde_json::from_value::<Cost>(cost.clone()) else {
+        let Ok(cost) = crate::model::value::from_value::<Cost>(&cost) else {
             return Ok(context);
         };
         for (_, component) in crate::model::cost_history::components(&cost) {
@@ -203,7 +203,7 @@ impl Context {
             value
         };
         crate::functions::branch_bounds(objects).ok()?;
-        let ObjectSet::One(reference) = serde_json::from_value(objects.clone()).ok()? else {
+        let ObjectSet::One(reference) = crate::model::value::from_value(objects).ok()? else {
             return None;
         };
         let group = match reference {
@@ -258,7 +258,7 @@ impl Context {
             }
             _ => return None,
         };
-        Some(json!({"kind":"InZone","args":{"objects":group,"zone":"Exile"}}))
+        Some(node!({"kind":"InZone","args":{"objects":group,"zone":"Exile"}}))
     }
 }
 
@@ -302,10 +302,10 @@ fn has_marker(value: &Value) -> bool {
 fn single_random_exiled_card(operation: &Value) -> bool {
     let args = &operation["args"];
     args["objects"]["kind"] == "Zone"
-        && args["objects"]["args"]["scope"] == json!({"Shared":"Exile"})
+        && args["objects"]["args"]["scope"] == node!({"Shared":"Exile"})
         && args["objects"]["args"]["kind"] == "Card"
-        && args["count"] == json!({"AsManyAsCan":{"kind":"Constant","args":1}})
-        && args["constraints"] == json!(["AtRandom"])
+        && args["count"] == node!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        && args["constraints"] == node!(["AtRandom"])
         && args["player"]["kind"] == "AbilityController"
 }
 
@@ -315,10 +315,10 @@ fn implicit_source_move(operation: &Value) -> bool {
         objects = &objects["args"][0];
     }
     operation["kind"] == "Move"
-        && operation["args"]["qualifiers"] == json!([])
+        && operation["args"]["qualifiers"] == node!([])
         && super::symbol_name(objects) == Some(MARKER)
         && objects["same_antecedent"] == true
-        && objects["args"][0] == json!({"kind":"One","args":{"kind":"Source"}})
+        && objects["args"][0] == node!({"kind":"One","args":{"kind":"Source"}})
 }
 
 /// A bare card pronoun follows an unambiguous immediately preceding exile or
@@ -428,7 +428,7 @@ fn visit(
 
 fn scalar(value: &Value) -> Option<Value> {
     crate::functions::branch_bounds(value).ok()?;
-    let group: ObjectSet = serde_json::from_value(value.clone()).ok()?;
+    let group: ObjectSet = crate::model::value::from_value(value).ok()?;
     let reference = match group {
         ObjectSet::Transition {
             result,
@@ -447,12 +447,12 @@ fn scalar(value: &Value) -> Option<Value> {
             index: 0,
         },
         ObjectSet::InZone { objects, zone } => {
-            return scalar(&serde_json::to_value(objects).ok()?)
-                .map(|objects| json!({"kind":"InZone","args":{"objects":objects,"zone":zone}}));
+            return scalar(&crate::model::value::to_value(objects).ok()?)
+                .map(|objects| node!({"kind":"InZone","args":{"objects":objects,"zone":zone}}));
         }
         _ => return None,
     };
-    Some(json!({"kind":"One","args":reference}))
+    Some(node!({"kind":"One","args":reference}))
 }
 
 /// Offer only projections of the current operands. The forward proof and the
@@ -484,28 +484,28 @@ mod tests {
     use crate::model::ir_schema::Ty;
 
     fn one(result: u32, index: u32) -> Value {
-        json!({"kind":"One","args":{"kind":"Result","args":{
+        node!({"kind":"One","args":{"kind":"Result","args":{
             "result":result,"phase":"After","index":index}}})
     }
     fn marked(objects: Value) -> Value {
-        json!({"$sym":MARKER,"args":[objects],"at":99})
+        node!({"$sym":MARKER,"args":[objects],"at":99})
     }
     fn movement(result: u32, objects: Value, destination: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
+        node!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
             "objects":objects,"destination":super::super::movement::test_destination(destination),"qualifiers":[]}}}})
     }
     fn producer(result: u32) -> Value {
         movement(
             result,
-            json!({"kind":"One","args":{"kind":"Source"}}),
-            json!("Exile"),
+            node!({"kind":"One","args":{"kind":"Source"}}),
+            node!("Exile"),
         )
     }
     fn returned(program: &Value) -> &Value {
         &program["instructions"][1]["args"]["operation"]["args"]["objects"]
     }
     fn group(result: u32) -> Value {
-        json!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{
+        node!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{
             "result":result,"phase":"After"}},"zone":"Exile"}})
     }
 
@@ -513,9 +513,9 @@ mod tests {
     fn annotated_single_input_receipt_keeps_all_cards_and_the_exile_guard() {
         for objects in [
             one(7, 0),
-            json!({"kind":"InZone","args":{"objects":one(7,0),"zone":"Exile"}}),
+            node!({"kind":"InZone","args":{"objects":one(7,0),"zone":"Exile"}}),
         ] {
-            let mut program = json!({"instructions":[producer(7),movement(8,marked(objects),json!("OwnersBattlefield"))]});
+            let mut program = node!({"instructions":[producer(7),movement(8,marked(objects),node!("OwnersBattlefield"))]});
             lower(&mut program).unwrap();
             assert_eq!(returned(&program), &group(7));
         }
@@ -524,7 +524,7 @@ mod tests {
     #[test]
     fn unannotated_indexed_other_result_plural_input_and_other_zone_stay_scalar() {
         let mut literal =
-            json!({"instructions":[producer(7),movement(8,one(7,0),json!("OwnersBattlefield"))]});
+            node!({"instructions":[producer(7),movement(8,one(7,0),node!("OwnersBattlefield"))]});
         let old = literal.clone();
         lower(&mut literal).unwrap();
         assert_eq!(literal, old);
@@ -533,19 +533,19 @@ mod tests {
             (producer(7), one(6, 0)),
             (
                 producer(7),
-                json!({"kind":"InZone","args":{"objects":one(7,0),"zone":"Graveyard"}}),
+                node!({"kind":"InZone","args":{"objects":one(7,0),"zone":"Graveyard"}}),
             ),
         ] {
-            let mut program = json!({"instructions":[source.take(),movement(8,marked(objects.clone()),json!("OwnersBattlefield"))]});
+            let mut program = node!({"instructions":[source.take(),movement(8,marked(objects.clone()),node!("OwnersBattlefield"))]});
             lower(&mut program).unwrap();
             assert_eq!(returned(&program), &objects);
         }
         for destination in ["Exile", "OwnersHand"] {
             let mut source = producer(7);
             source["args"]["operation"]["args"]["destination"] =
-                super::super::movement::test_destination(json!(destination));
-            source["args"]["operation"]["args"]["objects"] = json!({"kind":"Targets","args":0});
-            let mut program = json!({"instructions":[source,movement(8,marked(one(7,0)),json!("OwnersBattlefield"))]});
+                super::super::movement::test_destination(node!(destination));
+            source["args"]["operation"]["args"]["objects"] = node!({"kind":"Targets","args":0});
+            let mut program = node!({"instructions":[source,movement(8,marked(one(7,0)),node!("OwnersBattlefield"))]});
             lower(&mut program).unwrap();
             assert_eq!(returned(&program), &one(7, 0));
         }
@@ -553,8 +553,8 @@ mod tests {
 
     #[test]
     fn proofs_do_not_escape_branches_or_independent_events_but_delayed_capture_keeps_them() {
-        let followup = movement(8, marked(one(7, 0)), json!("OwnersBattlefield"));
-        let mut branch = json!({"instructions":[{"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[producer(7)]}}},followup]});
+        let followup = movement(8, marked(one(7, 0)), node!("OwnersBattlefield"));
+        let mut branch = node!({"instructions":[{"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[producer(7)]}}},followup]});
         lower(&mut branch).unwrap();
         assert_eq!(returned(&branch), &one(7, 0));
         for (kind, expected) in [
@@ -562,7 +562,7 @@ mod tests {
             ("CreateTrigger", one(7, 0)),
             ("ReflexiveTrigger", group(7)),
         ] {
-            let mut program = json!({"instructions":[producer(7),{"kind":"Effect","args":{"result":9,"operation":{"kind":kind,"args":{"body":{"instructions":[movement(8,marked(one(7,0)),json!("OwnersBattlefield"))]}}}}}]});
+            let mut program = node!({"instructions":[producer(7),{"kind":"Effect","args":{"result":9,"operation":{"kind":kind,"args":{"body":{"instructions":[movement(8,marked(one(7,0)),node!("OwnersBattlefield"))]}}}}}]});
             lower(&mut program).unwrap();
             assert_eq!(
                 program["instructions"][1]["args"]["operation"]["args"]["body"]["instructions"][0]
@@ -575,16 +575,16 @@ mod tests {
 
     #[test]
     fn paid_component_requires_its_actual_identity_and_positive_guard() {
-        let receipt = json!({"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[0],"view":"Performed","phase":"After"}});
+        let receipt = node!({"kind":"CostObjects","args":{"payment":{"Resolution":17},"component":[0],"view":"Performed","phase":"After"}});
         let scalar =
-            json!({"kind":"One","args":{"kind":"Query","args":{"objects":receipt,"index":0}}});
+            node!({"kind":"One","args":{"kind":"Query","args":{"objects":receipt,"index":0}}});
         let move_part = producer(17)["args"]["operation"]["args"].clone();
-        let payment = json!({"kind":"Effect","args":{"result":17,"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"optional":true,"cost":{"parts":[{"Move":{"selections":[{"objects":move_part["objects"],"choose":null}],"destination":{"Exile":{"visibility":"FaceUp","arrival":move_part["destination"]["Exile"]["arrival"]}}}}]}}}}});
+        let payment = node!({"kind":"Effect","args":{"result":17,"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"optional":true,"cost":{"parts":[{"Move":{"selections":[{"objects":move_part["objects"],"choose":null}],"destination":{"Exile":{"visibility":"FaceUp","arrival":move_part["destination"]["Exile"]["arrival"]}}}}]}}}}});
         for id in [17, 18] {
-            let mut program = json!({"instructions":[payment,{"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":id},"then":{"instructions":[movement(18,marked(scalar.clone()),json!("OwnersBattlefield"))]},"otherwise":{"instructions":[movement(19,marked(scalar.clone()),json!("OwnersBattlefield"))]}}}]});
+            let mut program = node!({"instructions":[payment,{"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":id},"then":{"instructions":[movement(18,marked(scalar.clone()),node!("OwnersBattlefield"))]},"otherwise":{"instructions":[movement(19,marked(scalar.clone()),node!("OwnersBattlefield"))]}}}]});
             lower(&mut program).unwrap();
             let expected = if id == 17 {
-                json!({"kind":"InZone","args":{"objects":receipt,"zone":"Exile"}})
+                node!({"kind":"InZone","args":{"objects":receipt,"zone":"Exile"}})
             } else {
                 scalar.clone()
             };
@@ -615,10 +615,10 @@ mod tests {
                 .any(|b| b.get("objects") == Some(&one(41, 0)))
         );
         for source in ["Source", "GrantingObject", "EventSubject"] {
-            let objects = json!({"kind":"One","args":{"kind":source}});
+            let objects = node!({"kind":"One","args":{"kind":source}});
             assert_eq!(lexical(&objects, 5), objects);
         }
-        let card = json!({"kind":"One","args":{"$sym":"current_named_object","args":[],"at":5}});
+        let card = node!({"kind":"One","args":{"$sym":"current_named_object","args":[],"at":5}});
         assert_eq!(lexical(&card, 5)["$sym"], MARKER);
     }
 }
@@ -629,17 +629,17 @@ mod phase_tests {
     use crate::bind::{exile_returns, objects};
 
     fn one(result: u32) -> Value {
-        json!({"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}})
+        node!({"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}})
     }
     fn marker(objects: Value) -> Value {
-        json!({"$sym":MARKER,"args":[objects],"at":10})
+        node!({"$sym":MARKER,"args":[objects],"at":10})
     }
     fn movement(result: u32, objects: Value, destination: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
+        node!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
             "objects":objects,"destination":super::super::movement::test_destination(destination),"qualifiers":[]}}}})
     }
     fn source() -> Value {
-        json!({"kind":"One","args":{"kind":"Source"}})
+        node!({"kind":"One","args":{"kind":"Source"}})
     }
     fn objects_at(value: &Value, index: usize) -> &Value {
         &value["instructions"][index]["args"]["operation"]["args"]["objects"]
@@ -651,10 +651,10 @@ mod phase_tests {
             let input = if single {
                 source()
             } else {
-                json!({"kind":"Targets","args":0})
+                node!({"kind":"Targets","args":0})
             };
-            let mut program = json!({"instructions":[movement(7,input,json!("Exile")),movement(8,
-                json!({"$sym":"zone_members","args":[marker(one(7))]}),json!("OwnersBattlefield"))]});
+            let mut program = node!({"instructions":[movement(7,input,node!("Exile")),movement(8,
+                node!({"$sym":"zone_members","args":[marker(one(7))]}),node!("OwnersBattlefield"))]});
             exile_returns::guard(&mut program);
             objects::resolve_shapes(&mut program).unwrap();
             assert_eq!(objects_at(&program, 1)["$sym"], MARKER);
@@ -671,11 +671,11 @@ mod phase_tests {
 
     #[test]
     fn full_binding_tracks_a_return_through_metadata_into_the_following_action() {
-        let future = json!({"kind":"One","args":{"$sym":"current_named_object","args":[],"at":30}});
-        let mut ability = json!({"kind":"Spell","args":{"announcement":{"$sym":"announcement","args":[],"at":0},"body":{"instructions":[
-            movement(0,source(),json!("Exile")),
-            movement(1,json!({"$sym":"zone_members","args":[marker(one(0))]}),json!("OwnersBattlefield")),
-            movement(2,future,json!("OwnersHand"))
+        let future = node!({"kind":"One","args":{"$sym":"current_named_object","args":[],"at":30}});
+        let mut ability = node!({"kind":"Spell","args":{"announcement":{"$sym":"announcement","args":[],"at":0},"body":{"instructions":[
+            movement(0,source(),node!("Exile")),
+            movement(1,node!({"$sym":"zone_members","args":[marker(one(0))]}),node!("OwnersBattlefield")),
+            movement(2,future,node!("OwnersHand"))
         ]}}});
         crate::bind::bind_ability(&mut ability, "Receipt Fixture").unwrap();
         assert_eq!(
@@ -691,23 +691,23 @@ mod phase_tests {
 
     #[test]
     fn activation_receipt_belongs_to_its_cost_and_survives_only_lexical_delayed_capture() {
-        let cost = json!({"parts":[{"Move":{"selections":[{"objects":source(),"choose":null}],"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}}}]});
-        let receipt = json!({"kind":"CostObjects","args":{"payment":"Activation","component":[0],"view":"Performed","phase":"After"}});
+        let cost = node!({"parts":[{"Move":{"selections":[{"objects":source(),"choose":null}],"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}}}]});
+        let receipt = node!({"kind":"CostObjects","args":{"payment":"Activation","component":[0],"view":"Performed","phase":"After"}});
         let scalar =
-            json!({"kind":"One","args":{"kind":"Query","args":{"objects":receipt,"index":0}}});
+            node!({"kind":"One","args":{"kind":"Query","args":{"objects":receipt,"index":0}}});
         for (kind, succeeds) in [
             ("CreateDelayedTrigger", true),
             ("CreateTrigger", false),
             ("Activated", false),
         ] {
-            let mut ability = json!({"kind":"Activated","args":{"cost":cost,"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":kind,"args":{"cost":{"parts":[]},"body":{"instructions":[movement(1,marker(scalar.clone()),json!("OwnersLibraryShuffled"))]}}}}}]}}});
+            let mut ability = node!({"kind":"Activated","args":{"cost":cost,"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":kind,"args":{"cost":{"parts":[]},"body":{"instructions":[movement(1,marker(scalar.clone()),node!("OwnersLibraryShuffled"))]}}}}}]}}});
             lower(&mut ability).unwrap();
             let actual = &ability["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["body"]
                 ["instructions"][0]["args"]["operation"]["args"]["objects"];
             assert_eq!(
                 *actual,
                 if succeeds {
-                    json!({"kind":"InZone","args":{"objects":receipt,"zone":"Exile"}})
+                    node!({"kind":"InZone","args":{"objects":receipt,"zone":"Exile"}})
                 } else {
                     scalar.clone()
                 },
@@ -718,14 +718,14 @@ mod phase_tests {
 
     #[test]
     fn only_ordinary_action_it_is_annotated_and_unrelated_ir_keeps_its_resource_behavior() {
-        let it = json!({"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":2}],"at":2});
-        assert_eq!(lexical(&json!({"kind":"One","args":it}), 2)["$sym"], MARKER);
+        let it = node!({"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":2}],"at":2});
+        assert_eq!(lexical(&node!({"kind":"One","args":it}), 2)["$sym"], MARKER);
         let itself =
-            json!({"kind":"One","args":{"$sym":"literal_damage_itself","args":[it],"at":2}});
+            node!({"kind":"One","args":{"$sym":"literal_damage_itself","args":[it],"at":2}});
         assert_eq!(lexical(&itself, 2), itself);
         let mut unrelated = Value::Null;
         for _ in 0..140 {
-            unrelated = json!([unrelated]);
+            unrelated = node!([unrelated]);
         }
         assert!(lower(&mut unrelated).is_ok());
         let pattern = [Pattern::Hole(
@@ -782,22 +782,22 @@ mod phase_tests {
     #[test]
     fn implicit_self_and_plain_it_aliases_require_a_bound_exile_receipt() {
         for name in ["self", "it", "current_it"] {
-            let action = json!({"kind":"One","args":{"$sym":name,"args":[],"at":2}});
+            let action = node!({"kind":"One","args":{"$sym":name,"args":[],"at":2}});
             assert_eq!(lexical(&action, 2)["$sym"], MARKER, "{name}");
         }
         for reference in [
-            json!({"kind":"Source"}),
-            json!({"kind":"GrantingObject"}),
-            json!({"kind":"Result","args":{"result":0,"phase":"After","index":0}}),
-            json!({"kind":"Query","args":{"objects":{"kind":"Selected","args":0},"index":0}}),
+            node!({"kind":"Source"}),
+            node!({"kind":"GrantingObject"}),
+            node!({"kind":"Result","args":{"result":0,"phase":"After","index":0}}),
+            node!({"kind":"Query","args":{"objects":{"kind":"Selected","args":0},"index":0}}),
         ] {
-            let objects = json!({"kind":"One","args":reference});
+            let objects = node!({"kind":"One","args":reference});
             assert_eq!(lexical(&objects, 2), objects);
         }
         for role in ["Source", "GrantingObject"] {
-            let objects = json!({"kind":"One","args":{"kind":role}});
-            let property = json!({"kind":"ObjectProperty","args":{"object":{"kind":role},"property":"Power","information":"CurrentOrLastKnown"}});
-            let mut program = json!({"instructions":[movement(1,marker(objects.clone()),json!("OwnersBattlefield"))],"property":property});
+            let objects = node!({"kind":"One","args":{"kind":role}});
+            let property = node!({"kind":"ObjectProperty","args":{"object":{"kind":role},"property":"Power","information":"CurrentOrLastKnown"}});
+            let mut program = node!({"instructions":[movement(1,marker(objects.clone()),node!("OwnersBattlefield"))],"property":property});
             lower(&mut program).unwrap();
             assert_eq!(objects_at(&program, 0), &objects);
             assert_eq!(program["property"], property);
@@ -827,19 +827,19 @@ mod phase_tests {
 
     #[test]
     fn post_move_return_pronoun_keeps_its_exact_guarded_constructor() {
-        let it = json!({"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":4}],"at":4});
-        let objects = json!({"kind":"One","args":{"$sym":"return_ref","args":[it],"at":4}});
+        let it = node!({"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":4}],"at":4});
+        let objects = node!({"kind":"One","args":{"$sym":"return_ref","args":[it],"at":4}});
         let annotated = lexical(&objects, 4);
         assert_eq!(annotated["$sym"], MARKER);
         assert_eq!(annotated["args"][0], objects);
         for reference in [
-            json!({"kind":"Source"}),
-            json!({"kind":"GrantingObject"}),
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
-            json!({"kind":"Result","args":{"result":0,"phase":"After","index":0}}),
+            node!({"kind":"Source"}),
+            node!({"kind":"GrantingObject"}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Result","args":{"result":0,"phase":"After","index":0}}),
         ] {
             let explicit =
-                json!({"kind":"One","args":{"$sym":"return_ref","args":[reference],"at":4}});
+                node!({"kind":"One","args":{"$sym":"return_ref","args":[reference],"at":4}});
             assert_eq!(lexical(&explicit, 4), explicit);
         }
     }
@@ -854,7 +854,7 @@ mod phase_tests {
             let case = &family["cases"][index];
             let name = case["name"].as_str().unwrap();
             let expected = canonical_abilities(&case["expected"]).unwrap();
-            let types: Vec<String> = serde_json::from_value(case["types"].clone()).unwrap();
+            let types: Vec<String> = crate::model::value::from_value(&case["types"]).unwrap();
             let printed = engine
                 .print_keyed(name, &expected, &types, &[])
                 .unwrap()

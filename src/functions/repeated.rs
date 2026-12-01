@@ -1,6 +1,6 @@
 //! An operand repeated by an explanatory phrase must have the same typed value.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(crate) fn unify_agree<'p, 'v>(
     args: &'p [Pattern],

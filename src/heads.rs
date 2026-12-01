@@ -5,9 +5,9 @@
 //! follows the matches and not the size of the grammar. An alternative left out could
 //! only have failed, so leaving it out changes no derivation and no order.
 use crate::grammar::{Rule, RuleId, Sym};
+use crate::model::value::{Number, Value};
 use crate::pattern::{Item, Pattern};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use serde_json::Value;
 use smallvec::SmallVec;
 use std::cell::RefCell;
 use std::hash::{Hash, Hasher};
@@ -73,7 +73,7 @@ impl Reach {
 pub struct Net {
     id: u64,
     strings: HashMap<String, u32>,
-    numbers: HashMap<String, u32>,
+    numbers: HashMap<Number, u32>,
     edges: HashMap<(u32, u32), u32>,
     /// For each node, where a hole leads.
     holes: Vec<u32>,
@@ -145,7 +145,8 @@ impl Net {
                 out.push(Step::Exact(tagged(STRING, id)));
             }
             Value::Number(number) => {
-                let id = Self::intern(&mut self.numbers, &number.to_string());
+                let next = count(self.numbers.len());
+                let id = *self.numbers.entry(*number).or_insert(next);
                 out.push(Step::Exact(tagged(NUMBER, id)));
             }
             Value::Array(items) => {
@@ -154,9 +155,7 @@ impl Net {
             }
             Value::Object(object) => {
                 out.push(Step::Exact(tagged(OBJECT, count(object.len()))));
-                let mut fields: Vec<(&String, &Value)> = object.iter().collect();
-                fields.sort_unstable_by_key(|(name, _)| *name);
-                for (name, item) in fields {
+                for (name, item) in object.sorted() {
                     let id = Self::intern(&mut self.strings, name);
                     out.push(Step::Exact(tagged(KEY, id)));
                     self.value_path(item, out);
@@ -319,7 +318,7 @@ impl Net {
                 }
             }
             Value::Number(number) => {
-                if let Some(id) = self.numbers.get(&number.to_string()) {
+                if let Some(id) = self.numbers.get(number) {
                     flat.steps[at] = tagged(NUMBER, *id);
                 }
             }
@@ -344,9 +343,7 @@ impl Net {
             }
             Value::Object(object) => {
                 flat.steps[at] = tagged(OBJECT, count(object.len()));
-                let mut fields: Vec<(&String, &Value)> = object.iter().collect();
-                fields.sort_unstable_by_key(|(name, _)| *name);
-                for (name, item) in fields {
+                for (name, item) in object.sorted() {
                     let key = self.strings.get(name.as_str());
                     let step = key.map_or(UNSEEN, |id| tagged(KEY, *id));
                     flat.steps.push(step);

@@ -1,42 +1,42 @@
+use crate::value::{Value, node};
 use crate::{canonical, ir::Ability, validate};
-use serde_json::{Value, json};
 
 fn players() -> Value {
-    json!({"kind":"One","args":{"kind":"AbilityController"}})
+    node!({"kind":"One","args":{"kind":"AbilityController"}})
 }
 
 fn objects() -> Value {
-    json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+    node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
         {"kind":"ControlledBy","args":players()}]})
 }
 
 fn zone() -> Value {
-    json!({"ZoneChange":{"objects":objects(),"from":null,"to":"Battlefield"}})
+    node!({"ZoneChange":{"objects":objects(),"from":null,"to":"Battlefield"}})
 }
 
 fn player() -> Value {
-    json!({"Player":{"event":"EntersUnderControl","players":players(),"objects":objects()}})
+    node!({"Player":{"event":"EntersUnderControl","players":players(),"objects":objects()}})
 }
 
 fn effect(operation: Value) -> Value {
-    json!({"kind":"Effect","args":{"result":7,"operation":operation}})
+    node!({"kind":"Effect","args":{"result":7,"operation":operation}})
 }
 
 fn draw(who: &str) -> Value {
     effect(
-        json!({"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":who}},
+        node!({"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":who}},
         "amount":{"kind":"Constant","args":1}}}),
     )
 }
 
 fn trigger(event: Value, instruction: Value) -> Value {
-    json!({"kind":"Triggered","args":{"event":event,"intervening_if":null,
+    node!({"kind":"Triggered","args":{"event":event,"intervening_if":null,
         "limits":{"per_turn":null,"total":null},"announcement":{"targets":[],"modes":null},
         "body":{"instructions":[instruction]}}})
 }
 
 fn valid(value: &Value) -> bool {
-    let abilities: Vec<Ability> = serde_json::from_value(value.clone()).unwrap();
+    let abilities: Vec<Ability> = crate::value::from_value(value).unwrap();
     validate::abilities(&abilities).is_ok()
 }
 
@@ -53,28 +53,28 @@ fn canonical(value: Value) -> Value {
 
 #[test]
 fn controller_restriction_has_one_entry_normal_form_without_duplicate_filters() {
-    let a = canonical(json!([trigger(zone(), draw("AbilityController"))]));
-    let b = canonical(json!([trigger(player(), draw("AbilityController"))]));
+    let a = canonical(node!([trigger(zone(), draw("AbilityController"))]));
+    let b = canonical(node!([trigger(player(), draw("AbilityController"))]));
     assert_eq!(a, b);
     let event = &a[0]["args"]["event"]["Player"];
-    assert_eq!(event["players"], json!({"kind":"All"}));
+    assert_eq!(event["players"], node!({"kind":"All"}));
     assert_eq!(event["objects"]["args"].as_array().unwrap().len(), 2);
 }
 
 #[test]
 fn arbitrary_controller_sets_keep_their_original_match_restriction() {
     for players in [
-        json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}}),
-        json!({"kind":"One","args":{"kind":"Active"}}),
+        node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}}),
+        node!({"kind":"One","args":{"kind":"Active"}}),
     ] {
-        let filter = json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Land"},
+        let filter = node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Land"},
             {"kind":"ControlledBy","args":players}]});
-        let zone = json!({"ZoneChange":{"objects":filter,"from":null,"to":"Battlefield"}});
-        let player = json!({"Player":{"event":"EntersUnderControl","players":players,
+        let zone = node!({"ZoneChange":{"objects":filter,"from":null,"to":"Battlefield"}});
+        let player = node!({"Player":{"event":"EntersUnderControl","players":players,
             "objects":{"kind":"CardType","args":"Land"}}});
         assert_eq!(
-            canonical(json!([trigger(zone, draw("AbilityController"))])),
-            canonical(json!([trigger(player, draw("AbilityController"))]))
+            canonical(node!([trigger(zone, draw("AbilityController"))])),
+            canonical(node!([trigger(player, draw("AbilityController"))]))
         );
     }
 }
@@ -82,8 +82,8 @@ fn arbitrary_controller_sets_keep_their_original_match_restriction() {
 #[test]
 fn recorded_entry_controller_is_not_replaced_by_a_later_controller_query() {
     let mut event = player();
-    event["Player"]["players"] = json!({"kind":"All"});
-    let recorded = canonical(json!([trigger(event.clone(), draw("EventSubject"))]));
+    event["Player"]["players"] = node!({"kind":"All"});
+    let recorded = canonical(node!([trigger(event.clone(), draw("EventSubject"))]));
     assert_eq!(
         recorded[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"]["args"]
             ["kind"],
@@ -91,21 +91,21 @@ fn recorded_entry_controller_is_not_replaced_by_a_later_controller_query() {
     );
     let mut queried = recorded.clone();
     queried[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"]["args"] =
-        json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}});
+        node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}});
     assert_ne!(recorded, canonical(queried));
 }
 
 #[test]
 fn entry_destination_reads_and_invalid_player_reads_keep_zone_change_roles() {
-    let reveal = effect(json!({"kind":"Reveal","args":{"objects":{
+    let reveal = effect(node!({"kind":"Reveal","args":{"objects":{
         "kind":"One","args":{"kind":"EventDestination"}}}}));
-    let value = canonical(json!([trigger(zone(), reveal.clone())]));
+    let value = canonical(node!([trigger(zone(), reveal.clone())]));
     assert!(value[0]["args"]["event"]["ZoneChange"].is_object());
-    let mut invalid_player = json!([trigger(zone(), draw("EventSubject"))]);
+    let mut invalid_player = node!([trigger(zone(), draw("EventSubject"))]);
     assert!(!valid(&invalid_player));
     canonical::abilities(&mut invalid_player).unwrap();
     assert!(!valid(&invalid_player));
-    let mut invalid_destination = json!([trigger(player(), reveal)]);
+    let mut invalid_destination = node!([trigger(player(), reveal)]);
     assert!(!valid(&invalid_destination));
     canonical::abilities(&mut invalid_destination).unwrap();
     assert!(!valid(&invalid_destination));
@@ -114,9 +114,9 @@ fn entry_destination_reads_and_invalid_player_reads_keep_zone_change_roles() {
 #[test]
 fn a_controller_selector_cannot_acquire_a_new_object_candidate_binding() {
     let mut event = player();
-    event["Player"]["players"] = json!({"kind":"One","args":{
+    event["Player"]["players"] = node!({"kind":"One","args":{
         "kind":"ControllerOf","args":{"kind":"Candidate"}}});
-    let mut value = json!([trigger(event, draw("AbilityController"))]);
+    let mut value = node!([trigger(event, draw("AbilityController"))]);
     assert!(!valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(!valid(&value));
@@ -126,17 +126,17 @@ fn a_controller_selector_cannot_acquire_a_new_object_candidate_binding() {
 fn entry_wrappers_preserve_grouping_and_filter_conditions() {
     for wrap in ["Batch", "Filtered", "FirstEachTurn", "NthEachTurn"] {
         let wrapped = |event: Value| match wrap {
-            "Batch" => json!({"Batch":{"event":event,"per":"Whole","count":null,"including":null}}),
-            "Filtered" => json!({"Filtered":{"event":event,"condition":{"kind":"PlayerIsActive",
+            "Batch" => node!({"Batch":{"event":event,"per":"Whole","count":null,"including":null}}),
+            "Filtered" => node!({"Filtered":{"event":event,"condition":{"kind":"PlayerIsActive",
                 "args":{"kind":"AbilityController"}}}}),
             "NthEachTurn" => {
-                json!({"NthEachTurn":{"event":event,"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":2}}}}})
+                node!({"NthEachTurn":{"event":event,"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":2}}}}})
             }
-            _ => json!({"FirstEachTurn":event}),
+            _ => node!({"FirstEachTurn":event}),
         };
         assert_eq!(
-            canonical(json!([trigger(wrapped(zone()), draw("AbilityController"))])),
-            canonical(json!([trigger(
+            canonical(node!([trigger(wrapped(zone()), draw("AbilityController"))])),
+            canonical(node!([trigger(
                 wrapped(player()),
                 draw("AbilityController")
             )]))
@@ -146,10 +146,10 @@ fn entry_wrappers_preserve_grouping_and_filter_conditions() {
 
 #[test]
 fn a_future_player_trigger_does_not_prevent_normalizing_its_creators_frame() {
-    let future = effect(json!({"kind":"CreateTrigger","args":{"event":player(),
+    let future = effect(node!({"kind":"CreateTrigger","args":{"event":player(),
         "duration":"EndOfTurn","announcement":{"targets":[],"modes":null},"once":true,
         "intervening_if":null,"body":{"instructions":[draw("EventSubject")]}}}));
-    let value = canonical(json!([trigger(zone(), future)]));
+    let value = canonical(node!([trigger(zone(), future)]));
     assert!(value[0]["args"]["event"]["Player"].is_object());
     let future = &value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     assert!(future["event"]["Player"].is_object());
@@ -161,15 +161,15 @@ fn a_future_player_trigger_does_not_prevent_normalizing_its_creators_frame() {
 
 #[test]
 fn origins_uncontrolled_entries_and_ordered_reduction_remain_distinct() {
-    let base = json!([trigger(zone(), draw("AbilityController"))]);
+    let base = node!([trigger(zone(), draw("AbilityController"))]);
     let mut from_hand = base.clone();
-    from_hand[0]["args"]["event"]["ZoneChange"]["from"] = json!("Hand");
+    from_hand[0]["args"]["event"]["ZoneChange"]["from"] = node!("Hand");
     assert!(canonical(from_hand)[0]["args"]["event"]["ZoneChange"].is_object());
     let mut uncontrolled = base.clone();
     uncontrolled[0]["args"]["event"]["ZoneChange"]["objects"] =
-        json!({"kind":"CardType","args":"Creature"});
+        node!({"kind":"CardType","args":"Creature"});
     assert!(canonical(uncontrolled)[0]["args"]["event"]["ZoneChange"].is_object());
-    for mut value in [base, json!([trigger(player(), draw("AbilityController"))])] {
+    for mut value in [base, node!([trigger(player(), draw("AbilityController"))])] {
         let original = value.clone();
         canonical::reduced(&mut value).unwrap();
         assert_eq!(value, original);

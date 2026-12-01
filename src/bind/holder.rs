@@ -1,7 +1,7 @@
 //! A token or a granted ability has a new holder. Its printed card name still
 //! refers to the creating/granting card, distinct from `this creature`.
-use super::{Scope, bind_scope, json, scope_for, symbol_name};
-use serde_json::Value;
+use super::{Scope, bind_scope, node, scope_for, symbol_name};
+use crate::model::value::Value;
 
 /// The IR identifies changes of holder even when a mined declaration leaves an
 /// ability literal or uses the older generic scope marker. Modes and delayed
@@ -81,14 +81,14 @@ pub(super) fn same_source(value: &Value, holders: u16, inherited: bool) -> bool 
 fn wrap(value: &mut Value, same_source: bool) {
     match symbol_name(value) {
         Some("holder") => {}
-        Some("scope") => value["$sym"] = json!("holder"),
+        Some("scope") => value["$sym"] = node!("holder"),
         _ => {
             let at = first_position(value).unwrap_or(0);
-            *value = json!({"$sym":"holder", "at":at, "args":[value.take()]});
+            *value = node!({"$sym":"holder", "at":at, "args":[value.take()]});
         }
     }
     if same_source {
-        value["same_source"] = json!(true);
+        value["same_source"] = node!(true);
     }
 }
 
@@ -131,7 +131,7 @@ pub(super) fn named_source(scope: &mut Scope, acted: bool) -> Result<Value, Stri
 }
 
 pub(super) fn source(scope: &mut Scope, acted: bool) -> Value {
-    let source = json!({"kind":"Source"});
+    let source = node!({"kind":"Source"});
     // A source that receives an action becomes the next object's pronoun focus.
     if acted {
         scope.objects.push(source.clone());
@@ -141,9 +141,9 @@ pub(super) fn source(scope: &mut Scope, acted: bool) -> Value {
 
 fn reference(holders: u16, leaving: bool) -> Result<Value, String> {
     Ok(match holders {
-        0 if leaving => json!({"kind":"EventSubject"}),
-        0 => json!({"kind":"Source"}),
-        1 => json!({"kind":"GrantingObject"}),
+        0 if leaving => node!({"kind":"EventSubject"}),
+        0 => node!({"kind":"Source"}),
+        1 => node!({"kind":"GrantingObject"}),
         // The IR has no reference for an arbitrary chain of granters. Refuse
         // rather than silently name the immediate granter instead of the card.
         _ => return Err("a card name crosses more than one ability holder".into()),
@@ -199,7 +199,7 @@ pub(super) fn event_sources(ability: &mut Value, holders: u16) -> Result<(), Str
     fn source_filter(object: &mut Value, holders: u16) -> Result<(), String> {
         if object["kind"] == "SameObject" {
             match symbol_name(&object["args"]) {
-                Some("self") => object["args"] = json!({"kind":"Source"}),
+                Some("self") => object["args"] = node!({"kind":"Source"}),
                 Some("named_source") => object["args"] = reference(holders, false)?,
                 _ => {}
             }
@@ -275,9 +275,9 @@ mod tests {
     #[test]
     fn copied_tokens_introduce_a_holder_even_during_the_creators_entry() {
         let ability =
-            json!({"$sym":"scope","args":[{"kind":"Keyword","args":{"kind":"Haste"}}],"at":0});
-        let exception = json!({"kind":"AddAbilities","args":[ability]});
-        let mut root = json!({"kind":"Replacement","args":{"active":"SourceEntering","body":{
+            node!({"$sym":"scope","args":[{"kind":"Keyword","args":{"kind":"Haste"}}],"at":0});
+        let exception = node!({"kind":"AddAbilities","args":[ability]});
+        let mut root = node!({"kind":"Replacement","args":{"active":"SourceEntering","body":{
             "own_exception":exception,
             "token":{"Copy":{"exceptions":[exception]}}
         }}});
@@ -294,13 +294,13 @@ mod tests {
     }
 
     fn same(symbol: &str) -> Value {
-        json!({"kind":"SameObject","args":{"$sym":symbol,"args":[]}})
+        node!({"kind":"SameObject","args":{"$sym":symbol,"args":[]}})
     }
 
     #[test]
     fn direct_damage_roles_bind_before_holder_identity_is_proven() {
         for (symbol, expected) in [("self", "Source"), ("named_source", "GrantingObject")] {
-            let mut ability = json!({"kind":"Triggered","args":{"event":{"Damage":{
+            let mut ability = node!({"kind":"Triggered","args":{"event":{"Damage":{
                 "subject":"Source","sources":same(symbol),
                 "recipients":{"Objects":same(symbol)}
             }}}});
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn counter_batches_distinguish_granted_holder_and_named_creator() {
         for (symbol, expected) in [("self", "Source"), ("named_source", "GrantingObject")] {
-            let mut ability = json!({"kind":"Triggered","args":{"event":{"Batch":{
+            let mut ability = node!({"kind":"Triggered","args":{"event":{"Batch":{
                 "per":"Subject","event":{"Counters":{"objects":same(symbol)}}
             }}}});
             event_sources(&mut ability, 1).unwrap();
@@ -337,7 +337,7 @@ mod tests {
     #[test]
     fn attack_identity_uses_the_holder_without_capturing_a_named_creator() {
         for (symbol, expected) in [("self", "Source"), ("named_source", "GrantingObject")] {
-            let mut ability = json!({"kind":"Triggered","args":{"event":{"Attack":{
+            let mut ability = node!({"kind":"Triggered","args":{"event":{"Attack":{
                 "attackers":same(symbol),"by":null,"defenders":{"Players":{"kind":"All"}}
             }}}});
             event_sources(&mut ability, 1).unwrap();
@@ -349,7 +349,7 @@ mod tests {
 
     #[test]
     fn contextual_pronoun_cannot_supply_a_fixed_holder_proof() {
-        let mut ability = json!({"kind":"Triggered","args":{"event":{"Damage":{
+        let mut ability = node!({"kind":"Triggered","args":{"event":{"Damage":{
             "subject":"Source","sources":same("it"),"recipients":{"Players":{"kind":"All"}}
         }}}});
         let original = ability.clone();

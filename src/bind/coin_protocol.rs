@@ -2,12 +2,12 @@
 //!
 //! The typed flow analysis follows MTGish coin_policies.rs at published31026c7.
 //! It runs only on newly bound grammar syntax; edited current IR stays explicit.
+use crate::model::value::Value;
 use crate::model::{
     human::document,
     ir::*,
     ir_schema::{Fields, Schema, Ty, TypeDef},
 };
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn receipt(root: &Value, path: &[super::Step]) -> Result<Value, String> {
@@ -60,7 +60,7 @@ pub(super) fn receipt(root: &Value, path: &[super::Step]) -> Result<Value, Strin
                 {
                     return before["args"]["result"]
                         .as_u64()
-                        .map(serde_json::Value::from)
+                        .map(crate::model::value::Value::from)
                         .ok_or_else(|| "coin batch needs a bound result".to_string());
                 }
             }
@@ -192,7 +192,7 @@ impl Analysis {
             )
         {
             let protocol: CoinProtocol =
-                serde_json::from_value(v["args"]["protocol"].clone()).expect("typed protocol");
+                crate::model::value::from_value(&v["args"]["protocol"]).expect("typed protocol");
             let series = v["kind"] == "FlipCoinSeries";
             let forced_source =
                 self.source && series && v["args"]["repetition"].get("EachObject").is_none();
@@ -395,7 +395,7 @@ impl Analysis {
                 }
                 if v["kind"] == "FlipCoinSeries" {
                     let series: CoinRepetition =
-                        serde_json::from_value(v["args"]["repetition"].clone()).unwrap();
+                        crate::model::value::from_value(&v["args"]["repetition"]).unwrap();
                     if matches!(
                         series,
                         CoinRepetition::Until(CoinStop::Lose | CoinStop::LoseOrPlayerStops)
@@ -446,7 +446,7 @@ impl Analysis {
         }
         if name == "Expr" && v["kind"] == "CountCoinOutcomes" {
             let outcome: CoinOutcome =
-                serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+                crate::model::value::from_value(&v["args"]["outcome"]).unwrap();
             if v["args"]["source"] == "Latest" {
                 self.constrain(&h.last, &outcome);
             } else {
@@ -454,11 +454,11 @@ impl Analysis {
             }
         }
         if name == "Condition" && v["kind"] == "CoinFlip" {
-            let o = serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+            let o = crate::model::value::from_value(&v["args"]["outcome"]).unwrap();
             self.receipt(&format!("{p}/args/result"), &o);
         }
         if name == "Condition" && v["kind"] == "CoinCameUp" {
-            let o = serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+            let o = crate::model::value::from_value(&v["args"]["outcome"]).unwrap();
             self.constrain(
                 if v["args"]["player"].is_null() {
                     &h.objects
@@ -501,7 +501,7 @@ pub(super) fn lower(ability: &mut Value) -> Result<(), String> {
     if !has_coins(ability) {
         return Ok(());
     }
-    let typed: Ability = serde_json::from_value(ability.clone()).map_err(|e| e.to_string())?;
+    let typed: Ability = crate::model::value::from_value(&ability).map_err(|e| e.to_string())?;
     let card = UnifiedCard {
         schema_version: SCHEMA_VERSION,
         layout: Layout::Extension {
@@ -515,7 +515,7 @@ pub(super) fn lower(ability: &mut Value) -> Result<(), String> {
         }],
     };
     let doc = document::from_card(&card)?;
-    let mut value = serde_json::to_value(&card).map_err(|e| e.to_string())?;
+    let mut value = crate::model::value::to_value(&card).map_err(|e| e.to_string())?;
     let mut analysis = Analysis {
         definitions: BTreeMap::new(),
         uses: doc
@@ -541,7 +541,7 @@ pub(super) fn lower(ability: &mut Value) -> Result<(), String> {
         *value
             .pointer_mut(&format!("{path}/args/protocol"))
             .ok_or("coin protocol path disappeared")? =
-            serde_json::to_value(protocol).map_err(|e| e.to_string())?;
+            crate::model::value::to_value(protocol).map_err(|e| e.to_string())?;
     }
     *ability = value["data"][0]["value"]["args"].take();
     Ok(())

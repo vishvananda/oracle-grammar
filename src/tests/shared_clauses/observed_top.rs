@@ -18,7 +18,7 @@ fn optional_top_moves_keep_the_inspected_card_and_its_library_owner() {
             &body[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"];
         assert_eq!(inspected, moved, "{text}");
         assert_eq!(moved["kind"], "Take");
-        assert_eq!(moved["args"]["count"], json!({"kind":"Constant","args":1}));
+        assert_eq!(moved["args"]["count"], node!({"kind":"Constant","args":1}));
         assert_eq!(
             moved["args"]["objects"]["args"]["scope"]["Players"]["zone"],
             "Library"
@@ -32,9 +32,9 @@ fn inspected_top_move_prints_edited_owner_eligibility_and_destination() {
         "Look at the top card of target player's library. You may put that card into their graveyard.",
     );
     frame[0]["args"]["announcement"]["targets"][0]["players"] =
-        json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
+        node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
     frame[0]["args"]["body"]["instructions"][1]["args"]["body"]["instructions"][0]["args"]["operation"]
-        ["args"]["destination"] = json!({"Library":{
+        ["args"]["destination"] = node!({"Library":{
         "position":"Bottom","order":"DestinationDefault","arrival":{"counters":[],"states":[]}
     }});
     let text = printed_types(&frame, &["Sorcery"]).to_lowercase();
@@ -54,6 +54,6 @@ fn an_explicit_source_after_inspection_keeps_its_own_identity() {
     assert_eq!(moves.len(), 1);
     assert_eq!(
         moves[0]["objects"],
-        json!({"kind":"One","args":{"kind":"Source"}})
+        node!({"kind":"One","args":{"kind":"Source"}})
     );
 }

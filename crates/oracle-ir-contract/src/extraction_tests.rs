@@ -1,6 +1,6 @@
 //! Frozen outputs from the independently built MTGish extraction baseline.
+use crate::value::Value;
 use crate::{canonical, corpus, human, ir::UnifiedCard, migrate, validate};
-use serde_json::Value;
 
 fn current_expected(name: &str, mut value: Value, source: &Value) -> Value {
     for (epoch, text) in [
@@ -59,12 +59,10 @@ fn schema_190_extraction_preserves_json_binary_canonical_and_authoring_contracts
             // Historical JSON goes through its frozen schema before current
             // binary and authoring roundtrips.
             let card = migrate::read_json(&record["card"].to_string()).unwrap();
-            let current = serde_json::to_value(&card).unwrap();
+            let current = crate::value::to_value(&card).unwrap();
             assert_eq!(
-                serde_json::to_value(
-                    serde_json::from_value::<UnifiedCard>(current.clone()).unwrap()
-                )
-                .unwrap(),
+                crate::value::to_value(crate::value::from_value::<UnifiedCard>(&current).unwrap())
+                    .unwrap(),
                 current,
                 "{name}: JSON"
             );
@@ -73,7 +71,7 @@ fn schema_190_extraction_preserves_json_binary_canonical_and_authoring_contracts
                 bincode::decode_from_slice(&bytes, bincode::config::standard()).unwrap();
             assert_eq!(consumed, bytes.len());
             assert_eq!(
-                serde_json::to_value(decoded).unwrap(),
+                crate::value::to_value(decoded).unwrap(),
                 current,
                 "{name}: binary"
             );
@@ -82,10 +80,11 @@ fn schema_190_extraction_preserves_json_binary_canonical_and_authoring_contracts
                 validate::card(face).unwrap_or_else(|e| panic!("{name}: {e}"));
             }
             let expected = migrate::read_json(&record["canonical"].to_string()).unwrap();
-            let expected = current_expected(name, serde_json::to_value(expected).unwrap(), &packet);
+            let expected =
+                current_expected(name, crate::value::to_value(expected).unwrap(), &packet);
             let normalized = canonical::unified(&card).unwrap();
             assert_eq!(
-                serde_json::to_value(&normalized).unwrap(),
+                crate::value::to_value(&normalized).unwrap(),
                 expected,
                 "{name}: canonical"
             );
@@ -99,7 +98,7 @@ fn schema_190_extraction_preserves_json_binary_canonical_and_authoring_contracts
             );
             let reparsed = human::read(&code).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(
-                serde_json::to_value(canonical::unified(&reparsed).unwrap()).unwrap(),
+                crate::value::to_value(canonical::unified(&reparsed).unwrap()).unwrap(),
                 expected,
                 "{name}: edited-code path"
             );
@@ -117,16 +116,16 @@ fn schema_200_upgrades_pile_visibility_and_preserves_play_restrictions() {
             .find(|record| record["name"] == name)
             .unwrap();
         let card = migrate::read_json(&record["card"].to_string()).unwrap();
-        serde_json::to_value(card).unwrap()
+        crate::value::to_value(card).unwrap()
     };
     let as_200 = |mut value: Value| {
-        value["schema_version"] = serde_json::json!(200);
-        value["faces"][0]["schema_version"] = serde_json::json!(200);
+        value["schema_version"] = crate::value::node!(200);
+        value["faces"][0]["schema_version"] = crate::value::node!(200);
         value
     };
 
     let mut piles = current("Brainstorm");
-    piles["faces"][0]["abilities"] = serde_json::json!([{
+    piles["faces"][0]["abilities"] = crate::value::node!([{
         "kind": "Spell", "args": {"announcement": {"targets": [], "modes": null},
         "body": {"instructions": [{"kind": "Effect", "args": {"result": 0,
         "operation": {"kind": "SeparatePiles", "args": {
@@ -150,7 +149,7 @@ fn schema_200_upgrades_pile_visibility_and_preserves_play_restrictions() {
         "/instructions/0/args/operation/args/terms/cast_filter"
     );
     *restricted.pointer_mut(terms).unwrap() =
-        serde_json::json!({"kind":"CardType", "args":"Creature"});
+        crate::value::node!({"kind":"CardType", "args":"Creature"});
     let permission = current("Conspicuous Snoop");
     for (old, expected) in [
         (old_piles, piles),
@@ -160,6 +159,6 @@ fn schema_200_upgrades_pile_visibility_and_preserves_play_restrictions() {
         let mapped = migrate::mapped_read_json(&old.to_string()).unwrap();
         assert_eq!(mapped.source_version, 200);
         assert!(mapped.map.introduced.is_empty());
-        assert_eq!(serde_json::to_value(mapped.card).unwrap(), expected);
+        assert_eq!(crate::value::to_value(mapped.card).unwrap(), expected);
     }
 }

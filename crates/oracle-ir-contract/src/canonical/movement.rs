@@ -1,6 +1,6 @@
 //! Reuse native simultaneous preparation; never hoist choices across a closure.
 use crate::ir::Ability;
-use serde_json::Value;
+use crate::value::Value;
 pub(super) fn needed(value: &Value) -> bool {
     if value["kind"] == "Together"
         && value["args"].as_array().is_some_and(|actions| {
@@ -20,9 +20,9 @@ pub(super) fn needed(value: &Value) -> bool {
 pub(super) fn groups(value: &mut Value) -> Result<(), String> {
     if needed(value) {
         let mut abilities: Vec<Ability> =
-            serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+            crate::value::from_value(&value).map_err(|e| e.to_string())?;
         crate::movement::normalize_abilities(&mut abilities);
-        *value = serde_json::to_value(abilities).map_err(|e| e.to_string())?;
+        *value = crate::value::to_value(abilities).map_err(|e| e.to_string())?;
     }
     Ok(())
 }

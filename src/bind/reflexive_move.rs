@@ -1,7 +1,7 @@
 //! Successful battlefield incarnation for an explicitly marked callback actor.
 use super::{Scope, Step, at_path, references};
 use crate::model::ir::{MovementDestination, ObjectRef, ObjectSet, Operation, ResultId};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 #[derive(Clone)]
 pub(super) struct Moved {
@@ -47,7 +47,7 @@ pub(super) fn prove(
     let candidates: Vec<_> = instructions[..index]
         .iter()
         .filter(|instruction| {
-            instruction["kind"] == "Effect" && instruction["args"]["result"] == json!(performed)
+            instruction["kind"] == "Effect" && instruction["args"]["result"] == node!(performed)
         })
         .collect();
     let [instruction] = candidates.as_slice() else {
@@ -64,12 +64,12 @@ pub(super) fn prove(
         objects: ObjectSet::One(object),
         destination,
         ..
-    }) = serde_json::from_value::<Operation>(plain)
+    }) = crate::model::value::from_value::<Operation>(plain)
     else {
         return Ok(None);
     };
     if !matches!(destination, MovementDestination::Battlefield { .. })
-        || scope.object_pronoun(false).ok() != Some(json!(object))
+        || scope.object_pronoun(false).ok() != Some(node!(object))
     {
         return Ok(None);
     }
@@ -91,10 +91,10 @@ pub(super) fn actor(
     };
     let mut plain = references::bound_reference(inner, introduced, base)?;
     super::filters::strip(&mut plain);
-    let object: ObjectRef = serde_json::from_value(plain)
+    let object: ObjectRef = crate::model::value::from_value(plain)
         .map_err(|why| format!("reflexive moved fight object: {why}"))?;
-    Ok(if json!(object) == json!(moved.object) {
-        json!({"kind":"Result","args":{
+    Ok(if node!(object) == node!(moved.object) {
+        node!({"kind":"Result","args":{
             "result":moved.result,"phase":"After","index":0}})
     } else {
         inner.clone()
@@ -107,31 +107,31 @@ mod tests {
 
     #[test]
     fn opt_in_requires_the_first_direct_marked_fight_actor() {
-        let fight = json!({"kind":"Effect","args":{"operation":{"kind":"Keyword",
+        let fight = node!({"kind":"Effect","args":{"operation":{"kind":"Keyword",
             "args":{"action":{"Fight":{"first":{"$sym":"reflexive_moved_fight_object",
                 "args":[{"$sym":"object_pronoun"}]}}}}}}});
         let callback = |instructions: Vec<Value>| {
-            json!({"$sym":"reflexive","args":[{
+            node!({"$sym":"reflexive","args":[{
             "kind":"ReflexiveTrigger","args":{"body":{"instructions":instructions}}}]})
         };
         assert!(requested(&callback(vec![fight.clone()])));
         assert!(!requested(&callback(vec![
-            json!({"kind":"Effect"}),
+            node!({"kind":"Effect"}),
             fight.clone()
         ])));
-        assert!(!requested(&callback(vec![json!({"kind":"Group","args":{
+        assert!(!requested(&callback(vec![node!({"kind":"Group","args":{
             "instructions":[fight.clone()]}})])));
         let mut unmarked = fight;
         unmarked["args"]["operation"]["args"]["action"]["Fight"]["first"] =
-            json!({"kind":"Source"});
+            node!({"kind":"Source"});
         assert!(!requested(&callback(vec![unmarked])));
     }
 
     fn frame() -> (Value, Vec<Step>, Scope) {
-        let object = json!({"kind":"Target","args":{"slot":7,"index":0}});
+        let object = node!({"kind":"Target","args":{"slot":7,"index":0}});
         let mut scope = Scope::default();
         scope.objects.push(object.clone());
-        let root = json!({"instructions":[{"kind":"Effect","args":{"result":12,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":object},"destination":{"Battlefield":{"controller":"Owner","arrival":{"controller":null,"tapped":false,"counters":[],"states":[]}}},"qualifiers":[]}}}},{"kind":"Effect","args":{"result":13,"operation":null}}]});
+        let root = node!({"instructions":[{"kind":"Effect","args":{"result":12,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":object},"destination":{"Battlefield":{"controller":"Owner","arrival":{"controller":null,"tapped":false,"counters":[],"states":[]}}},"qualifiers":[]}}}},{"kind":"Effect","args":{"result":13,"operation":null}}]});
         (
             root,
             vec![
@@ -151,12 +151,12 @@ mod tests {
         assert!(moved.is_some());
         assert_eq!(
             actor(&scope.object().unwrap(), moved.as_ref(), &[], 0).unwrap(),
-            json!({"kind":"Result","args":{"result":12,"phase":"After","index":0}})
+            node!({"kind":"Result","args":{"result":12,"phase":"After","index":0}})
         );
         for object in [
-            json!({"kind":"Source"}),
-            json!({"kind":"GrantingObject"}),
-            json!({"kind":"Target","args":{"slot":8,"index":0}}),
+            node!({"kind":"Source"}),
+            node!({"kind":"GrantingObject"}),
+            node!({"kind":"Target","args":{"slot":8,"index":0}}),
         ] {
             assert_eq!(actor(&object, moved.as_ref(), &[], 0).unwrap(), object);
         }
@@ -172,25 +172,25 @@ mod tests {
         let (mut root, path, scope) = frame();
         let objects = root["instructions"][0]["args"]["operation"]["args"]["objects"].take();
         root["instructions"][0]["args"]["operation"]["args"]["objects"] =
-            json!({"$sym":"zone_members","at":5,"args":[objects]});
+            node!({"$sym":"zone_members","at":5,"args":[objects]});
         let original = root.clone();
         let moved = prove(&mut root, &path, ResultId(12), &scope, &[]).unwrap();
         assert!(moved.is_some());
         assert_eq!(root, original);
         assert_eq!(
             actor(&scope.object().unwrap(), moved.as_ref(), &[], 0).unwrap(),
-            json!({"kind":"Result","args":{"result":12,"phase":"After","index":0}})
+            node!({"kind":"Result","args":{"result":12,"phase":"After","index":0}})
         );
     }
 
     #[test]
     fn pending_target_preview_uses_its_assigned_address() {
         let (mut root, path, mut scope) = frame();
-        let specification = json!({"slot":{"$sym":"slot"},"kind":"Object"});
+        let specification = node!({"slot":{"$sym":"slot"},"kind":"Object"});
         root["instructions"][0]["args"]["operation"]["args"]["objects"]["args"]["args"]["slot"] =
-            json!({"$sym":"target","at":41,"args":[specification.clone()]});
+            node!({"$sym":"target","at":41,"args":[specification.clone()]});
         scope.target_base = 5;
-        let introduced = vec![((41, specification.to_string()), 2)];
+        let introduced = vec![((41, specification.clone()), 2)];
         assert!(
             prove(&mut root, &path, ResultId(12), &scope, &introduced)
                 .unwrap()
@@ -204,7 +204,7 @@ mod tests {
         let (root, path, scope) = frame();
         let mut nonbattlefield = root.clone();
         nonbattlefield["instructions"][0]["args"]["operation"]["args"]["destination"] =
-            super::super::movement::test_destination(json!("Exile"));
+            super::super::movement::test_destination(node!("Exile"));
         assert!(
             prove(&mut nonbattlefield, &path, ResultId(12), &scope, &[])
                 .unwrap()
@@ -212,14 +212,14 @@ mod tests {
         );
         let mut plural = root.clone();
         plural["instructions"][0]["args"]["operation"]["args"]["objects"] =
-            json!({"kind":"Selected","args":3});
+            node!({"kind":"Selected","args":3});
         assert!(
             prove(&mut plural, &path, ResultId(12), &scope, &[])
                 .unwrap()
                 .is_none()
         );
         let mut wrong_focus = scope.clone();
-        wrong_focus.objects = vec![json!({"kind":"Source"})];
+        wrong_focus.objects = vec![node!({"kind":"Source"})];
         assert!(
             prove(&mut root.clone(), &path, ResultId(12), &wrong_focus, &[])
                 .unwrap()
@@ -237,7 +237,7 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
-        let mut nested = json!({"instructions":[{"kind":"Group","args":root}]});
+        let mut nested = node!({"instructions":[{"kind":"Group","args":root}]});
         let nested_path = vec![Step::Key("instructions".into()), Step::Index(1)];
         assert!(
             prove(&mut nested, &nested_path, ResultId(12), &scope, &[])

@@ -3,11 +3,11 @@ use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
 use std::sync::OnceLock;
 
 fn load_180() -> Schema {
-    let value: serde_json::Value =
+    let value: crate::value::Value =
         serde_json::from_str(crate::ir_schema::frozen_json(180).expect("frozen descriptor exists"))
             .expect("frozen schema-180 descriptors");
     assert_eq!(value["schema_version"], 180);
-    serde_json::from_value(value["schema"].clone()).expect("typed schema-180 descriptors")
+    crate::value::from_value(&value["schema"]).expect("typed schema-180 descriptors")
 }
 const FIRST_FROZEN_EPOCH: u32 = 194;
 const FROZEN_EPOCH_COUNT: usize = (crate::ir::SCHEMA_VERSION - FIRST_FROZEN_EPOCH) as usize;
@@ -61,67 +61,67 @@ pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
     match version {
         180 => Ok(OLD.get_or_init(load_180)),
         181 => Ok(COPY.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(181).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-181 descriptors");
             assert_eq!(value["schema_version"], 181);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-181 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-181 descriptors")
         })),
         182 => Ok(PAYLOAD.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(182).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-182 descriptors");
             assert_eq!(value["schema_version"], 182);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-182 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-182 descriptors")
         })),
         183 => Ok(KEYWORD.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(183).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-183 descriptors");
             assert_eq!(value["schema_version"], 183);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-183 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-183 descriptors")
         })),
         184 => Ok(MODES.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(184).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-184 descriptors");
             assert_eq!(value["schema_version"], 184);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-184 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-184 descriptors")
         })),
         185 => Ok(legacy_authoring()),
         186 => Ok(MOVEMENT.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(186).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-186 descriptors");
             assert_eq!(value["schema_version"], 186);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-186 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-186 descriptors")
         })),
         187 => Ok(FACTS.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(187).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-187 descriptors");
             assert_eq!(value["schema_version"], 187);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-187 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-187 descriptors")
         })),
         188 => Ok(PREDICATES.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(188).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-188 descriptors");
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-188 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-188 descriptors")
         })),
         189 => Ok(CAPTURE.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(189).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-189 descriptors");
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-189 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-189 descriptors")
         })),
         179 => Ok(ENTRY.get_or_init(|| {
             // This is the exact reviewed 179->180 delta applied to an immutable
@@ -151,34 +151,34 @@ pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
             schema
         })),
         190 => Ok(NAMED_TURNS.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(190).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-190 descriptors");
             assert_eq!(value["schema_version"], 190);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-190 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-190 descriptors")
         })),
         191 => Ok(LINKED_HISTORY.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(191).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-191 descriptors");
             assert_eq!(value["schema_version"], 191);
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-191 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-191 descriptors")
         })),
         192 => Ok(RECEIPTS_192.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(192).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-192 descriptors");
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-192 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-192 descriptors")
         })),
         193 => Ok(MANA_REPLACEMENTS_193.get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(
+            let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(193).expect("frozen descriptor exists"),
             )
             .expect("frozen schema-193 descriptors");
-            serde_json::from_value(value["schema"].clone()).expect("typed schema-193 descriptors")
+            crate::value::from_value(&value["schema"]).expect("typed schema-193 descriptors")
         })),
         FIRST_FROZEN_EPOCH.. if version < crate::ir::SCHEMA_VERSION => Ok(frozen_input(version)),
         version if version == crate::ir::SCHEMA_VERSION => {

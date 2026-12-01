@@ -19,7 +19,10 @@ pub struct MappedMigration {
 /// migration remains available through `read_json`, but never masquerades as
 /// an identity mapping from those vectors to the later authoring structures.
 pub fn mapped_read_json(input: &str) -> Result<MappedMigration, String> {
-    let value = crate::json_input::value(input)?;
+    mapped_read_value(crate::json_input::value(input)?)
+}
+
+pub(crate) fn mapped_read_value(value: Value) -> Result<MappedMigration, String> {
     match value["schema_version"].as_u64() {
         Some(v) if (180..u64::from(SCHEMA_VERSION)).contains(&v) => upgrade(value, true),
         Some(v) if v == u64::from(SCHEMA_VERSION) => {
@@ -78,7 +81,7 @@ pub(super) fn upgrade(mut value: Value, track: bool) -> Result<MappedMigration, 
     if version <= 185 {
         crate::coin_policies::infer(&mut card, false, walker.coin_calls.clone())?;
     }
-    value = serde_json::to_value(&card).map_err(|e| e.to_string())?;
+    value = crate::value::to_value(&card).map_err(|e| e.to_string())?;
     let map = walker.map.unwrap_or_default();
     if track {
         map.validate(
@@ -171,7 +174,7 @@ impl Walker<'_> {
                         }
                         self.fields(fields, value, path)?;
                         if matches!(name.as_str(), "Card" | "UnifiedCard") {
-                            value["schema_version"] = json!(SCHEMA_VERSION);
+                            value["schema_version"] = node!(SCHEMA_VERSION);
                         }
                         if self.version <= 194 && name == "PlayTerms" {
                             value["cast_filter"] = Value::Null;
@@ -248,10 +251,10 @@ impl Walker<'_> {
                             && name == "Operation"
                             && super::ENTRY_OPERATIONS.contains(&variant.as_str())
                         {
-                            let flags: Vec<Operand> = serde_json::from_value(args["entry"].clone())
+                            let flags: Vec<Operand> = crate::value::from_value(&args["entry"])
                                 .map_err(|e| e.to_string())?;
                             args["entry"] =
-                                serde_json::to_value(crate::movement::entry_from_source(&flags))
+                                crate::value::to_value(crate::movement::entry_from_source(&flags))
                                     .map_err(|e| e.to_string())?;
                         }
                         if self.version <= 181 {
@@ -344,10 +347,10 @@ impl Walker<'_> {
             .get(field)
             .ok_or("missing legacy copy payload")?
             .clone();
-        let input = if single { json!([raw]) } else { raw };
+        let input = if single { node!([raw]) } else { raw };
         let operands: Vec<Operand> =
-            serde_json::from_value(input.clone()).map_err(|e| format!("{path}/{field}: {e}"))?;
-        if serde_json::to_value(&operands).map_err(|e| e.to_string())? != input {
+            crate::value::from_value(&input).map_err(|e| format!("{path}/{field}: {e}"))?;
+        if crate::value::to_value(&operands).map_err(|e| e.to_string())? != input {
             return Err("unknown or missing fields in legacy copy exceptions".into());
         }
         let converted =
@@ -376,7 +379,7 @@ impl Walker<'_> {
         fields.remove(field);
         fields.insert(
             "exceptions".into(),
-            serde_json::to_value(converted.exceptions).map_err(|e| e.to_string())?,
+            crate::value::to_value(converted.exceptions).map_err(|e| e.to_string())?,
         );
         Ok(())
     }

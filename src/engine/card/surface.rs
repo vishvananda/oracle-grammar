@@ -119,7 +119,7 @@ pub(super) struct StationSource {
 pub(super) fn creature_note_types(
     context: &Characteristics,
     kindred_allowed: bool,
-) -> Result<Vec<serde_json::Value>, String> {
+) -> Result<Vec<crate::model::value::Value>, String> {
     if !context.card_types.iter().any(|kind| {
         matches!(kind, CardType::Creature) || kindred_allowed && matches!(kind, CardType::Kindred)
     }) {
@@ -132,7 +132,7 @@ pub(super) fn creature_note_types(
         {
             continue;
         }
-        let value = serde_json::to_value(subtype).map_err(|error| error.to_string())?;
+        let value = crate::model::value::to_value(subtype).map_err(|error| error.to_string())?;
         if CreatureType::deserialize(&value).is_ok() && !kinds.contains(&value) {
             kinds.push(value);
         }
@@ -146,9 +146,10 @@ pub(super) fn creature_note_types(
 /// Embalm and Eternalize add Zombie to the copy's printed creature types.
 pub(super) fn copy_token_note_types(
     context: &Characteristics,
-) -> Result<Vec<serde_json::Value>, String> {
+) -> Result<Vec<crate::model::value::Value>, String> {
     let mut kinds = creature_note_types(context, false)?;
-    let zombie = serde_json::to_value(CreatureType::Zombie).map_err(|error| error.to_string())?;
+    let zombie =
+        crate::model::value::to_value(CreatureType::Zombie).map_err(|error| error.to_string())?;
     if !kinds.contains(&zombie) {
         if kinds.len() == 16 {
             return Err("copy reminder exceeds the creature type list limit".into());
@@ -204,11 +205,11 @@ pub(super) struct CountedPowerExample {
 
 impl CardSurface {
     pub(super) fn decode(
-        value: serde_json::Value,
+        value: crate::model::value::Value,
         context: &Characteristics,
     ) -> Result<Self, String> {
-        let surface: Self =
-            serde_json::from_value(value).map_err(|why| format!("typed card surface: {why}"))?;
+        let surface: Self = crate::model::value::from_value(value)
+            .map_err(|why| format!("typed card surface: {why}"))?;
         check_land_play_cost(
             context,
             surface
@@ -328,11 +329,11 @@ mod land_play_cost_tests {
     use super::check_land_play_cost;
     use crate::model::ir::Characteristics;
     use crate::model::mtg_types::CardType;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn land_play_cost_requires_a_land_but_does_not_restrict_other_abilities() {
-        let mut context: Characteristics = serde_json::from_value(json!({
+        let mut context: Characteristics = crate::model::value::from_value(node!({
             "supertypes":[], "card_types":["Land", "Creature"], "subtypes":[],
             "mana_cost":null, "color_indicator":[], "power_toughness":null,
             "loyalty":null, "defense":null

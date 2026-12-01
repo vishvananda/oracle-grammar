@@ -1,5 +1,5 @@
 //! Reading the card data the tools share: Oracle texts and the IR's faces.
-use serde_json::Value;
+use crate::model::value::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::io::{BufRead, BufReader};
 use std::sync::atomic::{AtomicUsize, Ordering};

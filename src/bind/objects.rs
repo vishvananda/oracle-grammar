@@ -1,7 +1,7 @@
 //! Explicit reference introductions and final action-operand shaping.
 use super::{Scope, Step, at_path, filters, selections, symbol_name};
 use crate::model::ir::{KeywordAction, Operation, PlayerSet};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn counter_choice(
     node: &Value,
@@ -23,10 +23,10 @@ pub(super) fn counter_choice(
         return Err("counter choice needs one bound placement with a selection".into());
     }
     let count = &placements[0]["selection"]["count"];
-    let one = |value: &Value| value == &serde_json::json!({"kind":"Constant","args":1});
+    let one = |value: &Value| value == &crate::model::value::node!({"kind":"Constant","args":1});
     let single = count.get("AsManyAsCan").is_some_and(one) || count.get("UpTo").is_some_and(one);
     scope.counter_choice = Some((result, single));
-    let reference = serde_json::json!({"kind":"Query","args":{
+    let reference = crate::model::value::node!({"kind":"Query","args":{
         "objects":{"kind":"Affected","args":result},"index":0
     }});
     scope.objects.push(reference.clone());
@@ -47,7 +47,7 @@ pub(super) fn manifest_result(node: &Value, scope: &mut Scope, result: u64) -> R
     // actions and repeated/parameterized forms cannot establish this focus.
     let dread = operation["kind"] == "Keyword";
     if dread {
-        let typed: Operation = serde_json::from_value(operation.clone())
+        let typed: Operation = crate::model::value::from_value(operation)
             .map_err(|why| format!("manifest-dread result operation: {why}"))?;
         if !matches!(
             typed,
@@ -71,7 +71,7 @@ pub(super) fn manifest_result(node: &Value, scope: &mut Scope, result: u64) -> R
         || selections::singular(wrapped, cards);
     let single = dread || (operation["args"]["actor"]["kind"] == "One" && single_source);
     scope.manifest_result = Some((result, single));
-    let reference = serde_json::json!({"kind":"Result","args":{
+    let reference = crate::model::value::node!({"kind":"Result","args":{
         "result":result,"phase":"After","index":0
     }});
     scope.objects.push(reference.clone());
@@ -124,7 +124,7 @@ pub(super) fn check_scalar_reference(
             | "defined_named_object"
     ) && let Some((result, false)) = scope.counter_choice
         && value["kind"] == "Query"
-        && value["args"]["objects"] == serde_json::json!({"kind":"Affected","args":result})
+        && value["args"]["objects"] == crate::model::value::node!({"kind":"Affected","args":result})
     {
         return Err("a multiple-recipient counter choice is not one object".into());
     }
@@ -163,7 +163,7 @@ pub(super) fn remember(
         if let Some(relative) = target.strip_prefix(operand.as_slice())
             && let Some(value) = at_path(&mut projected, relative)
         {
-            *value = serde_json::json!(scope.target_base + slot);
+            *value = crate::model::value::node!(scope.target_base + slot);
             deferred = true;
         }
     }

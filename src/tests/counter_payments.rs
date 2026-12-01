@@ -9,39 +9,39 @@ fn counter_payment_keeps_its_target_and_receipt_and_prints_current_animation() {
     let body = &mut reading[0]["args"]["body"]["instructions"];
     let result = body[1]["args"]["result"].clone();
     let paid = &mut body[1]["args"]["operation"]["args"];
-    assert_eq!(paid["player"], json!({"kind":"AbilityController"}));
+    assert_eq!(paid["player"], node!({"kind":"AbilityController"}));
     assert_eq!(paid["optional"], true);
     let placement = &mut paid["cost"]["parts"][0]["PutCounters"][0];
-    let target = json!({"kind":"Target","args":{"slot":1,"index":0}});
+    let target = node!({"kind":"Target","args":{"slot":1,"index":0}});
     assert_eq!(
         placement["recipients"],
-        json!({"kind":"Objects","args":{"kind":"One","args":target}})
+        node!({"kind":"Objects","args":{"kind":"One","args":target}})
     );
-    placement["amount"] = json!({"kind":"Constant","args":4});
+    placement["amount"] = node!({"kind":"Constant","args":4});
     assert_eq!(
         body[2]["args"]["condition"],
-        json!({"kind":"PaymentChosen","args":result})
+        node!({"kind":"PaymentChosen","args":result})
     );
     let animated = &mut body[2]["args"]["then"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(
         animated["affected"],
-        json!({"Objects":{"kind":"One","args":target}})
+        node!({"Objects":{"kind":"One","args":target}})
     );
-    animated["duration"] = json!("EndOfCombat");
+    animated["duration"] = node!("EndOfCombat");
     for change in animated["changes"].as_array_mut().unwrap() {
         match change["kind"].as_str().unwrap() {
             "SetBasePowerToughness" => {
-                change["args"]["power"] = json!({"kind":"Constant","args":1});
-                change["args"]["toughness"] = json!({"kind":"Constant","args":2});
+                change["args"]["power"] = node!({"kind":"Constant","args":1});
+                change["args"]["toughness"] = node!({"kind":"Constant","args":2});
             }
-            "CreatureTypes" => change["args"]["types"]["Listed"] = json!(["Wolf"]),
-            "GrantKeyword" => change["args"]["kind"] = json!("Vigilance"),
+            "CreatureTypes" => change["args"]["types"]["Listed"] = node!(["Wolf"]),
+            "GrantKeyword" => change["args"]["kind"] = node!("Vigilance"),
             _ => {}
         }
     }
     crate::traverse::rewrite(&mut reading, &mut |v| {
         if v["kind"] == "CardType" && v["args"] == "Land" {
-            v["args"] = json!("Artifact");
+            v["args"] = node!("Artifact");
         }
         crate::traverse::Visit::Children
     });
@@ -70,17 +70,17 @@ fn another_counter_payer_keeps_the_separate_recipient_and_decline_test() {
         let paid = &body[0]["args"]["operation"]["args"];
         assert_eq!(
             paid["player"],
-            json!({"kind":"Target","args":{"slot":0,"index":0}})
+            node!({"kind":"Target","args":{"slot":0,"index":0}})
         );
         assert_eq!(
             paid["cost"]["parts"][0]["PutCounters"][0]["recipients"],
-            json!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Target","args":{"slot":1,"index":0}}}})
+            node!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Target","args":{"slot":1,"index":0}}}})
         );
-        let chosen = json!({"kind":"PaymentChosen","args":body[0]["args"]["result"]});
+        let chosen = node!({"kind":"PaymentChosen","args":body[0]["args"]["result"]});
         assert_eq!(
             body[1]["args"]["condition"],
             if decline {
-                json!({"kind":"Not","args":chosen})
+                node!({"kind":"Not","args":chosen})
             } else {
                 chosen
             }

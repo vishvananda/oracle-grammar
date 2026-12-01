@@ -1,7 +1,7 @@
 //! A zone change makes a new object. Later symbolic references follow that
 //! object's result, without rewriting literal references in mined declarations.
 use super::{Step, at_path, events::Frame, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 mod hand_knowledge;
 pub(super) use hand_knowledge::validate as validate_hidden_returns;
@@ -76,7 +76,7 @@ pub(super) fn reference(
     // creator's matched object departed. Its new event cannot bind that old role.
     if matches!(name, "self" | "named_source") && new_event_scope(root, path) {
         return Ok(if reference["kind"] == "EventSubject" {
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         } else {
             reference
         });
@@ -105,7 +105,7 @@ pub(super) fn reference(
         // own object, as "other" does, whichever zone its event moved it to.
         if matches!(name, "self" | "named_source") && battlefield_filter(root, path) {
             if reference["kind"] == "EventSubject" {
-                reference = json!({"kind":"Source"});
+                reference = node!({"kind":"Source"});
             }
         } else {
             reference = frame.reference(reference, current)?;
@@ -185,12 +185,12 @@ pub(super) fn reference(
                     if let Some(relative) = introduced.strip_prefix(prefix.as_slice())
                         && let Some(value) = at_path(&mut moved, relative)
                     {
-                        *value = json!(introductions.base + slot);
+                        *value = node!(introductions.base + slot);
                     }
                 }
             }
             if moved == reference {
-                reference = json!({"kind":"Result", "args":{
+                reference = node!({"kind":"Result", "args":{
                     "result":result, "phase":"After", "index":0,
                 }});
             }
@@ -223,7 +223,7 @@ fn returned_source(root: &Value, path: &[Step], name: &str, source: Value) -> Va
         return source;
     };
     let operation = &previous["args"]["operation"];
-    let dying_card = json!({"kind":"One","args":{"kind":"Query","args":{
+    let dying_card = node!({"kind":"One","args":{"kind":"Query","args":{
         "objects":{"kind":"InZone","args":{"objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":"Graveyard"}},
         "index":0}}});
     let mut moved = &operation["args"]["objects"];
@@ -239,7 +239,7 @@ fn returned_source(root: &Value, path: &[Step], name: &str, source: Value) -> Va
                     .is_some()
                 && *moved == dying_card =>
         {
-            json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+            node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
         }
         _ => source,
     }
@@ -316,7 +316,7 @@ fn group_reference(
                 if let Some(relative) = introduced.strip_prefix(prefix.as_slice())
                     && let Some(value) = at_path(&mut moved, relative)
                 {
-                    *value = json!(introductions.base + slot);
+                    *value = node!(introductions.base + slot);
                 }
             }
             if group_base(&moved) != group_base(&group) {
@@ -330,14 +330,14 @@ fn group_reference(
             let result = instruction["args"]["result"]
                 .as_u64()
                 .ok_or("a group move needs its actual result")?;
-            group = json!({"kind":"Transition","args":{"result":result,"phase":"After"}});
+            group = node!({"kind":"Transition","args":{"result":result,"phase":"After"}});
             zone = Some(destination);
         }
     }
     if moving_object(root, path)
         && let Some(zone) = zone
     {
-        group = json!({"kind":"InZone","args":{"objects":group,"zone":zone}});
+        group = node!({"kind":"InZone","args":{"objects":group,"zone":zone}});
     }
     Ok(group)
 }
@@ -580,9 +580,9 @@ mod event_scope_tests {
             Step::Key("body".into()),
             Step::Key("instructions".into()),
         ];
-        let created = json!({"kind":"CreateTrigger","args":{"body":{"instructions":[]}}});
+        let created = node!({"kind":"CreateTrigger","args":{"body":{"instructions":[]}}});
         assert!(!new_event_scope(&created, &body));
-        let mut outer = json!({"kind":"Triggered","args":{"body":{"instructions":[
+        let mut outer = node!({"kind":"Triggered","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"operation":created}}
         ]}}});
         let mut nested = body.to_vec();
@@ -597,7 +597,7 @@ mod event_scope_tests {
         outer["kind"] = "CreateTrigger".into();
         assert!(new_event_scope(&outer, &nested));
         for kind in ["CreateDelayedTrigger", "CreateReplacement"] {
-            let root = json!({"kind":kind,"args":{"body":{"instructions":[]}}});
+            let root = node!({"kind":kind,"args":{"body":{"instructions":[]}}});
             assert_eq!(new_event_scope(&root, &body), kind == "CreateReplacement");
         }
     }
@@ -616,7 +616,7 @@ mod type_information_tests {
             ("Shares", "Owners", true),
             ("SameObject", "CreatureTypes", false),
         ] {
-            let root = json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
+            let root = node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
                 "kind":"Permanent","filter":{"kind":kind,"args":{
                     "property":property,"with":{"kind":"EventSubject"}}}}});
             let path = ["args", "filter", "args", "with"].map(|s| Step::Key(s.into()));
@@ -670,12 +670,12 @@ mod type_information_tests {
     }
     #[test]
     fn scalar_counter_information_keeps_before_but_current_and_query_identity_do_not() {
-        let root = json!({"kind":"CountCounters","args":{
+        let root = node!({"kind":"CountCounters","args":{
             "recipients":{"kind":"Objects","args":{"kind":"One","args":{"$sym":"it","args":[]}}},
             "kind":{"Named":"OilCounter"},"information":"CurrentOrLastKnown"}});
         let path = ["args", "recipients", "args", "args"].map(|key| Step::Key(key.into()));
         assert!(information(&root, &path));
-        let frame = Frame::of_ability(&json!({"kind":"Triggered","args":{"event":{
+        let frame = Frame::of_ability(&node!({"kind":"Triggered","args":{"event":{
             "ZoneChange":{"objects":{"kind":"CardType","args":"Creature"},
             "from":"Battlefield","to":"Graveyard"}
         }}}));
@@ -684,7 +684,7 @@ mod type_information_tests {
             base: 0,
             keys: &[],
         };
-        let before = json!({"kind":"EventSubject"});
+        let before = node!({"kind":"EventSubject"});
         assert_eq!(
             reference("it", &root, &path, &intro, &frame, before.clone(), None).unwrap(),
             before
@@ -700,12 +700,12 @@ mod type_information_tests {
         )
         .unwrap();
         assert_ne!(current, before);
-        let query = json!({"kind":"CountCounters","args":{
+        let query = node!({"kind":"CountCounters","args":{
             "recipients":{"kind":"Objects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
                 "kind":"Permanent","filter":{"kind":"Not","args":{"kind":"SameObject",
                     "args":{"$sym":"it","args":[]}}}}}},
             "kind":{"Named":"OilCounter"},"information":"CurrentOrLastKnown"}});
-        let query = json!({"kind":"Triggered","args":{"body":{"instructions":[
+        let query = node!({"kind":"Triggered","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"operation":{"kind":"ConjureCopy","args":{"count":query}}}}
         ]}}});
         let mut qp = vec![

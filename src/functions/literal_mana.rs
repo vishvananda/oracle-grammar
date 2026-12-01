@@ -1,10 +1,10 @@
 //! Split one literal unit from current color totals, in every supported order.
+use crate::model::value::Value;
 use crate::model::{
     canonical,
     ir::{Expr, ManaProduction},
 };
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 /// Fixed declarations use the same literal normal form in both directions.
 /// A hole, splice or semantic function leaves the declaration open and intact.
@@ -22,7 +22,7 @@ pub(crate) fn constant_pattern(pattern: Pattern) -> Pattern {
         match pattern {
             Pattern::Value(value) => {
                 super::branch_bounds(value).ok()?;
-                *bytes = bytes.checked_sub(serde_json::to_vec(value).ok()?.len())?;
+                *bytes = bytes.checked_sub(value.encoded_len())?;
                 Some(value.clone())
             }
             Pattern::Object(fields) => Some(Value::Object(
@@ -52,32 +52,32 @@ pub(crate) fn constant_pattern(pattern: Pattern) -> Pattern {
     let Some(value) = closed(&pattern, 0, &mut 32_768, &mut (1024 * 1024)) else {
         return pattern;
     };
-    let Ok(typed) = serde_json::from_value::<ManaProduction>(value.clone()) else {
+    let Ok(typed) = crate::model::value::from_value::<ManaProduction>(&value) else {
         return pattern;
     };
-    if serde_json::to_value(&typed).ok().as_ref() != Some(&value) {
+    if crate::model::value::to_value(&typed).ok().as_ref() != Some(&value) {
         return pattern;
     }
     let Some(normalized) = canonical::literal_mana(&typed) else {
         return pattern;
     };
-    Pattern::Value(serde_json::to_value(normalized).expect("literal mana declaration"))
+    Pattern::Value(crate::model::value::to_value(normalized).expect("literal mana declaration"))
 }
 
 pub(crate) fn join(first: &Value, rest: &Value) -> Result<Value, String> {
     let mut parts = Vec::new();
     for value in [first, rest] {
         super::branch_bounds(value)?;
-        let typed: ManaProduction = serde_json::from_value(value.clone())
+        let typed: ManaProduction = crate::model::value::from_value(value)
             .map_err(|e| format!("literal mana sequence: {e}"))?;
-        if serde_json::to_value(&typed).map_err(|e| e.to_string())? != *value {
+        if crate::model::value::to_value(&typed).map_err(|e| e.to_string())? != *value {
             return Err("literal mana sequence has undeclared fields".into());
         }
         parts.push(typed);
     }
     let production = canonical::literal_mana(&ManaProduction::All(parts))
         .ok_or("literal mana sequence needs positive fixed units without overflow")?;
-    serde_json::to_value(production).map_err(|e| e.to_string())
+    crate::model::value::to_value(production).map_err(|e| e.to_string())
 }
 
 pub(crate) fn unify<'p, 'v>(
@@ -91,10 +91,10 @@ pub(crate) fn unify<'p, 'v>(
     if super::branch_bounds(value).is_err() {
         return Vec::new();
     }
-    let Ok(typed) = serde_json::from_value::<ManaProduction>(value.clone()) else {
+    let Ok(typed) = crate::model::value::from_value::<ManaProduction>(&value) else {
         return Vec::new();
     };
-    if serde_json::to_value(&typed).ok().as_ref() != Some(value) {
+    if crate::model::value::to_value(&typed).ok().as_ref() != Some(value) {
         return Vec::new();
     }
     let Some(production) = canonical::literal_mana(&typed) else {
@@ -125,7 +125,7 @@ pub(crate) fn unify<'p, 'v>(
         if remainder.is_empty() {
             continue;
         }
-        let unit = serde_json::to_value(ManaProduction::Amount {
+        let unit = crate::model::value::to_value(ManaProduction::Amount {
             color: color.clone(),
             amount: Expr::Constant(1),
         })
@@ -135,7 +135,7 @@ pub(crate) fn unify<'p, 'v>(
         } else {
             ManaProduction::All(remainder)
         };
-        let tail = serde_json::to_value(tail).expect("literal mana remainder");
+        let tail = crate::model::value::to_value(tail).expect("literal mana remainder");
         for solution in first.unify_made(&unit, &bindings) {
             output.extend(rest.unify_made(&tail, &solution));
         }

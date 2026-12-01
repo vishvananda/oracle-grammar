@@ -25,17 +25,17 @@ impl Scope<'_> {
                         }
                         continue;
                     }
-                    let value=serde_json::to_value(subtype).map_err(|e|e.to_string())?;
+                    let value=crate::value::to_value(subtype).map_err(|e|e.to_string())?;
                     let fits=card_types.iter().any(|t| match t {
-                        crate::mtg_types::CardType::Creature | crate::mtg_types::CardType::Kindred => serde_json::from_value::<crate::mtg_types::CreatureType>(value.clone()).is_ok(),
-                        crate::mtg_types::CardType::Artifact => serde_json::from_value::<crate::mtg_types::ArtifactType>(value.clone()).is_ok(),
-                        crate::mtg_types::CardType::Land => serde_json::from_value::<crate::mtg_types::LandType>(value.clone()).is_ok(),
-                        crate::mtg_types::CardType::Enchantment => serde_json::from_value::<crate::mtg_types::EnchantmentType>(value.clone()).is_ok(),
-                        crate::mtg_types::CardType::Planeswalker => serde_json::from_value::<crate::mtg_types::PlaneswalkerType>(value.clone()).is_ok(),
-                        crate::mtg_types::CardType::Instant | crate::mtg_types::CardType::Sorcery => serde_json::from_value::<crate::mtg_types::SpellType>(value.clone()).is_ok(),
+                        crate::mtg_types::CardType::Creature | crate::mtg_types::CardType::Kindred => crate::value::from_value::<crate::mtg_types::CreatureType>(&value).is_ok(),
+                        crate::mtg_types::CardType::Artifact => crate::value::from_value::<crate::mtg_types::ArtifactType>(&value).is_ok(),
+                        crate::mtg_types::CardType::Land => crate::value::from_value::<crate::mtg_types::LandType>(&value).is_ok(),
+                        crate::mtg_types::CardType::Enchantment => crate::value::from_value::<crate::mtg_types::EnchantmentType>(&value).is_ok(),
+                        crate::mtg_types::CardType::Planeswalker => crate::value::from_value::<crate::mtg_types::PlaneswalkerType>(&value).is_ok(),
+                        crate::mtg_types::CardType::Instant | crate::mtg_types::CardType::Sorcery => crate::value::from_value::<crate::mtg_types::SpellType>(&value).is_ok(),
                         crate::mtg_types::CardType::Battle => matches!(subtype,crate::mtg_types::SubType::Siege),
                         crate::mtg_types::CardType::Dungeon => matches!(subtype,crate::mtg_types::SubType::Undercity),
-                        crate::mtg_types::CardType::Plane => serde_json::from_value::<crate::mtg_types::PlaneType>(value.clone()).is_ok(),
+                        crate::mtg_types::CardType::Plane => crate::value::from_value::<crate::mtg_types::PlaneType>(&value).is_ok(),
                         _=>false,
                     });
                     if !fits{return Err("copy subtype has no corresponding card type".into());}

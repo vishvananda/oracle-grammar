@@ -13,7 +13,7 @@ fn instructions(abilities: &Value) -> &[Value] {
 }
 
 fn spell_x() -> Value {
-    json!({"kind":"AnnouncedX"})
+    node!({"kind":"AnnouncedX"})
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn normalized_casting_x_references_keep_their_original_prints() {
             "{name}"
         );
         // Shatterskull's divided-damage inverse was already an open gap.
-        if case.get("exact") == Some(&json!(false)) {
+        if case.get("exact") == Some(&node!(false)) {
             continue;
         }
         let key = engine()
@@ -115,7 +115,7 @@ fn casting_condition_spelling_keeps_current_operands_and_independent_frames() {
     let reading = only("Draw X cards. If X is 5 or more, you gain 3 life.");
     let mut spell = reading[0].clone();
     spell["args"]["body"]["instructions"][1]["args"]["condition"]["args"]["test"]["args"]["value"]
-        ["args"] = json!(8);
+        ["args"] = node!(8);
     let mut projected = crate::bind::spell_x::projection(&spell)
         .unwrap()
         .expect("casting condition has a legacy spelling");
@@ -125,7 +125,7 @@ fn casting_condition_spelling_keeps_current_operands_and_independent_frames() {
     );
     crate::bind::spell_x::lower(&mut projected).unwrap();
     assert_eq!(projected, spell);
-    let printed = printed_types(&json!([spell]), &["Sorcery"]);
+    let printed = printed_types(&node!([spell]), &["Sorcery"]);
     assert!(printed.contains("8 or more"), "{printed}");
 
     let activation = only("{X}: Draw X cards. If X is 5 or more, you gain 3 life.")[0].clone();
@@ -136,7 +136,7 @@ fn casting_condition_spelling_keeps_current_operands_and_independent_frames() {
     );
     let mut grant = only("Target creature gains flying until end of turn.")[0].clone();
     grant["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"][0] =
-        json!({"kind":"GrantAbility","args":activation});
+        node!({"kind":"GrantAbility","args":activation});
     assert!(crate::bind::spell_x::projection(&grant).unwrap().is_none());
 }
 
@@ -201,8 +201,8 @@ fn changed_spell_x_thresholds_print_their_current_comparison_and_amount() {
     let mut reading = only("Draw a card. If X is 5 or more, you gain 3 life.");
     let test = &mut reading[0]["args"]["body"]["instructions"][1]["args"]["condition"]["args"]["test"]
         ["args"];
-    test["comparison"] = json!("LessOrEqual");
-    test["value"]["args"] = json!(8);
+    test["comparison"] = node!("LessOrEqual");
+    test["value"]["args"] = node!(8);
     let text = printed_types(&reading, &["Sorcery"]);
     assert!(
         text.contains("8 or less") || text.contains("8 or fewer"),
@@ -221,12 +221,12 @@ fn fixed_numbers_and_activation_x_do_not_become_source_spell_x() {
     let fixed = only("Draw a card. If 7 is 5 or more, you gain 3 life.");
     assert_eq!(
         instructions(&fixed)[1]["args"]["condition"]["args"]["left"],
-        json!({"kind":"Constant","args":7})
+        node!({"kind":"Constant","args":7})
     );
     let activation = only("{X}: Draw a card. If X is greater than 5, you gain 3 life.");
     assert_eq!(
         instructions(&activation)[1]["args"]["condition"]["args"]["left"],
-        json!({"kind":"AnnouncedX"})
+        node!({"kind":"AnnouncedX"})
     );
     printed(&activation);
 }
@@ -244,7 +244,7 @@ fn numeric_conditions_use_the_complete_where_definition() {
         assert!(
             !predicates
                 .iter()
-                .any(|predicate| predicate["left"] == json!({"kind":"AnnouncedX"})),
+                .any(|predicate| predicate["left"] == node!({"kind":"AnnouncedX"})),
             "{reading:#?}"
         );
         printed_types(&reading, &["Sorcery"]);
@@ -253,7 +253,7 @@ fn numeric_conditions_use_the_complete_where_definition() {
 
 #[test]
 fn source_x_normalization_preserves_other_objects_and_independent_frames() {
-    let source_x = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"SpellX","information":"CurrentOrLastKnown"}});
+    let source_x = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"SpellX","information":"CurrentOrLastKnown"}});
     let mut spell = only("Draw X cards.")[0].clone();
     spell["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] =
         source_x.clone();
@@ -261,12 +261,12 @@ fn source_x_normalization_preserves_other_objects_and_independent_frames() {
     crate::bind::spell_x::lower(&mut normalized).unwrap();
     assert_eq!(
         normalized["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"],
-        json!({"kind":"AnnouncedX"})
+        node!({"kind":"AnnouncedX"})
     );
 
     for (object, information) in [
-        (json!({"kind":"EventSubject"}), json!("CurrentOrLastKnown")),
-        (json!({"kind":"Source"}), json!({"Captured":0})),
+        (node!({"kind":"EventSubject"}), node!("CurrentOrLastKnown")),
+        (node!({"kind":"Source"}), node!({"Captured":0})),
     ] {
         let mut preserved = spell.clone();
         let expression = &mut preserved["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
@@ -282,7 +282,7 @@ fn source_x_normalization_preserves_other_objects_and_independent_frames() {
     activation["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] = source_x;
     let mut grant = only("Target creature gains flying until end of turn.")[0].clone();
     grant["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"][0] =
-        json!({"kind":"GrantAbility","args":activation});
+        node!({"kind":"GrantAbility","args":activation});
     let before = grant.clone();
     crate::bind::spell_x::lower(&mut grant).unwrap();
     assert_eq!(
@@ -291,7 +291,7 @@ fn source_x_normalization_preserves_other_objects_and_independent_frames() {
     );
 
     let mut delayed = spell.clone();
-    delayed["args"]["body"]["instructions"][0]["args"]["operation"] = json!({"kind":"CreateDelayedTrigger","args":{
+    delayed["args"]["body"]["instructions"][0]["args"]["operation"] = node!({"kind":"CreateDelayedTrigger","args":{
         "event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},
         "start":"Immediately","expires":null,"intervening_if":null,"body":spell["args"]["body"]
     }});
@@ -303,6 +303,6 @@ fn source_x_normalization_preserves_other_objects_and_independent_frames() {
     );
 
     let mut invalid = spell;
-    invalid["unexpected"] = json!(true);
+    invalid["unexpected"] = node!(true);
     assert!(crate::bind::spell_x::lower(&mut invalid).is_err());
 }

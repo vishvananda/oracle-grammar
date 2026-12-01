@@ -28,12 +28,12 @@ fn spell() -> Value {
 }
 
 fn opponents() -> Value {
-    json!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}})
+    node!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}})
 }
 
 #[test]
 fn a_spell_ban_names_spells_and_an_ability_ban_names_their_sources() {
-    let black = json!({"kind":"Color","args":"Black"});
+    let black = node!({"kind":"Color","args":"Black"});
     // Canonical filters keep their members sorted, whatever the written order.
     let reading = compositional(
         "This creature can't be the target of black spells or abilities from black sources.",
@@ -41,8 +41,8 @@ fn a_spell_ban_names_spells_and_an_ability_ban_names_their_sources() {
     assert_eq!(
         bans(&reading),
         [
-            json!({"kind":"AllOf","args":[black, spell()]}),
-            json!({"kind":"AllOf","args":[{"kind":"AbilityOf","args":black},
+            node!({"kind":"AllOf","args":[black, spell()]}),
+            node!({"kind":"AllOf","args":[{"kind":"AbilityOf","args":black},
                 {"kind":"Not","args":spell()}]}),
         ]
     );
@@ -69,7 +69,7 @@ fn opposing_spells_or_abilities_name_no_stack_kind() {
 #[test]
 fn a_plural_subject_is_the_targets_of_anything() {
     let reading = compositional("Cards in graveyards can't be the targets of spells or abilities.");
-    assert_eq!(bans(&reading), [json!({"kind":"Any"})]);
+    assert_eq!(bans(&reading), [node!({"kind":"Any"})]);
     assert_eq!(
         printed_types(&reading, &["Enchantment"]),
         "Cards in graveyards can't be the targets of spells or abilities."

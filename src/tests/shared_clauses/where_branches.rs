@@ -28,11 +28,11 @@ fn linked_count_is_captured_inside_the_paid_branch_for_both_life_amounts() {
     assert_eq!(definition["kind"], "CountObjects");
     let mut types = Vec::new();
     visit(definition, "CardType", &mut types);
-    assert_eq!(types, [json!("Creature")]);
+    assert_eq!(types, [node!("Creature")]);
     for instruction in &then[1..] {
         assert_eq!(
             instruction["args"]["operation"]["args"]["amount"],
-            json!({
+            node!({
             "kind":"BoundValue","args":then[0]["args"]["result"]})
         );
     }
@@ -58,7 +58,7 @@ fn editing_a_paid_linked_definition_keeps_the_payment_and_uses_in_place() {
         .unwrap()
     {
         if item["kind"] == "CardType" {
-            item["args"] = json!("Artifact");
+            item["args"] = node!("Artifact");
         }
     }
     let text = printed(&reading);
@@ -67,7 +67,7 @@ fn editing_a_paid_linked_definition_keeps_the_payment_and_uses_in_place() {
 }
 
 fn pair() -> Value {
-    json!({"instructions":[
+    node!({"instructions":[
         {"kind":"Effect","args":{"result":0,"operation":{"kind":"LoseLife","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"AnnouncedX"}}}}},
         {"kind":"Effect","args":{"result":1,"operation":{"kind":"GainLife","args":{
@@ -78,31 +78,31 @@ fn pair() -> Value {
 #[test]
 fn outer_where_cannot_inline_an_inner_shared_value_or_capture_it_too_early() {
     use crate::functions::value_snapshot::{required, snapshot};
-    let amount = json!({"kind":"CountObjects","args":{"kind":"Zone","args":{
+    let amount = node!({"kind":"CountObjects","args":{"kind":"Zone","args":{
         "scope":{"Shared":"Exile"},"kind":"Card","filter":{"kind":"Any"}}}});
-    let outer = json!({"instructions":[{"kind":"If","args":{
+    let outer = node!({"instructions":[{"kind":"If","args":{
         "condition":{"kind":"Compare","args":{"left":{"kind":"Constant","args":1},"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":1}}}}},"then":pair(),"otherwise":{"instructions":[]}}}]});
     assert!(required(&pair(), &amount).unwrap());
     assert!(required(&outer, &amount).unwrap());
     assert!(snapshot(&outer, &amount, 0).is_err());
     assert!(snapshot(&pair(), &amount, 0).is_ok());
     for nested in [
-        json!({"kind":"Triggered","args":{"body":pair()}}),
-        json!({"$sym":"holder","args":[pair()]}),
+        node!({"kind":"Triggered","args":{"body":pair()}}),
+        node!({"$sym":"holder","args":[pair()]}),
     ] {
-        let outer = json!({"instructions":[nested]});
+        let outer = node!({"instructions":[nested]});
         assert!(!required(&outer, &amount).unwrap());
     }
 }
 
 #[test]
 fn shared_scope_detection_has_explicit_work_and_depth_bounds() {
-    let amount = json!({"kind":"Constant","args":1});
+    let amount = node!({"kind":"Constant","args":1});
     let wide = Value::Array(vec![Value::Null; 131_073]);
     assert!(crate::functions::value_snapshot::required(&wide, &amount).is_err());
     let mut deep = Value::Null;
     for _ in 0..130 {
-        deep = json!([deep]);
+        deep = node!([deep]);
     }
     assert!(crate::functions::value_snapshot::required(&deep, &amount).is_err());
 }

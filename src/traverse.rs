@@ -1,6 +1,6 @@
 //! Structural edits over already bounded semantic values. Callers explicitly
 //! choose which scope edges they cross; replacement values are never revisited.
-use serde_json::Value;
+use crate::model::value::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Boundary {

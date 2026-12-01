@@ -2,17 +2,17 @@ use super::*;
 use crate::{canonical, validate};
 
 fn target(slot: u16) -> Value {
-    json!({"kind":"Target","args":{"slot":slot,"index":0}})
+    node!({"kind":"Target","args":{"slot":slot,"index":0}})
 }
 fn spec(slot: u16, filter: Value) -> Value {
-    json!({"slot":slot,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
+    node!({"slot":slot,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
         "count":{"Exactly":{"kind":"Constant","args":1}},"filter":filter,
         "players":null,"distribute":null,"constraints":[],"chooser":null})
 }
 fn sample() -> Value {
-    let filter = json!({"kind":"CardType","args":"Creature"});
-    json!([{"kind":"Spell","args":{"announcement":{"modes":null,"targets":[
-    spec(7,filter.clone()), spec(9,json!({"kind":"AllOf","args":[filter,
+    let filter = node!({"kind":"CardType","args":"Creature"});
+    node!([{"kind":"Spell","args":{"announcement":{"modes":null,"targets":[
+    spec(7,filter.clone()), spec(9,node!({"kind":"AllOf","args":[filter,
         {"kind":"Not","args":{"kind":"SameObject","args":target(7)}}]}))]},
     "body":{"instructions":[{"kind":"Effect","args":{"result":13,"operation":{
         "kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"AbilityController"}},
@@ -20,7 +20,7 @@ fn sample() -> Value {
     }}}]}}}])
 }
 fn valid(value: &Value) -> bool {
-    serde_json::from_value::<Vec<Ability>>(value.clone())
+    crate::value::from_value::<Vec<Ability>>(&value)
         .unwrap()
         .iter()
         .all(|ability| validate::validate_ability(ability).is_ok())
@@ -39,8 +39,8 @@ fn a_plain_distinct_exchange_pair_has_one_valid_idempotent_target_group() {
     assert!(valid(&split));
     let mut grouped = sample();
     targets(&mut grouped).as_array_mut().unwrap().truncate(1);
-    targets(&mut grouped)[0]["count"] = json!({"Exactly":{"kind":"Constant","args":2}});
-    *second(&mut grouped) = json!({"kind":"Target","args":{"slot":7,"index":1}});
+    targets(&mut grouped)[0]["count"] = node!({"Exactly":{"kind":"Constant","args":2}});
+    *second(&mut grouped) = node!({"kind":"Target","args":{"slot":7,"index":1}});
     canonical::abilities(&mut split).unwrap();
     canonical::abilities(&mut grouped).unwrap();
     assert_eq!(split, grouped);
@@ -57,12 +57,12 @@ fn different_filters_optional_slots_and_cross_slot_metadata_keep_their_shapes() 
         match variant {
             0 => {
                 targets(&mut value)[1]["filter"]["args"][0] =
-                    json!({"kind":"CardType","args":"Artifact"})
+                    node!({"kind":"CardType","args":"Artifact"})
             }
-            1 => targets(&mut value)[1]["count"] = json!({"UpTo":{"kind":"Constant","args":1}}),
-            2 => targets(&mut value)[1]["filter"] = json!({"kind":"CardType","args":"Creature"}),
-            3 => targets(&mut value)[0]["constraints"] = json!(["DifferentControllers"]),
-            _ => targets(&mut value)[0]["chooser"] = json!({"kind":"Active"}),
+            1 => targets(&mut value)[1]["count"] = node!({"UpTo":{"kind":"Constant","args":1}}),
+            2 => targets(&mut value)[1]["filter"] = node!({"kind":"CardType","args":"Creature"}),
+            3 => targets(&mut value)[0]["constraints"] = node!(["DifferentControllers"]),
+            _ => targets(&mut value)[0]["chooser"] = node!({"kind":"Active"}),
         }
         canonical::abilities(&mut value).unwrap();
         assert_eq!(
@@ -84,7 +84,7 @@ fn extra_instructions_and_target_dependent_filters_do_not_supply_the_proof() {
     canonical::abilities(&mut value).unwrap();
     assert_eq!(targets(&mut value).as_array().unwrap().len(), 2);
     let mut value = sample();
-    let dependent = json!({"kind":"SameObject","args":target(7)});
+    let dependent = node!({"kind":"SameObject","args":target(7)});
     targets(&mut value)[0]["filter"] = dependent.clone();
     targets(&mut value)[1]["filter"]["args"][0] = dependent;
     canonical::abilities(&mut value).unwrap();
@@ -94,11 +94,11 @@ fn extra_instructions_and_target_dependent_filters_do_not_supply_the_proof() {
 #[test]
 fn unknown_fields_and_invalid_target_addresses_cannot_be_repaired() {
     let mut value = sample();
-    value[0]["args"]["extra"] = json!(true);
+    value[0]["args"]["extra"] = node!(true);
     canonical::abilities(&mut value).unwrap();
     assert_eq!(targets(&mut value).as_array().unwrap().len(), 2);
     let mut value = sample();
-    targets(&mut value)[1]["slot"] = json!(7);
+    targets(&mut value)[1]["slot"] = node!(7);
     assert!(!valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(!valid(&value));
@@ -108,7 +108,7 @@ fn unknown_fields_and_invalid_target_addresses_cannot_be_repaired() {
 #[test]
 fn independent_spree_abilities_normalize_in_their_own_namespaces() {
     let ability = sample()[0].clone();
-    let mut value = json!([{"kind":"Spree","args":{"modes":[
+    let mut value = node!([{"kind":"Spree","args":{"modes":[
         {"cost":{"parts":[{"Mana":[{"Generic":1}]}]},"ability":ability},
         {"cost":{"parts":[{"Mana":[{"Generic":2}]}]},"ability":ability}
     ]}}]);
@@ -128,7 +128,7 @@ fn independent_spree_abilities_normalize_in_their_own_namespaces() {
 
 #[test]
 fn mapped_target_declarations_coalesce_without_losing_the_second_operand_origin() {
-    let source:crate::ir::UnifiedCard=serde_json::from_value(json!({
+    let source:crate::ir::UnifiedCard=crate::value::from_value(node!({
         "schema_version":crate::ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":crate::ir::SCHEMA_VERSION,"name":"Exchange example",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -138,8 +138,8 @@ fn mapped_target_declarations_coalesce_without_losing_the_second_operand_origin(
     })).unwrap();
     let mapped = canonical::mapped_unified(&source).unwrap();
     assert_eq!(
-        serde_json::to_value(&mapped.card).unwrap(),
-        serde_json::to_value(canonical::unified(&source).unwrap()).unwrap()
+        crate::value::to_value(&mapped.card).unwrap(),
+        crate::value::to_value(canonical::unified(&source).unwrap()).unwrap()
     );
     let base = "/faces/0/abilities/0/args/announcement/targets/";
     assert_eq!(

@@ -1,7 +1,7 @@
 //! Inverse of native casting-branch specialization: shared prefix/suffix and one test,
 //! or for overload the ordinary spell itself.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn branch_bounds(value: &Value) -> Result<(), String> {
     let mut pending = vec![(value, 0)];
@@ -111,11 +111,11 @@ impl Choice {
     /// The test of the spell itself that its paid branch answers yes.
     pub(crate) fn paid_test(self) -> Value {
         let state = match self {
-            Self::Kicker => json!("Kicked"),
-            Self::Additional => json!({"CostPaid":"Additional"}),
-            Self::Gift => return json!({"kind":"GiftPromised","args":true}),
+            Self::Kicker => node!("Kicked"),
+            Self::Additional => node!({"CostPaid":"Additional"}),
+            Self::Gift => return node!({"kind":"GiftPromised","args":true}),
         };
-        json!({"kind":"ObjectMatches","args":{"object":{"kind":"Source"},
+        node!({"kind":"ObjectMatches","args":{"object":{"kind":"Source"},
             "filter":{"kind":"State","args":state}}})
     }
 }
@@ -123,7 +123,7 @@ impl Choice {
 /// The cost a "was beheld" test names: one creature of a kind.
 pub(crate) fn beheld_kind(cost: &Value) -> Option<&Value> {
     match cost["parts"].as_array()?.as_slice() {
-        [part] if part["Behold"]["count"] == json!({"kind":"Constant","args":1}) => {
+        [part] if part["Behold"]["count"] == node!({"kind":"Constant","args":1}) => {
             Some(&part["Behold"]["what"])
         }
         _ => None,
@@ -135,12 +135,12 @@ pub(crate) fn beheld_kind(cost: &Value) -> Option<&Value> {
 fn branch_tests(kind: Choice, cost: &Value) -> Vec<(bool, Value)> {
     if kind == Choice::Gift {
         return [true, false]
-            .map(|promised| (promised, json!({"kind":"GiftPromised","args":promised})))
+            .map(|promised| (promised, node!({"kind":"GiftPromised","args":promised})))
             .to_vec();
     }
     let mut tests = vec![(true, kind.paid_test())];
     if let Some(what) = beheld_kind(cost).filter(|_| kind == Choice::Additional) {
-        tests.push((true, json!({"$sym":"beheld","args":[what]})));
+        tests.push((true, node!({"$sym":"beheld","args":[what]})));
     }
     tests
 }
@@ -257,12 +257,12 @@ fn unify_cost_choice<'p, 'v>(
                     && no.is_empty()
                     && yes.len() == 1
                     && yes[0]["kind"] == "If"
-                    && yes[0]["args"]["otherwise"]["instructions"] == json!([])
+                    && yes[0]["args"]["otherwise"]["instructions"] == node!([])
                 {
                     let mut combined = instructions.clone();
                     let mut inner = yes[0].clone();
                     inner["args"]["condition"] =
-                        json!({"kind":"AllOf","args":[condition, inner["args"]["condition"]]});
+                        node!({"kind":"AllOf","args":[condition, inner["args"]["condition"]]});
                     combined.push(inner);
                     combined.extend_from_slice(&paid[paid.len() - end..]);
                     candidates.push(combined);
@@ -270,7 +270,7 @@ fn unify_cost_choice<'p, 'v>(
                         return unify_candidates(choice, source, &head, &candidates, &bindings);
                     }
                 }
-                instructions.push(json!({"kind":"If","args":{"condition":condition,"then":{"instructions":yes},"otherwise":{"instructions":no}}}));
+                instructions.push(node!({"kind":"If","args":{"condition":condition,"then":{"instructions":yes},"otherwise":{"instructions":no}}}));
                 instructions.extend_from_slice(&paid[paid.len() - end..]);
                 candidates.push(instructions);
             }
@@ -314,7 +314,7 @@ fn unify_candidates<'p, 'v>(
 ) -> Vec<Bindings<'p, 'v>> {
     let mut found = Vec::new();
     for instructions in candidates {
-        let made = json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":instructions}}});
+        let made = node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":instructions}}});
         for bound in choice.unify_made(head, bindings) {
             found.extend(source.unify_made(&made, &bound));
         }
@@ -328,13 +328,13 @@ mod tests {
 
     #[test]
     fn semantic_bounds_cover_last_strings_wide_arrays_and_depth() {
-        assert!(branch_bounds(&json!("x".repeat(1024 * 1024 + 1))).is_err());
-        assert!(branch_bounds(&json!(vec![0; 16_384])).is_err());
-        let mut nested = json!(0);
+        assert!(branch_bounds(&node!("x".repeat(1024 * 1024 + 1))).is_err());
+        assert!(branch_bounds(&node!(vec![0; 16_384])).is_err());
+        let mut nested = node!(0);
         for _ in 0..129 {
-            nested = json!([nested]);
+            nested = node!([nested]);
         }
         assert!(branch_bounds(&nested).is_err());
-        assert!(branch_bounds(&json!({"instructions":[]})).is_ok());
+        assert!(branch_bounds(&node!({"instructions":[]})).is_ok());
     }
 }

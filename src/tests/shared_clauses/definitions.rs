@@ -46,11 +46,11 @@ fn granted_definitions_keep_creator_and_holder_distinct() {
         assert_eq!(static_["kind"], "Ordinary");
         assert_eq!(
             static_["affected"],
-            json!({"Objects":{"kind":"One","args":{"kind":object}}})
+            node!({"Objects":{"kind":"One","args":{"kind":object}}})
         );
         assert_eq!(
             static_["changes"],
-            json!([{"kind":"SetPower","args":{"kind":"Constant","args":7}}])
+            node!([{"kind":"SetPower","args":{"kind":"Constant","args":7}}])
         );
         printed_types(&frame, &["Instant"]);
     }
@@ -76,10 +76,10 @@ fn edited_definition_prints_new_amount_and_player() {
     );
     let count = &mut frame[0]["args"]["changes"][0]["args"];
     count["args"]["args"]["scope"]["Players"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("your hand"), "{text}");
-    frame[0]["args"]["changes"][0]["args"] = json!({"kind":"Constant","args":9});
+    frame[0]["args"]["changes"][0]["args"] = node!({"kind":"Constant","args":9});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("nine") || text.contains('9'), "{text}");
     assert!(!text.contains("chosen player"), "{text}");
@@ -112,20 +112,20 @@ fn entry_subtypes_are_applied_on_arrival_and_becomes_is_later() {
 
 #[test]
 fn colors_and_types_that_a_moved_creature_is_join_its_arrival() {
-    let black = json!({"kind":"Colors","args":{"mode":"Add","colors":["Black"]}});
+    let black = node!({"kind":"Colors","args":{"mode":"Add","colors":["Black"]}});
     let zombie =
-        json!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Zombie"]}}});
-    let set_black = json!({"kind":"Colors","args":{"mode":"Set","colors":["Black"]}});
+        node!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Zombie"]}}});
+    let set_black = node!({"kind":"Colors","args":{"mode":"Set","colors":["Black"]}});
     let nightmare =
-        json!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Nightmare"]}}});
+        node!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Nightmare"]}}});
     for (text, changes) in [
         (
             "Return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types.",
-            json!([black, zombie]),
+            node!([black, zombie]),
         ),
         (
             "Put target creature card from a graveyard onto the battlefield under your control. That creature is black and is a Nightmare in addition to its other creature types.",
-            json!([set_black, nightmare]),
+            node!([set_black, nightmare]),
         ),
     ] {
         let frame = parsed(text);
@@ -133,7 +133,7 @@ fn colors_and_types_that_a_moved_creature_is_join_its_arrival() {
         assert_eq!(body.len(), 1, "{text}");
         let arrival =
             &body[0]["args"]["operation"]["args"]["destination"]["Battlefield"]["arrival"];
-        assert_eq!(arrival["states"], json!([{"Changes": changes}]), "{text}");
+        assert_eq!(arrival["states"], node!([{"Changes": changes}]), "{text}");
         printed_types(&frame, &["Sorcery"]);
     }
     // Only a move onto the battlefield has an arrival these characteristics can join.
@@ -153,7 +153,7 @@ fn every_creature_type_defines_only_its_own_holder() {
     assert!(static_["kind"].get("CharacteristicDefining").is_some());
     assert_eq!(
         static_["changes"],
-        json!([{"kind":"CreatureTypes","args":{"mode":"Set","types":"All"}}])
+        node!([{"kind":"CreatureTypes","args":{"mode":"Set","types":"All"}}])
     );
     printed(&frame);
     let frame = parsed("Equipped creature is every creature type.");

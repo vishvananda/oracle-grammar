@@ -39,7 +39,7 @@ fn break_expectations_requires_exile_arrival_and_reveals_the_draft() {
     assert_eq!(moved["operation"]["kind"], "Move");
     assert_eq!(
         branch["condition"],
-        json!({"kind":"ObjectMatches","args":{
+        node!({"kind":"ObjectMatches","args":{
             "object":{"kind":"Result","args":{"result":moved["result"],"phase":"After","index":0}},
             "filter":{"kind":"InZone","args":{"Shared":"Exile"}}
         }})
@@ -49,7 +49,7 @@ fn break_expectations_requires_exile_arrival_and_reveals_the_draft() {
     assert_eq!(draft["operation"]["kind"], "DraftFromSpellbook");
     assert_eq!(
         reveal["operation"]["args"]["objects"],
-        json!({"kind":"Recorded","args":draft["result"]})
+        node!({"kind":"Recorded","args":draft["result"]})
     );
     let trail = engine().trail_of(name, reading, text).unwrap().unwrap();
     assert_eq!(
@@ -78,7 +78,7 @@ fn remaining_reported_programs_have_their_correct_meaning_alone_and_print() {
         let text = case["text"].as_str().unwrap();
         validate_abilities(&case["expected"]).unwrap();
         let expected = canonical_abilities(&case["expected"]).unwrap();
-        let context = serde_json::from_value(case["context"].clone()).unwrap();
+        let context = crate::model::value::from_value(&case["context"]).unwrap();
         let parsed = engine().parse_card(name, text, &context).unwrap();
         assert_eq!(parsed.readings.len(), 1, "{name}");
         let reading = &parsed.readings[0];
@@ -114,7 +114,7 @@ fn post_destroy_characteristics_name_the_target_without_requiring_a_receipt() {
         assert_eq!(items[1]["args"]["condition"]["args"]["object"], original);
         assert_eq!(items[1]["args"]["condition"]["kind"], "ObjectMatches");
         let reward = &mut items[1]["args"]["then"]["instructions"][0]["args"]["operation"]["args"];
-        reward["amount"] = json!({"kind":"Constant","args":5});
+        reward["amount"] = node!({"kind":"Constant","args":5});
         assert!(printed(&reading).contains("5 life"));
     }
 }
@@ -130,7 +130,7 @@ fn direct_destroy_legality_is_after_the_minimum_and_independent_choice_is_unchan
         assert_eq!(objects["kind"], "Matching");
         assert_eq!(
             objects["args"]["filter"],
-            json!({"kind":"Not","args":{"kind":"HasKeyword","args":{"kind":"Indestructible"}}})
+            node!({"kind":"Not","args":{"kind":"HasKeyword","args":{"kind":"Indestructible"}}})
         );
         let minimum_pool = &objects["args"]["objects"];
         assert_eq!(minimum_pool["kind"], "Zone");
@@ -141,7 +141,7 @@ fn direct_destroy_legality_is_after_the_minimum_and_independent_choice_is_unchan
         assert_eq!(aggregates[0]["property"], "Power");
         assert_eq!(
             aggregates[0]["objects"]["args"]["filter"],
-            json!({"kind":"CardType","args":"Creature"})
+            node!({"kind":"CardType","args":"Creature"})
         );
         let mut destruction = Vec::new();
         operations(&reading, "Destroy", &mut destruction);
@@ -171,17 +171,17 @@ fn entry_exile_is_partial_and_both_counts_filter_actual_recorded_arrivals() {
     assert_eq!(choice["operation"]["kind"], "ChooseObjects");
     assert_eq!(
         choice["operation"]["args"]["count"],
-        json!({"AsManyAsCan":{"kind":"CastX","args":{"kind":"Source"}}})
+        node!({"AsManyAsCan":{"kind":"CastX","args":{"kind":"Source"}}})
     );
     assert_eq!(
         choice["operation"]["args"]["player"],
-        json!({"kind":"AbilityController"})
+        node!({"kind":"AbilityController"})
     );
     let moved = &items[1]["args"];
     assert_eq!(moved["operation"]["kind"], "Move");
     assert_eq!(
         moved["operation"]["args"]["objects"],
-        json!({"kind":"Selected","args":choice["result"]})
+        node!({"kind":"Selected","args":choice["result"]})
     );
     assert!(
         moved["operation"]["args"]["destination"]
@@ -195,36 +195,36 @@ fn entry_exile_is_partial_and_both_counts_filter_actual_recorded_arrivals() {
     assert_eq!(count["args"]["kind"], "Matching");
     assert_eq!(
         count["args"]["args"]["filter"],
-        json!({"kind":"InZone","args":{"Shared":"Exile"}})
+        node!({"kind":"InZone","args":{"Shared":"Exile"}})
     );
     assert_eq!(
         count["args"]["args"]["objects"],
-        json!({"kind":"Transition","args":{"result":receipt,"phase":"After"}})
+        node!({"kind":"Transition","args":{"result":receipt,"phase":"After"}})
     );
     assert_eq!(
         condition["test"],
-        json!({"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"CastX","args":{"kind":"Source"}}}})
+        node!({"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"CastX","args":{"kind":"Source"}}}})
     );
     let amount = &items[2]["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["change"]
         ["Entry"]["CountersOfChoice"]["amount"];
     assert_eq!(amount["args"]["kind"], "Matching");
     assert_eq!(
         amount["args"]["args"]["filter"],
-        json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+        node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
             {"kind":"InZone","args":{"Shared":"Exile"}}]})
     );
     assert_eq!(
         amount["args"]["args"]["objects"],
-        json!({"kind":"Transition","args":{"result":receipt,"phase":"After"}})
+        node!({"kind":"Transition","args":{"result":receipt,"phase":"After"}})
     );
     assert_eq!(
         items[2]["args"]["otherwise"]["instructions"][0]["args"]["operation"]["args"]["change"],
-        json!({"SetDestination":"OwnersGraveyard"})
+        node!({"SetDestination":"OwnersGraveyard"})
     );
     items[0]["args"]["operation"]["args"]["count"] =
-        json!({"AsManyAsCan":{"kind":"Constant","args":2}});
+        node!({"AsManyAsCan":{"kind":"Constant","args":2}});
     items[2]["args"]["condition"]["args"]["test"]["args"]["value"] =
-        json!({"kind":"Constant","args":2});
+        node!({"kind":"Constant","args":2});
     let text = printed(&reading);
     assert!(!text.contains('X'), "{text}");
     assert!(text.contains("two") || text.contains('2'), "{text}");
@@ -238,6 +238,6 @@ fn entry_exile_is_partial_and_both_counts_filter_actual_recorded_arrivals() {
         .remove(0);
     assert_eq!(
         cost[0]["args"]["cost"]["parts"][0]["Move"]["selections"][0]["choose"],
-        json!({"Exactly":{"kind":"Constant","args":2}})
+        node!({"Exactly":{"kind":"Constant","args":2}})
     );
 }

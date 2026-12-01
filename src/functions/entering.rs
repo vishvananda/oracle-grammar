@@ -1,9 +1,9 @@
 //! Source-entry replacement "you" uses the incoming prospective controller.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn controller() -> Value {
-    json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+    node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
 }
 
 fn walk(value: &mut Value, inverse: bool) {
@@ -11,13 +11,13 @@ fn walk(value: &mut Value, inverse: bool) {
         *value = controller();
         return;
     }
-    if inverse && value["kind"] == "ControllerOf" && value["args"] == json!({"kind":"EventSubject"})
+    if inverse && value["kind"] == "ControllerOf" && value["args"] == node!({"kind":"EventSubject"})
     {
-        *value = json!({"kind":"AbilityController"});
+        *value = node!({"kind":"AbilityController"});
         return;
     }
     if !inverse && value["$sym"] == "subject" {
-        *value = json!({"kind":"One","args":controller()});
+        *value = node!({"kind":"One","args":controller()});
         return;
     }
     // New ability holders/owning frames keep their own meaning of "you".
@@ -60,8 +60,8 @@ pub(crate) fn bind(value: &Value) -> Result<Value, String> {
 }
 
 fn same_native_meaning(left: &Value, right: &Value) -> bool {
-    let mut left = json!([left]);
-    let mut right = json!([right]);
+    let mut left = node!([left]);
+    let mut right = node!([right]);
     crate::model::canonical::abilities(&mut left).is_ok()
         && crate::model::canonical::abilities(&mut right).is_ok()
         && left == right

@@ -1,7 +1,7 @@
 //! The same keyword group can define abilities or changes that grant keywords.
 use crate::model::ir_schema::Ty;
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn keyword_list_type(name: &str) -> Option<Ty> {
     let item = match name {
@@ -17,7 +17,7 @@ pub(crate) fn keyword_list(value: &Value, wrapper: &str) -> Result<Value, String
     Ok(Value::Array(
         keywords
             .iter()
-            .map(|keyword| json!({"kind":wrapper,"args":keyword}))
+            .map(|keyword| node!({"kind":wrapper,"args":keyword}))
             .collect(),
     ))
 }

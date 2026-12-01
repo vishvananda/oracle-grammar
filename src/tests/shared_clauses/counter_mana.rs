@@ -37,7 +37,7 @@ fn counter_mana_receipts_follow_the_current_activation_cost() {
         assert_eq!(found.len(), 1, "{text}");
         assert_eq!(
             found[0],
-            &json!({"payment":"Activation","component":[index]})
+            &node!({"payment":"Activation","component":[index]})
         );
         printed_types(&reading, &["Artifact", "Land"]);
     }
@@ -50,15 +50,15 @@ fn edited_counter_kind_cost_order_and_mana_print_from_operands() {
     );
     let ability = &mut reading[0]["args"];
     ability["cost"]["parts"][1]["RemoveCounters"]["removals"][0]["kind"] =
-        json!({"Named":"ChargeCounter"});
+        node!({"Named":"ChargeCounter"});
     ability["cost"]["parts"]
         .as_array_mut()
         .unwrap()
-        .insert(0, json!({"Mana":[{"Generic":2}]}));
+        .insert(0, node!({"Mana":[{"Generic":2}]}));
     let mana =
         &mut ability["body"]["instructions"][0]["args"]["operation"]["args"]["mana"]["Repeat"];
-    mana["amount"]["args"]["component"] = json!([2]);
-    mana["production"]["Amount"]["color"] = json!("Red");
+    mana["amount"]["args"]["component"] = node!([2]);
+    mana["production"]["Amount"]["color"] = node!("Red");
     let text = printed_types(&reading, &["Land"]);
     assert!(text.contains("charge counter removed this way"), "{text}");
     assert!(text.contains("{R}"), "{text}");
@@ -84,17 +84,17 @@ fn additional_mana_keeps_the_named_recipient_and_complete_bundle() {
     let operation = &reading[0]["args"]["body"]["instructions"][0]["args"]["operation"];
     assert_eq!(
         operation["args"]["players"],
-        json!({"kind":"One","args":{
+        node!({"kind":"One","args":{
         "kind":"ControllerOf","args":{"kind":"EventSubject"}}})
     );
     assert_eq!(
         operation["args"]["mana"],
-        json!({"Amount":{
+        node!({"Amount":{
         "color":"Green","amount":{"kind":"Constant","args":2}}})
     );
     let mut edited = reading.clone();
     edited[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
     let text = printed(&edited);
     assert!(
         !text.to_lowercase().contains("its controller adds"),
@@ -129,12 +129,12 @@ fn delayed_mana_keeps_the_player_who_tapped_the_land() {
     let player = &trigger["body"]["instructions"][0]["args"]["operation"]["args"]["players"];
     assert_eq!(
         *player,
-        json!({"kind":"One","args":{"kind":"EventSubject"}})
+        node!({"kind":"One","args":{"kind":"EventSubject"}})
     );
     let mut wrong = reading.clone();
     wrong[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["body"]["instructions"]
         [0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
     assert_ne!(canonical_abilities(&wrong).unwrap(), reading);
     printed(&reading);
     let text = printed(&wrong);

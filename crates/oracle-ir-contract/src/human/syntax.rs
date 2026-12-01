@@ -1,5 +1,5 @@
 //! A bounded data language: constructors, records, lists, scalar values and bindings.
-use serde_json::{Number, Value};
+use crate::value::{Number, Value};
 #[derive(Clone, Debug)]
 pub(super) enum Node {
     Scalar(Value),

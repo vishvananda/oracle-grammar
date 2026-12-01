@@ -15,7 +15,7 @@ fn an_opponents_discard_names_the_card_and_the_player_who_caused_it() {
     assert_eq!(reading[0]["kind"], "Scoped");
     assert_eq!(
         first_operation(&reading)["args"]["objects"],
-        json!({"kind":"One","args":{"kind":"Discarded"}})
+        node!({"kind":"One","args":{"kind":"Discarded"}})
     );
     printed(&reading);
     let punished = "When a spell or ability an opponent controls causes you to discard this \
@@ -23,7 +23,7 @@ fn an_opponents_discard_names_the_card_and_the_player_who_caused_it() {
     let reading = compositional(punished);
     assert_eq!(
         first_operation(&reading)["args"]["players"],
-        json!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"EventStackObject"}}})
+        node!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"EventStackObject"}}})
     );
     printed(&reading);
 }

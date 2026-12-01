@@ -4,7 +4,7 @@ use crate::model::ir::{
     Count, EventZone, ExileVisibility, Expr, MovementDestination, ObjectKind, ObjectRef, ObjectSet,
     Operation, ResultId, TargetKind,
 };
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const TYPE: &str = "move_after_current_type";
 const ACTOR: &str = "move_after_actor";
@@ -46,7 +46,7 @@ fn pronoun(value: &Value) -> bool {
     symbol_name(value) == Some("it")
         || (symbol_name(value) == Some("qualified_object")
             && value["args"][0] == "Permanent"
-            && value["args"][1] == json!({"kind":"CardType","args":"Creature"}))
+            && value["args"][1] == node!({"kind":"CardType","args":"Creature"}))
 }
 fn previous<'a>(root: &'a Value, path: &[Step]) -> Option<(&'a [Value], usize)> {
     let (depth, index) = path.iter().enumerate().rev().find_map(|(depth, step)| {
@@ -79,12 +79,12 @@ pub(super) fn input_spec(operation: &Value) -> Option<&Value> {
     (symbol_name(slot) == Some("target")).then_some(&slot["args"][0])
 }
 fn creature(filter: &Value) -> bool {
-    filter == &json!({"kind":"CardType","args":"Creature"})
+    filter == &node!({"kind":"CardType","args":"Creature"})
         || (filter["kind"] == "AllOf"
             && filter["args"].as_array().is_some_and(|parts| {
                 parts
                     .iter()
-                    .any(|part| part == &json!({"kind":"CardType","args":"Creature"}))
+                    .any(|part| part == &node!({"kind":"CardType","args":"Creature"}))
             }))
 }
 pub(super) fn eligible(operation: &Value) -> Result<bool, String> {
@@ -98,10 +98,10 @@ fn eligible_destination(operation: &Value, face_up_exile: bool) -> Result<bool, 
     if !bounded(operation, 0, &mut 131_072, &mut 1_048_576) {
         return Err("move After operation work/byte/depth bound".into());
     }
-    let Ok(TargetKind::Object(domain)) = serde_json::from_value(spec["kind"].clone()) else {
+    let Ok(TargetKind::Object(domain)) = crate::model::value::from_value(&spec["kind"]) else {
         return Ok(false);
     };
-    let Ok(Count::Exactly(Expr::Constant(1))) = serde_json::from_value(spec["count"].clone())
+    let Ok(Count::Exactly(Expr::Constant(1))) = crate::model::value::from_value(&spec["count"])
     else {
         return Ok(false);
     };
@@ -312,11 +312,11 @@ fn receipt(
     {
         return Ok(None);
     }
-    let result: ResultId = serde_json::from_value(instruction["args"]["result"].clone())
+    let result: ResultId = crate::model::value::from_value(&instruction["args"]["result"])
         .map_err(|_| "move After needs actual result address")?;
     if values[..index]
         .iter()
-        .filter(|v| v["kind"] == "Effect" && v["args"]["result"] == json!(result))
+        .filter(|v| v["kind"] == "Effect" && v["args"]["result"] == node!(result))
         .count()
         != 1
     {
@@ -325,7 +325,9 @@ fn receipt(
     if keys.len() > 256
         || keys
             .iter()
-            .try_fold(0_usize, |sum, (key, _)| sum.checked_add(key.1.len()))
+            .try_fold(0_usize, |sum, (key, _)| {
+                sum.checked_add(key.1.encoded_len())
+            })
             .is_none_or(|bytes| bytes > 1_048_576)
     {
         return Err("move After target-key work/byte bound".into());
@@ -334,7 +336,7 @@ fn receipt(
         super::references::bound_reference(&instruction["args"]["operation"], keys, base)?;
     super::filters::strip(&mut operation);
     super::objects::resolve_shapes(&mut operation)?;
-    let typed: Operation = serde_json::from_value(operation)
+    let typed: Operation = crate::model::value::from_value(operation)
         .map_err(|why| format!("move After typed operation: {why}"))?;
     let Operation::Move {
         objects: ObjectSet::One(input),
@@ -359,7 +361,7 @@ fn receipt(
     Ok(Some(Receipt { input, result }))
 }
 fn after(receipt: &Receipt) -> Value {
-    json!({"kind":"Result","args":{"result":receipt.result,"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":receipt.result,"phase":"After","index":0}})
 }
 
 pub(super) fn reference(
@@ -395,7 +397,7 @@ pub(super) fn reference(
         let Some(receipt) = receipt(root, path, keys, base, name == ACTOR)? else {
             return Ok(None);
         };
-        return Ok((json!(receipt.input) == *reference).then(|| after(&receipt)));
+        return Ok((node!(receipt.input) == *reference).then(|| after(&receipt)));
     }
     Ok(None)
 }
@@ -475,15 +477,15 @@ mod tests {
     }
 
     fn target(slot: usize) -> Value {
-        json!({"kind":"Target","args":{"slot":slot,"index":0}})
+        node!({"kind":"Target","args":{"slot":slot,"index":0}})
     }
     fn spec() -> Value {
-        json!({"slot":{"$sym":"slot","at":1},"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},"count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"CardType","args":"Creature"},"players":null,"distribute":null,"constraints":[],"chooser":null})
+        node!({"slot":{"$sym":"slot","at":1},"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},"count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"CardType","args":"Creature"},"players":null,"distribute":null,"constraints":[],"chooser":null})
     }
     fn frame() -> (Value, Vec<Step>, Vec<TargetIntroduction>) {
         let declaration = spec();
-        let input = json!({"kind":"Target","args":{"slot":{"$sym":"target","at":1,"args":[declaration.clone()]},"index":0}});
-        let root = json!({"instructions":[{"kind":"Effect","args":{"result":11,"operation":{"kind":"Move","args":{"objects":{"$sym":"zone_members","args":[{"kind":"One","args":input}]},"destination":{"Battlefield":{"controller":"Owner","arrival":{"controller":null,"tapped":false,"counters":[],"states":[]}}},"qualifiers":[]}}}},{"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":{"$sym":TYPE,"args":[{"$sym":"it","args":[],"at":20}]},"filter":{"kind":"Subtype","args":"Elf"}}},"then":{"instructions":[]},"otherwise":{"instructions":[]}}}]});
+        let input = node!({"kind":"Target","args":{"slot":{"$sym":"target","at":1,"args":[declaration.clone()]},"index":0}});
+        let root = node!({"instructions":[{"kind":"Effect","args":{"result":11,"operation":{"kind":"Move","args":{"objects":{"$sym":"zone_members","args":[{"kind":"One","args":input}]},"destination":{"Battlefield":{"controller":"Owner","arrival":{"controller":null,"tapped":false,"counters":[],"states":[]}}},"qualifiers":[]}}}},{"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":{"$sym":TYPE,"args":[{"$sym":"it","args":[],"at":20}]},"filter":{"kind":"Subtype","args":"Elf"}}},"then":{"instructions":[]},"otherwise":{"instructions":[]}}}]});
         (
             root,
             vec![
@@ -496,7 +498,7 @@ mod tests {
                 Step::Key("args".into()),
                 Step::Index(0),
             ],
-            vec![((1, declaration.to_string()), 2)],
+            vec![((1, declaration.clone()), 2)],
         )
     }
     #[test]
@@ -507,7 +509,7 @@ mod tests {
         assert_eq!(root, original);
         assert_eq!(
             reference(&root, &path, &keys, 5, &target(7)).unwrap(),
-            Some(json!({"kind":"Result","args":{"result":11,"phase":"After","index":0}}))
+            Some(node!({"kind":"Result","args":{"result":11,"phase":"After","index":0}}))
         );
         assert_eq!(reference(&root, &path, &keys, 5, &target(6)).unwrap(), None);
         assert_eq!(root, original);
@@ -515,7 +517,7 @@ mod tests {
     #[test]
     fn literal_other_survives_the_objects_each_distributive_annotation() {
         let (mut root, _, _) = frame();
-        root["instructions"][1] = json!({"kind":"Effect","args":{"result":12,"operation":{"kind":"DealDamage","args":{"source":{"$sym":ACTOR,"args":[{"$sym":"remember_operand","args":[{"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]}]}]},"recipients":{"kind":"Objects","args":{"$sym":"distributive_pump_subject","args":[{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"pump_other_ref","args":[{"$sym":OTHER,"args":[{"kind":"Source"}]}]}}}]}}}]}},"amount":{"kind":"Constant","args":2},"preventable":true}}}});
+        root["instructions"][1] = node!({"kind":"Effect","args":{"result":12,"operation":{"kind":"DealDamage","args":{"source":{"$sym":ACTOR,"args":[{"$sym":"remember_operand","args":[{"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]}]}]},"recipients":{"kind":"Objects","args":{"$sym":"distributive_pump_subject","args":[{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"pump_other_ref","args":[{"$sym":OTHER,"args":[{"kind":"Source"}]}]}}}]}}}]}},"amount":{"kind":"Constant","args":2},"preventable":true}}}});
         let original = root.clone();
         prepare(&mut root).unwrap();
         assert_eq!(root, original);
@@ -524,8 +526,8 @@ mod tests {
     #[test]
     fn unrelated_property_source_and_cost_annotations_are_removed_early() {
         for name in [TYPE, ACTOR, PROPERTY, OTHER] {
-            let original = json!({"kind":"Source"});
-            let mut root = json!({"kind":"ObjectProperty","args":{"object":{"$sym":name,"args":[original.clone()]},"property":"Power","information":"CurrentOrLastKnown"}});
+            let original = node!({"kind":"Source"});
+            let mut root = node!({"kind":"ObjectProperty","args":{"object":{"$sym":name,"args":[original.clone()]},"property":"Power","information":"CurrentOrLastKnown"}});
             prepare(&mut root).unwrap();
             assert_eq!(root["args"]["object"], original);
         }
@@ -535,7 +537,7 @@ mod tests {
         let (root, path, keys) = frame();
         let mut nonbattlefield = root.clone();
         nonbattlefield["instructions"][0]["args"]["operation"]["args"]["destination"] =
-            super::super::movement::test_destination(json!("Exile"));
+            super::super::movement::test_destination(node!("Exile"));
         prepare(&mut nonbattlefield).unwrap();
         assert_eq!(
             nonbattlefield["instructions"][1]["args"]["condition"]["args"]["object"]["$sym"],
@@ -543,12 +545,12 @@ mod tests {
         );
         let mut plural = root.clone();
         plural["instructions"][0]["args"]["operation"]["args"]["objects"] =
-            json!({"kind":"Selected","args":9});
+            node!({"kind":"Selected","args":9});
         assert!(receipt(&plural, &path, &keys, 5, false).unwrap().is_none());
         let mut intervening = root.clone();
         intervening["instructions"].as_array_mut().unwrap().insert(
             1,
-            json!({"kind":"Effect","args":{"result":12,"operation":{"kind":"Draw"}}}),
+            node!({"kind":"Effect","args":{"result":12,"operation":{"kind":"Draw"}}}),
         );
         let mut later = path.clone();
         later[1] = Step::Index(2);
@@ -557,7 +559,7 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
-        let nested = json!({"instructions":[root["instructions"][0].clone(),{"kind":"If","args":{"then":{"instructions":[root["instructions"][1].clone()]}}}]});
+        let nested = node!({"instructions":[root["instructions"][0].clone(),{"kind":"If","args":{"then":{"instructions":[root["instructions"][1].clone()]}}}]});
         let nested_path = vec![
             Step::Key("instructions".into()),
             Step::Index(1),
@@ -576,7 +578,7 @@ mod tests {
     fn target_domain_and_count_are_proved_not_assumed_from_one_index() {
         let (mut root, path, keys) = frame();
         root["instructions"][0]["args"]["operation"]["args"]["objects"]["args"][0]["args"]["args"]
-            ["slot"]["args"][0]["count"] = json!("AnyNumber");
+            ["slot"]["args"][0]["count"] = node!("AnyNumber");
         assert!(receipt(&root, &path, &keys, 5, false).unwrap().is_none());
     }
 }

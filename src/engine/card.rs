@@ -6,10 +6,10 @@ use super::{
 use crate::model::ir::{Ability, Characteristics, ManaSymbol, Mechanic};
 use crate::model::ir_schema::Schema;
 use crate::model::mtg_types::{CardType, SubType, SuperType};
+use crate::model::value::{Value, node};
 use crate::parse::{Counters, Parser, RuleSet};
 use crate::tokens::Names;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 mod land_mana;
 mod printed_stats;
@@ -204,7 +204,7 @@ fn bind_source_abilities(
     if notes.is_empty() {
         return Ok(notes);
     }
-    let mut bound = json!({"abilities":value["abilities"]});
+    let mut bound = node!({"abilities":value["abilities"]});
     station::materialize(&mut bound, source).map_err(Refusal::Binding)
 }
 
@@ -354,7 +354,7 @@ impl Engine {
         {
             return Err("card context size limit".into());
         }
-        Ok(crate::corpus::object_print_context(&json!({
+        Ok(crate::corpus::object_print_context(&node!({
             "supertypes":context.supertypes, "subtypes":context.subtypes,
             "card_types":context.card_types
         })))
@@ -399,7 +399,9 @@ impl Engine {
         }
         let cost: Vec<Value> = mana_cost
             .iter()
-            .map(|symbol| serde_json::to_value(symbol).expect("native mana symbol serializes"))
+            .map(|symbol| {
+                crate::model::value::to_value(symbol).expect("native mana symbol serializes")
+            })
             .collect();
         let mut choices = vec![station_notes];
         type NoteFromSlot = fn(usize) -> CardNote;
@@ -426,7 +428,8 @@ impl Engine {
                 )
             }));
         for (note, from_slot) in mana_notes {
-            let note = serde_json::to_value(note).map_err(|e| Refusal::Binding(e.to_string()))?;
+            let note =
+                crate::model::value::to_value(note).map_err(|e| Refusal::Binding(e.to_string()))?;
             let mut slots = Vec::new();
             for (slot, symbol) in cost.iter().enumerate() {
                 counters.steps += 1;
@@ -466,7 +469,7 @@ impl Engine {
         ] {
             let Some(written) = written else { continue };
             let expected = subtype_reminder_types(context, &note).map_err(Refusal::Binding)?;
-            let written = serde_json::to_value(written)
+            let written = crate::model::value::to_value(written)
                 .map_err(|error| Refusal::Binding(error.to_string()))?;
             let written = written
                 .as_array()
@@ -552,8 +555,8 @@ impl Engine {
                 notes.push(CardNote::MeldWith(partner.clone()));
             }
         }
-        let abilities =
-            serde_json::to_value(surface.abilities).map_err(|e| Refusal::Binding(e.to_string()))?;
+        let abilities = crate::model::value::to_value(surface.abilities)
+            .map_err(|e| Refusal::Binding(e.to_string()))?;
         Ok(choices
             .into_iter()
             .map(|notes| CardReading {
@@ -605,7 +608,8 @@ impl Engine {
                         .as_ref()
                         .and_then(|cost| cost.get(*slot))
                         .ok_or("mana explanation references a missing mana-cost slot")?;
-                    let symbol = serde_json::to_value(symbol).map_err(|e| e.to_string())?;
+                    let symbol =
+                        crate::model::value::to_value(symbol).map_err(|e| e.to_string())?;
                     if matches!(note, CardNote::AssistLimit { .. }) {
                         if assist_limit.replace(symbol).is_some() {
                             return Err("duplicate Assist reminder".into());
@@ -729,7 +733,7 @@ impl Engine {
         }
         Ok(Self::native_surfaces(&reading.abilities, written)?
             .into_iter()
-            .map(|abilities| json!({"notes":notes,"assist_limit":assist_limit,"no_mana_cost":no_mana_cost,"monocolored_hybrid":monocolored_hybrid,"transmute_mana_value":transmute_mana_value,"deck_identity_color":deck_identity_color,"counted_power_example":counted_power_example,"compleated_symbol":compleated,"prowl_types":prowl,"amplify_types":amplify,"copy_token_types":copy_token,"land_mana":land_mana,"retains_artifact_type":retains_artifact_type,"layout_reminder":layout_reminder,"transforms_from":transforms_from,"meld_with":meld_with,"station":false,"station_explicit":false,"station_declaration":null,"abilities":abilities}))
+            .map(|abilities| node!({"notes":notes,"assist_limit":assist_limit,"no_mana_cost":no_mana_cost,"monocolored_hybrid":monocolored_hybrid,"transmute_mana_value":transmute_mana_value,"deck_identity_color":deck_identity_color,"counted_power_example":counted_power_example,"compleated_symbol":compleated,"prowl_types":prowl,"amplify_types":amplify,"copy_token_types":copy_token,"land_mana":land_mana,"retains_artifact_type":retains_artifact_type,"layout_reminder":layout_reminder,"transforms_from":transforms_from,"meld_with":meld_with,"station":false,"station_explicit":false,"station_declaration":null,"abilities":abilities}))
             .collect())
     }
     /// A card's surfaces, with the views only a `written` text asks for when it does.

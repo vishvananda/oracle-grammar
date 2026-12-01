@@ -2,8 +2,8 @@ use super::*;
 use crate::{engine::CardReading, model::ir::Characteristics};
 
 fn context() -> Characteristics {
-    serde_json::from_value(
-        json!({"supertypes":[],"card_types":["Instant"],"subtypes":[],"mana_cost":[],
+    crate::model::value::from_value(
+        node!({"supertypes":[],"card_types":["Instant"],"subtypes":[],"mana_cost":[],
         "color_indicator":[],"power_toughness":null,"loyalty":null,"defense":null}),
     )
     .unwrap()

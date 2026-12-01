@@ -8,8 +8,8 @@ fn copied_names_print_the_current_literal_independently_of_the_source_name() {
     let mut reading = parsed.readings[0].clone();
     let name = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"]
         [0]["args"]["exceptions"][0];
-    assert_eq!(name, &json!({"kind":"SetName","args":"Context example"}));
-    name["args"] = json!("Command Tower");
+    assert_eq!(name, &node!({"kind":"SetName","args":"Context example"}));
+    name["args"] = node!("Command Tower");
     let text = printed_types(&reading, &["Creature"]);
     assert!(text.contains("name is Command Tower"), "{text}");
     assert!(!text.contains("name is Context example"), "{text}");
@@ -34,17 +34,17 @@ fn indefinite_copy_exceptions_keep_the_current_ability_and_graveyard_target() {
     assert_eq!(parsed.readings.len(), 1);
     let mut reading = parsed.readings[0].clone();
     let args = &mut reading[0]["args"];
-    assert_eq!(args["cost"], json!({"parts":[{"Mana":["X"]}]}));
+    assert_eq!(args["cost"], node!({"parts":[{"Mana":["X"]}]}));
     let target = &mut args["announcement"]["targets"][1];
     assert_eq!(
         target["kind"],
-        json!({"Object":{"kind":"Card","zones":["Graveyard"]}})
+        node!({"Object":{"kind":"Card","zones":["Graveyard"]}})
     );
     crate::traverse::rewrite(&mut target["filter"], &mut |v| {
         if v["kind"] == "CardType" && v["args"] == "Creature" {
-            v["args"] = json!("Artifact");
+            v["args"] = node!("Artifact");
         } else if v["kind"] == "AnnouncedX" {
-            *v = json!({"kind":"Constant","args":3});
+            *v = node!({"kind":"Constant","args":3});
         }
         crate::traverse::Visit::Children
     });
@@ -52,17 +52,17 @@ fn indefinite_copy_exceptions_keep_the_current_ability_and_graveyard_target() {
     assert_eq!(copied["duration"], "Indefinite");
     assert_eq!(
         copied["changes"][0]["args"]["object"],
-        json!({"kind":"Target","args":{"slot":1,"index":0}})
+        node!({"kind":"Target","args":{"slot":1,"index":0}})
     );
     let exceptions = &mut copied["changes"][0]["args"]["exceptions"];
     assert_eq!(
         *exceptions,
-        json!([
+        node!([
             {"kind":"AddAbilities","args":[{"kind":"Keyword","args":{"kind":"Flying"}}]},
             {"kind":"AddCurrentAbility"}
         ])
     );
-    exceptions[0]["args"][0]["args"]["kind"] = json!("Vigilance");
+    exceptions[0]["args"][0]["args"]["kind"] = node!("Vigilance");
     let text = printed_types(&reading, &["Creature"]).to_lowercase();
     assert!(
         text.contains("{x}") && text.contains("artifact card"),

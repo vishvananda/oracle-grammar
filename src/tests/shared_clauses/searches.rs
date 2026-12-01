@@ -14,11 +14,11 @@ fn an_either_search_shuffles_only_if_it_searched_the_library() {
                 and put it into your hand. If you search your library this way, shuffle.";
     let mut reading = compositional(text);
     let found = search(&reading);
-    assert_eq!(found["also"], json!(["Graveyard"]));
-    assert_eq!(found["either"], json!(true));
+    assert_eq!(found["also"], node!(["Graveyard"]));
+    assert_eq!(found["either"], node!(true));
     assert_eq!(
         found["choices"][0]["filter"],
-        json!({"kind":"Name","args":"Jiang Yanggu"})
+        node!({"kind":"Name","args":"Jiang Yanggu"})
     );
     let last = &reading[0]["args"]["body"]["instructions"][3];
     assert_eq!(last["kind"], "If");
@@ -26,7 +26,7 @@ fn an_either_search_shuffles_only_if_it_searched_the_library() {
     assert_eq!(printed_types(&reading, &["Sorcery"]), text);
     let choice = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["choices"]
         [0]["filter"]["args"];
-    *choice = json!("Mu Yanling");
+    *choice = node!("Mu Yanling");
     let edited = printed_types(&reading, &["Sorcery"]);
     assert!(edited.contains("a card named Mu Yanling,"), "{edited}");
 }
@@ -45,8 +45,8 @@ fn a_search_of_library_and_graveyard_always_shuffles() {
                 reveal it, put it into your hand, then shuffle.";
     let reading = compositional(text);
     let found = search(&reading);
-    assert_eq!(found["also"], json!(["Graveyard"]));
-    assert_ne!(found["either"], json!(true));
+    assert_eq!(found["also"], node!(["Graveyard"]));
+    assert_ne!(found["either"], node!(true));
     let instructions = reading[0]["args"]["body"]["instructions"]
         .as_array()
         .unwrap();

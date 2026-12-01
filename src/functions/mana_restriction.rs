@@ -1,11 +1,11 @@
 //! One trailing spending sentence qualifies every alternative of a mana clause.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 fn fields(value: &Value, names: &[&str]) -> bool {
     value
         .as_object()
-        .is_some_and(|v| v.len() == names.len() && names.iter().all(|n| v.contains_key(*n)))
+        .is_some_and(|v| v.len() == names.len() && names.iter().all(|n| v.contains_key(n)))
 }
 
 fn program(value: &Value, path: &str, out: &mut Vec<String>, depth: usize) -> Result<(), String> {

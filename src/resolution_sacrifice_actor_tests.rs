@@ -1,6 +1,6 @@
 //! Statement-level source proof is independent of same-IR reparse and print style.
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 fn engine() -> &'static Engine {
     crate::test_support::engine()
 }
@@ -125,7 +125,7 @@ fn typed_and_untyped_synthesized_native_actor_never_uses_receipt_pronouns() {
         // The damage follows its required sacrifice inside the PaymentChosen branch.
         synthesized[0]["args"][branch]["args"]["announcement"]["modes"]["options"][1]["body"]["instructions"]
             [1]["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["source"] =
-            json!({"kind":"Source"});
+            node!({"kind":"Source"});
     }
     let synthesized = canonical_abilities(&synthesized).unwrap();
     native_print("Grab the Reins", &synthesized, "toughness");

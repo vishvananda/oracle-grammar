@@ -1,5 +1,5 @@
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn engine() -> &'static Engine {
     crate::test_support::engine()
@@ -34,8 +34,8 @@ fn a_win_procedure_and_a_physical_procedure_do_not_share_receipt_zero() {
     fn winning(value: &mut Value) {
         if value["kind"] == "CoinFlip" {
             value["args"]["outcome"] = match value["args"]["outcome"].as_str() {
-                Some("Heads") => json!("Won"),
-                Some("Tails") => json!("Lost"),
+                Some("Heads") => node!("Won"),
+                Some("Tails") => node!("Lost"),
                 _ => value["args"]["outcome"].clone(),
             };
         }
@@ -47,16 +47,17 @@ fn a_win_procedure_and_a_physical_procedure_do_not_share_receipt_zero() {
     }
     winning(&mut win);
     let activated = |mut ability: Value| {
-        ability["kind"] = json!("Activated");
-        ability["args"]["origin"] = json!("Ordinary");
-        ability["args"]["cost"] = json!({"parts":[]});
+        ability["kind"] = node!("Activated");
+        ability["args"]["origin"] = node!("Ordinary");
+        ability["args"]["cost"] = node!({"parts":[]});
         ability["args"]["limits"] =
-            serde_json::to_value(crate::model::ir::ActivationLimits::unrestricted()).unwrap();
+            crate::model::value::to_value(crate::model::ir::ActivationLimits::unrestricted())
+                .unwrap();
         ability["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["protocol"] =
-            json!("Called");
+            node!("Called");
         ability
     };
-    let mut ability = json!({"kind":"Static","args":{"kind":"Ordinary",
+    let mut ability = node!({"kind":"Static","args":{"kind":"Ordinary",
         "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
         "changes":[{"kind":"GrantAbility","args":activated(win)},
                    {"kind":"GrantAbility","args":activated(odds["expected"][0].clone())}]}});

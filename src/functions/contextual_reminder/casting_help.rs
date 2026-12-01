@@ -1,5 +1,5 @@
 use super::object_notes::is_controller;
-use serde_json::Value;
+use crate::model::value::Value;
 
 fn conjuncts<'a>(filter: &'a Value, terms: &mut Vec<&'a Value>, budget: &mut usize) -> bool {
     if *budget == 0 {

@@ -1,7 +1,7 @@
 //! Bare lexical “it” can name the current member of a distributive static pump.
 use super::{Step, at_path, symbol_name};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 const MARKER: &str = "member_count_it";
 const SUBJECT: &str = "distributive_pump_subject";
@@ -276,7 +276,7 @@ pub(super) fn marker(root: &mut Value, path: &[Step], name: &str) -> Result<bool
     if name != "it" || !eligible(root, path)? {
         return Ok(false);
     }
-    *at_path(root, path).ok_or("static member count marker path")? = json!({"kind":"Affected"});
+    *at_path(root, path).ok_or("static member count marker path")? = node!({"kind":"Affected"});
     Ok(true)
 }
 
@@ -306,20 +306,20 @@ mod tests {
     use super::*;
 
     fn marked() -> Value {
-        json!({"$sym":MARKER,"args":[{"$sym":"it","args":[],"at":7}],"at":7})
+        node!({"$sym":MARKER,"args":[{"$sym":"it","args":[],"at":7}],"at":7})
     }
     fn counters() -> Value {
-        json!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"One","args":marked()}},
+        node!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"One","args":marked()}},
             "kind":{"Named":"SporeCounter"},"information":"CurrentOrLastKnown"}})
     }
     fn equipment() -> Value {
-        json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[
+        node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[
             {"kind":"Subtype","args":"Equipment"},
             {"kind":"AttachedTo","args":{"kind":"SameObject","args":marked()}}
         ]}}}})
     }
     fn input(expr: Value) -> Value {
-        json!({"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{
+        node!({"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{
             "$sym":SUBJECT,"args":[{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
                 "kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}}]}},
             "changes":[{"kind":"Pump","args":{"power":expr,"toughness":{"kind":"Constant","args":0}}}]}})
@@ -362,13 +362,13 @@ mod tests {
         for expr in [counters(), equipment()] {
             for factor in [0, 2] {
                 let expr =
-                    json!({"kind":"Multiply","args":[{"kind":"Constant","args":factor},expr]});
+                    node!({"kind":"Multiply","args":[{"kind":"Constant","args":factor},expr]});
                 let mut root = input(expr);
                 let location = path(&root);
                 let before = root.clone();
                 assert!(marker(&mut root, &location, "it").unwrap());
                 let mut expected = before;
-                *at_path(&mut expected, &location).unwrap() = json!({"kind":"Affected"});
+                *at_path(&mut expected, &location).unwrap() = node!({"kind":"Affected"});
                 assert_eq!(root, expected, "only the lexical recipient changes");
                 assert_eq!(
                     root["args"]["changes"][0]["args"]["power"]["args"][0]["args"],
@@ -388,7 +388,7 @@ mod tests {
         ] {
             let mut root = input(counters());
             let location = path(&root);
-            at_path(&mut root, &location).unwrap()["$sym"] = json!(name);
+            at_path(&mut root, &location).unwrap()["$sym"] = node!(name);
             let before = root.clone();
             assert!(!marker(&mut root, &location, name).unwrap());
             assert_eq!(root, before);
@@ -399,14 +399,14 @@ mod tests {
     fn owner_and_subject_proof_are_required() {
         let original = input(counters());
         let mut cases = vec![original.clone(); 5];
-        cases[0]["kind"] = json!("CreateContinuousEffect");
-        cases[1]["args"]["kind"] = json!("SpellRule");
+        cases[0]["kind"] = node!("CreateContinuousEffect");
+        cases[1]["args"]["kind"] = node!("SpellRule");
         cases[2]["args"]["affected"]["Objects"] =
             original["args"]["affected"]["Objects"]["args"][0].clone();
         cases[3]["args"]["affected"]["Objects"]["args"][0]["args"]["filter"] =
-            json!({"kind":"Subtype","args":"Equipment"});
+            node!({"kind":"Subtype","args":"Equipment"});
         cases[4]["args"]["affected"]["Objects"]["args"][0]["args"]["scope"] =
-            json!({"Shared":"Graveyard"});
+            node!({"Shared":"Graveyard"});
         for mut root in cases {
             let location = path(&root);
             let before = root.clone();
@@ -419,11 +419,11 @@ mod tests {
     fn nested_query_predicate_wrong_relation_and_other_count_domains_are_excluded() {
         let mut cases = vec![input(equipment()); 4];
         cases[0]["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"][0]["args"] =
-            json!("Aura");
+            node!("Aura");
         cases[1]["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"][1]["kind"] =
-            json!("HasAttachment");
-        cases[2]["args"]["changes"][0]["args"]["power"] = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Query","args":{"objects":counters(),"index":0}},"property":"Power"}});
-        cases[3]["args"]["changes"][0]["args"]["power"] = json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"ManaValue","args":counters()}}}});
+            node!("HasAttachment");
+        cases[2]["args"]["changes"][0]["args"]["power"] = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Query","args":{"objects":counters(),"index":0}},"property":"Power"}});
+        cases[3]["args"]["changes"][0]["args"]["power"] = node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"ManaValue","args":counters()}}}});
         for mut root in cases {
             let location = path(&root);
             assert!(!marker(&mut root, &location, "it").unwrap());
@@ -434,7 +434,7 @@ mod tests {
     fn unrelated_sibling_change_cannot_capture_the_static_member() {
         let mut root = input(counters());
         let pump = root["args"]["changes"][0].clone();
-        root["args"]["changes"][0] = json!({"kind":"GrantAbility","args":{"kind":"Triggered","args":{"event":null,"body":pump}}});
+        root["args"]["changes"][0] = node!({"kind":"GrantAbility","args":{"kind":"Triggered","args":{"event":null,"body":pump}}});
         let location = path(&root);
         assert!(!marker(&mut root, &location, "it").unwrap());
     }
@@ -442,14 +442,14 @@ mod tests {
     #[test]
     fn bounded_proof_and_only_proven_deep_paths_raise_the_new_depth_error() {
         assert!(!positive(
-            &json!({"kind":"CardType","args":"Creature"}),
+            &node!({"kind":"CardType","args":"Creature"}),
             "CardType",
             "Creature",
             &mut 0,
             0
         ));
         assert!(!positive(
-            &json!({"kind":"CardType","args":"Creature"}),
+            &node!({"kind":"CardType","args":"Creature"}),
             "CardType",
             "Creature",
             &mut 256,
@@ -457,18 +457,18 @@ mod tests {
         ));
         let mut expr = counters();
         for _ in 0..64 {
-            expr = json!({"kind":"Add","args":[expr]});
+            expr = node!({"kind":"Add","args":[expr]});
         }
         let mut root = input(expr);
         let location = path(&root);
         assert!(marker(&mut root, &location, "it").is_err());
-        root["kind"] = json!("CreateContinuousEffect");
+        root["kind"] = node!("CreateContinuousEffect");
         assert!(!marker(&mut root, &location, "it").unwrap());
     }
 
     #[test]
     fn inverse_extra_case_is_only_the_literal_marked_bare_it_constructor() {
-        let affected = json!({"kind":"Affected"});
+        let affected = node!({"kind":"Affected"});
         let literal = [Pattern::Symbol("it".into(), vec![])];
         assert_eq!(unify(&literal, &affected, Bindings::default()).len(), 1);
         for name in [
@@ -480,7 +480,7 @@ mod tests {
             let patterns = [Pattern::Symbol(name.into(), vec![])];
             assert!(unify(&patterns, &affected, Bindings::default()).is_empty());
         }
-        let source = json!({"kind":"Source"});
+        let source = node!({"kind":"Source"});
         assert_eq!(
             unify(&literal, &source, Bindings::default()).len(),
             literal[0].unify(&source, Bindings::default()).len()
@@ -511,20 +511,20 @@ mod tests {
         assert!(!root.to_string().contains(MARKER));
         assert_eq!(
             root["args"]["changes"][0]["args"]["power"]["args"]["recipients"]["args"]["args"],
-            json!({"kind":"Affected"})
+            node!({"kind":"Affected"})
         );
     }
 
     #[test]
     fn preparation_restores_nonmember_cost_and_damage_source_exact_shapes() {
-        let ordinary = json!({"kind":"Activated","args":{
+        let ordinary = node!({"kind":"Activated","args":{
             "cost":{"parts":[{"Sacrifice":{"objects":{"kind":"One","args":{"$sym":"it","args":[],"at":1}}}}]},
             "body":{"source":{"$sym":"sacrificed_damage_source","args":[{"$sym":"it","args":[],"at":2}],"at":2}}
         }});
         let mut annotated = ordinary.clone();
-        annotated["args"]["cost"]["parts"][0]["Sacrifice"]["objects"]["args"] = json!({"$sym":MARKER,"args":[ordinary["args"]["cost"]["parts"][0]["Sacrifice"]["objects"]["args"]]});
+        annotated["args"]["cost"]["parts"][0]["Sacrifice"]["objects"]["args"] = node!({"$sym":MARKER,"args":[ordinary["args"]["cost"]["parts"][0]["Sacrifice"]["objects"]["args"]]});
         annotated["args"]["body"]["source"]["args"][0] =
-            json!({"$sym":MARKER,"args":[ordinary["args"]["body"]["source"]["args"][0]]});
+            node!({"$sym":MARKER,"args":[ordinary["args"]["body"]["source"]["args"][0]]});
         prepare(&mut annotated).unwrap();
         assert_eq!(annotated, ordinary);
         let mut member = input(counters());
@@ -538,9 +538,9 @@ mod tests {
 
     #[test]
     fn ordinary_metadata_normalizes_before_target_identity_capture() {
-        let reference = json!({"kind":"Source"});
-        let spec = json!({"kind":"Object","filter":{"kind":"AttachedTo","args":{"kind":"SameObject","args":{"$sym":MARKER,"args":[reference]}}}});
-        let mut root = json!({"independent":{"$sym":"target","at":1,"args":[{"kind":"Player"}]},
+        let reference = node!({"kind":"Source"});
+        let spec = node!({"kind":"Object","filter":{"kind":"AttachedTo","args":{"kind":"SameObject","args":{"$sym":MARKER,"args":[reference]}}}});
+        let mut root = node!({"independent":{"$sym":"target","at":1,"args":[{"kind":"Player"}]},
             "later":{"$sym":"target","at":2,"args":[spec]}});
         prepare(&mut root).unwrap();
         assert_eq!(
@@ -576,7 +576,7 @@ mod tests {
         assert_eq!(root, stable);
         assert_eq!(
             super::super::references::bound_reference(&root["later"], &introduced, 0).unwrap(),
-            json!(1)
+            node!(1)
         );
     }
 

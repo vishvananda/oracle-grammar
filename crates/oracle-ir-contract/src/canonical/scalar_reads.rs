@@ -1,7 +1,7 @@
 //! Deterministic scalar reads and signed substitutions at one evaluation point.
 use super::walk::{Visit, Walker};
 use crate::ir_schema::Ty;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn history(args: &Value) -> bool {
     let event = &args["event"];
@@ -144,7 +144,7 @@ pub(super) fn signed_use(value: &Value, id: u64) -> Option<i64> {
     if value["kind"] == "Multiply"
         && let Some(parts) = value["args"].as_array()
         && let [negative, bound] = parts.as_slice()
-        && negative == &json!({"kind":"Constant","args":-1})
+        && negative == &node!({"kind":"Constant","args":-1})
         && bound["kind"] == "BoundValue"
         && super::trace::number(&bound["args"]) == Some(id)
     {
@@ -163,7 +163,7 @@ pub(super) fn parameter(value: &Value) -> Option<(&Value, i64)> {
     if value["kind"] == "Multiply"
         && let Some(parts) = value["args"].as_array()
         && let [negative, operand] = parts.as_slice()
-        && negative == &json!({"kind":"Constant","args":-1})
+        && negative == &node!({"kind":"Constant","args":-1})
     {
         return Some((operand, -1));
     }
@@ -178,9 +178,9 @@ pub(super) fn amount(value: &Value, sign: i64) -> Option<Value> {
         return value["args"]
             .as_i64()?
             .checked_neg()
-            .map(|n| json!({"kind":"Constant","args":n}));
+            .map(|n| node!({"kind":"Constant","args":n}));
     }
-    Some(json!({"kind":"Multiply","args":[{"kind":"Constant","args":-1},value]}))
+    Some(node!({"kind":"Multiply","args":[{"kind":"Constant","args":-1},value]}))
 }
 pub(super) fn pure(value: &mut Value, walker: &mut Walker<'_>) -> Result<bool, String> {
     let mut proof = Pure {

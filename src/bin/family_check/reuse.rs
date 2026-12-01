@@ -453,7 +453,7 @@ impl<'a> Reuse<'a> {
         if self.previous.is_some() {
             eprintln!(
                 "{}",
-                serde_json::json!({
+                oracle_ir_grammar::model::value::node!({
                     "family_reuse": {
                         "reused": reused, "shadow_confirmed": confirmed, "shadow_contradicted": contradicted,
                         "rerun": rerun, "checked": checked.len() - reused,

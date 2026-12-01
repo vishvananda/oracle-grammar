@@ -1,6 +1,6 @@
 //! A bare recipient possessive can name a different explicitly written dealer.
 use super::{Found, Scope, Step, filters, references};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn bind(
     root: &Value,
@@ -105,9 +105,12 @@ fn explicit_source(root: &Value, path: &[Step]) -> Result<Option<Value>, String>
                     source["kind"].as_str(),
                     Some("AttachedTo" | "GrantingObject")
                 ) {
-                    let typed: crate::model::ir::ObjectRef = serde_json::from_value(source)
-                        .map_err(|why| format!("damage recipient source must be bound: {why}"))?;
-                    dealer = Some(serde_json::to_value(typed).expect("typed damage source"));
+                    let typed: crate::model::ir::ObjectRef =
+                        crate::model::value::from_value(source).map_err(|why| {
+                            format!("damage recipient source must be bound: {why}")
+                        })?;
+                    dealer =
+                        Some(crate::model::value::to_value(typed).expect("typed damage source"));
                 }
             }
         }
@@ -123,7 +126,7 @@ fn explicit_source(root: &Value, path: &[Step]) -> Result<Option<Value>, String>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn path(field: &str) -> Vec<Step> {
         vec![Step::Key("args".into()), Step::Key(field.into())]
@@ -132,17 +135,17 @@ mod tests {
     #[test]
     fn holders_keep_the_existing_object_and_explicit_hosts_and_creators_are_typed() {
         for (source, expected) in [
-            (json!({"kind":"Source"}), None),
+            (node!({"kind":"Source"}), None),
             (
-                json!({"kind":"AttachedTo","args":{"kind":"Source"}}),
-                Some(json!({"kind":"AttachedTo","args":{"kind":"Source"}})),
+                node!({"kind":"AttachedTo","args":{"kind":"Source"}}),
+                Some(node!({"kind":"AttachedTo","args":{"kind":"Source"}})),
             ),
             (
-                json!({"kind":"GrantingObject"}),
-                Some(json!({"kind":"GrantingObject"})),
+                node!({"kind":"GrantingObject"}),
+                Some(node!({"kind":"GrantingObject"})),
             ),
         ] {
-            let root = json!({"kind":"DealDamage","args":{"source":source,"recipients":{}}});
+            let root = node!({"kind":"DealDamage","args":{"source":source,"recipients":{}}});
             assert_eq!(
                 explicit_source(&root, &path("recipients")).unwrap(),
                 expected
@@ -152,7 +155,7 @@ mod tests {
 
     #[test]
     fn unrelated_fields_and_nested_ordinary_damage_do_not_inherit_the_outer_source() {
-        let root = json!({"kind":"DealDamage","args":{"source":{"kind":"GrantingObject"},
+        let root = node!({"kind":"DealDamage","args":{"source":{"kind":"GrantingObject"},
             "amount":{},"recipients":{"kind":"DealDamage","args":{
                 "source":{"kind":"Source"},"recipients":{}}}}});
         assert_eq!(explicit_source(&root, &path("amount")).unwrap(), None);
@@ -163,8 +166,8 @@ mod tests {
 
     #[test]
     fn trailing_literal_stats_follow_the_dealer_when_the_recipient_is_its_controller() {
-        let source = json!({"kind":"AttachedTo","args":{"kind":"Source"}});
-        let mut root = json!({"kind":"DealDamage","args":{"source":source,"recipients":{
+        let source = node!({"kind":"AttachedTo","args":{"kind":"Source"}});
+        let mut root = node!({"kind":"DealDamage","args":{"source":source,"recipients":{
             "kind":"Players","args":{"kind":"One","args":{"kind":"ControllerOf","args":source}}},
             "amount":{"$sym":"recipient_value","args":[{}, {"$sym":"its_stat","args":[{
                 "kind":"ObjectProperty","args":{"object":{"$sym":"it","args":[]},
@@ -180,7 +183,7 @@ mod tests {
             Step::Key("object".into()),
         ];
         assert_eq!(possessive_amount(&root, &path).unwrap(), Some(source));
-        root["args"]["recipients"]["args"]["args"]["args"] = json!({"kind":"Source"});
+        root["args"]["recipients"]["args"]["args"]["args"] = node!({"kind":"Source"});
         assert_eq!(possessive_amount(&root, &path).unwrap(), None);
     }
 }

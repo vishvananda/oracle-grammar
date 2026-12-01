@@ -193,7 +193,10 @@ pub(super) fn mana_cost(operands: &[Operand]) -> Option<Cost> {
 }
 
 pub(super) fn vocabulary_value<T: serde::de::DeserializeOwned>(operand: &Operand) -> Option<T> {
-    serde_json::from_value(serde_json::Value::String(vocabulary_form(operand)?.into())).ok()
+    crate::value::from_value(crate::value::Value::String(
+        vocabulary_form(operand)?.into(),
+    ))
+    .ok()
 }
 
 /// A color a card effect sets or adds, chosen or listed.

@@ -83,7 +83,7 @@ fn site(index: usize) -> Site {
 fn literal(index: usize) -> Value {
     let mut value = native(index);
     *objects_mut(&mut value, &site(index)).unwrap() =
-        json!({"$sym":MARKER,"args":[guarded(scalar())],"at":10});
+        node!({"$sym":MARKER,"args":[guarded(scalar())],"at":10});
     value
 }
 fn lowered(mut value: Value) -> Value {
@@ -106,11 +106,11 @@ fn both_raw_literal_routes_use_the_existing_actual_definitions_without_scope_rel
         assert_eq!(lowered(literal(index)), native(index));
         for noun in [
             scalar()["args"].clone(),
-            json!({"$sym":crate::bind::activation_exile::NAME,"args":[scalar()["args"]],"at":10}),
+            node!({"$sym":crate::bind::activation_exile::NAME,"args":[scalar()["args"]],"at":10}),
         ] {
             let mut value = native(index);
             *objects_mut(&mut value, &site(index)).unwrap() =
-                json!({"kind":"One","args":{"$sym":"remember_object","args":[noun],"at":10}});
+                node!({"kind":"One","args":{"$sym":"remember_object","args":[noun],"at":10}});
             assert_eq!(prepare(&mut value).unwrap().len(), 1);
             let sites = [site(index)];
             // This unit starts already bound, so resolve only the known reference.
@@ -123,13 +123,13 @@ fn both_raw_literal_routes_use_the_existing_actual_definitions_without_scope_rel
 #[test]
 fn activation_annotation_preserves_only_the_exact_lexical_noun_proof() {
     let reference = scalar()["args"].clone();
-    let annotated = json!({"$sym":crate::bind::activation_exile::NAME,"args":[reference],"at":10});
+    let annotated = node!({"$sym":crate::bind::activation_exile::NAME,"args":[reference],"at":10});
     let mut noun =
-        json!({"kind":"One","args":{"$sym":"remember_object","args":[annotated],"at":10}});
+        node!({"kind":"One","args":{"$sym":"remember_object","args":[annotated],"at":10}});
     assert!(raw_literal(&noun));
-    noun["args"]["args"][0]["args"][0]["args"]["index"] = json!(1);
+    noun["args"]["args"][0]["args"][0]["args"]["index"] = node!(1);
     assert!(!raw_literal(&noun));
-    noun["args"]["args"][0]["args"] = json!([reference, reference]);
+    noun["args"]["args"][0]["args"] = node!([reference, reference]);
     assert!(!raw_literal(&noun));
     assert!(!raw_literal(&scalar()));
 }
@@ -148,10 +148,10 @@ fn projections_require_the_identical_parent_proof_current_result_phase_and_whole
         );
     }
     for operand in [
-        guarded(json!({"kind":"Transition","args":{"result":0,"phase":"Before"}})),
-        guarded(json!({"kind":"Transition","args":{"result":9,"phase":"After"}})),
+        guarded(node!({"kind":"Transition","args":{"result":0,"phase":"Before"}})),
+        guarded(node!({"kind":"Transition","args":{"result":9,"phase":"After"}})),
         guarded(
-            json!({"kind":"One","args":{"kind":"Result","args":{"result":0,"phase":"After","index":0}}}),
+            node!({"kind":"One","args":{"kind":"Result","args":{"result":0,"phase":"After","index":0}}}),
         ),
     ] {
         let mut value = native(1);
@@ -162,17 +162,17 @@ fn projections_require_the_identical_parent_proof_current_result_phase_and_whole
 #[test]
 fn linked_entry_requires_unique_own_card_selection_and_same_holder() {
     let mut foreign = literal(0);
-    foreign[0]["args"]["event"]["ZoneChange"]["objects"]["args"] = json!({"kind":"GrantingObject"});
+    foreign[0]["args"]["event"]["ZoneChange"]["objects"]["args"] = node!({"kind":"GrantingObject"});
     unchanged(foreign);
     let mut twice = literal(0);
     let entry = twice[0].clone();
     twice.as_array_mut().unwrap().push(entry);
     unchanged(twice);
     for (field, operand) in [
-        ("count", json!({"AsManyAsCan":{"kind":"Constant","args":2}})),
+        ("count", node!({"AsManyAsCan":{"kind":"Constant","args":2}})),
         (
             "objects",
-            json!({"kind":"Zone","args":{"scope":{"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller()}}},"kind":"Card","filter":{"kind":"Any"}}}),
+            node!({"kind":"Zone","args":{"scope":{"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller()}}},"kind":"Card","filter":{"kind":"Any"}}}),
         ),
     ] {
         let mut value = literal(0);
@@ -197,7 +197,7 @@ fn literal_scalar_action_without_entry_keeps_original_guard_and_no_focus_metadat
 fn actual_single_target_group_has_no_card_count_one_projection() {
     let mut value = literal(1);
     value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"] =
-        json!({"kind":"Targets","args":0});
+        node!({"kind":"Targets","args":0});
     let lowered = lowered(value);
     let objects = &returned(&lowered, &site(1)).unwrap()["args"]["objects"];
     assert_eq!(objects["args"]["objects"]["kind"], "Transition");
@@ -207,13 +207,13 @@ fn actual_single_target_group_has_no_card_count_one_projection() {
 #[test]
 fn activation_payment_plural_target_and_duplicate_definition_are_not_receipts() {
     let mut cost = literal(1);
-    cost[0]["args"]["cost"]["parts"] = json!([{"Life":{"kind":"Constant","args":2}}]);
+    cost[0]["args"]["cost"]["parts"] = node!([{"Life":{"kind":"Constant","args":2}}]);
     unchanged(cost);
     let mut plural = literal(1);
-    plural[0]["args"]["announcement"]["targets"][0]["count"]["Exactly"]["args"] = json!(2);
+    plural[0]["args"]["announcement"]["targets"][0]["count"]["Exactly"]["args"] = node!(2);
     unchanged(plural);
     let mut duplicate = literal(1);
-    duplicate[0]["args"]["body"]["instructions"][1]["args"]["result"] = json!(0);
+    duplicate[0]["args"]["body"]["instructions"][1]["args"]["result"] = node!(0);
     unchanged(duplicate);
 }
 #[test]
@@ -221,38 +221,38 @@ fn optional_branch_new_trigger_and_foreign_explicit_link_do_not_borrow() {
     let mut optional = literal(1);
     let effect = optional[0]["args"]["body"]["instructions"][0].take();
     optional[0]["args"]["body"]["instructions"][0] =
-        json!({"kind":"Optional","args":{"decider":controller(),"body":{"instructions":[effect]}}});
+        node!({"kind":"Optional","args":{"decider":controller(),"body":{"instructions":[effect]}}});
     unchanged(optional);
     let mut trigger = literal(1);
     let delayed_body =
         trigger[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["body"].clone();
-    trigger[0]["args"]["body"]["instructions"][1]["args"]["operation"] = json!({"kind":"CreateTrigger","args":{
+    trigger[0]["args"]["body"]["instructions"][1]["args"]["operation"] = node!({"kind":"CreateTrigger","args":{
         "event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},
         "duration":"EndOfTurn","announcement":{"targets":[],"modes":null},"body":delayed_body,
         "once":false,"intervening_if":null}});
     unchanged(trigger);
     let mut foreign = literal(1);
     *objects_mut(&mut foreign, &site(1)).unwrap() = guarded(
-        json!({"kind":"One","args":{"kind":"Query","args":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Exile"},"kind":"Card","filter":{"kind":"ExiledWith","args":{"kind":"Target","args":{"slot":0,"index":0}}}}},"index":0}}}),
+        node!({"kind":"One","args":{"kind":"Query","args":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Exile"},"kind":"Card","filter":{"kind":"ExiledWith","args":{"kind":"Target","args":{"slot":0,"index":0}}}}},"index":0}}}),
     );
     unchanged(foreign);
 }
 #[test]
 fn holder_and_wrong_timing_exclude_both_forward_and_inverse() {
     let value = literal(1);
-    let outer = json!([{ "kind":"Static", "args":{"kind":"Ordinary","affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},"changes":[{"kind":"GrantAbility","args":value[0]}]}}]);
+    let outer = node!([{ "kind":"Static", "args":{"kind":"Ordinary","affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},"changes":[{"kind":"GrantAbility","args":value[0]}]}}]);
     unchanged(outer);
     let mut value = literal(1);
     value[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["start"] =
-        json!("NextTurn");
+        node!("NextTurn");
     unchanged(value);
 }
 #[test]
 fn deep_producer_or_entry_is_bounded_before_native_decoding() {
     let mut value = literal(0);
-    let mut filter = json!({"kind":"Any"});
+    let mut filter = node!({"kind":"Any"});
     for _ in 0..150 {
-        filter = json!({"kind":"Not","args":filter});
+        filter = node!({"kind":"Not","args":filter});
     }
     value[0]["args"]["body"]["instructions"][0]["args"]["body"]["instructions"][0]["args"]["operation"]
         ["args"]["objects"]["args"]["filter"] = filter;

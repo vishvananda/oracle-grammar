@@ -12,27 +12,27 @@ fn an_exchange_group_keeps_both_indexes_after_an_earlier_target() {
     for (name, index) in [("first", 0), ("second", 1)] {
         assert_eq!(
             pair[name],
-            json!({"kind":"Target","args":{"slot":1,"index":index}})
+            node!({"kind":"Target","args":{"slot":1,"index":index}})
         );
     }
     assert_eq!(
         args["announcement"]["targets"][1]["count"],
-        json!({"Exactly":{"kind":"Constant","args":2}})
+        node!({"Exactly":{"kind":"Constant","args":2}})
     );
     assert_eq!(
         args["limits"]["condition"],
-        json!({"kind":"Not","args":{"kind":"Window","args":"Combat"}})
+        node!({"kind":"Not","args":{"kind":"Window","args":"Combat"}})
     );
     crate::traverse::rewrite(
         &mut args["announcement"]["targets"][1]["filter"],
         &mut |v| {
             if v["kind"] == "CardType" && v["args"] == "Creature" {
-                v["args"] = json!("Artifact");
+                v["args"] = node!("Artifact");
             }
             crate::traverse::Visit::Children
         },
     );
-    args["cost"] = json!({"parts":[{"Mana":[{"Generic":2}]}]});
+    args["cost"] = node!({"parts":[{"Mana":[{"Generic":2}]}]});
     let text = printed_types(&reading, &["Creature"]);
     assert!(text.contains("{2}"), "{text}");
     assert!(
@@ -52,28 +52,28 @@ fn copy_exceptions_print_the_current_native_mechanic_and_optional_target() {
     let args = &mut reading[0]["args"];
     assert_eq!(
         args["announcement"]["targets"][1]["count"],
-        json!({"UpTo":{"kind":"Constant","args":1}})
+        node!({"UpTo":{"kind":"Constant","args":1}})
     );
     let copied = &mut args["body"]["instructions"][1]["args"]["operation"]["args"];
     assert_eq!(
         copied["affected"],
-        json!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
+        node!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
     );
     assert_eq!(
         copied["changes"][0]["args"]["object"],
-        json!({"kind":"Target","args":{"slot":1,"index":0}})
+        node!({"kind":"Target","args":{"slot":1,"index":0}})
     );
     let ability = &mut copied["changes"][0]["args"]["exceptions"][0]["args"][0];
     assert_eq!(ability["kind"], "Mechanic");
     assert_eq!(ability["args"]["mechanic"], "Myriad");
-    ability["args"]["mechanic"] = json!("Toxic");
-    ability["args"]["amount"] = json!({"kind":"Constant","args":4});
-    copied["duration"] = json!("EndOfCombat");
+    ability["args"]["mechanic"] = node!("Toxic");
+    ability["args"]["amount"] = node!({"kind":"Constant","args":4});
+    copied["duration"] = node!("EndOfCombat");
     crate::traverse::rewrite(
         &mut args["announcement"]["targets"][1]["filter"],
         &mut |v| {
             if v["kind"] == "CardType" && v["args"] == "Creature" {
-                v["args"] = json!("Artifact");
+                v["args"] = node!("Artifact");
             }
             crate::traverse::Visit::Children
         },
@@ -110,13 +110,13 @@ fn granted_exchange_groups_start_their_own_target_scope() {
     let granted = &activations[0];
     assert_eq!(
         granted["announcement"]["targets"][0]["count"],
-        json!({"Exactly":{"kind":"Constant","args":2}})
+        node!({"Exactly":{"kind":"Constant","args":2}})
     );
     let pair = &granted["body"]["instructions"][0]["args"]["operation"]["args"]["action"]["ExchangeControl"];
     for (name, index) in [("first", 0), ("second", 1)] {
         assert_eq!(
             pair[name],
-            json!({"kind":"Target","args":{"slot":0,"index":index}})
+            node!({"kind":"Target","args":{"slot":0,"index":index}})
         );
     }
     printed_types(reading, &["Sorcery"]);

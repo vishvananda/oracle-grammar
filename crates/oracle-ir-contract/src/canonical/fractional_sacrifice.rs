@@ -1,11 +1,11 @@
 //! A resolving half-sacrifice uses the payer's own permanents and clamps a
 //! short choice. Cost components have a separate completion requirement.
 use super::trace;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn without_actor(objects: &Value, actor: &Value, tracing: bool) -> Option<Value> {
     let filter = super::battlefield_filter(objects)?;
-    let controlled = json!({"kind":"ControlledBy","args":actor});
+    let controlled = node!({"kind":"ControlledBy","args":actor});
     let mut filters = if filter["kind"] == "AllOf" {
         let parts = filter["args"].as_array()?;
         if parts.len() > 64 {
@@ -20,9 +20,9 @@ fn without_actor(objects: &Value, actor: &Value, tracing: bool) -> Option<Value>
         .position(|p| trace::same(p, &controlled, tracing))?;
     filters.remove(at);
     let remaining = match filters.len() {
-        0 => json!({"kind":"Any"}),
+        0 => node!({"kind":"Any"}),
         1 => filters.remove(0),
-        _ => json!({"kind":"AllOf","args":filters}),
+        _ => node!({"kind":"AllOf","args":filters}),
     };
     let mut population = objects.clone();
     population["args"]["filter"] = remaining;
@@ -49,7 +49,7 @@ pub(super) fn normalize(operation: &mut Value, tracing: bool) -> bool {
     let operands = &count["args"];
     if count["kind"] != "Divide"
         || operands["numerator"]["kind"] != "CountObjects"
-        || operands["denominator"] != json!({"kind":"Constant","args":2})
+        || operands["denominator"] != node!({"kind":"Constant","args":2})
         || !matches!(operands["rounding"].as_str(), Some("Up" | "Down"))
     {
         return false;
@@ -69,7 +69,7 @@ pub(super) fn normalize(operation: &mut Value, tracing: bool) -> bool {
     args["objects"] = population;
     if exact {
         let count = args["choose"]["Exactly"].take();
-        args["choose"] = json!({"AsManyAsCan":count});
+        args["choose"] = node!({"AsManyAsCan":count});
     }
     exact || reordered
 }

@@ -1,10 +1,10 @@
+use crate::model::value::Value;
 use crate::{
     grammar,
     model::ir_schema::Schema,
     parse::{Limits, Parser, RuleSet},
     tokens::{self, Names},
 };
-use serde_json::Value;
 use std::rc::Rc;
 
 const SYNTAX: &str = r#"

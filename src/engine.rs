@@ -1,12 +1,12 @@
 //! The whole pipeline for one card, in both directions.
 use crate::bind;
 use crate::grammar::{self, Grammar, Sym};
+use crate::model::value::{Value, node};
 use crate::model::{canonical, ir::Ability, validate};
 use crate::parse::{Counters, Limits, Parser, RuleSet};
 use crate::render::Renderer;
 use crate::style::Model;
 use crate::tokens::{self, Names};
-use serde_json::{Value, json};
 
 mod card;
 #[cfg(feature = "compiled-grammar")]
@@ -396,9 +396,9 @@ impl Engine {
                 .into_iter()
                 .flatten()
                 .map(|item| {
-                    json!({
+                    node!({
                         "kind": item["kind"],
-                        "prints": prints(&json!([item])),
+                        "prints": prints(&node!([item])),
                         "value": item,
                     })
                 })
@@ -408,7 +408,7 @@ impl Engine {
         let reaches = |value: &Value| {
             crate::render::Matcher::new(&self.grammar, &tokens).reaches(self.root, value)
         };
-        Ok(json!({
+        Ok(node!({
             "raw_prints": raw.iter().any(prints),
             "surface_prints": surfaces.iter().any(prints),
             "raw_reaches": raw.iter().any(reaches),
@@ -629,10 +629,12 @@ fn bind_surface_cached(
 
 /// Validate a complete ability list in its own casting-cost namespace, without
 /// normalizing it or inventing printed card characteristics.
-pub fn validate_abilities(value: &Value) -> Result<(), String> {
+pub fn validate_abilities(value: &impl crate::model::value::Input) -> Result<(), String> {
+    let semantic = value.semantic();
+    let value = semantic.as_ref();
     let abilities: Vec<Ability> =
         serde::Deserialize::deserialize(value).map_err(|e| format!("typed abilities: {e}"))?;
-    if serde_json::to_value(&abilities).map_err(|e| e.to_string())? != *value {
+    if crate::model::value::to_value(&abilities).map_err(|e| e.to_string())? != *value {
         return Err("typed abilities contain unknown or missing fields".into());
     }
     validate::abilities(&abilities)
@@ -644,7 +646,7 @@ fn print_style() -> Model {
     style
 }
 
-pub fn canonical_abilities(value: &Value) -> Result<Value, String> {
+pub fn canonical_abilities<V: crate::model::value::Input>(value: &V) -> Result<V, String> {
     let mut copy = value.clone();
     canonical::abilities(&mut copy)?;
     Ok(copy)
@@ -652,7 +654,7 @@ pub fn canonical_abilities(value: &Value) -> Result<Value, String> {
 
 /// Meaning comparison erases presentation explicitly. Canonicalization and
 /// print/reparse checks keep it, so metadata loss cannot pass an exact gate.
-pub fn semantic_abilities(value: &Value) -> Result<Value, String> {
+pub fn semantic_abilities<V: crate::model::value::Input>(value: &V) -> Result<V, String> {
     let mut copy = value.clone();
     canonical::semantic_abilities(&mut copy)?;
     Ok(copy)

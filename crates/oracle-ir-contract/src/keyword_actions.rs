@@ -926,7 +926,7 @@ fn from_parts_case_0(
         (KeywordKind::Amass, None, None, Some(amount), Some(creature_type)) => {
             Ok(KeywordAction::Amass {
                 amount,
-                creature_type: serde_json::from_value(serde_json::Value::String(creature_type))
+                creature_type: crate::value::from_value(crate::value::Value::String(creature_type))
                     .map_err(|e| format!("amass requires a creature type: {e}"))?,
             })
         }

@@ -1,5 +1,5 @@
 //! "Of the chosen type" names the kind of type the card itself chose.
-use serde_json::Value;
+use crate::model::value::Value;
 use std::collections::BTreeSet;
 
 const WORK: usize = 1 << 20;
@@ -77,10 +77,10 @@ pub(crate) fn check(card: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn card(chosen: &str, used: &str) -> Value {
-        json!([
+        node!([
             {"kind":"ChooseValue","args":{"kind":chosen}},
             {"kind":"Chosen","args":used},
         ])
@@ -90,7 +90,7 @@ mod tests {
     fn a_chosen_type_follows_the_card_choice() {
         assert!(check(&card("CreatureType", "CreatureType")).is_ok());
         assert!(check(&card("PlaneswalkerType", "CreatureType")).is_err());
-        assert!(check(&json!([{"kind":"Chosen","args":"CardType"}])).is_ok());
+        assert!(check(&node!([{"kind":"Chosen","args":"CardType"}])).is_ok());
         assert!(check(&card("Color", "CardType")).is_ok());
         assert!(check(&card("PermanentType", "CardType")).is_ok());
         assert!(check(&card("BasicLandType", "LandType")).is_ok());
@@ -99,9 +99,9 @@ mod tests {
 
     #[test]
     fn the_walk_is_bounded() {
-        let mut deep = json!({"kind":"Chosen","args":"CardType"});
+        let mut deep = node!({"kind":"Chosen","args":"CardType"});
         for _ in 0..300 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert!(check(&deep).is_err());
     }

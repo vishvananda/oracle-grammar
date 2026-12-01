@@ -1,10 +1,10 @@
+use crate::value::{Value, node};
 use crate::{canonical, ir::Ability, validate::validate_ability};
-use serde_json::{Value, json};
 fn source() -> Value {
     serde_json::from_str(r###"[{"kind": "Static", "args": {"kind": "Ordinary", "affected": {"Objects": {"kind": "Zone", "args": {"scope": {"Shared": "Battlefield"}, "kind": "Permanent", "filter": {"kind": "AllOf", "args": [{"kind": "CardType", "args": "Creature"}, {"kind": "MatchesAnyCreatureType", "args": {"allowed": ["Clamfolk", "Crab", "Crocodile", "Fish", "Homarid", "Jellyfish", "Kraken", "Leviathan", "Lobster", "Merfolk", "Nautilus", "Octopus", "Otter", "Oyster", "Seal", "Serpent", "Shark", "Shrimp", "Sponge", "Squid", "Starfish", "Trilobite", "Turtle", "Walrus", "Whale"]}}, {"kind": "ControlledBy", "args": {"kind": "One", "args": {"kind": "AbilityController"}}}]}}}}, "changes": [{"kind": "Pump", "args": {"power": {"kind": "Constant", "args": 2}, "toughness": {"kind": "Constant", "args": 2}}}]}}, {"kind": "Triggered", "args": {"event": {"Turn": {"point": "UpkeepBegins", "players": {"kind": "One", "args": {"kind": "AbilityController"}}}}, "intervening_if": {"kind": "AllOf", "args": [{"kind": "Not", "args": {"kind": "Controls", "args": {"player": {"kind": "AbilityController"}, "filter": {"kind": "Subtype", "args": "Brushwagg"}, "minimum": 1}}}, {"kind": "Compare", "args": {"left": {"kind": "CountCreatureTypeMatching", "args": {"objects": {"kind": "Zone", "args": {"scope": {"Shared": "Battlefield"}, "kind": "Permanent", "filter": {"kind": "AllOf", "args": [{"kind": "CardType", "args": "Creature"}, {"kind": "ControlledBy", "args": {"kind": "One", "args": {"kind": "AbilityController"}}}]}}}, "allowed": ["Clamfolk", "Crab", "Crocodile", "Fish", "Homarid", "Jellyfish", "Kraken", "Leviathan", "Lobster", "Merfolk", "Nautilus", "Octopus", "Otter", "Oyster", "Seal", "Serpent", "Shark", "Shrimp", "Sponge", "Squid", "Starfish", "Trilobite", "Turtle", "Walrus", "Whale"]}}, "test": {"kind": "Compare", "args": {"comparison": "GreaterOrEqual", "value": {"kind": "Constant", "args": 12}}}}}]}, "limits": {"per_turn": null, "total": null}, "announcement": {"targets": [], "modes": null}, "body": {"instructions": [{"kind": "Effect", "args": {"result": 4294967295, "operation": {"kind": "Keyword", "args": {"actor": {"kind": "One", "args": {"kind": "AbilityController"}}, "action": "WinGame"}}}}]}}}]"###).unwrap()
 }
 fn checked(v: Value) -> bool {
-    let a: Ability = serde_json::from_value(v).unwrap();
+    let a: Ability = crate::value::from_value(v).unwrap();
     validate_ability(&a).is_ok()
 }
 #[test]
@@ -26,15 +26,15 @@ fn static_and_live_trigger_share_the_full_type_list() {
     assert_eq!(left["kind"], "CountCreatureTypeMatching");
     assert_eq!(&left["args"]["allowed"], allowed);
     assert_eq!(allowed.as_array().unwrap().len(), 25);
-    assert!(allowed.as_array().unwrap().contains(&json!("Clamfolk")));
-    assert!(allowed.as_array().unwrap().contains(&json!("Shrimp")));
+    assert!(allowed.as_array().unwrap().contains(&node!("Clamfolk")));
+    assert!(allowed.as_array().unwrap().contains(&node!("Shrimp")));
     assert_eq!(
         comparison["args"]["test"]["args"]["comparison"],
         "GreaterOrEqual"
     );
     assert_eq!(comparison["args"]["test"]["args"]["value"]["args"], 12);
     assert!(cond.iter().any(|c| c["kind"] == "Not"
-        && c["args"]["args"]["filter"] == json!({"kind":"Subtype","args":"Brushwagg"})));
+        && c["args"]["args"]["filter"] == node!({"kind":"Subtype","args":"Brushwagg"})));
     let objfilters = left["args"]["objects"]["args"]["filter"]["args"]
         .as_array()
         .unwrap();
@@ -53,7 +53,7 @@ fn query_rejects_unbound_receipt_and_oversized_type_list() {
         .iter_mut()
         .find(|c| c["kind"] == "Compare")
         .unwrap();
-    c["args"]["left"]["args"]["objects"] = json!({"kind":"Selected","args":77});
+    c["args"]["left"]["args"]["objects"] = node!({"kind":"Selected","args":77});
     assert!(!checked(a));
     let mut a = source()[0].clone();
     let fs = a["args"]["affected"]["Objects"]["args"]["filter"]["args"]
@@ -63,7 +63,7 @@ fn query_rejects_unbound_receipt_and_oversized_type_list() {
         .iter_mut()
         .find(|f| f["kind"] == "MatchesAnyCreatureType")
         .unwrap();
-    f["args"]["allowed"] = json!(vec!["Fish"; 257]);
+    f["args"]["allowed"] = node!(vec!["Fish"; 257]);
     assert!(!checked(a));
 }
 #[test]
@@ -80,13 +80,13 @@ fn creature_type_operands_canonicalize_as_sets() {
         .as_array_mut()
         .unwrap();
     types.reverse();
-    types.push(json!("Fish"));
+    types.push(node!("Fish"));
     let cond = b[1]["args"]["intervening_if"]["args"]
         .as_array_mut()
         .unwrap();
     let types=cond.iter_mut().find(|c|c["kind"]=="Compare").unwrap()["args"]["left"]["args"]["allowed"].as_array_mut().unwrap();
     types.reverse();
-    types.push(json!("Fish"));
+    types.push(node!("Fish"));
     canonical::abilities(&mut a).unwrap();
     canonical::abilities(&mut b).unwrap();
     assert_eq!(a, b);

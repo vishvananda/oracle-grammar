@@ -1,6 +1,6 @@
 use crate::bind::normal_form;
 use crate::engine::{Engine, canonical_abilities, validate_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn fixtures() -> Vec<Value> {
     serde_json::from_str(include_str!(
@@ -9,7 +9,7 @@ fn fixtures() -> Vec<Value> {
     .unwrap()
 }
 fn types(case: &Value) -> Vec<String> {
-    serde_json::from_value(case["types"].clone()).unwrap()
+    crate::model::value::from_value(&case["types"]).unwrap()
 }
 fn exact(engine: &Engine, case: &Value, reading: &Value) -> bool {
     let name = case["name"].as_str().unwrap();
@@ -99,7 +99,7 @@ fn surprise_native_default_and_edited_color_use_the_current_entry_receipt() {
             .contains(&native)
     );
     let mut edited = case["native"].clone();
-    *edited.pointer_mut("/1/args/body/instructions/0/args/body/instructions/0/args/operation/args/objects/args/filter/args/1/args/args").unwrap() = json!("Blue");
+    *edited.pointer_mut("/1/args/body/instructions/0/args/body/instructions/0/args/operation/args/objects/args/filter/args/1/args/args").unwrap() = node!("Blue");
     let edited = normal_form(&edited);
     let text = engine
         .print_keyed(name, &edited, &types(&case), &[])
@@ -143,7 +143,7 @@ fn entry_tails(all: &[Value]) -> (Vec<&Value>, Value) {
             .iter()
             .find(|i| operation(i).is_some_and(|o| o["kind"] == "Move"))
             .unwrap();
-        let entered = json!({"kind":"Result","args":{
+        let entered = node!({"kind":"Result","args":{
             "result":moved["args"]["result"],"phase":"After","index":0}});
         let mut tails: Vec<&Value> = body.iter().skip_while(|i| *i != moved).skip(1).collect();
         tails.extend(all.iter().skip_while(|i| *i != optional).skip(1));
@@ -158,11 +158,11 @@ fn entry_tails(all: &[Value]) -> (Vec<&Value>, Value) {
     let entered = if let Some(action) = part.get("PlayerAction") {
         let moved = &action["body"]["instructions"][0];
         assert_eq!(operation(moved).unwrap()["kind"], "Move");
-        json!({"kind":"Result","args":{
+        node!({"kind":"Result","args":{
             "result":moved["args"]["result"],"phase":"After","index":0}})
     } else {
         assert!(part.get("Move").is_some());
-        json!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
+        node!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
             "payment":{"Resolution":all[at]["args"]["result"]},"component":[0],
             "view":"Performed","phase":"After"}},"index":0}})
     };
@@ -177,12 +177,12 @@ fn entry_tails(all: &[Value]) -> (Vec<&Value>, Value) {
 fn entered_followups(ability: &Value) {
     let all = ability["args"]["body"]["instructions"].as_array().unwrap();
     let (tails, entered) = entry_tails(all);
-    let names = |objects: &Value| objects == &json!({"kind":"One","args":entered});
+    let names = |objects: &Value| objects == &node!({"kind":"One","args":entered});
     assert!(!tails.is_empty());
     for tail in tails {
         let op = operation(tail).unwrap();
         if op["kind"] == "CreateContinuousEffect" {
-            assert_eq!(op["args"]["source"], json!({"kind":"Source"}));
+            assert_eq!(op["args"]["source"], node!({"kind":"Source"}));
             assert!(names(&op["args"]["affected"]["Objects"]));
         } else {
             assert_eq!(op["kind"], "CreateDelayedTrigger");
@@ -270,7 +270,7 @@ fn source_aware_station_control_preserves_the_112th_complete_meaning() {
         .unwrap();
     let engine = crate::test_support::engine();
     let name = case["name"].as_str().unwrap();
-    let characteristics = serde_json::from_value(case["context"].clone()).unwrap();
+    let characteristics = crate::model::value::from_value(&case["context"]).unwrap();
     let pt = case["printed_power_toughness"].as_array().unwrap();
     let source = engine
         .card_input_context(
@@ -285,7 +285,7 @@ fn source_aware_station_control_preserves_the_112th_complete_meaning() {
         .unwrap();
     assert!(source.station_present && source.characteristics.power_toughness.is_none());
     assert_eq!(
-        serde_json::to_value(&source.station_animation).unwrap(),
+        crate::model::value::to_value(&source.station_animation).unwrap(),
         case["station_animation"]
     );
     let expected = CardReading {

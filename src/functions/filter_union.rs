@@ -1,6 +1,6 @@
 //! A binary union of current filters, with every nonempty inverse partition.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn join(parts: Vec<Value>) -> Result<Value, String> {
     let mut items = Vec::new();
@@ -18,7 +18,7 @@ pub(crate) fn join(parts: Vec<Value>) -> Result<Value, String> {
     let result = if items.len() == 1 {
         items.remove(0)
     } else {
-        json!({"kind":"AnyOf","args":items})
+        node!({"kind":"AnyOf","args":items})
     };
     super::branch_bounds(&result)?;
     Ok(result)

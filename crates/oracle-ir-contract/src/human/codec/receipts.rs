@@ -47,7 +47,7 @@ impl Reader {
             );
         }
         let mut value = document::tagged(receipts[0].id, receipts[0].binding);
-        value["qualified"] = json!(true);
+        value["qualified"] = node!(true);
         Ok(value)
     }
     pub(super) fn branch(
@@ -247,7 +247,7 @@ impl Writer<'_> {
             Node::Call(
                 "ReceiptFrom".into(),
                 vec![
-                    Node::Scalar(json!(self.receipt_scope(member))),
+                    Node::Scalar(node!(self.receipt_scope(member))),
                     Node::Name(member.name.clone()),
                 ],
             )

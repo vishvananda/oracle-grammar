@@ -10,13 +10,13 @@ fn distinct_names_count_the_controlled_population_and_print_changed_operands() {
     assert_eq!(condition["left"]["args"]["property"], "Names");
     let filter = &condition["left"]["args"]["objects"]["args"]["filter"];
     assert!(filter["args"].as_array().unwrap().contains(
-        &json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
+        &node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
     ));
-    condition["left"]["args"]["objects"]["args"]["filter"] = json!({"kind":"AllOf","args":[
+    condition["left"]["args"]["objects"]["args"]["filter"] = node!({"kind":"AllOf","args":[
         {"kind":"CardType","args":"Artifact"},
         {"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}
     ]});
-    condition["test"]["args"]["value"] = json!({"kind":"Constant","args":5});
+    condition["test"]["args"]["value"] = node!({"kind":"Constant","args":5});
     let text = printed_types(&frame, &["Instant"]).to_lowercase();
     assert!(text.contains("artifact"), "{text}");
     assert!(text.contains("five") || text.contains('5'), "{text}");
@@ -30,8 +30,8 @@ fn distinct_names_count_the_controlled_population_and_print_changed_operands() {
 fn quoted_ward_cost_does_not_capture_the_granting_controller_as_payer() {
     let mut frame = compositional("Permanents you control have \"Ward—Sacrifice a permanent.\"");
     let cost = &mut frame[0]["args"]["changes"][0]["args"]["args"]["parts"][0]["Sacrifice"];
-    assert_eq!(cost["objects"]["args"]["filter"], json!({"kind":"Any"}));
-    cost["objects"]["args"]["filter"] = json!({"kind":"CardType","args":"Artifact"});
+    assert_eq!(cost["objects"]["args"]["filter"], node!({"kind":"Any"}));
+    cost["objects"]["args"]["filter"] = node!({"kind":"CardType","args":"Artifact"});
     let text = printed_types(&frame, &["Creature"]).to_lowercase();
     assert!(
         text.contains("ward") && text.contains("sacrifice an artifact"),
@@ -49,19 +49,19 @@ fn graveyard_grants_keep_card_ownership_and_receiving_holder_costs() {
     assert_eq!(objects["args"]["kind"], "Card");
     assert_eq!(
         objects["args"]["scope"],
-        json!({"Players":{"zone":"Graveyard","players":{"kind":"One","args":{"kind":"AbilityController"}}}})
+        node!({"Players":{"zone":"Graveyard","players":{"kind":"One","args":{"kind":"AbilityController"}}}})
     );
     let grant = &frame[0]["args"]["changes"][0]["args"];
     assert_eq!(grant["kind"], "Mechanic");
     assert_eq!(
         grant["args"]["cost"]["parts"],
-        json!([{"ManaCostOf":{"kind":"Source"}}])
+        node!([{"ManaCostOf":{"kind":"Source"}}])
     );
     frame[0]["args"]["affected"]["Objects"]["args"]["filter"] =
-        json!({"kind":"CardType","args":"Artifact"});
+        node!({"kind":"CardType","args":"Artifact"});
     let grant = &mut frame[0]["args"]["changes"][0]["args"]["args"];
-    grant["mechanic"] = json!("Unearth");
-    grant["cost"]["parts"] = json!([{"Mana":[{"Generic":3},{"Color":"Black"}]}]);
+    grant["mechanic"] = node!("Unearth");
+    grant["cost"]["parts"] = node!([{"Mana":[{"Generic":3},{"Color":"Black"}]}]);
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("artifact card"), "{text}");
     assert!(text.contains("unearth {3}{b}"), "{text}");
@@ -75,7 +75,7 @@ fn graveyard_grants_keep_card_ownership_and_receiving_holder_costs() {
         filter["args"]
             .as_array()
             .unwrap()
-            .contains(&json!({"kind":"CardType","args":"Creature"}))
+            .contains(&node!({"kind":"CardType","args":"Creature"}))
     );
 }
 
@@ -95,11 +95,11 @@ fn departed_counters_print_the_original_subject_and_edited_recipient() {
         let counters = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
         assert_eq!(
             counters["from"]["On"],
-            json!({"kind":"Objects","args":{"kind":"One","args":{"kind":source}}})
+            node!({"kind":"Objects","args":{"kind":"One","args":{"kind":source}}})
         );
         assert_eq!(
             counters["to"],
-            json!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}}})
+            node!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}}})
         );
         let key = engine()
             .derivation_of("Context example", &frame, text)
@@ -113,7 +113,7 @@ fn departed_counters_print_the_original_subject_and_edited_recipient() {
             Some(text)
         );
         frame[0]["args"]["announcement"]["targets"][0]["filter"] =
-            json!({"kind":"CardType","args":"Artifact"});
+            node!({"kind":"CardType","args":"Artifact"});
         let printed = printed(&frame).to_lowercase();
         assert!(printed.contains("target artifact"), "{printed}");
     }
@@ -131,12 +131,12 @@ fn either_action_prints_new_discard_payment_and_both_target_filters() {
     let mut frame = expected("Anthropede");
     let options = &mut frame[1]["args"]["body"]["instructions"][0]["args"]["options"];
     options[0]["instructions"][0]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"Constant","args":2});
+        node!({"kind":"Constant","args":2});
     options[1]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"] =
-        json!([{"Mana":[{"Generic":3}]}]);
+        node!([{"Mana":[{"Generic":3}]}]);
     for option in options.as_array_mut().unwrap().iter_mut().take(2) {
         option["instructions"][1]["args"]["operation"]["args"]["announcement"]["targets"][0]["filter"] =
-            json!({"kind":"CardType","args":"Artifact"});
+            node!({"kind":"CardType","args":"Artifact"});
     }
     let text = printed(&frame).to_lowercase();
     assert!(
@@ -153,7 +153,7 @@ fn either_action_prints_new_discard_payment_and_both_target_filters() {
 fn either_action_receipts_do_not_capture_an_unrelated_preceding_draw() {
     let mut frame = expected("Anthropede");
     frame[1]["args"]["body"]["instructions"].as_array_mut().unwrap().insert(0,
-        json!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
+        node!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}
         }}}}));
     let case = cases()
@@ -171,10 +171,10 @@ fn either_action_receipts_do_not_capture_an_unrelated_preceding_draw() {
 #[test]
 fn declined_payment_prints_the_new_payer_domain_and_draw_quantity() {
     let mut frame = expected("Gravestorm");
-    frame[0]["args"]["announcement"]["targets"][0]["players"] = json!({"kind":"All"});
+    frame[0]["args"]["announcement"]["targets"][0]["players"] = node!({"kind":"All"});
     frame[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]["body"]
         ["instructions"][0]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"Constant","args":2});
+        node!({"kind":"Constant","args":2});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
     assert!(text.contains("target player"), "{text}");
     assert!(
@@ -188,11 +188,11 @@ fn returning_an_artifact_still_boosts_the_equipped_attacker() {
     let mut frame = expected("Slab Hammer");
     frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]["parts"][0]
         ["Move"]["selections"][0]["objects"]["args"]["filter"]["args"][0]["args"] =
-        json!("Artifact");
+        node!("Artifact");
     let pump = &mut frame[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]
         ["args"]["operation"]["args"]["changes"][0]["args"];
-    pump["power"] = json!({"kind":"Constant","args":3});
-    pump["toughness"] = json!({"kind":"Constant","args":1});
+    pump["power"] = node!({"kind":"Constant","args":3});
+    pump["toughness"] = node!({"kind":"Constant","args":1});
     let text = printed_types(&frame, &["Artifact"]).to_lowercase();
     assert!(
         text.contains("artifact you control") && text.contains("+3/+1"),
@@ -206,11 +206,11 @@ fn independent_offers_print_new_grant_and_counter_without_nesting() {
     let body = &mut frame[0]["args"]["body"]["instructions"];
     assert_eq!(body.as_array().unwrap().len(), 2);
     body[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"][0]["args"] =
-        json!({"kind":"Vigilance"});
+        node!({"kind":"Vigilance"});
     let placement = &mut body[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["placements"]
         [0];
-    placement["kind"] = json!({"Named":"ChargeCounter"});
-    placement["amount"] = json!({"kind":"Constant","args":2});
+    placement["kind"] = node!({"Named":"ChargeCounter"});
+    placement["amount"] = node!({"kind":"Constant","args":2});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("you may have") && text.contains("vigilance") && text.contains("charge"),
@@ -243,7 +243,7 @@ fn an_explicit_second_offer_is_independent_with_or_without_a_comma() {
 fn unattach_prints_the_edited_aura_instead_of_its_equipment_host() {
     let mut frame = expected("Tamiyo's Compleation");
     frame[2]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]["operation"]
-        ["args"]["action"]["Unattach"]["object"] = json!({"kind":"Source"});
+        ["args"]["action"]["Unattach"]["object"] = node!({"kind":"Source"});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
     assert!(text.contains("unattach"), "{text}");
 }
@@ -263,11 +263,11 @@ fn granted_unattach_keeps_the_named_creator_distinct_from_the_holder() {
         assert_eq!(unattach.len(), 1);
         assert_eq!(
             unattach[0]["actor"],
-            json!({"kind":"One","args":{"kind":"AbilityController"}})
+            node!({"kind":"One","args":{"kind":"AbilityController"}})
         );
         assert_eq!(
             unattach[0]["action"]["Unattach"]["object"],
-            json!({"kind":"GrantingObject"})
+            node!({"kind":"GrantingObject"})
         );
     }
 }
@@ -275,7 +275,7 @@ fn granted_unattach_keeps_the_named_creator_distinct_from_the_holder() {
 #[test]
 fn copied_target_and_counter_source_remain_independent_when_printed() {
     let mut frame = expected("Furnace-Blessed Conqueror");
-    frame[0]["args"]["announcement"]["targets"] = json!([{
+    frame[0]["args"]["announcement"]["targets"] = node!([{
         "slot":0,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
         "count":{"Exactly":{"kind":"Constant","args":1}},
         "filter":{"kind":"CardType","args":"Creature"},"players":null,
@@ -283,10 +283,10 @@ fn copied_target_and_counter_source_remain_independent_when_printed() {
     }]);
     let instructions = &mut frame[0]["args"]["body"]["instructions"];
     instructions[0]["args"]["operation"]["args"]["tokens"][0]["recipe"]["Copy"]["object"] =
-        json!({"kind":"Target","args":{"slot":0,"index":0}});
+        node!({"kind":"Target","args":{"slot":0,"index":0}});
     let placement = &mut instructions[1]["args"]["operation"]["args"]["placements"][0];
-    placement["kind"] = json!({"Named":"ChargeCounter"});
-    placement["amount"]["args"]["kind"] = json!({"Named":"QuestCounter"});
+    placement["kind"] = node!({"Named":"ChargeCounter"});
+    placement["amount"]["args"]["kind"] = node!({"Named":"QuestCounter"});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("target creature") && text.contains("charge") && text.contains("quest"),
@@ -308,7 +308,7 @@ fn a_wrapped_damage_event_names_its_source_as_the_event_subject() {
             visit(reading, "Objects", &mut recipients);
             assert_eq!(
                 recipients,
-                vec![json!({"kind":"One","args":{"kind":"EventSubject"}})],
+                vec![node!({"kind":"One","args":{"kind":"EventSubject"}})],
                 "{text}"
             );
         }
@@ -340,8 +340,8 @@ fn a_return_from_two_zones_is_one_ability_per_zone() {
     assert_eq!(readings.len(), 1, "{readings:#?}");
     let abilities = readings[0].as_array().unwrap();
     assert_eq!(abilities.len(), 2);
-    assert_eq!(abilities[0]["args"]["zones"], json!(["Graveyard"]));
-    assert_eq!(abilities[1]["args"]["zones"], json!(["Exile"]));
+    assert_eq!(abilities[0]["args"]["zones"], node!(["Graveyard"]));
+    assert_eq!(abilities[1]["args"]["zones"], node!(["Exile"]));
     let moved = &abilities[1]["args"]["ability"]["args"]["body"]["instructions"][0]["args"]["operation"]
         ["args"]["objects"];
     assert_eq!(moved["kind"], "InZone");
@@ -408,7 +408,7 @@ fn a_perpetual_grant_on_a_creature_that_died_names_its_graveyard_card() {
     visit(&readings[0], "CreatePerpetualEffect", &mut perpetual);
     assert_eq!(
         perpetual[0]["objects"]["args"]["args"]["objects"]["args"]["objects"],
-        json!({"kind":"One","args":{"kind":"EventDestination"}})
+        node!({"kind":"One","args":{"kind":"EventDestination"}})
     );
 }
 
@@ -430,7 +430,7 @@ fn it_after_a_created_trigger_still_names_its_event_object() {
     visit(inner, "CreateContinuousEffect", &mut effects);
     assert_eq!(
         effects[0]["affected"]["Objects"]["args"],
-        json!({"kind":"EventSubject"})
+        node!({"kind":"EventSubject"})
     );
     printed_types(inner, &["Sorcery"]);
 }
@@ -469,7 +469,7 @@ fn that_creature_skips_an_unwritten_land_target() {
     assert_eq!(readings.len(), 1, "{readings:#?}");
     let mut properties = Vec::new();
     visit(&readings[0], "ObjectProperty", &mut properties);
-    assert_eq!(properties[0]["object"], json!({"kind":"EventSubject"}));
+    assert_eq!(properties[0]["object"], node!({"kind":"EventSubject"}));
 }
 
 fn only_reading(text: &str) -> Value {
@@ -490,12 +490,12 @@ fn a_distributive_count_s_other_is_each_member() {
         "Each Skeleton you control gets +X/+0, where X is the number of other Skeletons you control.",
         "Creatures you control get +X/+0, where X is the number of other creatures you control.",
     ] {
-        assert_eq!(compared(text), vec![json!({"kind":"Affected"})], "{text}");
+        assert_eq!(compared(text), vec![node!({"kind":"Affected"})], "{text}");
     }
     let named = "Whenever this creature attacks, other attacking creatures get +1/+1 until end of turn for each attacking creature other than this creature.";
     let found = compared(named);
     assert!(
-        !found.is_empty() && found.iter().all(|it| it == &json!({"kind":"Source"})),
+        !found.is_empty() && found.iter().all(|it| it == &node!({"kind":"Source"})),
         "{found:#?}"
     );
 }
@@ -507,7 +507,7 @@ fn that_player_after_an_attacker_an_opponent_owns_is_its_owner() {
     visit(&only_reading(text), "LoseLife", &mut lost);
     assert_eq!(
         lost[0]["players"],
-        json!({"kind":"One","args":{"kind":"OwnerOf","args":{"kind":"EventSubject"}}})
+        node!({"kind":"One","args":{"kind":"OwnerOf","args":{"kind":"EventSubject"}}})
     );
 }
 
@@ -517,10 +517,10 @@ fn a_noncreature_aura_s_other_creatures_exclude_its_host() {
         "Enchant creature\nEnchanted creature gets +1/+1.\nOther creatures you control get -1/-1.";
     assert_eq!(
         compared(aura),
-        vec![json!({"kind":"AttachedTo","args":{"kind":"Source"}})]
+        vec![node!({"kind":"AttachedTo","args":{"kind":"Source"}})]
     );
     let plain = "Other creatures you control get -1/-1.";
-    assert_eq!(compared(plain), vec![json!({"kind":"Source"})]);
+    assert_eq!(compared(plain), vec![node!({"kind":"Source"})]);
 }
 
 #[test]
@@ -530,10 +530,10 @@ fn exile_at_random_moves_the_card_the_random_choice_selects() {
     let reading = only_reading(text);
     let mut chosen = Vec::new();
     visit(&reading, "ChooseObjects", &mut chosen);
-    assert_eq!(chosen[0]["constraints"], json!(["AtRandom"]));
+    assert_eq!(chosen[0]["constraints"], node!(["AtRandom"]));
     let mut moved = Vec::new();
     visit(&reading, "Move", &mut moved);
-    assert_eq!(moved[0]["objects"], json!({"kind":"Selected","args":0}));
+    assert_eq!(moved[0]["objects"], node!({"kind":"Selected","args":0}));
 }
 
 #[test]
@@ -554,7 +554,7 @@ fn a_thousands_grouped_number_is_one_number_token() {
         "LoseLife",
         &mut lost,
     );
-    assert_eq!(lost[0]["amount"], json!({"kind":"Constant","args":1000}));
+    assert_eq!(lost[0]["amount"], node!({"kind":"Constant","args":1000}));
 }
 
 #[test]
@@ -708,8 +708,8 @@ fn reaching_a_counter_threshold_is_a_state_trigger() {
     let text = "When there are four or more time counters on this artifact, sacrifice it.";
     let mut counted = Vec::new();
     visit(&only_reading(text), "Counters", &mut counted);
-    assert_eq!(counted[0]["comparison"], json!("GreaterOrEqual"));
-    assert_eq!(counted[0]["kind"], json!({"Named":"TimeCounter"}));
+    assert_eq!(counted[0]["comparison"], node!("GreaterOrEqual"));
+    assert_eq!(counted[0]["kind"], node!({"Named":"TimeCounter"}));
 }
 
 #[test]
@@ -719,15 +719,15 @@ fn it_after_a_random_graveyard_exile_is_the_exiled_card() {
     visit(&only_reading(text), "PlayCards", &mut cast);
     assert_eq!(
         cast[0]["cards"]["args"]["kind"],
-        json!("Result"),
+        node!("Result"),
         "{cast:#?}"
     );
-    assert_eq!(cast[0]["cards"]["args"]["args"]["phase"], json!("After"));
+    assert_eq!(cast[0]["cards"]["args"]["args"]["phase"], node!("After"));
 }
 
 #[test]
 fn that_player_beside_a_target_an_opponent_controls_is_its_controller() {
-    let controller = json!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Target","args":{"slot":0,"index":0}}}});
+    let controller = node!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Target","args":{"slot":0,"index":0}}}});
     for text in [
         "Exile target nonland permanent an opponent controls and all other nonland permanents that player controls with the same name as that permanent.",
         "When this creature enters, exile target nonland permanent an opponent controls and all other nonland permanents that player controls with the same name as that permanent until this creature leaves the battlefield.",
@@ -749,7 +749,7 @@ fn an_equipment_s_other_creatures_exclude_the_creature_it_damaged() {
     let equipment = "Whenever equipped creature deals damage to a blocking creature, this Equipment deals that much damage to each other creature defending player controls.\nEquip {3}";
     assert_eq!(
         compared(equipment).last(),
-        Some(&json!({"kind":"Damage","args":"Recipient"}))
+        Some(&node!({"kind":"Damage","args":"Recipient"}))
     );
     let unattached = equipment.trim_end_matches("\nEquip {3}");
     let mut found = Vec::new();
@@ -761,7 +761,7 @@ fn an_equipment_s_other_creatures_exclude_the_creature_it_damaged() {
         visit(&reading, "SameObject", &mut found);
     }
     assert!(!found.is_empty());
-    assert!(!found.contains(&json!({"kind":"Damage","args":"Recipient"})));
+    assert!(!found.contains(&node!({"kind":"Damage","args":"Recipient"})));
 }
 
 #[test]
@@ -769,11 +769,11 @@ fn a_spell_s_other_creatures_after_a_group_exclude_that_group() {
     let text = "Zombies you control get +2/+1 until end of turn. Other creatures you control get +1/+1 until end of turn.";
     let mut negated = Vec::new();
     visit(&only_reading(text), "Not", &mut negated);
-    let zombies = json!({"kind":"AllOf","args":[{"kind":"Subtype","args":"Zombie"},
+    let zombies = node!({"kind":"AllOf","args":[{"kind":"Subtype","args":"Zombie"},
         {"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}]});
     assert_eq!(negated, vec![zombies]);
     let alone = "Other creatures you control get +1/+1 until end of turn.";
-    assert_eq!(compared(alone), vec![json!({"kind":"Source"})]);
+    assert_eq!(compared(alone), vec![node!({"kind":"Source"})]);
 }
 
 #[test]
@@ -789,7 +789,7 @@ fn half_their_life_is_the_life_of_the_player_who_loses_it() {
     let owner = "When this creature dies, its owner loses half their life, rounded up.";
     assert_eq!(
         life(owner),
-        vec![json!({"kind":"OwnerOf","args":{"kind":"Source"}})]
+        vec![node!({"kind":"OwnerOf","args":{"kind":"Source"}})]
     );
     let target = "Target opponent loses half their life, rounded up.";
     assert_eq!(life(target)[0]["kind"], "Target");

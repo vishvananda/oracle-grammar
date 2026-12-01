@@ -55,13 +55,13 @@ fn closed_declarations_print_after_group_and_result_normalization() {
     );
 
     let mut invalid = reading.clone();
-    invalid[0]["unexpected"] = json!(true);
+    invalid[0]["unexpected"] = node!(true);
     assert!(engine.print_trail("Example", &invalid, &trail).is_err());
     assert!(engine.print_keyed("Example", &invalid, &[], &[]).is_err());
 
     let mut edited = reading;
     edited[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"]["args"] =
-        json!(3);
+        node!(3);
     validate_abilities(&edited).unwrap();
     assert!(
         engine

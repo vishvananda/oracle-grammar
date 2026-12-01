@@ -1,6 +1,6 @@
 //! A Saga's explanatory sacrifice clause repeats the final chapter number.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 fn last_chapter(chapters: &Value) -> Option<u64> {
     let chapters = chapters.as_array()?;

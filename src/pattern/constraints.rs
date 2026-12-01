@@ -1,6 +1,6 @@
 //! Which bound references can satisfy a symbolic spelling operand.
 use super::Pattern;
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// The targeting stack object is eligible only for a declared spell noun.
 /// Other reference spellings keep their existing constraints and reparse guard.
@@ -139,7 +139,7 @@ pub(super) fn refers_to(name: &str, value: &Value) -> bool {
         "other_party" => matches!(kind, "AbilityController" | "EventSubject"),
         "that_opponent" | "that_player_literal" => {
             !introducing
-                && serde_json::from_value::<crate::model::ir::PlayerRef>(value.clone()).is_ok()
+                && crate::model::value::from_value::<crate::model::ir::PlayerRef>(&value).is_ok()
         }
         "that_player" if kind == "Acting" => true,
         "it" | "current_it" if kind == "Candidate" => true,

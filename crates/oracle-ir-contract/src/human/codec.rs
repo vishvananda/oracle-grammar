@@ -4,12 +4,12 @@ use super::{
     names, schema,
     syntax::{self, Node},
 };
+use crate::value::{Value, node};
 use crate::{
     ir::*,
     ir_schema::{Fields, Ty, TypeDef},
     targets::TargetSelector,
 };
-use serde_json::{Value, json};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 mod receipts;
@@ -31,7 +31,7 @@ fn literal(s: &str) -> Node {
     if valid_binding_name(s) {
         Node::Name(s.into())
     } else {
-        Node::Scalar(json!(s))
+        Node::Scalar(node!(s))
     }
 }
 fn enum_value(v: &Value, adjacent: bool) -> Result<(&str, &Value), String> {
@@ -54,14 +54,14 @@ fn enum_value(v: &Value, adjacent: bool) -> Result<(&str, &Value), String> {
 fn pack(adjacent: bool, name: &str, fields: &Fields, args: Value) -> Value {
     if adjacent {
         if matches!(fields, Fields::Unit) {
-            json!({"kind":name})
+            node!({"kind":name})
         } else {
-            json!({"kind":name,"args":args})
+            node!({"kind":name,"args":args})
         }
     } else if matches!(fields, Fields::Unit) {
-        json!(name)
+        node!(name)
     } else {
-        json!({name:args})
+        node!({name:args})
     }
 }
 fn fields_for<'a>(t: &Ty, v: &'a Value) -> Option<(&'static Fields, &'a Value, String)> {
@@ -194,7 +194,7 @@ impl Writer<'_> {
                 if let Some(kind) = BindingKind::of_type(n) {
                     let prefix = kind.prefix();
                     return Ok(if let Some(binding) = self.binding(v)? {
-                        if kind == BindingKind::Result && v.get("qualified") == Some(&json!(true)) {
+                        if kind == BindingKind::Result && v.get("qualified") == Some(&node!(true)) {
                             self.named_receipt(binding)
                         } else {
                             Node::Name(binding.name.clone())
@@ -232,15 +232,15 @@ impl Writer<'_> {
                         },
                     );
                 }
-                if n == "PlayerRef" && v == &json!({"kind":"AbilityController"}) {
+                if n == "PlayerRef" && v == &node!({"kind":"AbilityController"}) {
                     return Ok(Node::Name("You".into()));
                 }
                 if n == "PlayerSet"
-                    && v == &json!({"kind":"One","args":{"kind":"AbilityController"}})
+                    && v == &node!({"kind":"One","args":{"kind":"AbilityController"}})
                 {
                     return Ok(Node::Name("You".into()));
                 }
-                if n == "ObjectRef" && v == &json!({"kind":"Source"}) {
+                if n == "ObjectRef" && v == &node!({"kind":"Source"}) {
                     return Ok(Node::Name("This".into()));
                 }
                 if n == "Recipients" {
@@ -326,7 +326,7 @@ impl Writer<'_> {
                             ("targets", Ty::Vec(Box::new(named("TargetSpec")))),
                             ("modes", Ty::Option(Box::new(named("ModeSelection")))),
                         ] {
-                            if value[name] != json!([]) && !value[name].is_null() {
+                            if value[name] != node!([]) && !value[name].is_null() {
                                 fields.push((name.into(), self.node(&t, &value[name])?));
                             }
                         }
@@ -335,7 +335,7 @@ impl Writer<'_> {
                     let node = if owner == "Operation::JoinResults" && key == "results" {
                         self.joined_receipts(value)?
                     } else if key == "preventable" {
-                        Node::Scalar(json!(!value.as_bool().ok_or("expected prevention flag")?))
+                        Node::Scalar(node!(!value.as_bool().ok_or("expected prevention flag")?))
                     } else {
                         self.node(ty, value)?
                     };
@@ -347,8 +347,8 @@ impl Writer<'_> {
     }
     fn target(&self, v: &Value) -> Result<Node, String> {
         let spec: TargetSpec =
-            serde_json::from_value(document::untag(v)).map_err(|e| e.to_string())?;
-        let mut selector = serde_json::to_value(spec.selector()?).map_err(|e| e.to_string())?;
+            crate::value::from_value(document::untag(v)).map_err(|e| e.to_string())?;
+        let mut selector = crate::value::to_value(spec.selector()?).map_err(|e| e.to_string())?;
         match selector["kind"].as_str() {
             Some("Objects") => selector["args"]["filter"] = v["filter"].clone(),
             Some("Players") => selector["args"]["filter"] = v["players"].clone(),
@@ -382,7 +382,7 @@ impl Writer<'_> {
 }
 fn selector_preset(v: &Value) -> Option<&'static str> {
     for (n, s) in presets() {
-        if serde_json::to_value(s).unwrap() == *v {
+        if crate::value::to_value(s).unwrap() == *v {
             return Some(n);
         }
     }
@@ -414,7 +414,7 @@ pub(super) fn write_with_bindings(v: &Value, bindings: &[BindingName]) -> Result
     references(&named("UnifiedCard"), v, &mut reads, true);
     let w = Writer { reads, bindings };
     let mut node = if v["layout"] == "Card"
-        && v["data"] == json!([])
+        && v["data"] == node!([])
         && v["faces"].as_array().is_some_and(|a| a.len() == 1)
     {
         w.node(&named("Card"), &v["faces"][0])?
@@ -424,7 +424,7 @@ pub(super) fn write_with_bindings(v: &Value, bindings: &[BindingName]) -> Result
     if let Node::Record(name, _) = &mut node {
         *name = Some(
             if v["layout"] == "Card"
-                && v["data"] == json!([])
+                && v["data"] == node!([])
                 && v["faces"].as_array().is_some_and(|a| a.len() == 1)
             {
                 "Card"
@@ -893,7 +893,7 @@ impl Reader {
                 }
                 if name == "Program" {
                     return Ok(
-                        json!({"instructions":self.node(&Ty::Vec(Box::new(named("Instruction"))),n)?}),
+                        node!({"instructions":self.node(&Ty::Vec(Box::new(named("Instruction"))),n)?}),
                     );
                 }
                 if name == "TargetSpec" {
@@ -904,22 +904,22 @@ impl Reader {
                     return if matches!(n, Node::List(_)) {
                         self.node(&Ty::Vec(Box::new(zone)), n)
                     } else {
-                        self.node(&zone, n).map(|origin| json!([origin]))
+                        self.node(&zone, n).map(|origin| node!([origin]))
                     };
                 }
                 if name == "Expr" && matches!(n, Node::Scalar(Value::Number(_))) {
-                    return Ok(json!({"kind":"Constant","args":raw_value(n)?}));
+                    return Ok(node!({"kind":"Constant","args":raw_value(n)?}));
                 }
                 if matches!(n,Node::Name(s) if s=="You") {
                     if name == "PlayerRef" {
-                        return Ok(json!({"kind":"AbilityController"}));
+                        return Ok(node!({"kind":"AbilityController"}));
                     }
                     if name == "PlayerSet" {
-                        return Ok(json!({"kind":"One","args":{"kind":"AbilityController"}}));
+                        return Ok(node!({"kind":"One","args":{"kind":"AbilityController"}}));
                     }
                 }
                 if name == "ObjectRef" && matches!(n,Node::Name(s) if s=="This") {
-                    return Ok(json!({"kind":"Source"}));
+                    return Ok(node!({"kind":"Source"}));
                 }
                 if name == "Recipients"
                     && let Node::Call(name, args) = n
@@ -938,13 +938,13 @@ impl Reader {
                             .ok_or_else(|| format!("unbound target {id}"))?
                         {
                             TargetKind::DamageRecipient => {
-                                json!({"kind":"Targets","args":slot})
+                                node!({"kind":"Targets","args":slot})
                             }
                             TargetKind::Player => {
-                                json!({"kind":"Players","args":{"kind":"Targets","args":slot}})
+                                node!({"kind":"Players","args":{"kind":"Targets","args":slot}})
                             }
                             TargetKind::Object(_) => {
-                                json!({"kind":"Objects","args":{"kind":"Targets","args":slot}})
+                                node!({"kind":"Objects","args":{"kind":"Targets","args":slot}})
                             }
                         },
                     );
@@ -959,7 +959,7 @@ impl Reader {
                     if constructor.is_some_and(|n|matches!(&schema().types["Operation"],TypeDef::Enum{variants,..} if variants.iter().any(|(v,_)|v==n))){
                         let operation=self.operation_input(op)?;
                         let result=if let Some(name)=binding{self.declare("ResultId",&Node::Name(name.clone()))?}else{self.anonymous()?};
-                        return Ok(json!({"kind":"Effect","args":{"result":result,"operation":operation}}));
+                        return Ok(node!({"kind":"Effect","args":{"result":result,"operation":operation}}));
                     }
                     if binding.is_some() {
                         return Err("only an action can bind a result".into());
@@ -1069,7 +1069,7 @@ impl Reader {
                 if given.as_deref().is_some_and(|g| Some(g) != name) {
                     return Err(format!("expected {} record", name.unwrap_or(owner)));
                 }
-                let mut out = serde_json::Map::new();
+                let mut out = crate::value::Map::new();
                 let mut consumed = HashSet::new();
                 let mut branch_receipts = receipts::Group::new();
                 // Inputs are evaluated before result/selection definitions. A
@@ -1206,7 +1206,7 @@ impl Reader {
                         }
                         .map_err(|e| format!("{owner}.{alias}: {e}"))?;
                         if key == "preventable" && k.as_str() == "unpreventable" {
-                            json!(!v.as_bool().ok_or("unpreventable must be Boolean")?)
+                            node!(!v.as_bool().ok_or("unpreventable must be Boolean")?)
                         } else {
                             v
                         }
@@ -1248,12 +1248,12 @@ impl Reader {
             if !matches!(select, Node::Name(_)) {
                 return Err("target preset takes no operands".into());
             }
-            serde_json::to_value(p).map_err(|e| e.to_string())?
+            crate::value::to_value(p).map_err(|e| e.to_string())?
         } else {
             self.node(&named("TargetSelector"), select)?
         };
-        let selector: TargetSelector =
-            serde_json::from_value(document::untag(&selector_value)).map_err(|e| e.to_string())?;
+        let selector: TargetSelector = crate::value::from_value(document::untag(&selector_value))
+            .map_err(|e| e.to_string())?;
         let spec = selector.into_spec(TargetSlot(
             document::id_number(&slot)
                 .ok_or("expected target ID")?
@@ -1261,7 +1261,7 @@ impl Reader {
                 .map_err(|_| "target ID exceeds u16")?,
         ));
         self.targets.insert(spec.slot.0, spec.kind.clone());
-        let mut value = serde_json::to_value(spec).map_err(|e| e.to_string())?;
+        let mut value = crate::value::to_value(spec).map_err(|e| e.to_string())?;
         value["slot"] = slot;
         match selector_value["kind"].as_str() {
             Some("Objects") => value["filter"] = selector_value["args"]["filter"].clone(),
@@ -1302,7 +1302,7 @@ fn constructor(n: &Node) -> Option<&str> {
 fn raw_value(n: &Node) -> Result<Value, String> {
     Ok(match n {
         Node::Scalar(v) => v.clone(),
-        Node::Name(n) => json!(n),
+        Node::Name(n) => node!(n),
         Node::List(ns) => Value::Array(ns.iter().map(raw_value).collect::<Result<_, _>>()?),
         Node::Record(None, fs) => Value::Object(
             fs.iter()
@@ -1350,7 +1350,7 @@ fn read_bindings(n: &Node, branch_scopes: bool) -> Result<(Value, Vec<BindingNam
     reader.reserve(n);
     let value = if matches!(n,Node::Record(Some(name),_) if name=="Card") {
         let face = reader.node(&named("Card"), n)?;
-        json!({"schema_version":SCHEMA_VERSION,"layout":"Card","data":[],"faces":[face]})
+        node!({"schema_version":SCHEMA_VERSION,"layout":"Card","data":[],"faces":[face]})
     } else {
         reader.node(&named("UnifiedCard"), n)?
     };

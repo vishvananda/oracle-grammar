@@ -2,7 +2,7 @@
 use super::evidence::effects;
 use super::mechanic_notes::target_slot;
 use super::object_notes::is_controller;
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn spell_effect(value: &Value, mechanic: &str) -> bool {
     value["kind"] == "Term"

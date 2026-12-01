@@ -1,7 +1,7 @@
 //! A coordinated list can supply the antecedent for "they control".
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, elaborate};
-use serde_json::{Value, json};
 
 pub(crate) fn checked_call(args: &[Syntax], ty: &Ty, schema: &Schema) -> Result<Pattern, String> {
     if args.len() != 2 || *ty != Ty::Named("Recipients".into()) {
@@ -20,7 +20,7 @@ pub(crate) fn pair(left: &Value, right: &Value) -> Value {
     if let Some(players) = controlling_opponents(left) {
         replace_controller(&mut second, is_unbound_controller, players);
     }
-    json!({"kind":"Union","args":[left,second]})
+    node!({"kind":"Union","args":[left,second]})
 }
 
 fn controlling_opponents(recipient: &Value) -> Option<&Value> {
@@ -90,7 +90,7 @@ pub(crate) fn unify<'p, 'v>(
         result.extend(right.unify(second, bound.clone()));
         if let Some(players) = controlling_opponents(first) {
             let mut pronoun = second.clone();
-            let reference = json!({"kind":"One","args":{"$sym":"that_player","args":[]}});
+            let reference = node!({"kind":"One","args":{"$sym":"that_player","args":[]}});
             if replace_controller(&mut pronoun, |owner| owner == players, &reference) {
                 result.extend(right.unify_made(&pronoun, &bound));
             }

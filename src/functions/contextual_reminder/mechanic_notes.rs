@@ -1,6 +1,6 @@
 use super::evidence::{effects, unscoped};
 use super::object_notes::{filter_proves, is_controller};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn targets_stack_ability(value: &Value) -> bool {
     let domain = &value["kind"]["Object"];
@@ -159,7 +159,7 @@ fn keyword_counter_reminder(operation: &Value) -> Option<&'static str> {
         "MenaceCounter"
             if recipients["args"]["kind"] == "One"
                 || placement["selection"]["count"]["AsManyAsCan"]
-                    == serde_json::json!({"kind":"Constant","args":1}) =>
+                    == crate::model::value::node!({"kind":"Constant","args":1}) =>
         {
             Some("Menace")
         }

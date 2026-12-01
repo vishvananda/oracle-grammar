@@ -126,7 +126,7 @@ fn bound_event_reads_cannot_hide_in_body_announcement_or_intervening_if() {
     let mut value = f["owned_permitted"][0][1][0].clone();
     for field in ["body", "announcement", "intervening_if"] {
         let mut marked = mark(&value).unwrap();
-        marked["args"][field] = json!({"kind":"ObjectProperty","args":{
+        marked["args"][field] = node!({"kind":"ObjectProperty","args":{
             "object":{"kind":"EventSubject"},"property":"Power","information":"CurrentOrLastKnown"}});
         assert!(
             finish(&mut marked)
@@ -138,22 +138,22 @@ fn bound_event_reads_cannot_hide_in_body_announcement_or_intervening_if() {
     let mut marked = mark(&value).unwrap();
     finish(&mut marked).unwrap();
     assert_eq!(marked, before);
-    value["args"]["limits"]["per_turn"] = json!(2);
+    value["args"]["limits"]["per_turn"] = node!(2);
     assert!(mark(&value).is_err());
-    value["args"]["limits"]["per_turn"] = json!(1);
-    value["args"]["event"] = json!({"Player":{"event":"CreatesToken","players":{"kind":"All"},"objects":{"kind":"Any"}}});
+    value["args"]["limits"]["per_turn"] = node!(1);
+    value["args"]["event"] = node!({"Player":{"event":"CreatesToken","players":{"kind":"All"},"objects":{"kind":"Any"}}});
     assert!(mark(&value).is_err());
 }
 #[test]
 fn existing_death_eligibility_and_payload_guard_remain_identical() {
     let mut value = fixture()["owned_permitted"][0][1][0].clone();
-    value["args"]["event"] = json!({"ZoneChange":{"objects":{"kind":"CardType","args":"Creature"},"from":"Battlefield","to":"Graveyard"}});
+    value["args"]["event"] = node!({"ZoneChange":{"objects":{"kind":"CardType","args":"Creature"},"from":"Battlefield","to":"Graveyard"}});
     let before = value.clone();
     let mut marked = mark(&value).unwrap();
     finish(&mut marked).unwrap();
     assert_eq!(marked, before);
     value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"CountObjects","args":{"kind":"EventGroup"}});
+        node!({"kind":"CountObjects","args":{"kind":"EventGroup"}});
     let mut marked = mark(&value).unwrap();
     assert!(
         finish(&mut marked)

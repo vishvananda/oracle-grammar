@@ -60,14 +60,14 @@ fn modal_boundaries_preserve_direct_shape_labels_and_unknown_announcements() {
     ] {
         assert_eq!(spell_paragraphs::merge(input.clone()), input);
     }
-    let wrapped = json!({"$sym":"scope","at":0,"args":[ordinary.clone()]});
+    let wrapped = node!({"$sym":"scope","at":0,"args":[ordinary.clone()]});
     let input = vec![ordinary.clone(), wrapped];
     assert_eq!(spell_paragraphs::merge(input.clone()), input);
-    let labelled = json!({"kind":"Keyword","args":{"kind":"Flying"}});
+    let labelled = node!({"kind":"Keyword","args":{"kind":"Flying"}});
     let input = vec![ordinary.clone(), labelled, ordinary.clone()];
     assert_eq!(spell_paragraphs::merge(input.clone()), input);
     let mut symbolic = ordinary;
-    symbolic["args"]["announcement"] = json!({"$sym":"announcement","at":0});
+    symbolic["args"]["announcement"] = node!({"$sym":"announcement","at":0});
     assert_eq!(
         spell_paragraphs::merge(vec![symbolic.clone(), symbolic]).len(),
         1
@@ -85,13 +85,13 @@ fn ordinary_target_namespaces_still_merge_but_modal_neighbors_do_not() {
     let frame = expected(&c["cases"][2]);
     assert_eq!(
         frame[0]["args"]["announcement"]["targets"][1]["slot"],
-        json!(1)
+        node!(1)
     );
     let prefix = expected(&c["cases"][4]);
     assert_eq!(
         prefix[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["card"]["Duplicate"]
             ["args"]["args"]["slot"],
-        json!(1)
+        node!(1)
     );
 }
 fn exact_and_default(case: &Value) {

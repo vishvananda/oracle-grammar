@@ -1,6 +1,6 @@
 //! Entry matchers share a controller filter without changing reference timing.
 use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn contains(filter: &mut Value, wanted: &Value, tracing: bool) -> bool {
     if super::trace::same(filter, wanted, tracing) {
@@ -44,13 +44,13 @@ pub(super) fn player(event: &mut Value, schema: &Schema, tracing: bool) {
         return;
     }
     let players = args["players"].take();
-    let restriction = json!({"kind":"ControlledBy","args":players});
+    let restriction = node!({"kind":"ControlledBy","args":players});
     if args["objects"].is_null() {
         args["objects"] = restriction;
     } else if !contains(&mut args["objects"], &restriction, tracing) {
-        args["objects"] = json!({"kind":"AllOf","args":[args["objects"].take(), restriction]});
+        args["objects"] = node!({"kind":"AllOf","args":[args["objects"].take(), restriction]});
     }
-    args["players"] = json!({"kind":"All"});
+    args["players"] = node!({"kind":"All"});
 }
 
 /// Two capabilities differ: player entry records a player but exposes no
@@ -155,7 +155,7 @@ fn fields(value: &Value, types: &Fields, schema: &Schema, future: bool, guard: G
 fn zone(event: &mut Value) {
     if let Some(args) = event.get("ZoneChange") {
         if args["from"].is_null() && args["to"] == "Battlefield" && controlled(&args["objects"]) {
-            *event = json!({"Player":{"event":"EntersUnderControl",
+            *event = node!({"Player":{"event":"EntersUnderControl",
                 "players":{"kind":"All"},"objects":args["objects"].clone()}});
         }
         return;

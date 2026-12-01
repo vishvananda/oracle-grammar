@@ -3,14 +3,14 @@ use super::{
     operands::{actions, group, scalar},
 };
 use crate::model::ir::Instruction;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 fn lower_marked(
     instruction: &Value,
     context: &Context,
     allocate: &mut impl FnMut() -> Result<u32, String>,
 ) -> Result<Option<Value>, String> {
     crate::functions::branch_bounds(instruction)?;
-    let _: Instruction = serde_json::from_value(instruction.clone()).map_err(|e| e.to_string())?;
+    let _: Instruction = crate::model::value::from_value(instruction).map_err(|e| e.to_string())?;
     let Some((result, original)) = context.current_return() else {
         return Ok(None);
     };
@@ -28,7 +28,7 @@ fn lower_marked(
     {
         return Ok(None);
     }
-    let one = json!({"kind":"One","args":scalar(result)});
+    let one = node!({"kind":"One","args":scalar(result)});
     // Prove all operands before allocating definitions or changing anything.
     if actions(&args["then"], &one, &one).is_none()
         || actions(&args["otherwise"], &one, &one).is_none()
@@ -36,17 +36,17 @@ fn lower_marked(
         return Ok(None);
     }
     let yes_id = allocate()?;
-    let yes = json!({"kind":"Selected","args":yes_id});
+    let yes = node!({"kind":"Selected","args":yes_id});
     let no_id = (!args["otherwise"]["instructions"]
         .as_array()
         .is_some_and(Vec::is_empty))
     .then(allocate)
     .transpose()?;
     let mut items = vec![
-        json!({"kind":"Effect","args":{"result":yes_id,"operation":{"kind":"NoteObjects","args":{"objects":{"kind":"Matching","args":{"objects":group(result),"filter":c["args"]["filter"]}}}}}}),
+        node!({"kind":"Effect","args":{"result":yes_id,"operation":{"kind":"NoteObjects","args":{"objects":{"kind":"Matching","args":{"objects":group(result),"filter":c["args"]["filter"]}}}}}}),
     ];
     if let Some(no_id) = no_id {
-        items.push(json!({"kind":"Effect","args":{"result":no_id,"operation":{"kind":"NoteObjects","args":{"objects":{"kind":"Difference","args":{"objects":group(result),"excluding":yes}}}}}}));
+        items.push(node!({"kind":"Effect","args":{"result":no_id,"operation":{"kind":"NoteObjects","args":{"objects":{"kind":"Difference","args":{"objects":group(result),"excluding":yes}}}}}}));
     }
     items.extend(actions(&args["then"], &one, &yes).ok_or("returned yes actions changed")?);
     if let Some(no_id) = no_id {
@@ -54,12 +54,12 @@ fn lower_marked(
             actions(
                 &args["otherwise"],
                 &one,
-                &json!({"kind":"Selected","args":no_id}),
+                &node!({"kind":"Selected","args":no_id}),
             )
             .ok_or("returned no actions changed")?,
         );
     }
-    let output = json!({"kind":"Group","args":{"instructions":items}});
+    let output = node!({"kind":"Group","args":{"instructions":items}});
     crate::functions::branch_bounds(&output)?;
     Ok(Some(output))
 }

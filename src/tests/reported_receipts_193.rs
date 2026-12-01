@@ -15,7 +15,7 @@ fn receipt_followups_parse_only_the_reviewed_meaning_and_reprint_edits() {
     for case in cases() {
         let name = case["name"].as_str().unwrap();
         let text = case["text"].as_str().unwrap();
-        let context = serde_json::from_value(case["characteristics"].clone()).unwrap();
+        let context = crate::model::value::from_value(&case["characteristics"]).unwrap();
         let parsed = engine().parse_card(name, text, &context).unwrap();
         assert_eq!(parsed.readings.len(), 1, "{name}");
         let expected = semantic_abilities(&case["expected"]).unwrap();
@@ -56,14 +56,14 @@ fn north_star_cannot_print_one_spell_for_an_edited_two_use_permission() {
         .unwrap();
     let mut expected = case["expected"].clone();
     expected[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"][0]["args"]
-        ["SpendManaAsLimited"]["uses"] = json!(2);
+        ["SpendManaAsLimited"]["uses"] = node!(2);
     let types = crate::corpus::object_print_context(&case["characteristics"]);
     if let Some(text) = engine()
         .print_keyed("North Star", &expected, &types, &[])
         .unwrap()
     {
         assert!(!text.contains("For one spell"), "{text}");
-        let context = serde_json::from_value(case["characteristics"].clone()).unwrap();
+        let context = crate::model::value::from_value(&case["characteristics"]).unwrap();
         let parsed = engine().parse_card("North Star", &text, &context).unwrap();
         let expected = semantic_abilities(&expected).unwrap();
         assert!(

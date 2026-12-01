@@ -2,8 +2,8 @@
 //! with one unknown phrase. A gap token stands for the phrase; a reading through it holds
 //! the phrase family's sentinel, and the gold IR at that place is the phrase's meaning.
 use crate::engine::{Engine, canonical_abilities};
+use crate::model::value::{Value, node};
 use crate::tokens::Token;
-use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 mod results;
@@ -119,7 +119,7 @@ fn set_rest(kind: &str, ours: &[Value], gold: &[Value], out: &mut Vec<(String, V
     };
     let meaning = match rest.as_slice() {
         [one] => (*one).clone(),
-        many => json!({"kind": kind, "args": many}),
+        many => node!({"kind": kind, "args": many}),
     };
     out.push((level.to_string(), meaning));
     true
@@ -186,7 +186,7 @@ fn match_value(
     }
     match (ours, gold) {
         (Value::Object(a), Value::Object(b)) => {
-            if a.get("kind") == Some(&json!("Target")) && a.get("kind") == b.get("kind") {
+            if a.get("kind") == Some(&node!("Target")) && a.get("kind") == b.get("kind") {
                 return true;
             }
             if let (Some(kind @ ("AllOf" | "AnyOf")), Some(x), Some(y)) = (
@@ -367,7 +367,7 @@ pub fn phrases(engine: &Engine, name: &str, line: &str, ability: &Value) -> Vec<
             let near = search.near.borrow();
             eprintln!(
                 "{}",
-                json!({"name": name, "line": line, "gold": gold, "near": *near})
+                node!({"name": name, "line": line, "gold": gold, "near": *near})
             );
         }
         return Vec::new();

@@ -1,9 +1,9 @@
 //! Parse-local semantic values. Tuples and records hold handles to shared
 //! children, so filling a structural pattern copies no child subtree.
+use crate::model::value::Value;
 use crate::pattern::{Item, Pattern, fill_symbol};
 use crate::semantic_values::{SemanticValues, structural_symbol};
 use rustc_hash::{FxHashMap, FxHasher};
-use serde_json::Value;
 use smallvec::SmallVec;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;

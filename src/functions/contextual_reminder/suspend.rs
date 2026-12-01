@@ -5,7 +5,7 @@ use super::object_notes::filter_proves;
 use super::receipts::{
     instructions, nonland, own_zone, owned_nonland_hand_exile, producer, subject_query,
 };
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn mentions(ability: &Value, mut visit: impl FnMut(&'static str) -> bool) -> bool {
     let frame = &ability["args"];

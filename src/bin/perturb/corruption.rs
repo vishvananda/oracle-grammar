@@ -1,8 +1,8 @@
 //! Corruption candidates and their actual parser outcomes. A word swap can
 //! remain legal; accepting only the gold reading is not a strict refusal.
 use oracle_ir_grammar::engine::{Engine, Parsed, Refusal};
+use oracle_ir_grammar::model::value::{Value, node};
 use serde::Serialize;
-use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 const JUNK: &str = "florp";
@@ -79,7 +79,7 @@ impl Tally {
     }
 
     pub(super) fn json(&self) -> Value {
-        json!({"tried":self.tried(), "strict_refused":self.refused(),
+        node!({"tried":self.tried(), "strict_refused":self.refused(),
             "nonlimit_refused":self.refused() - self.limit,
             "no_other_reading":self.refused() + self.accepted_gold_only,
             "lexical":self.lexical, "no_parse":self.no_parse, "binding":self.binding,
@@ -105,7 +105,7 @@ pub(super) fn summary(families: &Families) -> Value {
             (family, entry.json())
         })
         .collect();
-    json!({"families":rows,"total":total.json()})
+    node!({"families":rows,"total":total.json()})
 }
 
 pub(super) fn report(title: &str, families: &Families, proxy: bool) {

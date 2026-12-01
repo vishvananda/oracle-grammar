@@ -1,6 +1,6 @@
 //! A player event's selector is distinct from its available object referent.
 use crate::model::ir::{EventSpec, PlayerEvent, PlayerSet};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// Other event families keep their existing binding rules. Published Player
 /// bindings depend only on the typed event discriminant, so unresolved selector
@@ -14,7 +14,7 @@ pub(super) fn object_binding(event: &Value) -> Option<bool> {
 fn proven_object(player: &Value) -> Option<bool> {
     let kind = player.get("event")?;
     crate::functions::branch_bounds(kind).ok()?;
-    let event = serde_json::from_value::<PlayerEvent>(kind.clone()).ok()?;
+    let event = crate::model::value::from_value::<PlayerEvent>(&kind).ok()?;
     let matcher = EventSpec::Player {
         event,
         players: PlayerSet::All,
@@ -34,19 +34,19 @@ pub(super) fn opponent_owns_entrant(event: &Value) -> bool {
     let Some(parts) = filter["args"].as_array().filter(|parts| parts.len() <= 64) else {
         return false;
     };
-    let you = json!({"kind":"One","args":{"kind":"AbilityController"}});
-    let owner = json!({"kind":"OwnedBy","args":{"kind":"OpponentsOf",
+    let you = node!({"kind":"One","args":{"kind":"AbilityController"}});
+    let owner = node!({"kind":"OwnedBy","args":{"kind":"OpponentsOf",
         "args":{"kind":"AbilityController"}}});
     parts.contains(&owner)
         && (event["players"] == you
             || (event["players"]["kind"] == "All"
-                && parts.contains(&json!({"kind":"ControlledBy","args":you}))))
+                && parts.contains(&node!({"kind":"ControlledBy","args":you}))))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn published_player_bindings_keep_actual_objects_and_exclude_player_only_events() {
@@ -72,7 +72,7 @@ mod tests {
                 "{event:?}"
             );
             assert_eq!(
-                object_binding(&serde_json::to_value(matcher).unwrap()),
+                object_binding(&crate::model::value::to_value(matcher).unwrap()),
                 Some(expected)
             );
         }
@@ -82,7 +82,7 @@ mod tests {
     fn selector_presence_never_invents_an_object_and_symbolic_players_do_not_erase_one() {
         for (event, expected) in [("PlaneswalksAway", false), ("CreatesToken", true)] {
             assert_eq!(
-                object_binding(&json!({"Player":{
+                object_binding(&node!({"Player":{
                     "event":event,
                     "players":{"$sym":"that_player","args":[]},
                     "objects":{"kind":"SameObject","args":{"$sym":"self","args":[]}}
@@ -90,26 +90,26 @@ mod tests {
                 Some(expected)
             );
         }
-        assert_eq!(object_binding(&json!({"Turn":{}})), None);
+        assert_eq!(object_binding(&node!({"Turn":{}})), None);
     }
 
     #[test]
     fn missing_unknown_and_excessive_discriminants_supply_no_proof() {
         for player in [
-            json!({}),
-            json!({"event":"UnknownPlayerEvent"}),
-            json!({"event":{"$sym":"event","args":[]}}),
-            json!({"event":"x".repeat(1024 * 1024 + 1)}),
-            json!({"event":vec![0; 16_384]}),
+            node!({}),
+            node!({"event":"UnknownPlayerEvent"}),
+            node!({"event":{"$sym":"event","args":[]}}),
+            node!({"event":"x".repeat(1024 * 1024 + 1)}),
+            node!({"event":vec![0; 16_384]}),
         ] {
-            assert_eq!(object_binding(&json!({"Player":player})), Some(false));
+            assert_eq!(object_binding(&node!({"Player":player})), Some(false));
         }
         let mut deep = Value::Null;
         for _ in 0..130 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert_eq!(
-            object_binding(&json!({"Player":{"event":deep}})),
+            object_binding(&node!({"Player":{"event":deep}})),
             Some(false)
         );
     }

@@ -4,10 +4,10 @@ use super::{
     walk::{Uses, lossless},
 };
 use crate::ir::CostPart;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn controller() -> Value {
-    json!({"kind":"One","args":{"kind":"AbilityController"}})
+    node!({"kind":"One","args":{"kind":"AbilityController"}})
 }
 
 pub fn hand_discard(instruction: &Value) -> bool {
@@ -19,7 +19,7 @@ pub fn hand_discard(instruction: &Value) -> bool {
         && operation["args"]["players"] == controller()
         && operation["args"]["random"] == false
         && operation["args"]["amount"]
-            == json!({"kind":"CountObjects","args":{"kind":"Zone","args":{
+            == node!({"kind":"CountObjects","args":{"kind":"Zone","args":{
                 "scope":{"Players":{"zone":"Hand","players":controller()}},
                 "kind":"Card","filter":{"kind":"Any"}
             }}})
@@ -45,20 +45,20 @@ fn singular_selection(objects: &Value) -> bool {
         reference["kind"].as_str(),
         Some("Target" | "Source" | "EventSubject" | "EventDestination")
     ) || *reference
-        == json!({"kind":"Query","args":{"index":0,"objects":{
+        == node!({"kind":"Query","args":{"index":0,"objects":{
             "kind":"InZone","args":{"objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":"Graveyard"}
         }}})
 }
 
 fn move_part(move_args: &Value, objects: &Value, choose: Value) -> Option<Value> {
-    if move_args["qualifiers"] != json!([])
+    if move_args["qualifiers"] != node!([])
         || !(move_args["destination"]
-            == json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
-            || move_args["destination"] == json!({"OwnersHand":{"counters":[],"states":[]}}))
+            == node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
+            || move_args["destination"] == node!({"OwnersHand":{"counters":[],"states":[]}}))
     {
         return None;
     }
-    Some(json!({"Move":{
+    Some(node!({"Move":{
         "selections":[{"objects":objects,"choose":choose}],
         "destination":move_args["destination"],
     }}))
@@ -67,7 +67,7 @@ fn move_part(move_args: &Value, objects: &Value, choose: Value) -> Option<Value>
 fn own_hand(objects: &Value) -> bool {
     objects["kind"] == "Zone"
         && objects["args"]["kind"] == "Card"
-        && objects["args"]["scope"] == json!({"Players":{"zone":"Hand","players":controller()}})
+        && objects["args"]["scope"] == node!({"Players":{"zone":"Hand","players":controller()}})
 }
 
 fn chosen_move(choice: &Value, movement: &Value, uses: &Uses) -> Option<Value> {
@@ -77,13 +77,13 @@ fn chosen_move(choice: &Value, movement: &Value, uses: &Uses) -> Option<Value> {
     let move_args = &movement["args"]["operation"]["args"];
     let selector = &move_args["objects"];
     let scope = &objects["args"]["scope"];
-    let owned_graveyard = *scope == json!({"Players":{"zone":"Graveyard","players":controller()}});
+    let owned_graveyard = *scope == node!({"Players":{"zone":"Graveyard","players":controller()}});
     let owned_hand_to_exile = own_hand(objects) && move_args["destination"].get("Exile").is_some();
     if choice["kind"] != "Effect"
         || choose["kind"] != "ChooseObjects"
-        || choose_args["player"] != json!({"kind":"AbilityController"})
-        || choose_args["constraints"] != json!([])
-        || choose_args["count"] != json!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        || choose_args["player"] != node!({"kind":"AbilityController"})
+        || choose_args["constraints"] != node!([])
+        || choose_args["count"] != node!({"AsManyAsCan":{"kind":"Constant","args":1}})
         || objects["kind"] != "Zone"
         || objects["args"]["kind"] != "Card"
         || !(owned_graveyard || owned_hand_to_exile)
@@ -101,13 +101,13 @@ fn chosen_move(choice: &Value, movement: &Value, uses: &Uses) -> Option<Value> {
     move_part(
         move_args,
         objects,
-        json!({"Exactly":{"kind":"Constant","args":1}}),
+        node!({"Exactly":{"kind":"Constant","args":1}}),
     )
 }
 
 fn action_part(inner: &Value) -> Option<Value> {
     if hand_discard(inner) {
-        return Some(json!("DiscardHand"));
+        return Some(node!("DiscardHand"));
     }
     if inner["kind"] != "Effect" {
         return None;
@@ -117,7 +117,7 @@ fn action_part(inner: &Value) -> Option<Value> {
     let objects = &args["objects"];
     let exile_hand = args["destination"].get("Exile").is_some()
         && own_hand(objects)
-        && objects["args"]["filter"] == json!({"kind":"Any"});
+        && objects["args"]["filter"] == node!({"kind":"Any"});
     if operation["kind"] == "Move" && (singular_selection(objects) || exile_hand) {
         return move_part(args, objects, Value::Null);
     }
@@ -126,7 +126,7 @@ fn action_part(inner: &Value) -> Option<Value> {
         && args["players"] == controller()
         && args["amount"]["kind"] == "Constant"
     {
-        return Some(json!({"Mill":{"count":args["amount"]}}));
+        return Some(node!({"Mill":{"count":args["amount"]}}));
     }
     if operation["kind"] != "Keyword" || args["actor"] != controller() {
         return None;
@@ -138,14 +138,14 @@ fn action_part(inner: &Value) -> Option<Value> {
     let (name, body) = action.iter().next()?;
     let amount = &body["amount"];
     if matches!(name.as_str(), "Blight" | "CollectEvidence") && amount["kind"] == "Constant" {
-        return Some(json!({"Keyword":{"action":name,"amount":amount}}));
+        return Some(node!({"Keyword":{"action":name,"amount":amount}}));
     }
     None
 }
 
 fn optional_action<'a>(effect: &'a Value, check: &Value, uses: &Uses) -> Option<&'a Value> {
     let pay = &effect["args"]["operation"];
-    let controller = json!({"kind":"AbilityController"});
+    let controller = node!({"kind":"AbilityController"});
     let condition = &check["args"]["condition"];
     let test = if condition["kind"] == "Not" {
         &condition["args"]
@@ -186,7 +186,7 @@ fn part(effect: &Value, check: &Value, uses: &Uses, tracing: bool) -> Option<Val
 fn exile_return_path(check: &Value) -> Option<&'static str> {
     let args = &check["args"];
     if args["condition"]["kind"] != "PaymentChosen"
-        || args["otherwise"]["instructions"] != json!([])
+        || args["otherwise"]["instructions"] != node!([])
     {
         return None;
     }
@@ -252,7 +252,7 @@ fn follow_exile_payment(
     {
         return None;
     }
-    *actual = json!({"kind":"CostObjects","args":{
+    *actual = node!({"kind":"CostObjects","args":{
         "payment":{"Resolution":effect["args"]["result"]},"component":[0],
         "view":"Performed","phase":"After"
     }});

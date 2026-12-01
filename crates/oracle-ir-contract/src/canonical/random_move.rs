@@ -5,12 +5,12 @@ use super::{
     walk::{Uses, lossless},
 };
 use crate::ir::{Instruction, Operation};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub(super) fn may_need(op: &Value) -> bool {
     op["kind"] == "ChooseObjects"
-        && op["args"]["count"] == json!({"AsManyAsCan":{"kind":"Constant","args":1}})
-        && op["args"]["constraints"] == json!(["AtRandom"])
+        && op["args"]["count"] == node!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        && op["args"]["constraints"] == node!(["AtRandom"])
 }
 
 pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> bool {
@@ -61,8 +61,8 @@ pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> boo
         return false;
     }
     let mut action = effect.clone();
-    action["args"]["objects"] = json!({"kind":"Prepared","args":0});
-    moved["args"]["operation"] = json!({"kind":"WithSelections","args":{
+    action["args"]["objects"] = node!({"kind":"Prepared","args":0});
+    moved["args"]["operation"] = node!({"kind":"WithSelections","args":{
         "steps":[{"binding":0,"chooser":"Chance","objects":choice["objects"],
             "count":choice["count"],"constraints":[]}],
         "action":action

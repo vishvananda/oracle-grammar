@@ -13,11 +13,11 @@ fn owned() -> Value {
     serde_json::from_str(include_str!("../../families/attached-counter-other.json")).unwrap()
 }
 fn count(reference: Value) -> Value {
-    json!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[creature(),controlled(),{"kind":"Not","args":{"kind":"SameObject","args":reference}}]}}}},"kind":{"PowerToughness":[1,1]},"information":"CurrentOrLastKnown"}})
+    node!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[creature(),controlled(),{"kind":"Not","args":{"kind":"SameObject","args":reference}}]}}}},"kind":{"PowerToughness":[1,1]},"information":"CurrentOrLastKnown"}})
 }
 fn raw() -> Value {
-    let r = json!({"$sym":"other_reference","args":[{"kind":"AllOf","args":[creature(),controlled()]}],"at":8});
-    json!({"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{"kind":"One","args":literal(&host(),1).unwrap()}},"changes":[{"kind":"Pump","args":{"power":count(r.clone()),"toughness":count(r)}}]}})
+    let r = node!({"$sym":"other_reference","args":[{"kind":"AllOf","args":[creature(),controlled()]}],"at":8});
+    node!({"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{"kind":"One","args":literal(&host(),1).unwrap()}},"changes":[{"kind":"Pump","args":{"power":count(r.clone()),"toughness":count(r)}}]}})
 }
 fn power(root: &mut Value) -> &mut Value {
     &mut root["args"]["changes"][0]["args"]["power"]
@@ -135,19 +135,19 @@ fn edited_current_value_cannot_replay_original_counter_amount() {
 fn literal_annotation_keeps_one_original_reference_and_refuses_foreign_identities() {
     let annotated = literal(&host(), 4).unwrap();
     assert_eq!(symbol_name(&annotated), Some("enchanted_operand"));
-    assert_eq!(annotated["args"], json!([host()]));
+    assert_eq!(annotated["args"], node!([host()]));
     assert_eq!(annotated["attached_noun"], "Creature");
     for r in [
-        json!({"kind":"Source"}),
-        json!({"kind":"AttachedTo","args":{"kind":"GrantingObject"}}),
-        json!({"kind":"Target","args":{"slot":0,"index":0}}),
+        node!({"kind":"Source"}),
+        node!({"kind":"AttachedTo","args":{"kind":"GrantingObject"}}),
+        node!({"kind":"Target","args":{"slot":0,"index":0}}),
     ] {
         assert!(literal(&r, 0).is_err());
     }
     for r in [
         host(),
-        json!({"$sym":"enchanted_operand","args":[host()],"at":1}),
-        json!({"$sym":"remember_operand","args":[host()],"at":1}),
+        node!({"$sym":"enchanted_operand","args":[host()],"at":1}),
+        node!({"$sym":"remember_operand","args":[host()],"at":1}),
     ] {
         let mut x = raw();
         x["args"]["affected"]["Objects"]["args"] = r;
@@ -160,15 +160,15 @@ fn lexical_counter_owner_changes_only_exact_marked_exclusions() {
     prepare(&mut x).unwrap();
     assert_eq!(*exclusion(&mut x), host());
     let mut x = raw();
-    *exclusion(&mut x) = json!({"$sym":"pump_other_ref","args":[{"$sym":"move_after_other","args":[{"kind":"Source"}],"at":8}],"at":8});
+    *exclusion(&mut x) = node!({"$sym":"pump_other_ref","args":[{"$sym":"move_after_other","args":[{"kind":"Source"}],"at":8}],"at":8});
     prepare(&mut x).unwrap();
     assert_eq!(*exclusion(&mut x), host());
     for r in [
-        json!({"kind":"Source"}),
-        json!({"kind":"GrantingObject"}),
-        json!({"kind":"Target","args":{"slot":0,"index":0}}),
-        json!({"kind":"EventSubject"}),
-        json!({"kind":"Query","args":{"objects":{"kind":"Targets","args":0},"index":0}}),
+        node!({"kind":"Source"}),
+        node!({"kind":"GrantingObject"}),
+        node!({"kind":"Target","args":{"slot":0,"index":0}}),
+        node!({"kind":"EventSubject"}),
+        node!({"kind":"Query","args":{"objects":{"kind":"Targets","args":0},"index":0}}),
     ] {
         let mut x = raw();
         *exclusion(&mut x) = r;
@@ -181,27 +181,27 @@ fn lexical_counter_owner_changes_only_exact_marked_exclusions() {
 fn objects_queries_other_verbs_and_nested_holders_cannot_acquire_counter_owner() {
     let x = raw();
     for wrapped in [
-        json!({"kind":"GrantAbility","args":x.clone()}),
-        json!({"$sym":"holder","args":[x.clone()],"at":0}),
-        json!({"kind":"If","args":{"then":{"instructions":[x.clone()]}}}),
+        node!({"kind":"GrantAbility","args":x.clone()}),
+        node!({"$sym":"holder","args":[x.clone()],"at":0}),
+        node!({"kind":"If","args":{"then":{"instructions":[x.clone()]}}}),
     ] {
         unchanged(wrapped);
     }
     let mut x = raw();
     for field in ["power", "toughness"] {
-        x["args"]["changes"][0]["args"][field] = json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[creature(),controlled(),{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"other_reference","args":[creature()],"at":8}}}]}}}});
+        x["args"]["changes"][0]["args"][field] = node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[creature(),controlled(),{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"other_reference","args":[creature()],"at":8}}}]}}}});
     }
     unchanged(x);
     let mut x = raw();
-    x["args"]["changes"][0]["kind"] = json!("Rule");
+    x["args"]["changes"][0]["kind"] = node!("Rule");
     unchanged(x);
 }
 #[test]
 fn negative_or_foreign_populations_and_noncreature_nouns_do_not_bind() {
     for filter in [
-        json!({"kind":"AnyOf","args":[creature(),controlled()]}),
-        json!({"kind":"AllOf","args":[{"kind":"Not","args":creature()},controlled()]}),
-        json!({"kind":"CardType","args":"Enchantment"}),
+        node!({"kind":"AnyOf","args":[creature(),controlled()]}),
+        node!({"kind":"AllOf","args":[{"kind":"Not","args":creature()},controlled()]}),
+        node!({"kind":"CardType","args":"Enchantment"}),
     ] {
         let mut x = raw();
         for field in ["power", "toughness"] {
@@ -211,7 +211,7 @@ fn negative_or_foreign_populations_and_noncreature_nouns_do_not_bind() {
         unchanged(x);
     }
     let mut x = raw();
-    x["args"]["affected"]["Objects"]["args"]["attached_noun"] = json!("Artifact");
+    x["args"]["affected"]["Objects"]["args"]["attached_noun"] = node!("Artifact");
     unchanged(x);
 }
 #[test]
@@ -225,11 +225,11 @@ fn inverse_view_requires_same_current_host_and_keeps_original_ordinary_forms() {
     assert!(view.to_string().contains("attached_counter_other_view"));
     let mut foreign = x.clone();
     foreign["args"]["affected"]["Objects"]["args"] =
-        json!({"kind":"AttachedTo","args":{"kind":"GrantingObject"}});
+        node!({"kind":"AttachedTo","args":{"kind":"GrantingObject"}});
     assert!(surface(&foreign).unwrap().is_none());
     let mut wrong = x;
-    *exclusion(&mut wrong) = json!({"kind":"Source"});
-    wrong["args"]["changes"][0]["args"]["toughness"] = json!({"kind":"Constant","args":0});
+    *exclusion(&mut wrong) = node!({"kind":"Source"});
+    wrong["args"]["changes"][0]["args"]["toughness"] = node!({"kind":"Constant","args":0});
     assert!(surface(&wrong).unwrap().is_none());
 }
 #[test]
@@ -241,12 +241,12 @@ fn malformed_nominal_annotation_and_bounded_proofs_fail_closed() {
         .push(host());
     assert!(prepare(&mut x).is_err());
     let mut x = raw();
-    x["args"]["affected"]["Objects"]["args"]["args"][0] = json!({"kind":"Source"});
+    x["args"]["affected"]["Objects"]["args"]["args"][0] = node!({"kind":"Source"});
     assert!(prepare(&mut x).is_err());
     let mut x = raw();
     let mut deep = power(&mut x).clone();
     for _ in 0..130 {
-        deep = json!({"kind":"Multiply","args":[{"kind":"Constant","args":1},deep]});
+        deep = node!({"kind":"Multiply","args":[{"kind":"Constant","args":1},deep]});
     }
     *power(&mut x) = deep;
     assert!(prepare(&mut x).is_err());

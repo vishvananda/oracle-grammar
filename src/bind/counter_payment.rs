@@ -1,7 +1,7 @@
 //! Named removed counters measure one proved component of this activation's payment.
 use super::{Step, at_path, path_of};
 use crate::model::ir::{Cost, CostPart, Expr};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) const NAME: &str = "activation_removed_counters";
 
@@ -23,7 +23,7 @@ fn cost(root: &Value) -> Result<Cost, String> {
     }
     let mut raw = root["args"]["cost"].clone();
     super::filters::strip(&mut raw);
-    serde_json::from_value(raw).map_err(|e| format!("counter payment cost: {e}"))
+    crate::model::value::from_value(raw).map_err(|e| format!("counter payment cost: {e}"))
 }
 
 /// The receipt measures the whole component. Every removal in it must have the
@@ -35,7 +35,7 @@ fn homogeneous(part: &CostPart) -> Result<Value, String> {
     let mut kinds = removals.iter().map(|r| {
         r.kind
             .as_ref()
-            .map(|k| serde_json::to_value(k).expect("typed counter kind"))
+            .map(|k| crate::model::value::to_value(k).expect("typed counter kind"))
             .ok_or("counter receipt cannot isolate an unspecified kind")
     });
     let kind = kinds.next().ok_or("empty counter removal component")??;
@@ -105,7 +105,7 @@ fn reference(root: &Value, path: &[Step], cost: &Cost, kind: &Value) -> Result<V
         return Err("counter payment receipt needs an immediate mana amount".into());
     }
     let component = component(cost, kind)?;
-    Ok(json!({"kind":"PaidCountersRemoved","args":{
+    Ok(node!({"kind":"PaidCountersRemoved","args":{
         "payment":"Activation","component":[component]}}))
 }
 
@@ -149,7 +149,7 @@ pub(super) fn surface(root: &Value) -> Result<Option<Value>, String> {
         };
         let path = amount_path(index);
         if reference(root, &path, &cost, &kind).is_ok_and(|r| r == *amount) {
-            replacements.push((path, json!({"$sym":NAME,"args":[kind]})));
+            replacements.push((path, node!({"$sym":NAME,"args":[kind]})));
         }
     }
     if replacements.is_empty() {

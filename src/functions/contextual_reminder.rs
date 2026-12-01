@@ -1,6 +1,6 @@
 //! A closed explanatory sentence needs a matching operand in its own ability.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 mod cascade_notes;
@@ -14,7 +14,7 @@ mod receipts;
 mod suspend;
 mod token_notes;
 
-static PRINTED_X: LazyLock<Value> = LazyLock::new(|| json!({"kind":"AnnouncedX"}));
+static PRINTED_X: LazyLock<Value> = LazyLock::new(|| node!({"kind":"AnnouncedX"}));
 
 pub(crate) fn is_symbol(name: &str) -> bool {
     matches!(
@@ -317,7 +317,7 @@ fn marker(value: &Value) -> Option<&'static str> {
         Some("CreateRegenerationShields") => Some("RegenerationShield"),
         Some("Activated")
             if args["origin"] == "Equip"
-                && args["cost"]["parts"] == json!([{"Mana":[{"Generic":2}]}]) =>
+                && args["cost"]["parts"] == node!([{"Mana":[{"Generic":2}]}]) =>
         {
             Some("EquipTwo")
         }
@@ -853,7 +853,7 @@ pub(crate) fn attach(name: &str, value: &Value, explanation: &Value) -> Result<V
         attached["args"]["reminder"] = Value::Bool(true);
         attached
     } else {
-        json!({"kind":"WithPresentation","args":{"ability":ability,"label":null,"reminder":true}})
+        node!({"kind":"WithPresentation","args":{"ability":ability,"label":null,"reminder":true}})
     };
     if deferred {
         let args = result["args"]
@@ -867,9 +867,9 @@ pub(crate) fn attach(name: &str, value: &Value, explanation: &Value) -> Result<V
             return Err("bound reminder limit".into());
         }
         list.push(match name {
-            "cost_symbol_reminder" => json!({"$cost_symbol":explanation}),
+            "cost_symbol_reminder" => node!({"$cost_symbol":explanation}),
             "single_token_description" | "plural_token_description" => {
-                json!({"$token_description":explanation, "plural":name == "plural_token_description"})
+                node!({"$token_description":explanation, "plural":name == "plural_token_description"})
             }
             _ => explanation.clone(),
         });
@@ -948,7 +948,7 @@ fn claims(name: &str, line: &Value, ability: &Value) -> Vec<Value> {
         .map(|(kind, amount)| match amount {
             None => Value::from(kind),
             Some(amount) => {
-                json!({"kind":"List","args":[{"kind":"Text","args":kind},{"kind":"Number","args":amount}]})
+                node!({"kind":"List","args":[{"kind":"Text","args":kind},{"kind":"Number","args":amount}]})
             }
         })
         .collect()

@@ -1,7 +1,7 @@
 //! A literal semantic template can skip the token-recipe rule on the way to a
 //! child hole. Carry that recipe's spelling context to the hole as well.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Item, Pattern};
-use serde_json::Value;
 
 const HOLDER_HINT: &str = "GrantHolder:";
 
@@ -227,7 +227,7 @@ fn walk<'p>(
 mod tests {
     use super::*;
     use crate::model::ir_schema::Ty;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn child_context(current: &[&str], holder: bool) -> Vec<String> {
         let child = Pattern::Hole("ability".into(), Ty::Named("Ability".into()));
@@ -238,7 +238,7 @@ mod tests {
         };
         holes(
             &pattern,
-            &json!({"kind":"Triggered","args":{}}),
+            &node!({"kind":"Triggered","args":{}}),
             &Bindings::default(),
             &current.iter().map(|s| (*s).to_string()).collect::<Vec<_>>(),
         )[0]

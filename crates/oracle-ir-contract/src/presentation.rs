@@ -1,7 +1,7 @@
 //! Presentation is retained for printing and explicitly erased for meaning checks.
 use crate::ir::{Ability, Keyword};
 use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::Value;
+use crate::value::Value;
 
 /// The semantic keyword under its per-instance reminder flag.
 pub fn keyword(mut keyword: &Keyword) -> &Keyword {
@@ -191,7 +191,7 @@ impl Eraser {
 /// keyword changes. This is a separate gate from presentation-preserving IR
 /// equality; callers must not use it to verify an exact round trip.
 pub fn erase_abilities(value: &mut Value) -> Result<(), String> {
-    // Bound the iterative walk before a recursive serde_json::Value clone.
+    // Bound the iterative walk before a recursive crate::value::Value clone.
     bounds(value)?;
     let mut copy = value.clone();
     Eraser {

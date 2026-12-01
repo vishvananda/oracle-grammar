@@ -15,7 +15,7 @@ fn a_mana_color_change_uses_the_produced_mana_result() {
         .as_array_mut()
         .unwrap()
     {
-        option["Amount"]["amount"] = json!({"kind":"Constant","args":2});
+        option["Amount"]["amount"] = node!({"kind":"Constant","args":2});
     }
     let text = printed_types(&frame, &["Sorcery"]).to_lowercase();
     assert!(text.contains("that color"), "{text}");
@@ -31,7 +31,7 @@ fn a_pump_and_type_replacement_print_edited_creature_types() {
         compositional("This creature gets +3/+3 and becomes a Bear Berserker until end of turn.");
     let changes =
         &mut frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"];
-    changes[1]["args"]["types"]["Listed"] = json!(["Elf", "Wizard"]);
+    changes[1]["args"]["types"]["Listed"] = node!(["Elf", "Wizard"]);
     let text = printed_types(&frame, &["Creature"]);
     assert!(text.contains("Elf") && text.contains("Wizard"), "{text}");
     assert!(

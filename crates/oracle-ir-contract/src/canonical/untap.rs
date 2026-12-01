@@ -1,10 +1,10 @@
 //! A live population controlled by the ability's controller implies that role.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn fields(value: &Value, names: &[&str]) -> bool {
     value
         .as_object()
-        .is_some_and(|f| f.len() == names.len() && names.iter().all(|n| f.contains_key(*n)))
+        .is_some_and(|f| f.len() == names.len() && names.iter().all(|n| f.contains_key(n)))
 }
 
 pub(super) fn controlled_population(value: &mut Value) {
@@ -15,7 +15,7 @@ pub(super) fn controlled_population(value: &mut Value) {
             &["source", "affected", "changes", "duration", "evaluation"],
         )
         || args["evaluation"] != "LiveObjects"
-        || args["duration"] != json!({"DuringNextUntapStep":{"kind":"AbilityController"}})
+        || args["duration"] != node!({"DuringNextUntapStep":{"kind":"AbilityController"}})
         || !fields(&args["affected"], &["Objects"])
     {
         return;
@@ -26,13 +26,13 @@ pub(super) fn controlled_population(value: &mut Value) {
     }
     let zone = &objects["args"];
     if !fields(zone, &["scope", "kind", "filter"])
-        || zone["scope"] != json!({"Shared":"Battlefield"})
+        || zone["scope"] != node!({"Shared":"Battlefield"})
         || zone["kind"] != "Permanent"
     {
         return;
     }
     let controlled =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     let filter = &zone["filter"];
     let implied = filter == &controlled
         || fields(filter, &["kind", "args"])
@@ -43,7 +43,7 @@ pub(super) fn controlled_population(value: &mut Value) {
     if !implied {
         return;
     }
-    let expected = json!([{"kind":"Rule","args":{"UntapStep":{
+    let expected = node!([{"kind":"Rule","args":{"UntapStep":{
         "players":{"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Affected"}}},"behavior":"Skip"}}}]);
     if args["changes"] != expected {
         return;
@@ -52,5 +52,5 @@ pub(super) fn controlled_population(value: &mut Value) {
     // other players/windows and unfiltered objects do not prove the implication.
     // No typed ID is removed or synthesized by replacing these two ID-free roles.
     value["args"]["changes"][0]["args"]["UntapStep"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
 }

@@ -1,5 +1,5 @@
 //! An outer where clause cannot inline a shared definition inside a branch.
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn required(body: &Value, amount: &Value) -> Result<bool, String> {
     let mut pending = vec![(body, 0_usize)];

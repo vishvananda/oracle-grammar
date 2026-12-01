@@ -1,6 +1,6 @@
 //! Compare saved meanings through the pinned native canonicalizer only.
 use super::{canonical_abilities, check};
-use serde_json::{Value, json};
+use oracle_ir_grammar::model::value::{Value, node};
 
 pub fn readings(row: &Value, gold: &Value) -> Result<Vec<Value>, String> {
     let values = if row["status"] == "refused" {
@@ -76,7 +76,7 @@ impl Preservation {
             }
             if !current.contains(&normalized) {
                 self.missing
-                    .push(json!({"name":old["name"],"reading":reading}));
+                    .push(node!({"name":old["name"],"reading":reading}));
             }
         }
         self.total += values.len();
@@ -94,7 +94,7 @@ impl Preservation {
                 .filter_map(|(i, value)| distinct.contains(value).then_some(i))
                 .collect();
             self.additions
-                .push(json!({"occurrence":index,"name":old["name"],
+                .push(node!({"occurrence":index,"name":old["name"],
                 "previous_status":old["status"],"added_current_indices":added,
                 "retained_current_indices":retained}));
         }
@@ -106,7 +106,7 @@ impl Preservation {
     }
 
     pub fn report(&self) -> Value {
-        json!({"occurrences":self.old.len(),"old_readings":self.total,
+        node!({"occurrences":self.old.len(),"old_readings":self.total,
             "explicit_readings":self.explicit,"implicit_equal_singletons":self.singletons,
             "native_normalized_distinct_readings":self.distinct,"merged_faces":self.merged,
             "missing":self.missing,"passed":self.passed(),
@@ -121,11 +121,11 @@ mod tests {
 
     #[test]
     fn comparison_requires_identical_order_and_complete_reading_sets() {
-        assert!(Preservation::new(vec![json!({"name":"A"})], &[json!({"name":"B"})]).is_err());
+        assert!(Preservation::new(vec![node!({"name":"A"})], &[node!({"name":"B"})]).is_err());
         assert!(
             readings(
-                &json!({"status":"different","readings":2,"ours":[]}),
-                &json!([])
+                &node!({"status":"different","readings":2,"ours":[]}),
+                &node!([])
             )
             .is_err()
         );
@@ -133,27 +133,27 @@ mod tests {
 
     #[test]
     fn an_implicit_singleton_cannot_disappear_under_a_canonical_pin_update() {
-        let rows = vec![json!({"name":"A","status":"equal","readings":1})];
+        let rows = vec![node!({"name":"A","status":"equal","readings":1})];
         let mut comparison = Preservation::new(rows.clone(), &rows).unwrap();
-        comparison.inspect(0, &[], &json!([]), &json!({})).unwrap();
+        comparison.inspect(0, &[], &node!([]), &node!({})).unwrap();
         assert!(!comparison.passed());
         assert_eq!(comparison.report()["old_readings"], 1);
     }
 
     #[test]
     fn added_readings_are_visible_even_when_the_old_match_is_preserved() {
-        let old = vec![json!({"name":"A","status":"equal","readings":1})];
-        let current = vec![json!({"name":"A","status":"equal","readings":2})];
+        let old = vec![node!({"name":"A","status":"equal","readings":1})];
+        let current = vec![node!({"name":"A","status":"equal","readings":2})];
         let extra =
-            canonical_abilities(&json!([{"kind":"Keyword","args":{"kind":"Flying"}}])).unwrap();
+            canonical_abilities(&node!([{"kind":"Keyword","args":{"kind":"Flying"}}])).unwrap();
         let mut comparison = Preservation::new(old, &current).unwrap();
         comparison
-            .inspect(0, &[extra, json!([])], &json!([]), &json!({}))
+            .inspect(0, &[extra, node!([])], &node!([]), &node!({}))
             .unwrap();
         assert!(comparison.passed());
         assert_eq!(
             comparison.report()["additions"],
-            json!([{"occurrence":0,"name":"A","previous_status":"equal",
+            node!([{"occurrence":0,"name":"A","previous_status":"equal",
                 "added_current_indices":[0],"retained_current_indices":[1]}])
         );
     }
@@ -161,15 +161,15 @@ mod tests {
     #[test]
     fn newly_recognized_duplicate_names_keep_their_occurrence_identity() {
         let old = vec![
-            json!({"name":"A","status":"equal","readings":1}),
-            json!({"name":"A","status":"refused","readings":0}),
+            node!({"name":"A","status":"equal","readings":1}),
+            node!({"name":"A","status":"refused","readings":0}),
         ];
         let mut comparison = Preservation::new(old.clone(), &old).unwrap();
         comparison
-            .inspect(0, &[json!([])], &json!([]), &json!({}))
+            .inspect(0, &[node!([])], &node!([]), &node!({}))
             .unwrap();
         comparison
-            .inspect(1, &[json!([])], &json!([]), &json!({}))
+            .inspect(1, &[node!([])], &node!([]), &node!({}))
             .unwrap();
         assert_eq!(
             comparison.report()["additions"].as_array().unwrap().len(),
@@ -184,24 +184,24 @@ mod tests {
 
     #[test]
     fn native_entry_merges_are_allowed_but_different_controller_meanings_are_not() {
-        let control = json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+        let control = node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
             {"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}]});
         let ability = |event: Value| {
-            json!([{"kind":"Triggered","args":{"event":event,
+            node!([{"kind":"Triggered","args":{"event":event,
             "limits":{"per_turn":null,"total":null},"intervening_if":null,
             "announcement":{"targets":[],"modes":null},"body":{"instructions":[{
                 "kind":"Effect","args":{"result":0,"operation":{"kind":"Draw","args":{
                     "players":{"kind":"One","args":{"kind":"AbilityController"}},
                     "amount":{"kind":"Constant","args":1}}}}}]}}}])
         };
-        let a = ability(json!({"ZoneChange":{"objects":control,"from":null,"to":"Battlefield"}}));
-        let b = ability(json!({"Player":{"event":"EntersUnderControl",
+        let a = ability(node!({"ZoneChange":{"objects":control,"from":null,"to":"Battlefield"}}));
+        let b = ability(node!({"Player":{"event":"EntersUnderControl",
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"objects":control}}));
-        let face = json!({"name":"A","schema_version":167,"characteristics":{
+        let face = node!({"name":"A","schema_version":167,"characteristics":{
             "supertypes":[],"card_types":["Creature"],"subtypes":[],"mana_cost":null,
             "color_indicator":[],"power_toughness":[1,1],"loyalty":null,"defense":null}});
-        let old = vec![json!({"name":"A","status":"equal","readings":2,"all":[a,b]})];
-        let current = vec![json!({"name":"A","status":"equal","readings":1})];
+        let old = vec![node!({"name":"A","status":"equal","readings":2,"all":[a,b]})];
+        let current = vec![node!({"name":"A","status":"equal","readings":1})];
         let meaning = canonical_abilities(&a).unwrap();
         let mut comparison = Preservation::new(old.clone(), &current).unwrap();
         comparison
@@ -217,7 +217,7 @@ mod tests {
         );
         let mut other = meaning.clone();
         other[0]["args"]["event"]["Player"]["objects"] =
-            json!({"kind":"CardType","args":"Creature"});
+            node!({"kind":"CardType","args":"Creature"});
         let mut comparison = Preservation::new(old, &current).unwrap();
         comparison.inspect(0, &[other], &meaning, &face).unwrap();
         assert!(!comparison.passed());

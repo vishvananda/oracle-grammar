@@ -66,13 +66,13 @@ pub(super) fn moved_source(value: &Value) -> Vec<Value> {
         && card["args"]["index"] == 0
         && card["args"]["objects"]["kind"] == "InZone"
         && card["args"]["objects"]["args"]["objects"]
-            == serde_json::json!({"kind":"One","args":{"kind":"EventDestination"}});
+            == crate::model::value::node!({"kind":"One","args":{"kind":"EventDestination"}});
     if one["kind"] != "One" || !destination {
         return Vec::new();
     }
-    let held = serde_json::json!({"kind":"InZone","args":{
+    let held = crate::model::value::node!({"kind":"InZone","args":{
         "objects":{"kind":"One","args":{"kind":"Source"}},"zone":zone}});
-    one["args"] = serde_json::json!({"kind":"Source"});
+    one["args"] = crate::model::value::node!({"kind":"Source"});
     if value["kind"] == "InZone" {
         vec![moved]
     } else {
@@ -101,7 +101,7 @@ pub(super) fn sacrificed_damage_source<'p, 'v>(
     {
         return Vec::new();
     }
-    args[0].unify_made(&serde_json::json!({"kind":"Source"}), &bindings)
+    args[0].unify_made(&crate::model::value::node!({"kind":"Source"}), &bindings)
 }
 
 pub(super) fn return_ref<'p, 'v>(
@@ -113,12 +113,12 @@ pub(super) fn return_ref<'p, 'v>(
         return Vec::new();
     };
     if value["kind"] == "AuraAfterEnchantedLeft" {
-        if value["args"]["aura"] != serde_json::json!({"kind":"Source"})
-            || value["args"]["host"] != serde_json::json!({"kind":"EventSubject"})
+        if value["args"]["aura"] != crate::model::value::node!({"kind":"Source"})
+            || value["args"]["host"] != crate::model::value::node!({"kind":"EventSubject"})
         {
             return Vec::new();
         }
-        return inner.unify_made(&serde_json::json!({"kind":"Source"}), &bindings);
+        return inner.unify_made(&crate::model::value::node!({"kind":"Source"}), &bindings);
     }
     inner.unify(value, bindings)
 }
@@ -135,7 +135,7 @@ pub(super) fn last_exiled<'p, 'v>(
         return Vec::new();
     }
     args.first().map_or_else(Vec::new, |inner| {
-        inner.unify_made(&serde_json::json!({"kind":"Source"}), &bindings)
+        inner.unify_made(&crate::model::value::node!({"kind":"Source"}), &bindings)
     })
 }
 
@@ -196,7 +196,7 @@ pub(super) fn qualified_members<'p, 'v>(
     }
     if value["kind"] == "Created" && value["args"].is_u64() {
         return inner.unify_made(
-            &serde_json::json!({"kind":"Result","args":{
+            &crate::model::value::node!({"kind":"Result","args":{
                 "result":value["args"],"phase":"After","index":0
             }}),
             &bindings,

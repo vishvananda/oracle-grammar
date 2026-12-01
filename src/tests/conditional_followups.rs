@@ -10,12 +10,12 @@ fn loyalty_damage_keeps_its_amount_separate_from_the_optional_target_count() {
     let mut reading = readings[0].clone();
     assert_eq!(
         reading[0]["args"]["announcement"]["targets"][0]["count"],
-        json!({"UpTo":{"kind":"Constant","args":1}})
+        node!({"UpTo":{"kind":"Constant","args":1}})
     );
     let amount =
         &mut reading[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["amount"];
-    assert_eq!(*amount, json!({"kind":"Constant","args":3}));
-    *amount = json!({"kind":"Constant","args":7});
+    assert_eq!(*amount, node!({"kind":"Constant","args":3}));
+    *amount = node!({"kind":"Constant","args":7});
     let printed = engine()
         .print_keyed(name, &reading, &["Planeswalker".into()], &[])
         .unwrap()
@@ -84,8 +84,8 @@ fn exile_until_cast_uses_the_destroyed_objects_before_controller_after_a_prefix(
         .find(|args| args["operation"]["kind"] == "Destroy")
         .unwrap()["result"]
         .clone();
-    assert_ne!(result, json!(0));
-    let controller = json!({"kind":"ControllerOf","args":{"kind":"Result","args":{
+    assert_ne!(result, node!(0));
+    let controller = node!({"kind":"ControllerOf","args":{"kind":"Result","args":{
         "result":result,"phase":"Before","index":0
     }}});
     let mut reveal = Vec::new();
@@ -96,7 +96,7 @@ fn exile_until_cast_uses_the_destroyed_objects_before_controller_after_a_prefix(
     assert_eq!(optional[0]["decider"], controller);
     let mut cast = Vec::new();
     visit(reading, "PlayCards", &mut cast);
-    assert_eq!(cast[0]["actor"], json!({"kind":"One","args":controller}));
+    assert_eq!(cast[0]["actor"], node!({"kind":"One","args":controller}));
     printed_types(reading, &["Sorcery"]);
 }
 

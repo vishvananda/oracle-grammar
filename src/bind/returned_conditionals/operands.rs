@@ -1,9 +1,9 @@
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 pub(super) fn scalar(result: u32) -> Value {
-    json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
 }
 pub(super) fn group(result: u32) -> Value {
-    json!({"kind":"Transition","args":{"result":result,"phase":"After"}})
+    node!({"kind":"Transition","args":{"result":result,"phase":"After"}})
 }
 pub(super) fn retarget(operation: &Value, from: &Value, to: &Value) -> Option<Value> {
     let mut operation = operation.clone();
@@ -16,7 +16,7 @@ pub(super) fn retarget(operation: &Value, from: &Value, to: &Value) -> Option<Va
                 return None;
             }
             for p in p {
-                if p["recipients"] != json!({"kind":"Objects","args":from})
+                if p["recipients"] != node!({"kind":"Objects","args":from})
                     || p["amount"]["kind"] != "Constant"
                     || !p["selection"].is_null()
                 {

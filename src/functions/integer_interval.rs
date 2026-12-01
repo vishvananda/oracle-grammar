@@ -1,7 +1,7 @@
 //! An inclusive literal number choice, reversible from its current domain.
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, elaborate};
-use serde_json::{Value, json};
 
 const MAX_EXPLICIT: i64 = 64;
 
@@ -10,15 +10,15 @@ fn options(lower: i64, upper: i64) -> Result<Value, String> {
         return Err("number interval needs nonnegative ascending endpoints".into());
     }
     if upper - lower >= MAX_EXPLICIT {
-        let bound = |comparison, n| json!({"kind":"Comparison","args":[comparison,{"kind":"Constant","args":n}]});
-        return Ok(json!([
+        let bound = |comparison: &str, n: i64| node!({"kind":"Comparison","args":[comparison,{"kind":"Constant","args":n}]});
+        return Ok(node!([
             bound("GreaterOrEqual", lower),
             bound("LessOrEqual", upper)
         ]));
     }
     Ok(Value::Array(
         (lower..=upper)
-            .map(|n| json!({"kind":"Integer","args":n}))
+            .map(|n| node!({"kind":"Integer","args":n}))
             .collect(),
     ))
 }

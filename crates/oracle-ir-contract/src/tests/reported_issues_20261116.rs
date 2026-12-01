@@ -1,6 +1,6 @@
 //! Portable contracts for the issue cohort; these do not simulate a game engine.
+use crate::value::node;
 use crate::{intrinsic, ir::*, migrate, mtg_types::*, validate};
-use serde_json::json;
 
 fn options() -> Vec<ManaReplacementOption> {
     vec![
@@ -41,7 +41,7 @@ fn mana_event() -> ReplacementEvent {
 fn grouped_mana_is_one_replacement_with_explicit_applicable_outputs() {
     let ability = replacement(mana_event(), options());
     validate::validate_ability(&ability).unwrap();
-    let wire = serde_json::to_value(&ability).unwrap();
+    let wire = crate::value::to_value(&ability).unwrap();
     assert_eq!(
         wire["args"]["body"]["instructions"]
             .as_array()
@@ -58,7 +58,7 @@ fn grouped_mana_is_one_replacement_with_explicit_applicable_outputs() {
         bincode::decode_from_slice(&bytes, bincode::config::standard()).unwrap();
     assert_eq!(used, bytes.len());
     validate::validate_ability(&decoded).unwrap();
-    assert_eq!(serde_json::to_value(decoded).unwrap(), wire);
+    assert_eq!(crate::value::to_value(decoded).unwrap(), wire);
 }
 
 #[test]
@@ -112,15 +112,15 @@ fn historical_destinations_retain_the_departing_predicate_and_projection() {
     let objects = death_history(EventZone::Graveyard);
     let operand = Operand::Objects(objects);
     validate::operand(&operand).unwrap();
-    let wire = serde_json::to_value(&operand).unwrap();
-    let decoded: Operand = serde_json::from_value(wire.clone()).unwrap();
+    let wire = crate::value::to_value(&operand).unwrap();
+    let decoded: Operand = crate::value::from_value(&wire).unwrap();
     validate::operand(&decoded).unwrap();
-    assert_eq!(serde_json::to_value(decoded).unwrap(), wire);
+    assert_eq!(crate::value::to_value(decoded).unwrap(), wire);
     let ObjectSet::FromHistoryDestinations { event, window } = death_history(EventZone::Graveyard)
     else {
         unreachable!()
     };
-    let subjects = serde_json::to_value(ObjectSet::FromHistory { event, window }).unwrap();
+    let subjects = crate::value::to_value(ObjectSet::FromHistory { event, window }).unwrap();
     assert_ne!(wire["args"], subjects);
     assert!(validate::operand(&Operand::Objects(death_history(EventZone::Hand))).is_err());
     assert!(validate::operand(&Operand::Objects(death_history(EventZone::Library))).is_err());
@@ -131,21 +131,21 @@ fn linked_creation_and_entry_history_keep_their_own_relations() {
     let linked = ObjectFilter::CreatedWith(ObjectRef::Source);
     let broad = ObjectFilter::MadeBy(ObjectRef::Source);
     assert_ne!(
-        serde_json::to_value(&linked).unwrap(),
-        serde_json::to_value(broad).unwrap()
+        crate::value::to_value(&linked).unwrap(),
+        crate::value::to_value(broad).unwrap()
     );
     let entry = Operand::Number(Expr::CountObjects(Box::new(ObjectSet::Matching {
         objects: Box::new(ObjectSet::SacrificedAsEntered(ObjectRef::Source)),
         filter: ObjectFilter::Subtype(SubType::Forest),
     })));
     validate::operand(&entry).unwrap();
-    let mut changed = serde_json::to_value(&entry).unwrap();
-    changed["args"]["args"]["args"]["filter"]["args"] = json!("Island");
-    let changed: Operand = serde_json::from_value(changed).unwrap();
+    let mut changed = crate::value::to_value(&entry).unwrap();
+    changed["args"]["args"]["args"]["filter"]["args"] = node!("Island");
+    let changed: Operand = crate::value::from_value(changed).unwrap();
     validate::operand(&changed).unwrap();
     assert_ne!(
-        serde_json::to_value(entry).unwrap(),
-        serde_json::to_value(changed).unwrap()
+        crate::value::to_value(entry).unwrap(),
+        crate::value::to_value(changed).unwrap()
     );
 }
 
@@ -251,8 +251,8 @@ fn every_basic_land_type_has_one_intrinsic_output_with_or_without_printed_text()
         let mut unprinted = printed.clone();
         unprinted.abilities.clear();
         assert_eq!(
-            serde_json::to_value(crate::canonical::semantic_card(&printed).unwrap()).unwrap(),
-            serde_json::to_value(crate::canonical::semantic_card(&unprinted).unwrap()).unwrap()
+            crate::value::to_value(crate::canonical::semantic_card(&printed).unwrap()).unwrap(),
+            crate::value::to_value(crate::canonical::semantic_card(&unprinted).unwrap()).unwrap()
         );
         assert_eq!(printed.abilities.len(), 1);
         let mut reminded = printed.clone();
@@ -266,8 +266,8 @@ fn every_basic_land_type_has_one_intrinsic_output_with_or_without_printed_text()
             0
         );
         assert_eq!(
-            serde_json::to_value(crate::canonical::semantic_card(&reminded).unwrap()).unwrap(),
-            serde_json::to_value(crate::canonical::semantic_card(&unprinted).unwrap()).unwrap()
+            crate::value::to_value(crate::canonical::semantic_card(&reminded).unwrap()).unwrap(),
+            crate::value::to_value(crate::canonical::semantic_card(&unprinted).unwrap()).unwrap()
         );
         assert_eq!(
             crate::canonical::card(&reminded).unwrap().abilities.len(),
@@ -290,15 +290,15 @@ fn schema_191_inputs_migrate_with_their_original_binding_sites() {
         faces: vec![face],
         data: vec![],
     };
-    let mut old = serde_json::to_value(card).unwrap();
-    old["schema_version"] = json!(191);
-    old["faces"][0]["schema_version"] = json!(191);
+    let mut old = crate::value::to_value(card).unwrap();
+    old["schema_version"] = node!(191);
+    old["faces"][0]["schema_version"] = node!(191);
     let migrated = migrate::mapped_read_json(&old.to_string()).unwrap();
     assert_eq!(migrated.source_version, 191);
     assert_eq!(migrated.card.schema_version, SCHEMA_VERSION);
     assert_eq!(migrated.card.faces[0].schema_version, SCHEMA_VERSION);
     assert!(!migrated.map.sites.is_empty());
-    old["faces"][0]["abilities"][0]["args"]["body"]["instructions"][0]["args"]["operation"] = json!({
+    old["faces"][0]["abilities"][0]["args"]["body"]["instructions"][0]["args"]["operation"] = node!({
         "kind":"BindValue","args":{"value":{"kind":"CountObjects","args":{
             "kind":"SacrificedAsEntered","args":{"kind":"Source"}
         }}}

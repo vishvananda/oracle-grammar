@@ -8,8 +8,8 @@ fn the_first_pump_counts_its_triggering_discard_batch_and_prints_edited_operands
     );
     let pump = &mut frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"]
         [0]["args"];
-    assert_eq!(pump["power"]["args"][1], json!({"kind":"EventAmount"}));
-    pump["power"]["args"][0] = json!({"kind":"Constant","args":5});
+    assert_eq!(pump["power"]["args"][1], node!({"kind":"EventAmount"}));
+    pump["power"]["args"][0] = node!({"kind":"Constant","args":5});
     let text = printed(&frame);
     assert!(text.contains("+5/+0"), "{text}");
     assert!(text.contains("card discarded this way"), "{text}");

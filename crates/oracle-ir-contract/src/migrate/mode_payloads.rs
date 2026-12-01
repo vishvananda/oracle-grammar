@@ -5,7 +5,7 @@ pub(super) fn structure(name: &str, value: &mut Value, path: &str) -> Result<Vec
         return Ok(vec![]);
     }
     let old: crate::mode_policies::LegacyModeSelection =
-        serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+        crate::value::from_value(&value).map_err(|e| e.to_string())?;
     let mut moves = vec![];
     for (from, to) in [
         ("minimum", "count/minimum"),
@@ -18,7 +18,7 @@ pub(super) fn structure(name: &str, value: &mut Value, path: &str) -> Result<Vec
     ] {
         moves.push((format!("{path}/{from}"), format!("{path}/{to}")));
     }
-    *value = serde_json::to_value(old.current()?).map_err(|e| e.to_string())?;
+    *value = crate::value::to_value(old.current()?).map_err(|e| e.to_string())?;
     Ok(vec![Region {
         source: path.into(),
         moves,

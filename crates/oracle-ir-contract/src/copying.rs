@@ -1,8 +1,8 @@
 //! Source/legacy boundary for copy exceptions. Backends consume `CopyException`
 //! directly; source family/form strings never escape into its typed payloads.
 use crate::ir::*;
+use crate::value::node;
 use serde::de::DeserializeOwned;
-use serde_json::json;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -49,7 +49,7 @@ fn word<T: DeserializeOwned>(operand: &Operand, family: &str) -> Result<T> {
     if given != family {
         return Err(format!("expected {family}, found {given}"));
     }
-    serde_json::from_value(json!(form)).map_err(|e| e.to_string())
+    crate::value::from_value(node!(form)).map_err(|e| e.to_string())
 }
 fn words<T: DeserializeOwned>(operands: &[Operand], family: &str) -> Result<Vec<T>> {
     operands.iter().map(|o| word(o, family)).collect()
@@ -208,16 +208,16 @@ impl Conversion {
             (name, []) => {
                 if let Some(name) = name.strip_prefix("Any") {
                     AbilityPattern::KeywordFamily(
-                        serde_json::from_value(json!(name))
+                        crate::value::from_value(node!(name))
                             .map_err(|_| format!("unsupported ability family {name}"))?,
                     )
-                } else if let Ok(keyword) = serde_json::from_value(json!({"kind":name})) {
+                } else if let Ok(keyword) = crate::value::from_value(node!({"kind":name})) {
                     AbilityPattern::Keyword(keyword)
-                } else if let Ok(mechanic) = serde_json::from_value(json!(name)) {
+                } else if let Ok(mechanic) = crate::value::from_value(node!(name)) {
                     AbilityPattern::Mechanic(mechanic)
                 } else {
                     AbilityPattern::KeywordFamily(
-                        serde_json::from_value(json!(name))
+                        crate::value::from_value(node!(name))
                             .map_err(|_| format!("unsupported ability pattern {name}"))?,
                     )
                 }

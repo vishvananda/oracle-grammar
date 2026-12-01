@@ -2,9 +2,9 @@
 //! unique sacrifice cost lookup, single-target player-action move receipts,
 //! exile-until continuation visibility, search-move referents, and owner-return role preservation.
 use crate::bind;
+use crate::model::value::{Value, node};
 use crate::tokens::{Names, Token, detokenize, tokenize};
 use rustc_hash::FxHashSet as HashSet;
-use serde_json::{Value, json};
 
 fn bind_one(mut ability: Value) -> Result<Value, String> {
     bind::bind_ability(&mut ability, "Example")?;
@@ -122,7 +122,7 @@ fn self_name_does_not_fire_on_type_modifier_adjective_noun_or_named_suffix() {
 
 #[test]
 fn energy_trigger_exposes_event_amount_and_unique_sacrifice_cost_part() {
-    let raw = json!({
+    let raw = node!({
         "kind": "Triggered",
         "args": {
             "event": {"Player": {"event": "GetsEnergy", "players": {"kind": "One", "args": {"kind": "AbilityController"}}, "objects": null}},
@@ -149,10 +149,10 @@ fn energy_trigger_exposes_event_amount_and_unique_sacrifice_cost_part() {
     let bound = bind_one(raw).unwrap();
     assert_eq!(
         bound["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"],
-        json!({"kind": "EventAmount"})
+        node!({"kind": "EventAmount"})
     );
 
-    let dual_sac = json!({
+    let dual_sac = node!({
         "kind": "Activated",
         "args": {
             "origin": "Ordinary",
@@ -185,7 +185,7 @@ fn energy_trigger_exposes_event_amount_and_unique_sacrifice_cost_part() {
 
 #[test]
 fn player_action_single_target_move_payment_supplies_card_receipt() {
-    let target_spec = json!({
+    let target_spec = node!({
         "slot": {"$sym": "slot", "args": [], "at": 0},
         "kind": {"Object": {"kind": "Card", "zones": ["Graveyard"]}},
         "count": {"Exactly": {"kind": "Constant", "args": 1}},
@@ -195,7 +195,7 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
         "constraints": [],
         "chooser": null
     });
-    let move_effect = json!({
+    let move_effect = node!({
         "kind": "Effect",
         "args": {
             "result": 1048576,
@@ -209,7 +209,7 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
             }
         }
     });
-    let pay_effect = json!({
+    let pay_effect = node!({
         "kind": "Effect",
         "args": {
             "result": {"$sym": "next", "args": [], "at": 0},
@@ -223,7 +223,7 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
             }
         }
     });
-    let damage_effect = json!({
+    let damage_effect = node!({
         "kind": "Effect",
         "args": {
             "result": {"$sym": "next", "args": [], "at": 3},
@@ -242,7 +242,7 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
             }
         }
     });
-    let raw = json!({
+    let raw = node!({
         "kind": "Spell",
         "args": {
             "announcement": {"$sym": "announcement", "args": [], "at": 0},
@@ -263,13 +263,13 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
     assert_eq!(
         bound["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]["operation"]
             ["args"]["amount"]["args"]["object"],
-        json!({"kind": "Target", "args": {"slot": 0, "index": 0}})
+        node!({"kind": "Target", "args": {"slot": 0, "index": 0}})
     );
 }
 
 #[test]
 fn exile_until_receipt_reaches_later_instructions_and_target_libraries() {
-    let raw = json!({
+    let raw = node!({
         "kind": "Spell",
         "args": {
             "announcement": {"targets": [{"slot": 0, "kind": "Player", "count": {"Exactly": {"kind": "Constant", "args": 1}}, "filter": {"kind": "Any"}, "players": {"kind": "OpponentsOf", "args": {"kind": "AbilityController"}}, "distribute": null, "constraints": [], "chooser": null}], "modes": null},
@@ -342,7 +342,7 @@ fn exile_until_receipt_reaches_later_instructions_and_target_libraries() {
         }
     });
     let bound = bind_one(raw).unwrap();
-    let expected_ref = json!({
+    let expected_ref = node!({
         "kind": "Query",
         "args": {
             "objects": {
@@ -383,7 +383,7 @@ fn search_move_registers_qualified_subtype_referent() {
     let move_result = &steps[1]["args"]["result"];
     assert_eq!(
         steps[3]["args"]["operation"]["args"]["affected"],
-        json!({"Objects": {"kind": "One", "args": {"kind": "Result", "args": {"result": move_result, "phase": "After", "index": 0}}}})
+        node!({"Objects": {"kind": "One", "args": {"kind": "Result", "args": {"result": move_result, "phase": "After", "index": 0}}}})
     );
 }
 
@@ -400,7 +400,7 @@ fn same_object_owner_return_preserves_opponent_controller_role() {
     let steps = &parsed.readings[0][0]["args"]["body"]["instructions"];
     assert_eq!(
         steps[1]["args"]["operation"]["args"]["players"],
-        json!({"kind": "One", "args": {"kind": "ControllerOf", "args": {"kind": "Target", "args": {"slot": 0, "index": 0}}}})
+        node!({"kind": "One", "args": {"kind": "ControllerOf", "args": {"kind": "Target", "args": {"slot": 0, "index": 0}}}})
     );
 
     let owner_player = eng
@@ -413,7 +413,7 @@ fn same_object_owner_return_preserves_opponent_controller_role() {
     let steps2 = &owner_player.readings[0][0]["args"]["body"]["instructions"];
     assert_eq!(
         steps2[1]["args"]["operation"]["args"]["players"],
-        json!({"kind": "One", "args": {"kind": "OwnerOf", "args": {"kind": "Target", "args": {"slot": 0, "index": 0}}}})
+        node!({"kind": "One", "args": {"kind": "OwnerOf", "args": {"kind": "Target", "args": {"slot": 0, "index": 0}}}})
     );
 }
 

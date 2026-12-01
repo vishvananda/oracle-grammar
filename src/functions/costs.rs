@@ -1,6 +1,6 @@
 //! Cost guards preserve values and distinguish native fixed/variable mana forms.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(crate) fn guard_cost(name: &str, cost: &Value) -> Result<Value, String> {
     let parts = cost["parts"]
@@ -81,12 +81,12 @@ pub(crate) fn unify_counter_price<'p, 'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn direct_source_quantities_and_other_definitions_are_complementary() {
-        let property = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
-        let counters = json!({"kind":"CountCounters","args":{"recipients":{"Objects":{"kind":"One","args":{"kind":"Source"}}},"kind":{"Named":"ChargeCounter"},"information":"CurrentOrLastKnown"}});
+        let property = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
+        let counters = node!({"kind":"CountCounters","args":{"recipients":{"Objects":{"kind":"One","args":{"kind":"Source"}}},"kind":{"Named":"ChargeCounter"},"information":"CurrentOrLastKnown"}});
         for value in [property, counters] {
             assert_eq!(
                 guard_counter_price("inline_counter_price", &value),
@@ -94,13 +94,13 @@ mod tests {
             );
             assert!(guard_counter_price("captured_counter_price", &value).is_err());
         }
-        let symbolic = json!({"kind":"ObjectProperty","args":{"object":{"$sym":"self","args":[],"at":12},"property":"Power","information":"CurrentOrLastKnown"}});
+        let symbolic = node!({"kind":"ObjectProperty","args":{"object":{"$sym":"self","args":[],"at":12},"property":"Power","information":"CurrentOrLastKnown"}});
         assert_eq!(
             guard_counter_price("inline_counter_price", &symbolic),
             Ok(symbolic.clone())
         );
         assert!(guard_counter_price("captured_counter_price", &symbolic).is_err());
-        let prototype = json!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"One","args":{"$sym":"self","args":[],"at":12}}},"kind":{"Named":"ChargeCounter"},"information":"CurrentOrLastKnown"}});
+        let prototype = node!({"kind":"CountCounters","args":{"recipients":{"kind":"Objects","args":{"kind":"One","args":{"$sym":"self","args":[],"at":12}}},"kind":{"Named":"ChargeCounter"},"information":"CurrentOrLastKnown"}});
         assert_eq!(
             guard_counter_price("inline_counter_price", &prototype),
             Ok(prototype.clone())
@@ -111,12 +111,12 @@ mod tests {
     #[test]
     fn target_event_and_predicate_objects_never_become_source_prices() {
         for object in [
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
-            json!({"kind":"EventSubject"}),
-            json!({"kind":"Candidate"}),
-            json!({"$sym":"it","args":[],"at":12}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"EventSubject"}),
+            node!({"kind":"Candidate"}),
+            node!({"$sym":"it","args":[],"at":12}),
         ] {
-            let value = json!({"kind":"ObjectProperty","args":{"object":object,"property":"ManaValue","information":"CurrentOrLastKnown"}});
+            let value = node!({"kind":"ObjectProperty","args":{"object":object,"property":"ManaValue","information":"CurrentOrLastKnown"}});
             assert!(guard_counter_price("inline_counter_price", &value).is_err());
             assert_eq!(
                 guard_counter_price("captured_counter_price", &value),

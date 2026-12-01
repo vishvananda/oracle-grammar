@@ -1,7 +1,7 @@
 //! The target of support on a permanent excludes its own source.
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, elaborate};
-use serde_json::{Value, json};
 
 pub(crate) fn checked_call(args: &[Syntax], ty: &Ty, schema: &Schema) -> Result<Pattern, String> {
     let [other] = args else {
@@ -31,9 +31,9 @@ pub(crate) fn permanent_ability(ability: &Value) -> bool {
 }
 
 fn filter(other: bool) -> Value {
-    let creature = json!({"kind":"CardType","args":"Creature"});
+    let creature = node!({"kind":"CardType","args":"Creature"});
     if other {
-        json!({"kind":"AllOf","args":[creature,
+        node!({"kind":"AllOf","args":[creature,
             {"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Source"}}}]})
     } else {
         creature

@@ -1,9 +1,9 @@
 //! Event alternatives have no semantic order; their written order is grammar data.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn either_event(left: &Value, right: &Value) -> Value {
-    json!({"AnyOf":[left, right]})
+    node!({"AnyOf":[left, right]})
 }
 
 /// Two alternatives admit at most two assignments, both retained. This is not

@@ -1,7 +1,7 @@
 //! One announced player supplies both a mill and its private-zone count.
 use super::{trace, walk::lossless};
 use crate::ir::Operation;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub(super) fn normalize(ability: &mut Value, tracing: bool) {
     if !matches!(ability["kind"].as_str(), Some("Activated" | "Triggered"))
@@ -15,7 +15,7 @@ pub(super) fn normalize(ability: &mut Value, tracing: bool) {
     else {
         return;
     };
-    if spec["kind"] != "Player" || spec["count"] != json!({"Exactly":{"kind":"Constant","args":1}})
+    if spec["kind"] != "Player" || spec["count"] != node!({"Exactly":{"kind":"Constant","args":1}})
     {
         return;
     }
@@ -45,7 +45,7 @@ pub(super) fn normalize(ability: &mut Value, tracing: bool) {
     let target = player.clone();
     let amount = &mut operation["args"]["amount"];
     let count = if amount["kind"] == "Divide"
-        && amount["args"]["denominator"] == json!({"kind":"Constant","args":2})
+        && amount["args"]["denominator"] == node!({"kind":"Constant","args":2})
     {
         &mut amount["args"]["numerator"]
     } else {
@@ -55,14 +55,14 @@ pub(super) fn normalize(ability: &mut Value, tracing: bool) {
         return;
     }
     let zone = &mut count["args"]["args"];
-    if zone["kind"] != "Card" || zone["filter"] != json!({"kind":"Any"}) {
+    if zone["kind"] != "Card" || zone["filter"] != node!({"kind":"Any"}) {
         return;
     }
     let Some(scope) = zone["scope"].get_mut("Players") else {
         return;
     };
     if matches!(scope["zone"].as_str(), Some("Library" | "Graveyard"))
-        && scope["players"] == json!({"kind":"One","args":{"kind":"Prior","args":"That"}})
+        && scope["players"] == node!({"kind":"One","args":{"kind":"Prior","args":"That"}})
     {
         scope["players"]["args"] = target;
     }

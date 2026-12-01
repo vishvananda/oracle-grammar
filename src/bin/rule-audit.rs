@@ -12,8 +12,8 @@
 use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::{Audited, Engine, canonical_abilities};
 use oracle_ir_grammar::grammar::RuleId;
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::parse::RuleSet;
-use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
@@ -277,7 +277,7 @@ fn report(engine: &Engine, faces: &[Face], seconds: f64, with_credit: bool) -> V
         .iter()
         .filter_map(|face| {
             let why = face.unresolved.as_ref()?;
-            Some(json!({"name": face.name, "why": why, "rescued": face.rescued}))
+            Some(node!({"name": face.name, "why": why, "rescued": face.rescued}))
         })
         .collect();
     let mut slowest: Vec<&Face> = faces.iter().collect();
@@ -285,9 +285,9 @@ fn report(engine: &Engine, faces: &[Face], seconds: f64, with_credit: bool) -> V
     let slowest: Vec<Value> = slowest
         .iter()
         .take(25)
-        .map(|face| json!({"name": face.name, "millis": face.millis}))
+        .map(|face| node!({"name": face.name, "millis": face.millis}))
         .collect();
-    let mut out = json!({
+    let mut out = node!({
         "summary": {
             "faces": faces.len(),
             "equal": count(|face| face.equal),
@@ -319,9 +319,9 @@ fn report(engine: &Engine, faces: &[Face], seconds: f64, with_credit: bool) -> V
         }
         let table: BTreeMap<&str, Value> = tally
             .into_iter()
-            .map(|(rule, (right, wrong))| (rule, json!({"right": right, "wrong": wrong})))
+            .map(|(rule, (right, wrong))| (rule, node!({"right": right, "wrong": wrong})))
             .collect();
-        out["credit"] = json!(table);
+        out["credit"] = node!(table);
     }
     out
 }

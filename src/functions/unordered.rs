@@ -1,7 +1,7 @@
 //! A spelling-only inverse for explicitly annotated commutative fixed lists.
 //! Forward evaluation is identity: this module never sorts emitted IR.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Item, Pattern};
-use serde_json::Value;
 
 const MAX_WORK: usize = 4096;
 const MAX_SPLICED_WIDTH: usize = 4;
@@ -95,8 +95,8 @@ pub(crate) fn unify<'p, 'v>(
 mod tests {
     use super::*;
     use crate::model::ir_schema::{Schema, Ty};
+    use crate::model::value::node;
     use crate::pattern::{Syntax, elaborate, parse};
-    use serde_json::json;
 
     fn pattern(text: &str) -> Pattern {
         elaborate(
@@ -110,13 +110,13 @@ mod tests {
     fn forward_keeps_exact_list_and_inverse_reads_permuted_current_holes() {
         let p = pattern("@unordered([CardType(Creature), $other])");
         let input =
-            json!([{"kind":"State","args":"Enchanted"},{"kind":"CardType","args":"Creature"}]);
+            node!([{"kind":"State","args":"Enchanted"},{"kind":"CardType","args":"Creature"}]);
         let b = p.unify(&input, Bindings::new());
         assert_eq!(b.len(), 1);
         assert_eq!(b[0].get("other"), Some(&input[0]));
-        assert_eq!(p.fill(&b[0], 0).unwrap(), json!([input[1], input[0]]));
+        assert_eq!(p.fill(&b[0], 0).unwrap(), node!([input[1], input[0]]));
         let edited =
-            json!([{"kind":"CardType","args":"Artifact"},{"kind":"CardType","args":"Creature"}]);
+            node!([{"kind":"CardType","args":"Artifact"},{"kind":"CardType","args":"Creature"}]);
         let b = p.unify(&edited, Bindings::new());
         assert_eq!(b[0].get("other"), Some(&edited[0]));
     }
@@ -128,17 +128,17 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(",");
             let p = pattern(&format!("@unordered([{args}])"));
-            let values = Value::Array((0..n).map(|i| json!({"kind":"CardType","args":(["Creature","Artifact","Land","Enchantment"][i])})).collect());
+            let values = Value::Array((0..n).map(|i| node!({"kind":"CardType","args":(["Creature","Artifact","Land","Enchantment"][i])})).collect());
             assert_eq!(
                 p.unify(&values, Bindings::new()).len(),
                 (1..=n).product::<usize>()
             );
         }
         let p = pattern("@unordered([CardType(Creature), CardType(Creature)])");
-        assert!(p.unify(&json!([{"kind":"CardType","args":"Creature"},{"kind":"CardType","args":"Artifact"}]), Bindings::new()).is_empty());
+        assert!(p.unify(&node!([{"kind":"CardType","args":"Creature"},{"kind":"CardType","args":"Artifact"}]), Bindings::new()).is_empty());
         assert!(
             p.unify(
-                &json!([{"kind":"CardType","args":"Creature"}]),
+                &node!([{"kind":"CardType","args":"Creature"}]),
                 Bindings::new()
             )
             .is_empty()
@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn one_splice_retains_every_unmatched_member_and_its_chosen_sequence() {
         let p = pattern("@unordered([CardType(Creature), ...$rest])");
-        let values = json!([{"kind":"CardType","args":"Artifact"},
+        let values = node!([{"kind":"CardType","args":"Artifact"},
             {"kind":"CardType","args":"Creature"},{"kind":"CardType","args":"Land"}]);
         let found = p.unify(&values, Bindings::new());
         assert_eq!(found.len(), 2);
@@ -185,23 +185,23 @@ mod tests {
     #[test]
     fn candidate_overflow_refuses_whole_inverse_and_duplicates_are_not_dropped() {
         let p = pattern("@unordered([@and($left,$right), ...$rest])");
-        let large = json!({"kind":"AllOf","args":(0..10).map(|_| json!({"kind":"CardType","args":"Creature"})).collect::<Vec<_>>()});
+        let large = node!({"kind":"AllOf","args":(0..10).map(|_| node!({"kind":"CardType","args":"Creature"})).collect::<Vec<_>>()});
         assert!(
             p.unify(
-                &json!([large,{"kind":"CardType","args":"Land"}]),
+                &node!([large,{"kind":"CardType","args":"Land"}]),
                 Bindings::new()
             )
             .is_empty()
         );
         let p = pattern("@unordered([CardType(Creature),CardType(Creature)])");
-        assert_eq!(p.unify(&json!([{"kind":"CardType","args":"Creature"},{"kind":"CardType","args":"Creature"}]), Bindings::new()).len(), 2);
+        assert_eq!(p.unify(&node!([{"kind":"CardType","args":"Creature"},{"kind":"CardType","args":"Creature"}]), Bindings::new()).len(), 2);
     }
     #[test]
     fn long_spliced_forward_lists_keep_the_old_positional_inverse() {
         let p = pattern("@unordered([CardType(Creature), ...$rest])");
         let values = Value::Array(
             (0..5)
-                .map(|_| json!({"kind":"CardType","args":"Creature"}))
+                .map(|_| node!({"kind":"CardType","args":"Creature"}))
                 .collect(),
         );
         let found = p.unify(&values, Bindings::new());
@@ -211,12 +211,12 @@ mod tests {
     #[test]
     fn input_bounds_fail_closed_before_matching_or_cloning() {
         let p = pattern("@unordered([$a,$b])");
-        let mut deep = json!(null);
+        let mut deep = node!(null);
         for _ in 0..130 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert!(
-            p.unify(&json!([deep,{"kind":"Any"}]), Bindings::new())
+            p.unify(&node!([deep,{"kind":"Any"}]), Bindings::new())
                 .is_empty()
         );
     }

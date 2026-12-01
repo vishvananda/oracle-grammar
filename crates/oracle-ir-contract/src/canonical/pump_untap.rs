@@ -4,7 +4,7 @@ use super::{
     walk::{Uses, lossless},
 };
 use crate::ir::Instruction;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub(super) fn may_need(operation: &Value) -> bool {
     operation["kind"] == "NoteObjects"
@@ -27,7 +27,7 @@ fn pair(items: &[Value], uses: &Uses, tracing: bool) -> Option<u64> {
     let change = &effect["args"]["changes"];
     if !may_need(selection_op)
         || effect["kind"] != "CreateContinuousEffect"
-        || effect["args"]["source"] != json!({"kind":"Source"})
+        || effect["args"]["source"] != node!({"kind":"Source"})
         || effect["args"]["evaluation"] != "Snapshot"
         || effect["args"]["duration"] != "EndOfTurn"
         || !change.as_array().is_some_and(|changes| {
@@ -60,7 +60,7 @@ pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> boo
             items[index + 1]["args"]["operation"]["args"]["affected"]["Objects"] = population;
             let objects = &mut items[index + 2]["args"]["operation"]["args"]["objects"];
             let receipt = trace::with_number(&objects["args"], id);
-            *objects = json!({"kind":"Affected","args":receipt});
+            *objects = node!({"kind":"Affected","args":receipt});
             items.remove(index);
             changed = true;
             index += 1;

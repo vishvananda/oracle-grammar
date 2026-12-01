@@ -8,8 +8,8 @@
 //! split again: where the lowered abilities held them apart, and at each cut,
 //! since one sentence can lower to several statics. Reparse still decides
 //! whether a text means the same abilities.
+use crate::model::value::{Value, node};
 use crate::{bind::presentation, model::canonical};
-use serde_json::{Value, json};
 
 fn blocker_to_other(value: &mut Value) {
     match value {
@@ -17,7 +17,7 @@ fn blocker_to_other(value: &mut Value) {
             if object.get("kind").and_then(Value::as_str) == Some("BlockPair")
                 && object.get("args").and_then(Value::as_str) == Some("Blocker")
             {
-                object.insert("args".into(), json!("Other"));
+                object.insert("args".into(), node!("Other"));
                 return;
             }
             object.values_mut().for_each(blocker_to_other);
@@ -90,7 +90,7 @@ pub(super) fn joined(abilities: &Value) -> Option<Value> {
                 let mut cases = events(&first);
                 cases.extend(events(&then));
                 *last = first;
-                last["args"]["event"] = json!({ "AnyOf": cases });
+                last["args"]["event"] = node!({ "AnyOf": cases });
                 any = true;
             }
             _ => merged.push(item.clone()),
@@ -299,7 +299,7 @@ pub(super) fn split_events(abilities: &Value) -> Vec<Value> {
                 let mut part = item.clone();
                 part["args"]["event"] = match group.len() {
                     1 => group.remove(0),
-                    _ => json!({ "AnyOf": group }),
+                    _ => node!({ "AnyOf": group }),
                 };
                 out.push(part);
             }
@@ -316,13 +316,13 @@ mod tests {
     use super::*;
 
     fn trigger(event: &str, body: i64) -> Value {
-        json!({"kind":"Triggered","args":{"event":{"Object":{"event":event}},
+        node!({"kind":"Triggered","args":{"event":{"Object":{"event":event}},
             "intervening_if":null,"limits":{},"announcement":{"targets":[]},"body":body}})
     }
 
     #[test]
     fn adjacent_triggers_with_one_body_join_in_order() {
-        let abilities = json!([
+        let abilities = node!([
             trigger("Blocks", 1),
             trigger("BecomesBlocked", 1),
             trigger("Dies", 2)
@@ -331,20 +331,20 @@ mod tests {
         assert_eq!(one.as_array().unwrap().len(), 2);
         assert_eq!(
             one[0]["args"]["event"],
-            json!({"AnyOf":[{"Object":{"event":"Blocks"}},{"Object":{"event":"BecomesBlocked"}}]})
+            node!({"AnyOf":[{"Object":{"event":"Blocks"}},{"Object":{"event":"BecomesBlocked"}}]})
         );
         assert_eq!(one[1], trigger("Dies", 2));
-        assert!(joined(&json!([trigger("Blocks", 1), trigger("Dies", 2)])).is_none());
+        assert!(joined(&node!([trigger("Blocks", 1), trigger("Dies", 2)])).is_none());
     }
 
     #[test]
     fn a_block_pair_joins_with_the_blocker_read_as_the_other_creature() {
         let pair = |event: &str, role: &str| {
-            json!({"kind":"Triggered","args":{"event":{"Pair":{"event":event}},
+            node!({"kind":"Triggered","args":{"event":{"Pair":{"event":event}},
                 "intervening_if":null,"limits":{},"announcement":{"targets":[]},
                 "body":{"objects":{"kind":"BlockPair","args":role}}}})
         };
-        let one = joined(&json!([
+        let one = joined(&node!([
             pair("Blocks", "Other"),
             pair("BecomesBlockedBy", "Blocker")
         ]))
@@ -352,7 +352,7 @@ mod tests {
         assert_eq!(one.as_array().unwrap().len(), 1);
         assert_eq!(one[0]["args"]["body"]["objects"]["args"], "Other");
         assert!(
-            joined(&json!([
+            joined(&node!([
                 pair("Blocks", "Blocker"),
                 pair("BecomesBlockedBy", "Other")
             ]))
@@ -363,26 +363,26 @@ mod tests {
     #[test]
     fn a_joined_static_splits_where_it_was_lowered_apart() {
         let fixed =
-            |changes: Value| json!({"kind":"Static","args":{"affected":1,"changes":changes}});
+            |changes: Value| node!({"kind":"Static","args":{"affected":1,"changes":changes}});
         let alone = [
-            fixed(json!(["a"])),
-            fixed(json!(["b", "c"])),
-            fixed(json!(["d"])),
-            json!("after"),
+            fixed(node!(["a"])),
+            fixed(node!(["b", "c"])),
+            fixed(node!(["d"])),
+            node!("after"),
         ];
-        let reduced = json!([fixed(json!(["a", "b", "c", "d"])), "after"]);
+        let reduced = node!([fixed(node!(["a", "b", "c", "d"])), "after"]);
         assert_eq!(
             split_like(&alone, &reduced),
             Some(Value::Array(alone.to_vec()))
         );
-        assert_eq!(split_like(&alone[..1], &json!([fixed(json!(["a"]))])), None);
+        assert_eq!(split_like(&alone[..1], &node!([fixed(node!(["a"]))])), None);
         assert_eq!(split_like(&alone[..2], &reduced), None);
     }
 
     #[test]
     fn a_joined_static_splits_in_order() {
-        let fixed = json!({"kind":"Static","args":{"affected":1,"changes":["a","b","c"]}});
-        let views = split_statics(&json!([fixed, "after"]), false);
+        let fixed = node!({"kind":"Static","args":{"affected":1,"changes":["a","b","c"]}});
+        let views = split_statics(&node!([fixed, "after"]), false);
         let changes = |view: &Value| -> Vec<Value> {
             view.as_array()
                 .unwrap()
@@ -393,26 +393,26 @@ mod tests {
         assert_eq!(views.len(), 3);
         assert_eq!(
             changes(&views[0]),
-            vec![json!(["a"]), json!(["b"]), json!(["c"]), Value::Null]
+            vec![node!(["a"]), node!(["b"]), node!(["c"]), Value::Null]
         );
         assert_eq!(
             changes(&views[1]),
-            vec![json!(["a"]), json!(["b", "c"]), Value::Null]
+            vec![node!(["a"]), node!(["b", "c"]), Value::Null]
         );
         assert_eq!(
             changes(&views[2]),
-            vec![json!(["a", "b"]), json!(["c"]), Value::Null]
+            vec![node!(["a", "b"]), node!(["c"]), Value::Null]
         );
         assert!(
-            split_statics(&json!([{"kind":"Static","args":{"changes":["a"]}}]), false).is_empty()
+            split_statics(&node!([{"kind":"Static","args":{"changes":["a"]}}]), false).is_empty()
         );
     }
 
     #[test]
     fn a_trigger_on_either_event_splits_per_event_in_both_orders() {
-        let event = |name: &str| json!({"Object":{"event":name}});
+        let event = |name: &str| node!({"Object":{"event":name}});
         let mut joined = trigger("Blocks", 1);
-        joined["args"]["event"] = json!({"AnyOf":[event("Blocks"), event("Dies")]});
+        joined["args"]["event"] = node!({"AnyOf":[event("Blocks"), event("Dies")]});
         let events = |view: &Value| -> Vec<Value> {
             view.as_array()
                 .unwrap()
@@ -420,7 +420,7 @@ mod tests {
                 .map(|item| item["args"]["event"].clone())
                 .collect()
         };
-        let views = split_events(&json!([joined.clone(), "after"]));
+        let views = split_events(&node!([joined.clone(), "after"]));
         assert_eq!(views.len(), 2);
         assert_eq!(
             events(&views[0]),
@@ -431,22 +431,22 @@ mod tests {
             vec![event("Dies"), event("Blocks"), Value::Null]
         );
         assert_eq!(views[0][0]["args"]["body"], 1);
-        joined["args"]["event"] = json!({"AnyOf":[event("a"), event("b"), event("c")]});
-        let views = split_events(&json!([joined]));
+        joined["args"]["event"] = node!({"AnyOf":[event("a"), event("b"), event("c")]});
+        let views = split_events(&node!([joined]));
         assert_eq!(views.len(), EVENT_SPLITS);
         assert_eq!(
             events(&views[1]),
-            vec![json!({"AnyOf":[event("a"), event("b")]}), event("c")]
+            vec![node!({"AnyOf":[event("a"), event("b")]}), event("c")]
         );
         assert_eq!(
             events(&views[2]),
-            vec![event("c"), json!({"AnyOf":[event("a"), event("b")]})]
+            vec![event("c"), node!({"AnyOf":[event("a"), event("b")]})]
         );
         assert_eq!(
             events(&views[3]),
-            vec![json!({"AnyOf":[event("a"), event("c")]}), event("b")]
+            vec![node!({"AnyOf":[event("a"), event("c")]}), event("b")]
         );
         assert_eq!(events(&views[9]), vec![event("b"), event("c"), event("a")]);
-        assert!(split_events(&json!([trigger("Blocks", 1)])).is_empty());
+        assert!(split_events(&node!([trigger("Blocks", 1)])).is_empty());
     }
 }

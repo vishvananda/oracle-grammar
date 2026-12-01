@@ -87,7 +87,7 @@ impl Engine {
             .readings
             .into_iter()
             .map(|reading| {
-                let abilities: Vec<ir::Ability> = serde_json::from_value(reading)
+                let abilities: Vec<ir::Ability> = crate::model::value::from_value(reading)
                     .map_err(|error| Refusal::Binding(error.to_string()))?;
                 if abilities.is_empty() {
                     return Err(Refusal::Binding("empty sticker ability reading".into()));
@@ -130,7 +130,8 @@ impl Engine {
             let cost = ticket_cost(cost).ok();
             match sticker {
                 ir::Sticker::Abilities { tickets, abilities } if cost == Some(*tickets) => {
-                    let abilities = serde_json::to_value(abilities).map_err(|e| e.to_string())?;
+                    let abilities =
+                        crate::model::value::to_value(abilities).map_err(|e| e.to_string())?;
                     let Some(row) = self.trail_of("", &abilities, body)? else {
                         return Ok(None);
                     };
@@ -187,7 +188,8 @@ impl Engine {
                 }
                 ir::Sticker::Abilities { tickets, abilities } => {
                     let text = if let Some(row) = row_trail {
-                        let value = serde_json::to_value(abilities).map_err(|e| e.to_string())?;
+                        let value =
+                            crate::model::value::to_value(abilities).map_err(|e| e.to_string())?;
                         self.print_trail("", &value, row)?
                             .filter(|text| !text.contains('\n'))
                     } else {
@@ -206,13 +208,13 @@ impl Engine {
             rows.push(format!("{} — {text}", "{TK}".repeat(tickets as usize)));
         }
         let text = rows.join("\n");
-        let wanted = serde_json::to_value(&card).map_err(|e| e.to_string())?;
+        let wanted = crate::model::value::to_value(&card).map_err(|e| e.to_string())?;
         let Ok(readings) = self.parse_sticker_sheet(&name, &text) else {
             return Ok(None);
         };
         if readings
             .iter()
-            .all(|reading| serde_json::to_value(reading).ok().as_ref() == Some(&wanted))
+            .all(|reading| crate::model::value::to_value(reading).ok().as_ref() == Some(&wanted))
         {
             return Ok(Some((name, text)));
         }
@@ -220,7 +222,7 @@ impl Engine {
     }
 
     fn print_sticker_abilities(&self, abilities: &[ir::Ability]) -> Result<Option<String>, String> {
-        let value = serde_json::to_value(abilities).map_err(|error| error.to_string())?;
+        let value = crate::model::value::to_value(abilities).map_err(|error| error.to_string())?;
         let wanted = super::canonical_abilities(&value)?;
         let verifies = |text: &str| {
             !text.contains('\n')

@@ -3,7 +3,7 @@
 //! follow explicit structural origins; no numeric ID identifies a scope.
 use super::{document, syntax::Node};
 use crate::ir_schema::{Fields, TypeDef};
-use serde_json::Value;
+use crate::value::Value;
 pub(super) fn old_address(n: &Node) -> bool {
     match n {
         Node::Name(name) | Node::Scalar(Value::String(name)) => matches!(
@@ -104,6 +104,6 @@ pub(super) fn legacy_type(name: &str) -> Option<&'static TypeDef> {
 }
 
 pub(super) fn address(tagged: Value) -> Result<Value, String> {
-    let old = serde_json::json!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":tagged,"entry":crate::movement::legacy::EntrySpec::default(),"face_down":false,"terms":crate::ir::MovementTerms::default()}});
+    let old = crate::value::node!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":tagged,"entry":crate::movement::legacy::EntrySpec::default(),"face_down":false,"terms":crate::ir::MovementTerms::default()}});
     Ok(upgrade("Operation::Move", old)?["args"]["destination"].take())
 }

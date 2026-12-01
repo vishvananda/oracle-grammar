@@ -1,9 +1,9 @@
 //! A target becomes a referent for the following words. Its own filter can
 //! mention earlier objects without accidentally naming the target being defined.
 use super::{Found, Scope, Step, at_path, filters::Context, symbol_name};
-use serde_json::Value;
+use crate::model::value::Value;
 
-pub(super) type TargetIntroduction = ((u64, String), usize);
+pub(super) type TargetIntroduction = ((u64, Value), usize);
 type Introduced = Vec<TargetIntroduction>;
 
 /// Read already assigned target addresses without changing pending specs.
@@ -27,13 +27,14 @@ pub(super) fn bound_reference(
         if symbol_name(value) == Some("target") {
             let key = (
                 value["at"].as_u64().ok_or("target reference position")?,
-                value["args"][0].to_string(),
+                value["args"][0].clone(),
             );
             let (_, slot) = introduced
                 .iter()
                 .find(|(seen, _)| *seen == key)
                 .ok_or("player amount names an unavailable target")?;
-            *value = serde_json::json!(base.checked_add(*slot).ok_or("target slot overflow")?);
+            *value =
+                crate::model::value::node!(base.checked_add(*slot).ok_or("target slot overflow")?);
             return Ok(());
         }
         match value {
@@ -61,7 +62,7 @@ pub(super) fn bound_reference(
 pub(super) fn target_footprint(root: &Value) -> Result<(usize, usize), String> {
     fn walk(
         value: &Value,
-        keys: &mut std::collections::HashSet<(u64, String)>,
+        keys: &mut std::collections::HashSet<(u64, Value)>,
         depth: usize,
         work: &mut usize,
     ) -> Result<(), String> {
@@ -71,10 +72,7 @@ pub(super) fn target_footprint(root: &Value) -> Result<(usize, usize), String> {
         *work -= 1;
         let symbol = symbol_name(value);
         if symbol == Some("target") {
-            keys.insert((
-                value["at"].as_u64().unwrap_or(0),
-                value["args"][0].to_string(),
-            ));
+            keys.insert((value["at"].as_u64().unwrap_or(0), value["args"][0].clone()));
         }
         if matches!(
             crate::traverse::boundary(value),
@@ -161,10 +159,10 @@ pub(super) fn introduce(
     // owns identity, independently of when its specification becomes ready.
     let key = (
         node["at"].as_u64().unwrap_or(item.at),
-        node["args"][0].to_string(),
+        node["args"][0].clone(),
     );
     if let Some((_, slot)) = introduced.iter().find(|(seen, _)| *seen == key) {
-        *node = serde_json::json!(scope.target_base + slot);
+        *node = crate::model::value::node!(scope.target_base + slot);
         return Ok(());
     }
     let slot = scope.targets.len();
@@ -419,13 +417,13 @@ pub(super) fn bind_link(root: &mut Value, path: &[Step], name: &str) -> Result<b
     }
     let proven = name != "last_exiled_creature" || creature_link(root, path);
     let node = at_path(root, path).ok_or("linked card reference path")?;
-    if node["args"][0] != serde_json::json!({"kind":"Source"}) {
+    if node["args"][0] != crate::model::value::node!({"kind":"Source"}) {
         return Err("the implicit last-exiled link needs this ability's holder".into());
     }
     if !proven {
         return Err("a filtered last-exiled creature needs a proving condition".into());
     }
-    *node = serde_json::json!({"kind":"Earlier","args":{"what":"LastExiled","by":null}});
+    *node = crate::model::value::node!({"kind":"Earlier","args":{"what":"LastExiled","by":null}});
     Ok(true)
 }
 
@@ -456,8 +454,9 @@ fn earlier_creature(condition: &Value) -> bool {
             .is_some_and(|v| !v.is_empty() && v.iter().all(earlier_creature)),
         Some("ObjectMatches") => {
             args["object"]
-                == serde_json::json!({"kind":"Earlier","args":{"what":"LastExiled","by":null}})
-                && args["filter"] == serde_json::json!({"kind":"CardType","args":"Creature"})
+                == crate::model::value::node!({"kind":"Earlier","args":{"what":"LastExiled","by":null}})
+                && args["filter"]
+                    == crate::model::value::node!({"kind":"CardType","args":"Creature"})
         }
         _ => false,
     }
@@ -521,7 +520,7 @@ impl Contexts {
             slot.is_some() && path.len() > parent.len() && path.starts_with(parent)
         })?;
         let slot = slot.as_ref()?;
-        Some(serde_json::json!({"kind":"Target","args":{"slot":slot,"index":0}}))
+        Some(crate::model::value::node!({"kind":"Target","args":{"slot":slot,"index":0}}))
     }
 }
 
@@ -598,14 +597,14 @@ fn created_host_choice(root: &mut Value, attach: &[Step]) -> Option<Vec<Step>> {
 #[cfg(test)]
 mod token_attachment_tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn created_host_context_requires_adjacent_choice_and_matching_host() {
-        let choice = json!({"kind":"Effect","args":{"result":1,"operation":{
+        let choice = node!({"kind":"Effect","args":{"result":1,"operation":{
             "kind":"ChooseObjects","args":{"objects":{"$sym":"created_reference_single"}}
         }}});
-        let attach = json!({"kind":"Effect","args":{"operation":{
+        let attach = node!({"kind":"Effect","args":{"operation":{
             "kind":"Attach","args":{"host":{"kind":"Result","args":{
                 "result":1,"phase":"After","index":0
             }}}
@@ -616,15 +615,15 @@ mod token_attachment_tests {
             Step::Key("args".into()),
             Step::Key("operation".into()),
         ];
-        let mut root = json!({"instructions":[choice,attach]});
+        let mut root = node!({"instructions":[choice,attach]});
         assert!(created_host_choice(&mut root, &path).is_some());
-        root["instructions"][1]["args"]["operation"]["args"]["host"]["args"]["result"] = json!(7);
+        root["instructions"][1]["args"]["operation"]["args"]["host"]["args"]["result"] = node!(7);
         assert!(created_host_choice(&mut root, &path).is_none());
-        root["instructions"][1]["args"]["operation"]["args"]["host"]["args"]["result"] = json!(1);
+        root["instructions"][1]["args"]["operation"]["args"]["host"]["args"]["result"] = node!(1);
         root["instructions"][0]["args"]["operation"]["args"]["objects"] =
-            json!({"kind":"Created","args":0});
+            node!({"kind":"Created","args":0});
         assert!(created_host_choice(&mut root, &path).is_none());
-        let mut wrong_array = json!({"other":root["instructions"]});
+        let mut wrong_array = node!({"other":root["instructions"]});
         let mut wrong_path = path;
         wrong_path[0] = Step::Key("other".into());
         assert!(created_host_choice(&mut wrong_array, &wrong_path).is_none());
@@ -634,11 +633,11 @@ mod token_attachment_tests {
 #[cfg(test)]
 mod nested_target_tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn nested_target_registers_before_its_containing_specification() {
-        let value = json!({"$sym":"target","at":2,"args":[{
+        let value = node!({"$sym":"target","at":2,"args":[{
             "kind":"Object","filter":{"$sym":"target","at":7,"args":[{"kind":"Player"}]}
         }]});
         let mut found = Vec::new();
@@ -659,7 +658,7 @@ mod nested_target_tests {
 
     #[test]
     fn scheduling_does_not_merge_distinct_written_target_occurrences() {
-        let mut root = json!({
+        let mut root = node!({
             "left":{"$sym":"target","at":2,"args":[{"kind":"Player"}]},
             "right":{"$sym":"target","at":3,"args":[{"kind":"Player"}]}
         });
@@ -688,8 +687,8 @@ mod nested_target_tests {
 
     #[test]
     fn inverse_dependency_order_is_bounded_and_independent_targets_keep_their_order() {
-        let independent = json!({"slot":0,"kind":"Player"});
-        let dependent = json!({"slot":1,"filter":{"kind":"ControlledBy","args":{
+        let independent = node!({"slot":0,"kind":"Player"});
+        let dependent = node!({"slot":1,"filter":{"kind":"ControlledBy","args":{
             "kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}
         }}});
         assert_eq!(

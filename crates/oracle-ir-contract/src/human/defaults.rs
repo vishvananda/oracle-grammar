@@ -1,59 +1,61 @@
 //! Semantic defaults shared by the readable codec and the block editor.
+use crate::value::{Value, node};
 use crate::{ir::*, ir_schema::Ty};
-use serde_json::{Value, json};
 pub fn type_value(name: &str) -> Option<Value> {
     Some(match name {
-        "CoinProtocol" => json!("Called"),
-        "CoinCountSource" => json!("Latest"),
+        "CoinProtocol" => node!("Called"),
+        "CoinCountSource" => node!("Latest"),
         "ModeCount" => {
-            json!({"minimum":{"kind":"Constant","args":1},"maximum":{"kind":"Constant","args":1}})
+            node!({"minimum":{"kind":"Constant","args":1},"maximum":{"kind":"Constant","args":1}})
         }
         "ModeRules" => {
-            json!({"repetition":"OnceEach","availability":"Any","surcharge":null,"targets":"MayShare","acceptance":"Required"})
+            node!({"repetition":"OnceEach","availability":"Any","surcharge":null,"targets":"MayShare","acceptance":"Required"})
         }
-        "ModeMechanism" => json!({"Announced":{"chooser":"Controller","method":"PlayerChoice"}}),
-        "ModeChooser" => json!("Controller"),
-        "ModePicking" => json!("PlayerChoice"),
-        "ModeRepetition" => json!("OnceEach"),
-        "ModeAvailability" => json!("Any"),
-        "ModeTargetPolicy" => json!("MayShare"),
-        "ModeAcceptance" => json!("Required"),
-        "Announcement" => json!({"targets":[],"modes":null}),
-        "ActivationLimits" => serde_json::to_value(ActivationLimits::unrestricted()).unwrap(),
-        "TriggerLimits" => json!({"per_turn":null,"total":null}),
-        "EntrySpec" => serde_json::to_value(crate::movement::legacy::EntrySpec::default()).unwrap(),
-        "BattlefieldArrival" => serde_json::to_value(BattlefieldArrival::default()).unwrap(),
-        "ExileArrival" => serde_json::to_value(ExileArrival::default()).unwrap(),
-        "CardArrival" => serde_json::to_value(CardArrival::default()).unwrap(),
-        "LibraryChooser" => json!("Owners"),
-        "ExileVisibility" => json!("FaceUp"),
-        "ConjurePosition" => json!("Random"),
-        "MovementOrder" => json!("DestinationDefault"),
-        "MovementTerms" => serde_json::to_value(MovementTerms::default()).unwrap(),
+        "ModeMechanism" => node!({"Announced":{"chooser":"Controller","method":"PlayerChoice"}}),
+        "ModeChooser" => node!("Controller"),
+        "ModePicking" => node!("PlayerChoice"),
+        "ModeRepetition" => node!("OnceEach"),
+        "ModeAvailability" => node!("Any"),
+        "ModeTargetPolicy" => node!("MayShare"),
+        "ModeAcceptance" => node!("Required"),
+        "Announcement" => node!({"targets":[],"modes":null}),
+        "ActivationLimits" => crate::value::to_value(ActivationLimits::unrestricted()).unwrap(),
+        "TriggerLimits" => node!({"per_turn":null,"total":null}),
+        "EntrySpec" => {
+            crate::value::to_value(crate::movement::legacy::EntrySpec::default()).unwrap()
+        }
+        "BattlefieldArrival" => crate::value::to_value(BattlefieldArrival::default()).unwrap(),
+        "ExileArrival" => crate::value::to_value(ExileArrival::default()).unwrap(),
+        "CardArrival" => crate::value::to_value(CardArrival::default()).unwrap(),
+        "LibraryChooser" => node!("Owners"),
+        "ExileVisibility" => node!("FaceUp"),
+        "ConjurePosition" => node!("Random"),
+        "MovementOrder" => node!("DestinationDefault"),
+        "MovementTerms" => crate::value::to_value(MovementTerms::default()).unwrap(),
         _ => return None,
     })
 }
 pub fn field(owner: &str, key: &str, ty: &Ty) -> Option<Value> {
     if owner == "Expr::ObjectProperty" && key == "information" {
-        return Some(json!("CurrentOrLastKnown"));
+        return Some(node!("CurrentOrLastKnown"));
     }
     if owner == "Operation::Counter" && key == "destination" {
         return Some(
-            serde_json::to_value(MovementDestination::OwnersGraveyard(CardArrival::default()))
+            crate::value::to_value(MovementDestination::OwnersGraveyard(CardArrival::default()))
                 .unwrap(),
         );
     }
     if owner == "KeywordAction::Amass" && key == "creature_type" {
-        return Some(json!("Zombie"));
+        return Some(node!("Zombie"));
     }
     if key == "schema_version" && matches!(owner, "Card" | "UnifiedCard") {
-        return Some(json!(SCHEMA_VERSION));
+        return Some(node!(SCHEMA_VERSION));
     }
     if owner == "UnifiedCard" && key == "layout" {
-        return Some(json!("Card"));
+        return Some(node!("Card"));
     }
     if owner == "TargetSpec" && key == "count" {
-        return Some(json!({"Exactly":{"kind":"Constant","args":1}}));
+        return Some(node!({"Exactly":{"kind":"Constant","args":1}}));
     }
     if matches!(
         owner,
@@ -63,26 +65,26 @@ pub fn field(owner: &str, key: &str, ty: &Ty) -> Option<Value> {
             | "CardArrivalState::Optional"
     ) && key == "decider"
     {
-        return Some(json!({"kind":"AbilityController"}));
+        return Some(node!({"kind":"AbilityController"}));
     }
     if owner == "FaceDownAs" && key == "artifact" {
-        return Some(json!(false));
+        return Some(node!(false));
     }
     if key == "preventable" {
-        return Some(json!(true));
+        return Some(node!(true));
     }
     if key == "regeneration" && owner == "Operation::Destroy" {
-        return Some(json!(true));
+        return Some(node!(true));
     }
     if ty == &Ty::Named("bool".into())
         && (matches!(owner, "EntrySpec" | "BattlefieldArrival")
             || owner == "ActivationLimits"
             || matches!(key, "face_down" | "random" | "into_exile"))
     {
-        return Some(json!(false));
+        return Some(node!(false));
     }
     match ty {
-        Ty::Vec(_) => Some(json!([])),
+        Ty::Vec(_) => Some(node!([])),
         Ty::Option(_) => Some(Value::Null),
         Ty::Named(n) => type_value(n),
         _ => None,

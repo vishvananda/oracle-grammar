@@ -38,7 +38,7 @@ fn its_after_that_spell_names_that_spell() {
         "Kicker {{2}} {REMINDER}\nCounter target spell if its mana value is 2 or less. If this \
          spell was kicked, counter that spell if its mana value is 4 or less instead."
     ));
-    let target = json!({"kind":"Target","args":{"slot":0,"index":0}});
+    let target = node!({"kind":"Target","args":{"slot":0,"index":0}});
     let branch = branch(&reading);
     assert_eq!(conditions(&branch["paid"]), conditions(&branch["unpaid"]));
     assert_eq!(conditions(&branch["paid"]), [target]);
@@ -51,7 +51,7 @@ fn a_player_casting_a_spell_is_any_player() {
         "When a player casts a spell, sacrifice this enchantment and counter that spell.",
     );
     let event = &reading[0]["args"]["event"]["Spell"];
-    assert_eq!(event["players"], json!({"kind":"All"}));
+    assert_eq!(event["players"], node!({"kind":"All"}));
     printed_types(&reading, &["Enchantment"]);
 }
 

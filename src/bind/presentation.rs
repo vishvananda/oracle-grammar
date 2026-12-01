@@ -1,5 +1,5 @@
 //! Presentation belongs to the same ability; it never introduces a rules scope.
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(crate) fn core(mut ability: &Value) -> &Value {
     while ability["kind"] == "WithPresentation" {

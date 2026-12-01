@@ -38,7 +38,7 @@ fn another_players_exiled_top_card_is_tested_in_place() {
     assert_eq!(condition["kind"], "ObjectMatches");
     assert_eq!(
         condition["args"]["object"],
-        json!({"kind":"Result","args":{"result":0,"phase":"After","index":0}})
+        node!({"kind":"Result","args":{"result":0,"phase":"After","index":0}})
     );
     assert_eq!(printed_types(&reading, &["Sorcery"]), text);
 }

@@ -1,6 +1,6 @@
 //! Repeated semantic operands can represent one lexical target occurrence.
 use super::{Step, at_path, slot_uses};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// Add scope-wide forms after the complete old enumeration. Each declared
 /// slot keeps its own exact specification; only its repeated references share
@@ -51,7 +51,7 @@ fn annotated(root: &Value, specs: &[Value], body: &[Step], first: usize) -> Opti
     }
     let longest = plans.iter().map(|(_, uses)| uses.len()).max().unwrap_or(0);
     for (spec, uses) in plans {
-        let marker = json!({"$sym":"target","args":[spec],"at":0});
+        let marker = node!({"$sym":"target","args":[spec],"at":0});
         for path in uses.into_iter().take(first) {
             *at_path(program, &path)? = marker.clone();
         }
@@ -81,17 +81,17 @@ mod tests {
     use super::*;
 
     fn target(slot: u64) -> Value {
-        json!({"kind":"Target","args":{"slot":slot,"index":0}})
+        node!({"kind":"Target","args":{"slot":slot,"index":0}})
     }
 
     fn spec(slot: u64) -> Value {
-        json!({"slot":slot,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
+        node!({"slot":slot,"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
             "count":{"Exactly":{"kind":"Constant","args":1}},
             "filter":{"kind":"CardType","args":"Creature"}})
     }
 
     fn frame(actor: u64, object: u64) -> Value {
-        json!({"args":{"body":{"instructions":[{"kind":"Effect","args":{"result":7,"operation":{"kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"ControllerOf","args":target(actor)}},"action":{"Connive":{"object":target(object),"amount":null}}}}}}]}}})
+        node!({"args":{"body":{"instructions":[{"kind":"Effect","args":{"result":7,"operation":{"kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"ControllerOf","args":target(actor)}},"action":{"Connive":{"object":target(object),"amount":null}}}}}}]}}})
     }
 
     fn operation(value: &Value) -> &Value {
@@ -115,7 +115,7 @@ mod tests {
         for path in uses {
             let mut copy = root.clone();
             *at_path(at_path(&mut copy, &body).unwrap(), &path).unwrap() =
-                json!({"$sym":"target","args":[spec.clone()],"at":0});
+                node!({"$sym":"target","args":[spec.clone()],"at":0});
             original.push(copy);
         }
         original.push(chosen_form(&root, 0, &spec, &body).unwrap());
@@ -161,7 +161,7 @@ mod tests {
         root["args"]["body"]["instructions"]
             .as_array_mut()
             .unwrap()
-            .push(json!({
+            .push(node!({
                 "kind":"GrantAbility","args":{"kind":"Activated","args":{
                     "announcement":{"targets":[],"modes":null},
                     "body":{"instructions":[{"kind":"Effect","args":{"operation":{
@@ -194,7 +194,7 @@ mod tests {
         let body = path_of(&["args", "body"]);
         let mut root = frame(0, 0);
         for index in 0..80 {
-            root["args"]["body"]["instructions"].as_array_mut().unwrap().push(json!({
+            root["args"]["body"]["instructions"].as_array_mut().unwrap().push(node!({
                 "kind":"Effect","args":{"result":8+index,"operation":{
                     "kind":"Destroy","args":{"objects":{"kind":"One","args":target(1)},"regeneration":true}
                 }}
@@ -213,7 +213,7 @@ mod tests {
         let instructions = root["args"]["body"]["instructions"].as_array_mut().unwrap();
         instructions.clear();
         for slot in 0..5 {
-            instructions.push(json!({"kind":"Effect","args":{"result":slot,"operation":{
+            instructions.push(node!({"kind":"Effect","args":{"result":slot,"operation":{
                 "kind":"Destroy","args":{"objects":{"kind":"One","args":target(slot)},"regeneration":true}
             }}}));
         }
@@ -236,10 +236,10 @@ mod tests {
     #[test]
     fn later_uses_can_stay_references_after_the_first_ones_introduce() {
         let effect = |kind: &str| {
-            json!({"kind":"Effect","args":{"result":0,"operation":{"kind":kind,
+            node!({"kind":"Effect","args":{"result":0,"operation":{"kind":kind,
                 "args":{"objects":{"kind":"One","args":target(0)}}}}})
         };
-        let root = json!({"args":{"body":{"instructions":[
+        let root = node!({"args":{"body":{"instructions":[
             effect("Tap"), effect("Goad"), effect("Untap")]}}});
         let body = path_of(&["args", "body"]);
         let forms = correlated(&root, &[spec(0)], &body);
@@ -263,7 +263,7 @@ mod tests {
         indexed["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["action"]["Connive"]
             ["object"]["args"]["index"] = 1.into();
         let mut grouped = spec(0);
-        grouped["count"] = json!({"Exactly":{"kind":"Constant","args":2}});
+        grouped["count"] = node!({"Exactly":{"kind":"Constant","args":2}});
         let paired = correlated(&indexed, &[grouped], &body).remove(0);
         let paired = operation(&paired);
         assert_eq!(paired["actor"]["args"]["args"]["args"]["index"], 0);
@@ -273,11 +273,11 @@ mod tests {
             paired["action"]["Connive"]["object"]
         );
         let mut large = spec(0);
-        large["filter"] = json!({"kind":"Any","terms":vec![Value::Null;17_000]});
+        large["filter"] = node!({"kind":"Any","terms":vec![Value::Null;17_000]});
         assert!(correlated(&frame(0, 0), &[large], &body).is_empty());
         let mut nested = Value::Null;
         for _ in 0..130 {
-            nested = json!({"nested":nested});
+            nested = node!({"nested":nested});
         }
         let mut deep = spec(0);
         deep["filter"] = nested;

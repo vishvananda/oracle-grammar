@@ -3,7 +3,7 @@ use super::walk::{Uses, lossless};
 use crate::ir::{
     EventZone, Instruction, ObjectFilter, ObjectKind, ObjectSet, Operation, PlayerSet, ZoneScope,
 };
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn hand(objects: &ObjectSet) -> Option<&PlayerSet> {
     match objects {
@@ -62,9 +62,10 @@ fn candidate(first: &Value, next: &Value, uses: &Uses, tracing: bool) -> bool {
         return false;
     };
     if let Some(viewer) = viewer {
-        let (Ok(viewer), Ok(player)) =
-            (serde_json::to_value(viewer), serde_json::to_value(&player))
-        else {
+        let (Ok(viewer), Ok(player)) = (
+            crate::value::to_value(viewer),
+            crate::value::to_value(&player),
+        ) else {
             return false;
         };
         if viewer != player {
@@ -77,8 +78,8 @@ fn candidate(first: &Value, next: &Value, uses: &Uses, tracing: bool) -> bool {
     // Typed player identities retain their original ID spelling until the
     // final numbering pass. No interval, branch or independent scope intervenes.
     let (Ok(owner), Ok(selected_owner)) = (
-        serde_json::to_value(owner),
-        serde_json::to_value(selected_owner),
+        crate::value::to_value(owner),
+        crate::value::to_value(selected_owner),
     ) else {
         return false;
     };
@@ -95,7 +96,7 @@ pub(super) fn normalize(items: &mut [Value], uses: &Uses, tracing: bool) -> bool
         let objects = &mut items[index]["args"]["operation"]["args"]["objects"];
         let owner = objects["args"]["scope"]["Players"]["players"].clone();
         let filter = objects["args"]["filter"].take();
-        *objects = json!({"kind":"Matching","args":{
+        *objects = node!({"kind":"Matching","args":{
             "objects":{"kind":"InZone","args":{
                 "objects":{"kind":"Observed","args":result},"zone":"Hand"
             }},

@@ -36,10 +36,10 @@ fn ability(cost: Vec<CostPart>, source: ObjectRef) -> Value {
             }],
         },
     };
-    serde_json::to_value(ability).unwrap()
+    crate::value::to_value(ability).unwrap()
 }
 fn compared(value: Value) -> Value {
-    let mut value = json!([value]);
+    let mut value = node!([value]);
     semantic_abilities(&mut value).unwrap();
     value
 }
@@ -61,7 +61,7 @@ fn exact_source_input_components_compare_equally_but_keep_authored_print_operand
     };
     for cost in [source_cost(), exile] {
         let value = ability(vec![cost.clone()], query());
-        let typed: Ability = serde_json::from_value(value.clone()).unwrap();
+        let typed: Ability = crate::value::from_value(&value).unwrap();
         validate::validate_ability(&typed).unwrap();
         let expected = direct(vec![cost]);
         let actual = compared(value.clone());
@@ -69,7 +69,7 @@ fn exact_source_input_components_compare_equally_but_keep_authored_print_operand
         let mut twice = actual.clone();
         semantic_abilities(&mut twice).unwrap();
         assert_eq!(actual, twice);
-        let mut authored = json!([value]);
+        let mut authored = node!([value]);
         reduced(&mut authored).unwrap();
         assert_eq!(
             authored[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"]["kind"],
@@ -84,12 +84,12 @@ fn performed_after_indexed_nested_and_foreign_payments_remain_distinct() {
     let expected = direct(vec![source_cost()]);
     let path = "/args/body/instructions/0/args/operation/args/source/args";
     for (field, operand) in [
-        ("/objects/args/view", json!("Performed")),
-        ("/objects/args/phase", json!("After")),
-        ("/index", json!(1)),
-        ("/objects/args/component", json!([1])),
-        ("/objects/args/component", json!([0, 0])),
-        ("/objects/args/payment", json!({"Resolution":9})),
+        ("/objects/args/view", node!("Performed")),
+        ("/objects/args/phase", node!("After")),
+        ("/index", node!(1)),
+        ("/objects/args/component", node!([1])),
+        ("/objects/args/component", node!([0, 0])),
+        ("/objects/args/payment", node!({"Resolution":9})),
     ] {
         let mut changed = value.clone();
         *changed.pointer_mut(&(path.to_string() + field)).unwrap() = operand;
@@ -105,7 +105,7 @@ fn performed_after_indexed_nested_and_foreign_payments_remain_distinct() {
         } else {
             source.pointer_mut(field).unwrap()
         };
-        node["unknown"] = json!(true);
+        node["unknown"] = node!(true);
         assert_ne!(compared(changed), expected, "unknown {field}");
     }
 }
@@ -138,7 +138,7 @@ fn source_proof_respects_cost_operands_and_its_work_bound() {
 fn descendant_abilities_cannot_use_their_grantors_activation_payment() {
     let inner = ability(vec![CostPart::TapSymbol], query());
     let mut outer = ability(vec![source_cost()], ObjectRef::Source);
-    outer["args"]["body"]["instructions"][0]["args"]["operation"] = json!({"kind":"CreateEmblem","args":{
+    outer["args"]["body"]["instructions"][0]["args"]["operation"] = node!({"kind":"CreateEmblem","args":{
         "actor":{"kind":"One","args":{"kind":"AbilityController"}},"abilities":[inner]}});
     let actual = compared(outer);
     assert!(actual.to_string().contains("CostObjects"));
@@ -148,17 +148,17 @@ fn descendant_abilities_cannot_use_their_grantors_activation_payment() {
 fn source_input_identity_is_captured_in_delayed_programs_without_changing_the_event() {
     let mut value = ability(vec![source_cost()], query());
     let body = value["args"]["body"].clone();
-    value["args"]["body"]["instructions"][0]["args"]["operation"] = json!({
+    value["args"]["body"]["instructions"][0]["args"]["operation"] = node!({
         "kind":"CreateDelayedTrigger","args":{
             "event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},
             "start":"Immediately","expires":null,"intervening_if":null,"body":body}});
-    let typed: Ability = serde_json::from_value(value.clone()).unwrap();
+    let typed: Ability = crate::value::from_value(&value).unwrap();
     validate::validate_ability(&typed).unwrap();
     let actual = compared(value);
     assert!(!actual.to_string().contains("CostObjects"));
     assert_eq!(
         actual[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["event"],
-        json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+        node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
     );
 }
 
@@ -168,23 +168,23 @@ fn mapped_source_proof_preserves_every_target_and_result_origin() {
         serde_json::from_str(include_str!("../fixtures/extraction-190.json")).unwrap();
     let mut card = crate::migrate::read_json(&packet["records"][0]["card"].to_string()).unwrap();
     let mut value = ability(vec![source_cost()], query());
-    value["args"]["announcement"]["targets"] = json!([{
+    value["args"]["announcement"]["targets"] = node!([{
         "slot":11,"kind":"DamageRecipient","count":{"Exactly":{"kind":"Constant","args":1}},
         "filter":{"kind":"Any"},"players":null,"distribute":null,"constraints":[],"chooser":null}]);
     value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["recipients"] =
-        json!({"kind":"Target","args":{"slot":11,"index":0}});
-    card.faces[0].abilities = vec![serde_json::from_value(value.clone()).unwrap()];
+        node!({"kind":"Target","args":{"slot":11,"index":0}});
+    card.faces[0].abilities = vec![crate::value::from_value(&value).unwrap()];
     let mapped = mapped_unified(&card).unwrap();
     value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"] =
-        json!({"kind":"Source"});
-    card.faces[0].abilities = vec![serde_json::from_value(value).unwrap()];
+        node!({"kind":"Source"});
+    card.faces[0].abilities = vec![crate::value::from_value(value).unwrap()];
     let direct = mapped_unified(&card).unwrap();
     assert_eq!(
-        serde_json::to_value(mapped.card).unwrap(),
-        serde_json::to_value(direct.card).unwrap()
+        crate::value::to_value(mapped.card).unwrap(),
+        crate::value::to_value(direct.card).unwrap()
     );
     assert_eq!(
-        serde_json::to_value(mapped.map).unwrap(),
-        serde_json::to_value(direct.map).unwrap()
+        crate::value::to_value(mapped.map).unwrap(),
+        crate::value::to_value(direct.map).unwrap()
     );
 }

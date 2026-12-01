@@ -20,7 +20,7 @@ fn an_optional_target_is_its_whole_population_in_any_operation() {
     ] {
         let reading = compositional(text);
         let objects = operation(&reading, 0).pointer(field).unwrap();
-        assert_eq!(objects, &json!({"kind":"Targets","args":0}), "{text}");
+        assert_eq!(objects, &node!({"kind":"Targets","args":0}), "{text}");
         assert_eq!(printed_types(&reading, &["Sorcery"]), text);
     }
     let mandatory = compositional("Destroy target creature.");
@@ -38,17 +38,17 @@ fn cards_at_random_are_one_move_of_a_chance_selection() {
     assert_eq!(step["chooser"], "Chance");
     assert_eq!(
         step["count"],
-        json!({"AsManyAsCan":{"kind":"Constant","args":2}})
+        node!({"AsManyAsCan":{"kind":"Constant","args":2}})
     );
-    assert_eq!(step["objects"]["args"]["filter"], json!({"kind":"Any"}));
+    assert_eq!(step["objects"]["args"]["filter"], node!({"kind":"Any"}));
     let action = &selection["args"]["action"]["args"];
-    assert_eq!(action["objects"], json!({"kind":"Prepared","args":0}));
+    assert_eq!(action["objects"], node!({"kind":"Prepared","args":0}));
     let printed = printed_types(&reading, &["Sorcery"]);
     assert!(printed.ends_with("two cards at random from your graveyard to your hand."));
     let single = compositional("Return a card at random from your graveyard to your hand.");
     let pool = &operation(&single, 0)["args"]["steps"][0]["objects"]["args"];
     // The zone already bounds the pool; one random card repeats no zone filter.
-    assert_eq!(pool["filter"], json!({"kind":"Any"}));
+    assert_eq!(pool["filter"], node!({"kind":"Any"}));
 }
 
 #[test]
@@ -73,11 +73,11 @@ fn a_conniving_object_is_the_one_its_controller_connives_with() {
     let keyword = &operation(&reading, 0)["args"];
     assert_eq!(
         keyword["actor"],
-        json!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Source"}}})
+        node!({"kind":"One","args":{"kind":"ControllerOf","args":{"kind":"Source"}}})
     );
     assert_eq!(
         keyword["action"]["Connive"]["object"],
-        json!({"kind":"Source"})
+        node!({"kind":"Source"})
     );
 }
 
@@ -85,12 +85,12 @@ fn legacy_suspect_operation(operation: &mut Value) {
     assert_eq!(operation["kind"], "KeywordEach");
     let objects = &operation["args"]["objects"];
     let object = if objects["kind"] == "Targets" {
-        json!({"kind":"Target","args":{"slot":objects["args"],"index":0}})
+        node!({"kind":"Target","args":{"slot":objects["args"],"index":0}})
     } else {
         assert_eq!(objects["kind"], "One");
         objects["args"].clone()
     };
-    *operation = json!({"kind":"Keyword","args":{
+    *operation = node!({"kind":"Keyword","args":{
         "actor":operation["args"]["actor"],"action":{"Suspect":{"object":object}}
     }});
 }
@@ -116,7 +116,7 @@ fn detain_on_one_object_has_one_reading_and_prints_its_current_target() {
     assert_eq!(detain["kind"], "Keyword");
 
     let mut singleton = reading.clone();
-    singleton[0]["args"]["body"]["instructions"][0]["args"]["operation"] = json!({
+    singleton[0]["args"]["body"]["instructions"][0]["args"]["operation"] = node!({
         "kind":"KeywordEach","args":{
             "actor":detain["args"]["actor"],"action":"Detain","objects":{
                 "kind":"One","args":detain["args"]["action"]["Detain"]["object"]
@@ -138,7 +138,7 @@ fn suspect_has_one_shape_and_preserves_legacy_actor_and_object_operands() {
     validate_abilities(&legacy).unwrap();
     assert_eq!(canonical_abilities(&legacy).unwrap(), reading);
     printed_types(&legacy, &["Sorcery"]);
-    let actor = json!({"kind":"One","args":{"kind":"Target","args":0}});
+    let actor = node!({"kind":"One","args":{"kind":"Target","args":0}});
     legacy[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["actor"] =
         actor.clone();
     let normalized = canonical_abilities(&legacy).unwrap();
@@ -151,7 +151,7 @@ fn suspect_has_one_shape_and_preserves_legacy_actor_and_object_operands() {
     let singular = compositional("Suspect this creature.");
     let mut edited = legacy_suspect(singular, 0);
     edited[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["action"]["Suspect"]
-        ["object"] = json!({"kind":"AttachedTo","args":{"kind":"Source"}});
+        ["object"] = node!({"kind":"AttachedTo","args":{"kind":"Source"}});
     let text = printed_types(&edited, &["Enchantment", "Aura"]);
     assert!(text.to_lowercase().contains("enchanted"), "{text}");
 }
@@ -166,7 +166,7 @@ fn suspect_normalization_preserves_invalid_extra_operands_for_validation() {
         "/0/args/body/instructions/0/args/operation/args/action/Suspect",
     ] {
         let mut legacy = legacy_suspect(reading.clone(), 0);
-        legacy.pointer_mut(path).unwrap()["extra"] = json!({"kind":"GrantingObject"});
+        legacy.pointer_mut(path).unwrap()["extra"] = node!({"kind":"GrantingObject"});
         assert!(validate_abilities(&legacy).is_err());
         crate::model::canonical::abilities(&mut legacy).unwrap();
         assert_eq!(operation(&legacy, 0)["kind"], "Keyword");
@@ -184,7 +184,7 @@ fn suspect_normalization_maps_the_original_target_id_to_its_new_position() {
     ] {
         let reading = compositional(text);
         let legacy = legacy_suspect(reading, 0);
-        let card: ir::UnifiedCard = serde_json::from_value(json!({
+        let card: ir::UnifiedCard = crate::model::value::from_value(node!({
             "schema_version":ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
                 "schema_version":ir::SCHEMA_VERSION,"name":"Context example",
                 "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -201,8 +201,8 @@ fn suspect_normalization_maps_the_original_target_id_to_its_new_position() {
         );
         assert!(mapped.map.introduced.is_empty());
         assert_eq!(
-            serde_json::to_value(mapped.card).unwrap(),
-            serde_json::to_value(canonical::unified(&card).unwrap()).unwrap()
+            crate::model::value::to_value(mapped.card).unwrap(),
+            crate::model::value::to_value(canonical::unified(&card).unwrap()).unwrap()
         );
     }
 }
@@ -272,7 +272,7 @@ fn a_saved_delayed_draw_paragraph_prints_in_its_spells_resolution() {
         .unwrap()
         .pop()
         .unwrap();
-    let mut legacy = json!([prefix, {"kind":"Spell", "args":{
+    let mut legacy = node!([prefix, {"kind":"Spell", "args":{
         "announcement":{"targets":[],"modes":null},"body":{"instructions":[draw]}
     }}]);
     assert_eq!(canonical_abilities(&legacy).unwrap(), reading);
@@ -287,7 +287,7 @@ fn a_saved_delayed_draw_paragraph_prints_in_its_spells_resolution() {
     );
 
     legacy[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["event"]["Turn"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
     assert_eq!(
         canonical_abilities(&legacy)
             .unwrap()
@@ -304,11 +304,11 @@ fn suspecting_a_created_token_uses_the_batch_without_aliasing_its_first_member()
     let produced = reading[0]["args"]["body"]["instructions"][0]["args"]["result"].clone();
     assert_eq!(
         operation(&reading, 1)["args"]["objects"],
-        json!({"kind":"Created","args":produced})
+        node!({"kind":"Created","args":produced})
     );
     printed_types(&reading, &["Sorcery"]);
     let mut first_only = reading.clone();
-    first_only[0]["args"]["body"]["instructions"][1]["args"]["operation"] = json!({"kind":"Keyword","args":{
+    first_only[0]["args"]["body"]["instructions"][1]["args"]["operation"] = node!({"kind":"Keyword","args":{
         "actor":{"kind":"One","args":{"kind":"AbilityController"}},
         "action":{"Suspect":{"object":{"kind":"Result","args":{
             "result":produced,"phase":"After","index":0
@@ -338,12 +338,12 @@ fn goad_duration_keeps_its_permanent_separate_from_its_recipients() {
     assert_eq!(suspect["args"]["objects"], goad["args"]["objects"]);
     assert_eq!(
         goad["args"]["action"]["Goad"]["until"],
-        json!({"WhileOnBattlefield":{"kind":"Source"}})
+        node!({"WhileOnBattlefield":{"kind":"Source"}})
     );
     printed(&reading);
     reading[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["action"]["Goad"]
         ["until"]["WhileOnBattlefield"] =
-        json!({"kind":"AttachedToCurrentOrLastKnown","args":{"kind":"Source"}});
+        node!({"kind":"AttachedToCurrentOrLastKnown","args":{"kind":"Source"}});
     let text = printed_types(&reading, &["Enchantment", "Aura"]);
     assert!(
         text.contains("enchanted") && text.contains("remains"),
@@ -365,10 +365,10 @@ fn a_suspected_condition_names_the_holder_or_creator_that_was_written() {
         let mut tests = Vec::new();
         visit(&reading, "ObjectMatches", &mut tests);
         assert_eq!(tests.len(), 1);
-        assert_eq!(tests[0]["object"], json!({"kind":object}));
+        assert_eq!(tests[0]["object"], node!({"kind":object}));
         assert_eq!(
             tests[0]["filter"],
-            json!({"kind":"Not","args":{"kind":"State","args":"Suspected"}})
+            node!({"kind":"Not","args":{"kind":"State","args":"Suspected"}})
         );
         printed(&reading);
     }
@@ -392,7 +392,7 @@ fn a_card_put_into_a_hand_is_duplicated_as_it_last_existed() {
     let readings = engine().parse("Context example", text).unwrap().readings;
     assert_eq!(readings.len(), 1, "{readings:#?}");
     let card = &operation(&readings[0], 0)["args"]["card"];
-    assert_eq!(card, &json!({"DuplicateLastKnown":{"kind":"EventSubject"}}));
+    assert_eq!(card, &node!({"DuplicateLastKnown":{"kind":"EventSubject"}}));
     // The printer's tree for "that card" here does not bind, though the text reparses;
     // printing this reading is a separate gap.
 }

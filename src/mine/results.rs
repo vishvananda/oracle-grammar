@@ -1,5 +1,5 @@
 //! Conservatively identify unused definitions without depending on canonical ids.
-use serde_json::Value;
+use crate::model::value::Value;
 use std::collections::BTreeSet;
 
 pub(super) fn unread(value: &Value) -> BTreeSet<u64> {
@@ -52,11 +52,11 @@ fn collect(value: &Value, defined: &mut BTreeSet<u64>, mentioned: &mut BTreeSet<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn descending_ids_are_definitions_but_references_and_literal_collisions_are_kept() {
-        let value = json!([
+        let value = node!([
             {"kind":"Effect","args":{"result":4294967295_u64,"operation":{"kind":"Draw"}}},
             {"kind":"Effect","args":{"result":4294967294_u64,"operation":{"kind":"Draw"}}},
             {"kind":"Effect","args":{"result":42,"operation":{"kind":"Draw","args":{"amount":42}}}},

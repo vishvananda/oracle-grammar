@@ -1,11 +1,11 @@
 //! An unqualified graveyard introduces no player; a lexical controller may.
 //! Evidence is evaluated before binding and never duplicates target producers.
 use super::{Scope, controller_role, presentation, symbol_name};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn synthetic_owner() -> Value {
-    json!({"kind":"OwnedBy","args":{"kind":"All"}})
+    node!({"kind":"OwnedBy","args":{"kind":"All"}})
 }
 fn owns(value: &Value) -> bool {
     if value["kind"] == "OwnedBy" {
@@ -37,7 +37,7 @@ fn proven(filter: &Value) -> Result<bool, String> {
     Ok(!owns(filter) && controller_role::proven(filter, &mut 16_384, 0)?)
 }
 fn native(filter: &Value) -> Value {
-    json!({"ZoneChange":{"objects":crate::functions::conjunction(vec![filter.clone(), synthetic_owner()]),"from":"Battlefield","to":"Graveyard"}})
+    node!({"ZoneChange":{"objects":crate::functions::conjunction(vec![filter.clone(), synthetic_owner()]),"from":"Battlefield","to":"Graveyard"}})
 }
 /// Both arguments are evaluated without context binding. Only the native event
 /// survives, so auxiliary object/target symbols are never introduced twice.
@@ -48,7 +48,7 @@ pub(crate) fn annotate(event: &Value, filter: &Value, at: usize) -> Result<Value
         return Err("departure controller event/filter mismatch".into());
     }
     if proven(filter)? {
-        Ok(json!({"$sym":"departure_controller_event","args":[event],"at":at}))
+        Ok(node!({"$sym":"departure_controller_event","args":[event],"at":at}))
     } else {
         Ok(event.clone())
     }
@@ -156,10 +156,10 @@ pub(super) fn prepare(ability: &mut Value) -> Result<bool, String> {
 }
 pub(super) fn seed(scope: &mut Scope, proven: bool) {
     if proven
-        && scope.players.last() == Some(&json!({"kind":"OwnerOf","args":{"kind":"EventSubject"}}))
+        && scope.players.last() == Some(&node!({"kind":"OwnerOf","args":{"kind":"EventSubject"}}))
     {
         *scope.players.last_mut().expect("checked player") =
-            json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}});
+            node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}});
     }
 }
 

@@ -18,7 +18,7 @@ fn an_audit_parse_keeps_one_derivation_per_reading() {
     }
     let mut audited: Vec<Value> = values
         .iter()
-        .map(|value| canonical_abilities(value).unwrap())
+        .map(|value| canonical_abilities(*value).unwrap())
         .collect();
     let mut parsed = engine().parse(name, text).unwrap().readings;
     audited.sort_by_key(Value::to_string);

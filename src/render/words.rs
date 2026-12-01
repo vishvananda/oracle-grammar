@@ -1,10 +1,10 @@
 //! Words for the card: the types its words prefer, and the seeded alternatives that call
 //! it by its own name.
 use crate::grammar::{Alternative, Rule, RuleId, Sym, seeded};
+use crate::model::value::Value;
 use crate::pattern::{Item, Pattern};
 use crate::tokens::lower_first;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use serde_json::Value;
 
 #[derive(Debug, Default)]
 pub struct Words {
@@ -252,7 +252,7 @@ fn strings<'p>(pattern: &'p Pattern, found: &mut Vec<&'p str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn rule(name: &str, words: &[&str], sem: Value) -> Rule {
         Rule {
@@ -269,15 +269,15 @@ mod tests {
 
     #[test]
     fn a_seeded_name_for_the_card_fits_only_the_card_it_names() {
-        let card = json!({"kind": "SameObject", "args": {"kind": "Source"}});
-        let another = json!({"kind": "Not", "args": card});
-        let conjure = json!({"kind": "Conjure", "args": {"name": "Mitotic Slime", "to": card}});
+        let card = node!({"kind": "SameObject", "args": {"kind": "Source"}});
+        let another = node!({"kind": "Not", "args": card});
+        let conjure = node!({"kind": "Conjure", "args": {"name": "Mitotic Slime", "to": card}});
         let words = Words::build(&[
-            rule("vampire", &["Vampire"], json!({"kind": "Subtype"})),
+            rule("vampire", &["Vampire"], node!({"kind": "Subtype"})),
             rule(
                 "words",
                 &["whenever", "attacks", "gets", "conjure", "another"],
-                json!(null),
+                node!(null),
             ),
             rule("t_edgar", &["whenever", "Edgar", "attacks"], card.clone()),
             rule("t_zurgo", &["Zurgo", "attacks"], card.clone()),

@@ -1,11 +1,11 @@
 //! Split a continuous clause into maximal runs with independent evaluation.
 //! Keeping run order makes the inverse linear and preserves every interleaving.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn creature_animation(change: &Value) -> bool {
     (change["kind"] == "AddCardType" && change["args"] == "Creature")
-        || (change["kind"] == "SetCardTypes" && change["args"] == json!(["Creature"]))
+        || (change["kind"] == "SetCardTypes" && change["args"] == node!(["Creature"]))
 }
 
 /// Every creature type is the same set whether it replaces or adds to the old ones.
@@ -36,13 +36,13 @@ pub(crate) fn retain_animation_types(value: &Value) -> Result<Value, String> {
     let mut output = changes.clone();
     for change in &mut output {
         if change["kind"] == "SetCardTypes" && creature_animation(change) {
-            *change = json!({"kind":"AddCardType","args":"Creature"});
+            *change = node!({"kind":"AddCardType","args":"Creature"});
         }
         if change["kind"] == "CreatureTypes" {
             if !matches!(change["args"]["mode"].as_str(), Some("Set" | "Add")) {
                 return Err("retained animation needs set or additive creature types".into());
             }
-            change["args"]["mode"] = json!(if every_creature_type(change) {
+            change["args"]["mode"] = node!(if every_creature_type(change) {
                 "Set"
             } else {
                 "Add"
@@ -88,11 +88,11 @@ fn retained_preimages(value: &Value) -> Vec<Value> {
         .map(|mask| {
             let mut candidate = value.clone();
             if mask & (1 << indices.len()) != 0 {
-                candidate[creature] = json!({"kind":"SetCardTypes","args":["Creature"]});
+                candidate[creature] = node!({"kind":"SetCardTypes","args":["Creature"]});
             }
             for (bit, index) in indices.iter().enumerate() {
                 if mask & (1 << bit) != 0 {
-                    candidate[*index]["args"]["mode"] = json!("Set");
+                    candidate[*index]["args"]["mode"] = node!("Set");
                 }
             }
             candidate
@@ -136,7 +136,7 @@ fn rules(change: &Value) -> bool {
 }
 
 fn evaluation(rule: bool) -> Value {
-    json!(if rule { "LiveObjects" } else { "Snapshot" })
+    node!(if rule { "LiveObjects" } else { "Snapshot" })
 }
 
 fn changes(value: &Value) -> Result<&[Value], String> {
@@ -159,7 +159,7 @@ fn changes(value: &Value) -> Result<&[Value], String> {
 pub(crate) fn parts(template: &Value) -> Result<Value, String> {
     let changes = changes(template)?;
     let mut base = template.clone();
-    base["args"]["operation"]["args"]["changes"] = json!([]);
+    base["args"]["operation"]["args"]["changes"] = node!([]);
     let mut output = Vec::new();
     let mut start = 0;
     while start < changes.len() {
@@ -170,7 +170,7 @@ pub(crate) fn parts(template: &Value) -> Result<Value, String> {
         }
         let mut part = base.clone();
         let fields = &mut part["args"]["operation"]["args"];
-        fields["changes"] = json!(changes[start..end]);
+        fields["changes"] = node!(changes[start..end]);
         fields["evaluation"] = evaluation(rule);
         output.push(part);
         start = end;
@@ -216,8 +216,8 @@ fn combined(value: &Value) -> Option<Value> {
     }) {
         template["args"]["operation"]["args"]["affected"] = affected.clone();
     }
-    template["args"]["operation"]["args"]["changes"] = json!(all);
-    template["args"]["operation"]["args"]["evaluation"] = json!("Snapshot");
+    template["args"]["operation"]["args"]["changes"] = node!(all);
+    template["args"]["operation"]["args"]["evaluation"] = node!("Snapshot");
     Some(template)
 }
 
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn retention_inverse_keeps_mixed_modes_and_has_a_finite_bound() {
-        let mut changes = json!([
+        let mut changes = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":2},"toughness":{"kind":"Constant","args":3}}},
             {"kind":"AddCardType","args":"Creature"},
             {"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Bird"]}}},
@@ -277,33 +277,33 @@ mod tests {
 
     #[test]
     fn explicit_retention_preserves_prior_card_types_after_a_creature_setter() {
-        let original = json!([
+        let original = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":4},"toughness":{"kind":"Constant","args":4}}},
             {"kind":"CreatureTypes","args":{"mode":"Set","types":{"Listed":["Dragon"]}}},
             {"kind":"SetCardTypes","args":["Creature"]}
         ]);
         let kept = retain_animation_types(&original).unwrap();
         assert_eq!(kept[1]["args"]["mode"], "Add");
-        assert_eq!(kept[2], json!({"kind":"AddCardType","args":"Creature"}));
+        assert_eq!(kept[2], node!({"kind":"AddCardType","args":"Creature"}));
         assert!(retained_preimages(&kept).contains(&original));
         for candidate in retained_preimages(&kept) {
             assert_eq!(retain_animation_types(&candidate).unwrap(), kept);
         }
         let mut unsupported = original;
-        unsupported[2]["args"] = json!(["Creature", "Planeswalker"]);
+        unsupported[2]["args"] = node!(["Creature", "Planeswalker"]);
         assert!(retain_animation_types(&unsupported).is_err());
     }
 
     #[test]
     fn retention_keeps_every_creature_type_as_written() {
-        let changes = json!([
+        let changes = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":2},"toughness":{"kind":"Constant","args":2}}},
             {"kind":"AddCardType","args":"Creature"},
             {"kind":"CreatureTypes","args":{"mode":"Set","types":"All"}}
         ]);
         assert_eq!(retain_animation_types(&changes).unwrap(), changes);
         let mut added = changes.clone();
-        added[2]["args"]["mode"] = json!("Add");
+        added[2]["args"]["mode"] = node!("Add");
         assert_eq!(retain_animation_types(&added).unwrap(), changes);
         let preimages = retained_preimages(&changes);
         assert_eq!(preimages.len(), 2);
@@ -312,7 +312,7 @@ mod tests {
     }
 
     fn template(changes: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":0,"operation":{
+        node!({"kind":"Effect","args":{"result":0,"operation":{
             "kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
             "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
             "changes":changes,"duration":"EndOfTurn","evaluation":"Snapshot"}}}})
@@ -324,12 +324,12 @@ mod tests {
             for mask in 0..1 << count {
                 let changes: Vec<Value> = (0..count).map(|i| {
                     if mask >> i & 1 == 1 {
-                        json!({"kind":"Rule","args":{"AttackException":{"ignore":"Defender","defenders":"Any"}}})
+                        node!({"kind":"Rule","args":{"AttackException":{"ignore":"Defender","defenders":"Any"}}})
                     } else {
-                        json!({"kind":"Pump","args":{"power":{"kind":"Constant","args":i},"toughness":{"kind":"Constant","args":1}}})
+                        node!({"kind":"Pump","args":{"power":{"kind":"Constant","args":i},"toughness":{"kind":"Constant","args":1}}})
                     }
                 }).collect();
-                let template = template(json!(changes));
+                let template = template(node!(changes));
                 let split = parts(&template).unwrap();
                 assert_eq!(combined(&split), Some(template));
             }
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn inverse_refuses_mismatched_subjects_durations_and_evaluation() {
-        let input = template(json!([
+        let input = template(node!([
             {"kind":"Pump","args":{"power":{"kind":"Constant","args":1},"toughness":{"kind":"Constant","args":1}}},
             {"kind":"Rule","args":{"AttackException":{"ignore":"Defender","defenders":"Any"}}}
         ]));
@@ -347,20 +347,20 @@ mod tests {
             split[1]["args"]["operation"]["args"][field] = Value::Null;
             assert!(combined(&split).is_none(), "{field}");
         }
-        assert!(parts(&template(json!([]))).is_err());
-        assert!(combined(&json!([])).is_none());
+        assert!(parts(&template(node!([]))).is_err());
+        assert!(combined(&node!([])).is_none());
     }
 
     #[test]
     fn inverse_preserves_one_target_introduction_in_the_shared_subject() {
-        let mut input = template(json!([
+        let mut input = template(node!([
             {"kind":"Pump","args":{"power":{"kind":"Constant","args":1},"toughness":{"kind":"Constant","args":1}}},
             {"kind":"Rule","args":{"AttackException":{"ignore":"Defender","defenders":"Any"}}}
         ]));
-        input["args"]["operation"]["args"]["affected"] = json!({"Objects":{"kind":"One","args":{
+        input["args"]["operation"]["args"]["affected"] = node!({"Objects":{"kind":"One","args":{
             "kind":"Target","args":{"slot":0,"index":0}}}});
         let mut split = parts(&input).unwrap();
-        let mention = json!({"$sym":"target","at":0,"args":[{"slot":0}]});
+        let mention = node!({"$sym":"target","at":0,"args":[{"slot":0}]});
         split[1]["args"]["operation"]["args"]["affected"]["Objects"]["args"]["args"]["slot"] =
             mention.clone();
         let restored = combined(&split).unwrap();

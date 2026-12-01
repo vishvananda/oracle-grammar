@@ -1,7 +1,7 @@
 //! One pass with optional allocator counters, separate from elapsed-time claims.
 use oracle_ir_grammar::engine::{Engine, Parsed, Refusal};
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::render::Work;
-use serde_json::{Value, json};
 
 mod profile_support;
 use profile_support::{Card, read};
@@ -64,7 +64,7 @@ fn phase_enumerate(engine: &Engine, cards: &[Card]) -> Work {
 
 fn reading(result: &Option<Read>) -> Value {
     match result {
-        Some(Ok(parsed)) => json!({
+        Some(Ok(parsed)) => node!({
             "readings": parsed.readings,
             "counters": {
                 "steps": parsed.counters.steps,
@@ -73,8 +73,8 @@ fn reading(result: &Option<Read>) -> Value {
                 "first_prunes": parsed.counters.first_prunes,
             },
         }),
-        Some(Err(error)) => json!({"refusal": format!("{error:?}")}),
-        None => json!({"error": "missing driver result"}),
+        Some(Err(error)) => node!({"refusal": format!("{error:?}")}),
+        None => node!({"error": "missing driver result"}),
     }
 }
 
@@ -113,7 +113,7 @@ fn run() -> Result<(), String> {
         .zip(parses)
         .zip(prints.iter())
         .map(|((card, parsed), printed)| {
-            json!({"name": card.name, "text": card.text,
+            node!({"name": card.name, "text": card.text,
                 "parse": reading(&parsed), "print": printed})
         })
         .collect();
@@ -121,10 +121,10 @@ fn run() -> Result<(), String> {
         .iter()
         .zip(reparses)
         .map(
-            |((name, text), parsed)| json!({"name": name, "text": text, "parse": reading(&parsed)}),
+            |((name, text), parsed)| node!({"name": name, "text": text, "parse": reading(&parsed)}),
         )
         .collect();
-    let report = json!({
+    let report = node!({
         "sample_cards": sampled, "stride": STRIDE, "cards": rows,
         "reparsed": reread, "rules": engine.rule_count(),
         "print_cap": 1, "enumeration_cap": 8,

@@ -1,7 +1,7 @@
 //! Corpus preparation shared by the timing and allocation drivers.
 use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::presentation_free;
-use serde_json::Value;
+use oracle_ir_grammar::model::value::Value;
 use std::collections::BTreeSet;
 
 pub struct Card {

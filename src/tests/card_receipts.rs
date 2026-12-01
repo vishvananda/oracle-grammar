@@ -25,7 +25,7 @@ fn result_of(reading: &Value, operation: &str) -> Value {
 }
 
 fn query(objects: Value) -> Value {
-    json!({"kind":"Query","args":{"objects":objects,"index":0}})
+    node!({"kind":"Query","args":{"objects":objects,"index":0}})
 }
 
 fn refused(text: &str) {
@@ -44,7 +44,7 @@ fn a_revealed_card_is_the_observed_card() {
     let reveal = result_of(&reading, "Reveal");
     assert_eq!(
         measured(&reading, "ManaValue"),
-        [query(json!({"kind":"Observed","args":reveal}))]
+        [query(node!({"kind":"Observed","args":reveal}))]
     );
     printed(&reading);
 }
@@ -58,7 +58,7 @@ fn a_random_hand_reveal_and_its_typed_noun_are_the_observed_card() {
          gets +X/+X until end of turn, where X is the revealed card's mana value.",
     ] {
         let reading = compositional(text);
-        let reveal = query(json!({"kind":"Observed","args":result_of(&reading, "RevealFromHand")}));
+        let reveal = query(node!({"kind":"Observed","args":result_of(&reading, "RevealFromHand")}));
         // "+X/+X" measures the same card once for each characteristic.
         let measures = measured(&reading, "ManaValue");
         assert!(
@@ -82,7 +82,7 @@ fn a_discarded_card_is_its_information_before_the_discard() {
         assert_eq!(
             measured(&reading, "ManaValue"),
             [query(
-                json!({"kind":"Transition","args":{"result":discard,"phase":"Before"}})
+                node!({"kind":"Transition","args":{"result":discard,"phase":"Before"}})
             )],
             "{text}"
         );
@@ -112,7 +112,7 @@ fn a_moved_target_stays_the_target() {
         let reading = compositional(text);
         assert_eq!(
             measured(&reading, property),
-            [json!({"kind":"Target","args":{"slot":0,"index":0}})],
+            [node!({"kind":"Target","args":{"slot":0,"index":0}})],
             "{text}"
         );
         printed(&reading);
@@ -127,7 +127,7 @@ fn a_paid_card_is_the_payment_input() {
     let payment = result_of(&reading, "PayCost");
     assert_eq!(
         measured(&reading, "ManaValue"),
-        [query(json!({"kind":"CostObjects","args":{
+        [query(node!({"kind":"CostObjects","args":{
             "payment":{"Resolution":payment},"component":[0],"view":"Inputs","phase":"Before"
         }}))]
     );
@@ -155,7 +155,7 @@ fn a_bare_pronoun_after_a_reveal_is_the_revealed_card_not_this_spell() {
     let reveal = result_of(&reading, "Reveal");
     assert_eq!(
         measured(&reading, "ManaValue"),
-        [query(json!({"kind":"Observed","args":reveal}))]
+        [query(node!({"kind":"Observed","args":reveal}))]
     );
     printed_types(&reading, &["Sorcery"]);
 }
@@ -167,9 +167,9 @@ fn a_tested_and_measured_pronoun_reaches_past_a_draw_to_the_revealed_card() {
     let text = "Reveal the top card of your library. If it's a creature card, you draw cards \
                 equal to its power and you gain life equal to its toughness.";
     let readings = engine().parse("Context example", text).unwrap().readings;
-    let source = json!({"kind":"Source"});
+    let source = node!({"kind":"Source"});
     let exact = readings.iter().find(|reading| {
-        let reveal = json!({"kind":"Observed","args":result_of(reading, "Reveal")});
+        let reveal = node!({"kind":"Observed","args":result_of(reading, "Reveal")});
         let observed = query(reveal.clone());
         let mut counted = Vec::new();
         visit(reading, "Matching", &mut counted);

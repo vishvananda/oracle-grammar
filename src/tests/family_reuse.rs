@@ -1,10 +1,12 @@
 use super::*;
-use serde_json::json;
+use crate::model::value::node;
 use std::io::Cursor;
 
 fn case() -> Case {
-    serde_json::from_value(json!({"name": "Example", "text": "Draw a card.", "default":true}))
-        .unwrap()
+    crate::model::value::from_value(
+        node!({"name": "Example", "text": "Draw a card.", "default":true}),
+    )
+    .unwrap()
 }
 
 fn identity() -> Identity {
@@ -50,7 +52,7 @@ fn reuse_is_specific_to_assertions_and_effective_mode() {
     assert_eq!(different_mode.result, Ok(2));
     assert!(matches!(different_mode.decision, Decision::Rerun(_)));
 
-    case.expected = Some(json!([]));
+    case.expected = Some(node!([]));
     let different_assertion = reuse.check(&case, true, |_| Err("new failure".into()));
     assert_eq!(different_assertion.result, Err("new failure".into()));
     assert!(matches!(different_assertion.decision, Decision::Rerun(_)));

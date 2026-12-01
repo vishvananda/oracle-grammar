@@ -2,8 +2,8 @@
 //! in an IR, print it and read it back; corrupt a text and require a refusal.
 use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::{Engine, canonical_abilities};
+use oracle_ir_grammar::model::value::{Value, node};
 use serde::Serialize;
-use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
@@ -106,10 +106,10 @@ fn changed(old: &Value, family: &str) -> Option<Value> {
     }
     let name = old["args"].as_str();
     match old["kind"].as_str()? {
-        "Color" => Some(json!({"kind": "Color", "args": next_of(&COLORS, name?)?})),
-        "CardType" => Some(json!({"kind": "CardType", "args": next_of(&TYPES, name?)?})),
-        "Subtype" => Some(json!({"kind": "Subtype", "args": next_of(&SUBTYPES, name?)?})),
-        "Constant" => Some(json!({"kind": "Constant", "args": old["args"].as_i64()? + 1})),
+        "Color" => Some(node!({"kind": "Color", "args": next_of(&COLORS, name?)?})),
+        "CardType" => Some(node!({"kind": "CardType", "args": next_of(&TYPES, name?)?})),
+        "Subtype" => Some(node!({"kind": "Subtype", "args": next_of(&SUBTYPES, name?)?})),
+        "Constant" => Some(node!({"kind": "Constant", "args": old["args"].as_i64()? + 1})),
         _ => None,
     }
 }
@@ -143,7 +143,7 @@ fn renumbered(value: &mut Value, old: &Value, new: &Value) -> bool {
             }
             if object.contains_key("Amount") && is_mana_unit(&Value::Object(object.clone()), old) {
                 let unit = Value::Object(object.clone());
-                *value = json!({"All": [unit, unit]});
+                *value = node!({"All": [unit, unit]});
                 return true;
             }
             let target = object.contains_key("slot");
@@ -199,13 +199,13 @@ fn first_difference(got: &Value, wanted: &Value) -> Value {
             (Value::Object(a), Value::Object(b)) if a.len() == b.len() => a
                 .iter()
                 .find_map(|(key, part)| walk(part, b.get(key)?, format!("{path}.{key}")))
-                .or_else(|| Some(json!([path, got, wanted]))),
+                .or_else(|| Some(node!([path, got, wanted]))),
             (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a
                 .iter()
                 .zip(b)
                 .find_map(|(a, b)| walk(a, b, format!("{path}[]")))
-                .or_else(|| Some(json!([path, got, wanted]))),
-            _ => Some(json!([path, got, wanted])),
+                .or_else(|| Some(node!([path, got, wanted]))),
+            _ => Some(node!([path, got, wanted])),
         }
     }
     walk(got, wanted, String::new()).unwrap_or(Value::Null)
@@ -270,11 +270,11 @@ fn perturbed(
                     Ok(parsed) => parsed
                         .readings
                         .first()
-                        .map_or(json!("no reading"), |reading| {
+                        .map_or(node!("no reading"), |reading| {
                             first_difference(reading, &wanted)
                         }),
                     Err(refused) => {
-                        json!(format!("{refused:?}").chars().take(60).collect::<String>())
+                        node!(format!("{refused:?}").chars().take(60).collect::<String>())
                     }
                 });
                 let mut failing = None;
@@ -286,12 +286,12 @@ fn perturbed(
                             let printed = engine.render(name, &was, types, 4)?;
                             let changed = ability != was.get(0).unwrap_or(&Value::Null);
                             let tries = engine.enumerated(name, &one, types, 16, &[])?.texts;
-                            failing = Some(json!([at, changed, printed.first(), tries.first()]));
+                            failing = Some(node!([at, changed, printed.first(), tries.first()]));
                             break;
                         }
                     }
                 }
-                let row = json!([stopped, tried.first(), read, failing]);
+                let row = node!([stopped, tried.first(), read, failing]);
                 eprintln!("UNPRINTABLE {name}\t{old}\t{new}\t{row}");
             }
             continue;
@@ -480,7 +480,7 @@ fn run() -> Result<(), String> {
         }
         if let Some(writer) = accepted.as_mut() {
             for case in card.corruptions.accepted {
-                let row = json!({"name":card.name,"original":card.text,"original_ir_equal":card.ir_equal,"original_readings":card.readings,"case":case});
+                let row = node!({"name":card.name,"original":card.text,"original_ir_equal":card.ir_equal,"original_readings":card.readings,"case":case});
                 writeln!(writer, "{row}").map_err(|e| e.to_string())?;
             }
         }
@@ -510,9 +510,9 @@ fn run() -> Result<(), String> {
         true,
     );
     if let Some(path) = &options.totals {
-        let totals = json!({"schema":1,"mode":if options.corruption_only {"corruption_only"} else {"all"},
+        let totals = node!({"schema":1,"mode":if options.corruption_only {"corruption_only"} else {"all"},
             "originals":{"faces":faces.len(),"recognized":recognized,"ir_equal":ir_equal,"one_reading":one_reading,"with_candidates":with_trials,"refused":original_refusals.json(),"successful_parse_steps":parse_steps},
-            "perturbed":if options.corruption_only {Value::Null} else {json!(swaps_tally)},
+            "perturbed":if options.corruption_only {Value::Null} else {node!(swaps_tally)},
             "corruption":{"recognized_originals":corruption::summary(&all),"ir_equal_originals":corruption::summary(&equal)},
             "definitions":{"strict_refused":"Every API refusal, including limits; acceptance never passes.",
                 "nonlimit_refused":"Lexical, no-parse or binding refusal; limits excluded.",

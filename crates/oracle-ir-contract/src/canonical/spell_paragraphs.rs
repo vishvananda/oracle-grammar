@@ -3,6 +3,7 @@ use super::{
     trace,
     walk::{Uses, Walker, lossless},
 };
+use crate::value::Value;
 use crate::{
     ir::{
         Ability, DelayedStart, EventSpec, Expr, Instruction, Operation, PlayerRef, PlayerSet,
@@ -10,7 +11,6 @@ use crate::{
     },
     ir_schema::{Schema, Ty},
 };
-use serde_json::Value;
 use std::collections::HashSet;
 
 fn ordinary_spell(value: &Value) -> bool {

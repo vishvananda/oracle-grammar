@@ -7,7 +7,7 @@
 //! of one can become several. A loop's receipts collect every run, a branch proves
 //! nothing to its siblings or its enclosing program, and an independent ability starts
 //! over; created triggers and selections see the receipts around them.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Default)]
@@ -54,7 +54,7 @@ fn kind(node: &Value) -> &str {
 }
 
 fn constant_one(expr: &Value) -> bool {
-    *expr == json!({"kind":"Constant","args":1})
+    *expr == node!({"kind":"Constant","args":1})
 }
 
 fn one(count: &Value) -> bool {
@@ -245,15 +245,15 @@ fn is_target_spec(node: &Value) -> bool {
 /// spelling it came from.
 fn rewritten(node: &Value, scope: &Frame, lower: bool) -> Option<Value> {
     let args = &node["args"];
-    let receipt = |object: &Value| json!({"kind":"Result","args":{"result":object["result"],"phase":object["phase"],"index":0}});
-    let moved = |object: &Value| json!({"kind":"Transition","args":{"result":object["result"],"phase":object["phase"]}});
-    let above_zero = json!({"kind":"Compare","args":{"comparison":"Greater",
+    let receipt = |object: &Value| node!({"kind":"Result","args":{"result":object["result"],"phase":object["phase"],"index":0}});
+    let moved = |object: &Value| node!({"kind":"Transition","args":{"result":object["result"],"phase":object["phase"]}});
+    let above_zero = node!({"kind":"Compare","args":{"comparison":"Greater",
         "value":{"kind":"Constant","args":0}}});
     match kind(node) {
         "CreateContinuousEffect" => play_while_controlled(node, scope, lower),
         "Compare" if lower && args["test"] == above_zero => {
             let counted = &args["left"]["args"];
-            let any = json!({"kind":"Any"});
+            let any = node!({"kind":"Any"});
             let (set, filter) = if kind(counted) == "Matching" {
                 (&counted["args"]["objects"], &counted["args"]["filter"])
             } else {
@@ -263,7 +263,7 @@ fn rewritten(node: &Value, scope: &Frame, lower: bool) -> Option<Value> {
                 && kind(set) == "Transition"
                 && scope.transition(&set["args"]).one)
                 .then(|| {
-                    json!({"kind":"ObjectMatches","args":{"object":receipt(&set["args"]),
+                    node!({"kind":"ObjectMatches","args":{"object":receipt(&set["args"]),
                         "filter":filter}})
                 })
         }
@@ -273,7 +273,7 @@ fn rewritten(node: &Value, scope: &Frame, lower: bool) -> Option<Value> {
                 return cost_measure(node, set, true);
             }
             (kind(set) == "Transition" && scope.transition(&set["args"]).one).then(|| {
-                json!({"kind":"ObjectProperty","args":{"object":receipt(&set["args"]),
+                node!({"kind":"ObjectProperty","args":{"object":receipt(&set["args"]),
                     "property":args["property"],"information":"CurrentOrLastKnown"}})
             })
         }
@@ -294,14 +294,14 @@ fn rewritten(node: &Value, scope: &Frame, lower: bool) -> Option<Value> {
             }
             Some(if kind(node) == "ObjectMatches" {
                 let objects = moved(&object["args"]);
-                let counted = if args["filter"] == json!({"kind":"Any"}) {
+                let counted = if args["filter"] == node!({"kind":"Any"}) {
                     objects
                 } else {
-                    json!({"kind":"Matching","args":{"objects":objects,"filter":args["filter"]}})
+                    node!({"kind":"Matching","args":{"objects":objects,"filter":args["filter"]}})
                 };
-                json!({"kind":"Compare","args":{"left":{"kind":"CountObjects","args":counted},"test":above_zero}})
+                node!({"kind":"Compare","args":{"left":{"kind":"CountObjects","args":counted},"test":above_zero}})
             } else if args["information"] == "CurrentOrLastKnown" {
-                json!({"kind":"Aggregate","args":{"objects":moved(&object["args"]),
+                node!({"kind":"Aggregate","args":{"objects":moved(&object["args"]),
                     "property":args["property"],"aggregation":"Sum"}})
             } else {
                 return None;
@@ -322,9 +322,9 @@ fn play_while_controlled(node: &Value, scope: &Frame, lower: bool) -> Option<Val
     let permission = change["args"].get("PlayPermission")?;
     let cards = &permission["cards"];
     if kind(change) != "PlayerRule"
-        || lifetime["player"] != json!({"kind":"AbilityController"})
-        || lifetime["object"] != json!({"kind":"Source"})
-        || permission["origins"] != json!(["Exile"])
+        || lifetime["player"] != node!({"kind":"AbilityController"})
+        || lifetime["object"] != node!({"kind":"Source"})
+        || permission["origins"] != node!(["Exile"])
         || permission["action"] != "Either"
     {
         return None;
@@ -336,13 +336,13 @@ fn play_while_controlled(node: &Value, scope: &Frame, lower: bool) -> Option<Val
         }
         let result = &card["args"];
         (result["phase"] == "After" && scope.transition(result).one).then(|| {
-            json!({"kind":"Transition","args":{"result":result["result"],"phase":result["phase"]}})
+            node!({"kind":"Transition","args":{"result":result["result"],"phase":result["phase"]}})
         })?
     } else {
         let result = &cards["args"];
         (kind(cards) == "Transition" && result["phase"] == "After" && scope.transition(result).one)
             .then(|| {
-                json!({"kind":"One","args":{"kind":"Result","args":{
+                node!({"kind":"One","args":{"kind":"Result","args":{
                     "result":result["result"],"phase":result["phase"],"index":0
                 }}})
             })?
@@ -360,10 +360,10 @@ fn activation_cards(node: &Value) -> Vec<Value> {
     if crate::functions::branch_bounds(raw).is_err() {
         return Vec::new();
     }
-    let Ok(cost) = serde_json::from_value::<Cost>(raw.clone()) else {
+    let Ok(cost) = crate::model::value::from_value::<Cost>(&raw) else {
         return Vec::new();
     };
-    if serde_json::to_value(&cost).ok().as_ref() != Some(raw) {
+    if crate::model::value::to_value(&cost).ok().as_ref() != Some(raw) {
         return Vec::new();
     }
     cost.parts
@@ -381,7 +381,7 @@ fn activation_cards(node: &Value) -> Vec<Value> {
                     }
                 ))
             .then(|| {
-                json!({"kind":"CostObjects","args":{
+                node!({"kind":"CostObjects","args":{
                     "payment":"Activation","component":component,"view":"Performed","phase":"After"
                 }})
             })
@@ -391,18 +391,18 @@ fn activation_cards(node: &Value) -> Vec<Value> {
 
 fn cost_measure(node: &Value, objects: &Value, lower: bool) -> Option<Value> {
     crate::functions::branch_bounds(node).ok()?;
-    let expr: crate::model::ir::Expr = serde_json::from_value(node.clone()).ok()?;
-    if serde_json::to_value(&expr).ok().as_ref() != Some(node) {
+    let expr: crate::model::ir::Expr = crate::model::value::from_value(node).ok()?;
+    if crate::model::value::to_value(&expr).ok().as_ref() != Some(node) {
         return None;
     }
     let property = &node["args"]["property"];
     if lower {
-        Some(json!({"kind":"ObjectProperty","args":{
+        Some(node!({"kind":"ObjectProperty","args":{
             "object":{"kind":"Query","args":{"objects":objects,"index":0}},
             "property":property,"information":"CurrentOrLastKnown"
         }}))
     } else if node["args"]["information"] == "CurrentOrLastKnown" {
-        Some(json!({"kind":"Aggregate","args":{
+        Some(node!({"kind":"Aggregate","args":{
             "objects":objects,"property":property,"aggregation":"Sum"
         }}))
     } else {

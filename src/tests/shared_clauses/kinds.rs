@@ -13,7 +13,7 @@ fn subtypes_that_begin_a_line_keep_their_capitals_and_join_as_either_kind() {
     let reading = compositional(text);
     assert_eq!(
         spell_cost_filter(&reading),
-        &json!({"kind":"AnyOf","args":[
+        &node!({"kind":"AnyOf","args":[
             {"kind":"Subtype","args":"Aura"},
             {"kind":"Subtype","args":"Equipment"}
         ]})
@@ -22,7 +22,7 @@ fn subtypes_that_begin_a_line_keep_their_capitals_and_join_as_either_kind() {
     let one = "Equipment spells you cast cost {1} less to cast.";
     assert_eq!(
         spell_cost_filter(&compositional(one)),
-        &json!({"kind":"Subtype","args":"Equipment"})
+        &node!({"kind":"Subtype","args":"Equipment"})
     );
 }
 
@@ -51,7 +51,7 @@ fn an_own_entry_or_attack_names_the_source_in_its_body() {
     let text = "Whenever this creature enters or attacks, it deals 3 damage to any target.";
     let reading = compositional(text);
     let damage = &reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
-    assert_eq!(damage["source"], json!({"kind":"Source"}));
+    assert_eq!(damage["source"], node!({"kind":"Source"}));
     assert_eq!(printed(&reading), text);
     let other = "Whenever this creature enters or attacks, put a +1/+1 counter on another \
                  target creature.";

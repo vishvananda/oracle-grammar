@@ -1,7 +1,7 @@
 //! Batched, parse-only diagnostics for synthetic experiments and unsealed triage.
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::{corpus, engine::Engine};
 use serde::Deserialize;
-use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -65,14 +65,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     output.push(value);
                 }
             }
-            json!({"truncated": values.is_some_and(|v| v.len() > output.len()), "values":output,
+            node!({"truncated": values.is_some_and(|v| v.len() > output.len()), "values":output,
                    "max_readings":16,"max_bytes":65536})
         });
         let (status, readings, refusal) = match attempt.result {
             Ok(parsed) => ("recognized", parsed.readings.len(), None),
             Err(why) => ("refused", 0, Some(format!("{why:?}"))),
         };
-        let mut row = json!({"id":case.id,"name":case.name,"status":status,"readings":readings,
+        let mut row = node!({"id":case.id,"name":case.name,"status":status,"readings":readings,
                "refusal":refusal,"evidence":attempt.evidence});
         if let Some(ir) = canonical_ir {
             row["canonical_ir"] = ir;
@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     })?;
     println!(
         "{}",
-        json!({"schema":1,"mode":"rules_text_parse_only","rows":rows})
+        node!({"schema":1,"mode":"rules_text_parse_only","rows":rows})
     );
     Ok(())
 }

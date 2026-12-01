@@ -1,7 +1,7 @@
 //! Expand one written subject into the immediate affected slot of each static arm.
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern, Syntax, elaborate};
-use serde_json::Value;
 
 const MAX_CONJUNCTS: usize = 10;
 pub(crate) const SUBJECT_SLOT: &str = "static_subject_slot";

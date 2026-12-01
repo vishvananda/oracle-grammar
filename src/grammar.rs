@@ -75,7 +75,7 @@ impl Grammar {
     pub(crate) fn print_unify<'p, 'v>(
         &'p self,
         rule: RuleId,
-        value: &'v serde_json::Value,
+        value: &'v crate::model::value::Value,
         native: bool,
     ) -> Vec<pattern::Bindings<'p, 'v>> {
         self.print_unify_inner(rule, value, native, false)
@@ -84,7 +84,7 @@ impl Grammar {
     pub(crate) fn print_unify_guided<'p, 'v>(
         &'p self,
         rule: RuleId,
-        value: &'v serde_json::Value,
+        value: &'v crate::model::value::Value,
         native: bool,
     ) -> Vec<pattern::Bindings<'p, 'v>> {
         if !self.list_shapes.matches_rule(rule, value) {
@@ -96,7 +96,7 @@ impl Grammar {
     fn print_unify_inner<'p, 'v>(
         &'p self,
         rule: RuleId,
-        value: &'v serde_json::Value,
+        value: &'v crate::model::value::Value,
         native: bool,
         guided: bool,
     ) -> Vec<pattern::Bindings<'p, 'v>> {
@@ -597,7 +597,7 @@ pub(crate) fn fingerprint(source: &str) -> String {
 
 fn declared(text: &str, schema: &Schema) -> Result<(Option<Pattern>, Option<Ty>), String> {
     if text == "()" {
-        return Ok((Some(Pattern::Value(serde_json::Value::Null)), None));
+        return Ok((Some(Pattern::Value(crate::model::value::Value::Null)), None));
     }
     let (root, syntax) = pattern::parse(text)?;
     let inferred = match &syntax {
@@ -703,8 +703,8 @@ impl Builder {
             return Ok(None);
         };
         let absent = match ty {
-            Ty::Vec(_) => serde_json::Value::Array(Vec::new()),
-            Ty::Option(_) => serde_json::Value::Null,
+            Ty::Vec(_) => crate::model::value::Value::Array(Vec::new()),
+            Ty::Option(_) => crate::model::value::Value::Null,
             _ => {
                 return Err(format!(
                     "optional ${label} needs a collection or Option type"
@@ -796,7 +796,7 @@ impl Builder {
         self.grammar.rules.push(Rule {
             name,
             alternatives,
-            sem: Some(Pattern::Value(serde_json::Value::Null)),
+            sem: Some(Pattern::Value(crate::model::value::Value::Null)),
             ty: None,
             prefer: Vec::new(),
         });

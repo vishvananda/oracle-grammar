@@ -1,6 +1,6 @@
 //! A written player action can establish who a following "other player" excludes.
 use super::{Scope, Step, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn keys(path: &[Step], wanted: &[&str]) -> bool {
     path.len() == wanted.len()
@@ -99,9 +99,9 @@ pub(super) fn resolve(root: &Value, path: &[Step], scope: &Scope) -> Value {
         }
     })()
     .is_some();
-    if !from_ability_controller && scope.player() == Some(json!({"kind":"EventSubject"})) {
-        json!({"kind":"EventSubject"})
+    if !from_ability_controller && scope.player() == Some(node!({"kind":"EventSubject"})) {
+        node!({"kind":"EventSubject"})
     } else {
-        json!({"kind":"AbilityController"})
+        node!({"kind":"AbilityController"})
     }
 }

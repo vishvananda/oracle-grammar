@@ -1,6 +1,6 @@
 //! Allocate synthetic definitions without changing Oracle's lexical backrefs.
 use super::{Scope, Step, at_path};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn marker(
     root: &mut Value,
@@ -27,9 +27,9 @@ pub(super) fn marker(
     } else {
         "snapshot_ref"
     };
-    let reference = json!({"$sym":reference_name,"args":[key.clone()],"at":key});
-    crate::traverse::replace(root, &reference, &json!({"kind":"BoundValue","args":id}));
-    *at_path(root, path).ok_or("snapshot result path")? = json!(id);
+    let reference = node!({"$sym":reference_name,"args":[key.clone()],"at":key});
+    crate::traverse::replace(root, &reference, &node!({"kind":"BoundValue","args":id}));
+    *at_path(root, path).ok_or("snapshot result path")? = node!(id);
     Ok(true)
 }
 
@@ -81,14 +81,14 @@ mod tests {
 
     #[test]
     fn payment_guard_is_structural_and_stops_at_independent_abilities() {
-        let payment = json!({"kind":"PayCost","args":{"cost":{"parts":[{"Mana":["X"]}]}}});
+        let payment = node!({"kind":"PayCost","args":{"cost":{"parts":[{"Mana":["X"]}]}}});
         assert!(variable_payments(
-            &json!({"instructions":[payment.clone()]})
+            &node!({"instructions":[payment.clone()]})
         ));
-        let announced = json!({"$sym":"announced_cost","args":[{"parts":[{"Mana":["X"]}]},{"kind":"AnnouncedX"}]});
-        assert!(variable_payments(&json!({"instructions":[announced]})));
+        let announced = node!({"$sym":"announced_cost","args":[{"parts":[{"Mana":["X"]}]},{"kind":"AnnouncedX"}]});
+        assert!(variable_payments(&node!({"instructions":[announced]})));
         assert!(!variable_payments(
-            &json!({"instructions":[{"kind":"GrantAbility","args":{
+            &node!({"instructions":[{"kind":"GrantAbility","args":{
                 "kind":"Activated","args":{"body":{"instructions":[payment]}}
             }}]})
         ));
@@ -110,29 +110,29 @@ mod tests {
 
     #[test]
     fn collector_keeps_conditional_and_inherited_payments_but_resets_grants() {
-        let payment = json!({"kind":"PayCost","args":{"cost":{"parts":[{"Mana":["X"]}]}}});
-        let conditional = json!({"$sym":"conditional_ability","at":0,"args":[
+        let payment = node!({"kind":"PayCost","args":{"cost":{"parts":[{"Mana":["X"]}]}}});
+        let conditional = node!({"$sym":"conditional_ability","at":0,"args":[
             {"kind":"Constant","args":1},{"instructions":[payment.clone()]}
         ]});
-        assert!(collected_guard(json!({"instructions":[conditional]})));
-        let branch = json!({"$sym":"kicker_branch","at":0,"args":[
+        assert!(collected_guard(node!({"instructions":[conditional]})));
+        let branch = node!({"$sym":"kicker_branch","at":0,"args":[
             {"parts":[]},{"instructions":[payment.clone()]}
         ]});
-        assert!(collected_guard(json!({"instructions":[branch]})));
+        assert!(collected_guard(node!({"instructions":[branch]})));
         let parent = Scope {
-            snapshot_payment: collected_guard(json!({"instructions":[payment.clone()]})),
+            snapshot_payment: collected_guard(node!({"instructions":[payment.clone()]})),
             ..Scope::default()
         };
         let mut child = parent.nested();
-        let mut marker_value = json!({"$sym":"snapshot_next","args":[3],"at":3});
+        let mut marker_value = node!({"$sym":"snapshot_next","args":[3],"at":3});
         assert!(marker(&mut marker_value, &mut child, &[], "snapshot_next").is_err());
-        let granted = json!({"instructions":[{"kind":"GrantAbility","args":{
+        let granted = node!({"instructions":[{"kind":"GrantAbility","args":{
             "kind":"Activated","args":{"body":{"instructions":[payment]}}
         }}]});
         assert!(!collected_guard(granted));
         let mut fresh = Scope::default();
         assert!(marker(&mut marker_value, &mut fresh, &[], "snapshot_next").unwrap());
-        assert_eq!(marker_value, json!(0));
+        assert_eq!(marker_value, node!(0));
     }
 
     #[test]
@@ -143,24 +143,24 @@ mod tests {
                 snapshot_payment: !announced,
                 ..Scope::default()
             };
-            let mut root = json!({"$sym":"snapshot_next","args":[3],"at":3});
+            let mut root = node!({"$sym":"snapshot_next","args":[3],"at":3});
             assert!(marker(&mut root, &mut scope, &[], "snapshot_next").is_err());
             assert_eq!(scope.results.lexical_issued(), 0);
             assert_eq!(
-                serde_json::to_value(scope.results.allocate().unwrap()).unwrap(),
-                json!(0)
+                crate::model::value::to_value(scope.results.allocate().unwrap()).unwrap(),
+                node!(0)
             );
         }
     }
     #[test]
     fn paid_property_proof_runs_after_children_and_checks_receipt_identity() {
-        let property = json!({"kind":"ObjectProperty","args":{"object":{"$sym":"named_object","args":[],"at":30},"property":"Power","information":"CurrentOrLastKnown"}});
-        let amounts = json!({"instructions":[
+        let property = node!({"kind":"ObjectProperty","args":{"object":{"$sym":"named_object","args":[],"at":30},"property":"Power","information":"CurrentOrLastKnown"}});
+        let amounts = node!({"instructions":[
             {"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":10},"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"AnnouncedX"}}}}},
             {"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":20},"operation":{"kind":"Mill","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"AnnouncedX"}}}}}
         ]});
         let then = crate::functions::value_snapshot::snapshot(&amounts, &property, 10).unwrap();
-        let mut root = json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
+        let mut root = node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
             {"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":0},"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"cost":{"parts":[{"Sacrifice":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}},"choose":{"Exactly":{"kind":"Constant","args":1}}}}]},"optional":true}}}},
             {"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":{"$sym":"last_result","args":[],"at":1}},"then":then,"otherwise":{"instructions":[]}}}
         ]}}});
@@ -169,7 +169,7 @@ mod tests {
             [0]["args"]["operation"]["args"]["value"];
         assert_eq!(
             definition["args"]["object"]["args"]["objects"]["args"]["payment"],
-            json!({"Resolution":0})
+            node!({"Resolution":0})
         );
         assert_eq!(
             definition["args"]["object"]["args"]["objects"]["args"]["phase"],
@@ -192,12 +192,12 @@ mod tests {
             )),
             ..Scope::default()
         };
-        let wrong = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
+        let wrong = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
         assert!(
             super::super::sacrificed::snapshot_definition(&root, &path, &scope, wrong).is_err()
         );
         let mut wrong_guard = root.clone();
-        wrong_guard["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = json!(7);
+        wrong_guard["args"]["body"]["instructions"][1]["args"]["condition"]["args"] = node!(7);
         assert!(
             super::super::sacrificed::snapshot_definition(
                 &wrong_guard,

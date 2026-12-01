@@ -1,6 +1,6 @@
 //! Direct actions whose referents are supplied by a preceding instruction.
 use super::symbol_name;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 // The unqualified perpetual followup names the returned incarnation of the
 // optional singleton target. It follows the actual move to its owner's hand.
@@ -19,13 +19,13 @@ pub(super) fn returned_target_pump(ability: &mut Value) {
     let objects = &moved["args"]["objects"];
     let offered = &pumping["args"]["objects"];
     let same_offset = |set: &Value| {
-        set == &json!({"kind":"Targets","args":target["slot"]})
+        set == &node!({"kind":"Targets","args":target["slot"]})
             || set
-                == &json!({"kind":"One","args":{"kind":"Target","args":{"slot":target["slot"],"index":0}}})
+                == &node!({"kind":"One","args":{"kind":"Target","args":{"slot":target["slot"],"index":0}}})
     };
     if movement["kind"] == "Effect"
         && moved["kind"] == "Move"
-        && moved["args"]["qualifiers"] == json!([])
+        && moved["args"]["qualifiers"] == node!([])
         && moved["args"]["destination"].get("OwnersHand").is_some()
         && perpetually["kind"] == "Effect"
         && pumping["kind"] == "CreatePerpetualEffect"
@@ -34,19 +34,19 @@ pub(super) fn returned_target_pump(ability: &mut Value) {
         )
         && same_offset(objects)
         && same_offset(offered)
-        && target["kind"] == json!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
-        && target["count"] == json!({"UpTo":{"kind":"Constant","args":1}})
+        && target["kind"] == node!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
+        && target["count"] == node!({"UpTo":{"kind":"Constant","args":1}})
     {
         let id = movement["args"]["result"].clone();
         args["body"]["instructions"][1]["args"]["operation"]["args"]["objects"] =
-            json!({"kind":"Transition","args":{"result":id,"phase":"After"}});
+            node!({"kind":"Transition","args":{"result":id,"phase":"After"}});
     }
 }
 
 // An own tap-symbol cost proves the named source is a permanent. A zone
 // filter over just that object and one permanent target is the same move.
 pub(super) fn exile_own_tapped_source(ability: &mut Value) {
-    if ability["kind"] != "Activated" || ability["args"]["cost"]["parts"] != json!(["TapSymbol"]) {
+    if ability["kind"] != "Activated" || ability["args"]["cost"]["parts"] != node!(["TapSymbol"]) {
         return;
     }
     let args = &mut ability["args"];
@@ -60,31 +60,31 @@ pub(super) fn exile_own_tapped_source(ability: &mut Value) {
     let target = &args["announcement"]["targets"][0];
     if instruction["kind"] != "Effect"
         || operation["kind"] != "Move"
-        || move_args["qualifiers"] != json!([])
+        || move_args["qualifiers"] != node!([])
         || move_args["destination"]
-            != json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
+            != node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
         || objects["kind"] != "Zone"
         || zone["scope"]["Shared"] != "Battlefield"
         || zone["kind"] != "Permanent"
         || zone["filter"]["kind"] != "AnyOf"
-        || target["kind"] != json!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
-        || target["count"] != json!({"Exactly":{"kind":"Constant","args":1}})
+        || target["kind"] != node!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
+        || target["count"] != node!({"Exactly":{"kind":"Constant","args":1}})
     {
         return;
     }
-    let source = json!({"kind":"Source"});
-    let announced = json!({"kind":"Target","args":{"slot":target["slot"],"index":0}});
+    let source = node!({"kind":"Source"});
+    let announced = node!({"kind":"Target","args":{"slot":target["slot"],"index":0}});
     let Some(choices) = zone["filter"]["args"].as_array() else {
         return;
     };
     if choices.len() != 2
         || ![&source, &announced]
             .iter()
-            .all(|object| choices.contains(&json!({"kind":"SameObject","args":object})))
+            .all(|object| choices.contains(&node!({"kind":"SameObject","args":object})))
     {
         return;
     }
-    args["body"]["instructions"][0]["args"]["operation"]["args"]["objects"] = json!({"kind":"Union","args":[{"kind":"One","args":source},{"kind":"One","args":announced}]});
+    args["body"]["instructions"][0]["args"]["operation"]["args"]["objects"] = node!({"kind":"Union","args":[{"kind":"One","args":source},{"kind":"One","args":announced}]});
 }
 
 // "If it's ..." after the search, selected move and shuffle names the card
@@ -102,7 +102,7 @@ pub(super) fn unbound_searched_card_test(ability: &Value) -> bool {
     let condition = &test["args"]["condition"];
     search["kind"] == "Search"
         && search["args"]["choices"].as_array().is_some_and(|choices|
-            matches!(choices.as_slice(), [choice] if choice["count"] == json!({"AsManyAsCan":{"kind":"Constant","args":1}})))
+            matches!(choices.as_slice(), [choice] if choice["count"] == node!({"AsManyAsCan":{"kind":"Constant","args":1}})))
         && card["kind"] == "Move"
         && card["args"]["objects"]["kind"] == "Selected"
         && card["args"]["destination"].get("OwnersGraveyard").is_some()
@@ -113,8 +113,8 @@ pub(super) fn unbound_searched_card_test(ability: &Value) -> bool {
         && condition["args"]["filter"]["kind"] == "AnyOf"
         && condition["args"]["filter"]["args"].as_array().is_some_and(|arms|
             arms.len() == 2
-            && arms.contains(&json!({"kind":"CardType","args":"Instant"}))
-            && arms.contains(&json!({"kind":"CardType","args":"Sorcery"})))
+            && arms.contains(&node!({"kind":"CardType","args":"Instant"}))
+            && arms.contains(&node!({"kind":"CardType","args":"Sorcery"})))
 }
 
 // A one-card hand selection is the complete input of the following duplicate.
@@ -147,14 +147,14 @@ pub(super) fn conjure_selected_hand_card(ability: &mut Value) {
         && picked["objects"]["args"]["scope"]["Players"]["zone"] == "Hand"
         && ["Exactly", "AsManyAsCan"]
             .iter()
-            .any(|shape| picked["count"][*shape] == json!({"kind":"Constant","args":1}))
+            .any(|shape| picked["count"][*shape] == node!({"kind":"Constant","args":1}))
         && duplicate["kind"] == "Conjure"
         && duplicate["args"]["destination"].get("Hand").is_some()
         && card
-            == &json!({"kind":"One","args":{"kind":"Earlier","args":{"what":"Selected","by":null}}})
+            == &node!({"kind":"One","args":{"kind":"Earlier","args":{"what":"Selected","by":null}}})
     {
         let id = choose["args"]["result"].clone();
-        args["body"]["instructions"][1]["args"]["operation"]["args"]["card"]["Duplicate"] = json!({"kind":"One","args":{"kind":"Result","args":{"result":id,"phase":"After","index":0}}});
+        args["body"]["instructions"][1]["args"]["operation"]["args"]["card"]["Duplicate"] = node!({"kind":"One","args":{"kind":"Result","args":{"result":id,"phase":"After","index":0}}});
     }
 }
 
@@ -177,22 +177,22 @@ pub(super) fn protection_from_conditional_choice(ability: &mut Value) {
     };
     let offer = &choose["args"]["operation"];
     let protection = &grant["args"]["operation"];
-    let choice = json!({"kind":"GrantKeyword","args":{"kind":"Protection","args":{
+    let choice = node!({"kind":"GrantKeyword","args":{"kind":"Protection","args":{
         "Objects":{"kind":"Any","filter":{"kind":"Chosen","args":"Color"}}
     }}});
     if pump["kind"] != "Effect"
         || prefix["kind"] != "CreateContinuousEffect"
         || branch["kind"] != "If"
-        || branch["args"]["otherwise"]["instructions"] != json!([])
+        || branch["args"]["otherwise"]["instructions"] != node!([])
         || choose["kind"] != "Effect"
         || offer["kind"] != "ChooseValue"
         || offer["args"]["kind"] != "Color"
-        || offer["args"]["choosers"] != json!({"kind":"One","args":{"kind":"AbilityController"}})
+        || offer["args"]["choosers"] != node!({"kind":"One","args":{"kind":"AbilityController"}})
         || grant["kind"] != "Effect"
         || protection["kind"] != "CreateContinuousEffect"
         || protection["args"]["affected"] != prefix["args"]["affected"]
         || protection["args"]["duration"] != "EndOfTurn"
-        || protection["args"]["changes"] != json!([choice])
+        || protection["args"]["changes"] != node!([choice])
     {
         return;
     }
@@ -218,10 +218,10 @@ pub(super) fn exchange_selected_sets(ability: &mut Value) {
     let second_choice = &second["args"]["operation"];
     let exchange = &swap["args"]["operation"];
     let exchange_args = &exchange["args"];
-    let first_set = json!({"kind":"Selected","args":first["args"]["result"]});
-    let second_set = json!({"kind":"Selected","args":second["args"]["result"]});
+    let first_set = node!({"kind":"Selected","args":first["args"]["result"]});
+    let second_set = node!({"kind":"Selected","args":second["args"]["result"]});
     let player = &exchange_args["second"]["args"];
-    let counted = json!({"kind":"InZone","args":{"objects":first_set,"zone":"Battlefield"}});
+    let counted = node!({"kind":"InZone","args":{"objects":first_set,"zone":"Battlefield"}});
     if first["kind"] != "Effect"
         || second["kind"] != "Effect"
         || swap["kind"] != "Effect"
@@ -230,24 +230,24 @@ pub(super) fn exchange_selected_sets(ability: &mut Value) {
         || first_choice["args"]["player"] != second_choice["args"]["player"]
         || first_choice["args"]["count"]["UpTo"]["kind"] != "AmongPlayers"
         || second_choice["args"]["count"]["AsManyAsCan"]
-            != json!({"kind":"CountObjects","args":counted})
+            != node!({"kind":"CountObjects","args":counted})
         || exchange["kind"] != "Exchange"
         || exchange_args["kind"] != "Control"
         || !exchange_args["until"].is_null()
-        || exchange_args["first"] != json!({"kind":"Objects","args":second_set})
+        || exchange_args["first"] != node!({"kind":"Objects","args":second_set})
         || exchange_args["second"]["kind"] != "Player"
         || player["kind"] != "Target"
         || !second_choice["args"]["objects"]["args"]["filter"]["args"]
             .as_array()
             .is_some_and(|parts| {
-                parts.contains(&json!({"kind":"ControlledBy","args":{"kind":"One","args":player}}))
+                parts.contains(&node!({"kind":"ControlledBy","args":{"kind":"One","args":player}}))
             })
     {
         return;
     }
     let exchange = &mut args["body"]["instructions"][2]["args"]["operation"]["args"];
-    exchange["first"] = json!({"kind":"Objects","args":first_set});
-    exchange["second"] = json!({"kind":"Objects","args":second_set});
+    exchange["first"] = node!({"kind":"Objects","args":first_set});
+    exchange["second"] = node!({"kind":"Objects","args":second_set});
 }
 
 // A PerPlayer target slot names up to one creature per opponent. Its
@@ -273,10 +273,10 @@ pub(super) fn loses_distributed_recipient(ability: &Value) -> bool {
     exile["kind"] == "Effect"
         && movement["kind"] == "Move"
         && movement["args"]["destination"]["Exile"]["visibility"] == "FaceUp"
-        && movement["args"]["objects"] == json!({"kind":"Targets","args":target["slot"]})
+        && movement["args"]["objects"] == node!({"kind":"Targets","args":target["slot"]})
         && participants["players"]
-            == json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}})
-        && participants["each"] == json!({"UpTo":{"kind":"Constant","args":1}})
+            == node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}})
+        && participants["each"] == node!({"UpTo":{"kind":"Constant","args":1}})
         && life["kind"] == "Effect"
         && gain["kind"] == "GainLife"
         && gain["args"]["players"]["kind"] == "One"
@@ -291,7 +291,7 @@ pub(super) fn loses_distributed_recipient(ability: &Value) -> bool {
             Some("Power" | "Toughness")
         )
         && amount["args"]["object"]
-            == json!({"kind":"Target","args":{"slot":target["slot"],"index":0}})
+            == node!({"kind":"Target","args":{"slot":target["slot"],"index":0}})
 }
 
 // If the condition fails, the tracked source is absent and cannot receive
@@ -307,7 +307,7 @@ pub(super) fn reciprocal_damage_branch(ability: &mut Value) {
         return;
     };
     let args = &checked["args"];
-    let source = json!({"kind":"Source"});
+    let source = node!({"kind":"Source"});
     let Some([first]) = args["then"]["instructions"].as_array().map(Vec::as_slice) else {
         return;
     };
@@ -316,20 +316,20 @@ pub(super) fn reciprocal_damage_branch(ability: &mut Value) {
     let target = &right["args"]["source"];
     let owns_power = |operation: &Value, actor: &Value| {
         operation["args"]["amount"]
-            == json!({"kind":"ObjectProperty","args":{
+            == node!({"kind":"ObjectProperty","args":{
                 "object":actor,"property":"Power","information":"CurrentOrLastKnown"
             }})
     };
     let receives = |operation: &Value, object: &Value| {
         operation["args"]["recipients"]
-            == json!({"kind":"Objects","args":{"kind":"One","args":object}})
+            == node!({"kind":"Objects","args":{"kind":"One","args":object}})
     };
     if checked["kind"] != "If"
         || !args["otherwise"]["instructions"]
             .as_array()
             .is_some_and(Vec::is_empty)
         || args["condition"]
-            != json!({"kind":"ObjectMatches","args":{"object":source,
+            != node!({"kind":"ObjectMatches","args":{"object":source,
             "filter":{"kind":"InZone","args":{"Shared":"Battlefield"}}}})
         || first["kind"] != "Effect"
         || second["kind"] != "Effect"
@@ -359,12 +359,12 @@ pub(super) fn returned_payment_pump(ability: &mut Value) {
     }
     let args = &mut ability["args"];
     let target = &args["announcement"]["targets"][0];
-    if target["count"] != json!({"UpTo":{"kind":"Constant","args":1}})
-        || target["kind"] != json!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
+    if target["count"] != node!({"UpTo":{"kind":"Constant","args":1}})
+        || target["kind"] != node!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
     {
         return;
     }
-    let original = json!({"kind":"Targets","args":target["slot"]});
+    let original = node!({"kind":"Targets","args":target["slot"]});
     let Some([_, delayed]) = args["body"]["instructions"]
         .as_array_mut()
         .map(Vec::as_mut_slice)
@@ -377,7 +377,7 @@ pub(super) fn returned_payment_pump(ability: &mut Value) {
     let operation = &mut delayed["args"]["operation"];
     if operation["kind"] != "CreateDelayedTrigger"
         || operation["args"]["event"]
-            != json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+            != node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
     {
         return;
     }
@@ -401,13 +401,13 @@ pub(super) fn returned_payment_pump(ability: &mut Value) {
         || payment["args"]["optional"] != false
         || payment["args"]["player"]["kind"] != "AbilityController"
         || payment["args"]["cost"]["parts"]
-            != json!([{"Move":{
+            != node!([{"Move":{
                 "selections":[{"objects":original,"choose":{"Exactly":{"kind":"Constant","args":1}}}],
                 "destination":{"OwnersHand":{"counters":[],"states":[]}}
             }}])
         || guarded["kind"] != "If"
-        || guarded["args"]["otherwise"]["instructions"] != json!([])
-        || guarded["args"]["condition"] != json!({"kind":"PaymentChosen","args":result})
+        || guarded["args"]["otherwise"]["instructions"] != node!([])
+        || guarded["args"]["condition"] != node!({"kind":"PaymentChosen","args":result})
         || grant["kind"] != "Effect"
         || buff["kind"] != "CreatePerpetualEffect"
         || buff["args"]["objects"] != original
@@ -417,7 +417,7 @@ pub(super) fn returned_payment_pump(ability: &mut Value) {
     {
         return;
     }
-    guarded["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["objects"] = json!({"kind":"CostObjects","args":{"payment":{"Resolution":result},
+    guarded["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["objects"] = node!({"kind":"CostObjects","args":{"payment":{"Resolution":result},
             "component":[0],"view":"Performed","phase":"After"}});
 }
 
@@ -429,7 +429,7 @@ pub(super) fn counted_graveyard_return(ability: &mut Value) {
     }
     let args = &mut ability["args"];
     let target = &args["announcement"]["targets"][0];
-    if target["kind"] != json!({"Object":{"kind":"Card","zones":["Graveyard"]}})
+    if target["kind"] != node!({"Object":{"kind":"Card","zones":["Graveyard"]}})
         || target["count"]["UpTo"]["kind"] != "Constant"
     {
         return;
@@ -447,18 +447,18 @@ pub(super) fn counted_graveyard_return(ability: &mut Value) {
     if put["kind"] != "Effect"
         || moved["kind"] != "Move"
         || moved["args"]["destination"]["Battlefield"]["arrival"]["tapped"] != true
-        || moved["args"]["objects"] != json!({"kind":"Targets","args":slot})
-        || moved["args"]["qualifiers"] != json!([])
+        || moved["args"]["objects"] != node!({"kind":"Targets","args":slot})
+        || moved["args"]["qualifiers"] != node!([])
         || tokens["kind"] != "Effect"
         || created["kind"] != "CreateTokens"
         || recipe["amount"]
-            != json!({"kind":"CountObjects","args":{
+            != node!({"kind":"CountObjects","args":{
                 "kind":"Transition","args":{"result":result,"phase":"Before"}
             }})
     {
         return;
     }
-    let amount = json!({"kind":"CountObjects","args":{"kind":"TransitionWhere",
+    let amount = node!({"kind":"CountObjects","args":{"kind":"TransitionWhere",
         "args":{"result":result,"phase":"Before","from":"Graveyard","to":"Battlefield"}}});
     args["body"]["instructions"][1]["args"]["operation"]["args"]["tokens"][0]["amount"] = amount;
 }
@@ -477,21 +477,21 @@ pub(super) fn named_mill_amount(ability: &mut Value) {
         return;
     };
     let movement = &mill["args"]["operation"];
-    let transition = json!({"kind":"Transition","args":{
+    let transition = node!({"kind":"Transition","args":{
         "result":mill["args"]["result"],"phase":"After"
     }});
-    let controller = json!({"kind":"One","args":{"kind":"AbilityController"}});
-    let amount = json!({"kind":"CountObjects","args":{"kind":"Matching","args":{
+    let controller = node!({"kind":"One","args":{"kind":"AbilityController"}});
+    let amount = node!({"kind":"CountObjects","args":{"kind":"Matching","args":{
         "objects":transition,"filter":{"kind":"Chosen","args":"CardName"}
     }}});
     if mill["kind"] != "Effect"
         || movement["kind"] != "Mill"
         || movement["args"]["players"]["args"]["kind"] != "Target"
-        || movement["args"]["amount"] != json!({"kind":"Constant","args":1})
+        || movement["args"]["amount"] != node!({"kind":"Constant","args":1})
         || test["kind"] != "If"
-        || test["args"]["otherwise"]["instructions"] != json!([])
+        || test["args"]["otherwise"]["instructions"] != node!([])
         || test["args"]["condition"]
-            != json!({"kind":"Compare","args":{"left":amount,
+            != node!({"kind":"Compare","args":{"left":amount,
                 "test":{"kind":"Compare","args":{"comparison":"Greater","value":{"kind":"Constant","args":0}}}
             }})
     {
@@ -508,13 +508,13 @@ pub(super) fn named_mill_amount(ability: &mut Value) {
         || effect["kind"] != "GainLife"
         || effect["args"]["players"] != controller
         || effect["args"]["amount"]
-            != json!({"kind":"ObjectProperty","args":{
+            != node!({"kind":"ObjectProperty","args":{
                 "object":{"kind":"Source"},"property":"ManaValue","information":"CurrentOrLastKnown"
             }})
     {
         return;
     }
-    gain["args"]["operation"]["args"]["amount"] = json!({"kind":"Aggregate","args":{
+    gain["args"]["operation"]["args"]["amount"] = node!({"kind":"Aggregate","args":{
         "objects":transition,"property":"ManaValue","aggregation":"Sum"
     }});
 }

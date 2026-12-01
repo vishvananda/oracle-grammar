@@ -1,12 +1,12 @@
 //! Coin procedures, scoped receipt evidence and repetition views. Protocol
 //! inference belongs only to Source/legacy boundaries, never to generation or
 //! loading an already explicit current card.
+use crate::value::Value;
 use crate::{
     human::document,
     ir::*,
     ir_schema::{Fields, Schema, Ty, TypeDef},
 };
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn positive(protocol: CoinProtocol, outcome: &CoinOutcome) -> Option<bool> {
@@ -166,7 +166,7 @@ impl Analysis {
             )
         {
             let protocol: CoinProtocol =
-                serde_json::from_value(v["args"]["protocol"].clone()).expect("typed protocol");
+                crate::value::from_value(&v["args"]["protocol"]).expect("typed protocol");
             let series = v["kind"] == "FlipCoinSeries";
             let forced_source =
                 self.source && series && v["args"]["repetition"].get("EachObject").is_none();
@@ -382,7 +382,7 @@ impl Analysis {
                 }
                 if v["kind"] == "FlipCoinSeries" {
                     let series: CoinRepetition =
-                        serde_json::from_value(v["args"]["repetition"].clone()).unwrap();
+                        crate::value::from_value(&v["args"]["repetition"]).unwrap();
                     if matches!(
                         crate::coin_policies::series(&series).stop,
                         Some(CoinStop::Lose | CoinStop::LoseOrPlayerStops)
@@ -428,8 +428,7 @@ impl Analysis {
             }
         }
         if name == "Expr" && v["kind"] == "CountCoinOutcomes" {
-            let outcome: CoinOutcome =
-                serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+            let outcome: CoinOutcome = crate::value::from_value(&v["args"]["outcome"]).unwrap();
             if v["args"]["source"] == "Latest" {
                 self.constrain(&h.last, &outcome);
             } else {
@@ -437,11 +436,11 @@ impl Analysis {
             }
         }
         if name == "Condition" && v["kind"] == "CoinFlip" {
-            let o = serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+            let o = crate::value::from_value(&v["args"]["outcome"]).unwrap();
             self.receipt(&format!("{p}/args/result"), &o);
         }
         if name == "Condition" && v["kind"] == "CoinCameUp" {
-            let o = serde_json::from_value(v["args"]["outcome"].clone()).unwrap();
+            let o = crate::value::from_value(&v["args"]["outcome"]).unwrap();
             self.constrain(
                 if v["args"]["player"].is_null() {
                     &h.objects
@@ -461,7 +460,7 @@ pub fn infer(card: &mut UnifiedCard, source: bool, forced: BTreeSet<String>) -> 
         return Ok(());
     }
     let doc = document::from_card(card)?;
-    let mut value = serde_json::to_value(&*card).map_err(|e| e.to_string())?;
+    let mut value = crate::value::to_value(&*card).map_err(|e| e.to_string())?;
     let mut a = Analysis {
         definitions: BTreeMap::new(),
         uses: doc
@@ -487,9 +486,9 @@ pub fn infer(card: &mut UnifiedCard, source: bool, forced: BTreeSet<String>) -> 
         value
             .pointer_mut(&format!("{path}/args/protocol"))
             .ok_or("coin protocol path disappeared")?
-            .clone_from(&serde_json::to_value(protocol).unwrap());
+            .clone_from(&crate::value::to_value(protocol).unwrap());
     }
-    *card = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    *card = crate::value::from_value(value).map_err(|e| e.to_string())?;
     Ok(())
 }
 fn has_coins<T: crate::visit::Walk>(value: &T) -> bool {

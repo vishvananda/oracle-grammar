@@ -1,7 +1,7 @@
 //! An explicit new fighter cannot shadow the creature named as its counterpart.
 use super::{Scope, Step, qualified, references, symbol_name};
 use crate::model::ir::{ObjectKind, ObjectRef};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn reference(
     root: &Value,
@@ -45,7 +45,7 @@ pub(super) fn reference(
         || symbol_name(remembered) != Some("remember_operand")
         || symbol_name(node) != Some("qualified_object")
         || node["args"][0] != "Permanent"
-        || node["args"][1] != serde_json::json!({"kind":"CardType","args":"Creature"})
+        || node["args"][1] != crate::model::value::node!({"kind":"CardType","args":"Creature"})
     {
         return Ok(None);
     }
@@ -58,7 +58,7 @@ pub(super) fn reference(
         scope.target_base,
     )?;
     super::filters::strip(&mut actor);
-    let Ok(ObjectRef::Target { slot, index: 0 }) = serde_json::from_value(actor) else {
+    let Ok(ObjectRef::Target { slot, index: 0 }) = crate::model::value::from_value(actor) else {
         return Ok(None);
     };
     let mut actor_path = operation_path.to_vec();
@@ -72,7 +72,7 @@ pub(super) fn reference(
     if !qualified::known_scalar(prior, &earlier, &ObjectKind::Permanent, &node["args"][1]) {
         return Ok(None);
     }
-    let _: ObjectRef = serde_json::from_value(earlier.clone())
+    let _: ObjectRef = crate::model::value::from_value(&earlier)
         .map_err(|why| format!("fight counterpart must be a bound object: {why}"))?;
     Ok(Some(earlier))
 }
@@ -90,19 +90,19 @@ fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn target(slot: usize) -> Value {
-        json!({"kind":"Target","args":{"slot":slot,"index":0}})
+        node!({"kind":"Target","args":{"slot":slot,"index":0}})
     }
 
     fn noun() -> Value {
-        json!({"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]})
+        node!({"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]})
     }
 
     fn input(actor: Value) -> (Value, Vec<Step>) {
         (
-            json!({"kind":"Keyword","args":{"action":{"Fight":{"first":actor,"second":{"$sym":"fight_prior_counterpart","args":[{
+            node!({"kind":"Keyword","args":{"action":{"Fight":{"first":actor,"second":{"$sym":"fight_prior_counterpart","args":[{
                     "$sym":"remember_operand","args":[noun()]}]}}}}}),
             vec![
                 Step::Key("args".into()),
@@ -126,7 +126,7 @@ mod tests {
         qualified::target(
             &mut scope,
             target(slot),
-            &json!({
+            &node!({
             "kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
             "count":{"Exactly":{"kind":"Constant","args":1}},
             "filter":{"kind":"CardType","args":"Creature"}}),
@@ -169,12 +169,12 @@ mod tests {
         let scope = prior(0);
         let contexts = contexts(&scope, 1);
         let (mut root, path) = input(target(1));
-        root["kind"] = json!("DealDamage");
+        root["kind"] = node!("DealDamage");
         assert_eq!(
             reference(&root, &path, &[], &scope, &contexts).unwrap(),
             None
         );
-        let (root, path) = input(json!({"kind":"Source"}));
+        let (root, path) = input(node!({"kind":"Source"}));
         assert_eq!(
             reference(&root, &path, &[], &scope, &contexts).unwrap(),
             None
@@ -193,7 +193,7 @@ mod tests {
         assert!(reference(&root, &path, &[], &scope, &contexts(&scope, 1)).is_err());
         let scope = prior(0);
         root["args"]["action"]["Fight"]["second"]["args"][0]["args"][0]["args"][1] =
-            json!({"kind":"CardType","args":"Artifact"});
+            node!({"kind":"CardType","args":"Artifact"});
         assert_eq!(
             reference(&root, &path, &[], &scope, &contexts(&scope, 1)).unwrap(),
             None
@@ -210,7 +210,7 @@ mod tests {
             let pattern = elaborate(&syntax, &Ty::Named("ObjectRef".into()), &schema).unwrap();
             assert!(
                 !pattern
-                    .unify(&json!({"kind":"Source"}), Bindings::new())
+                    .unify(&node!({"kind":"Source"}), Bindings::new())
                     .is_empty()
             );
             assert!(pattern.unify(&target(0), Bindings::new()).is_empty());

@@ -6,11 +6,11 @@
 //! hand is hidden there: a duplicate of it copies the card as it last existed. Connive
 //! names its own object, so the source connives under its own event.
 use super::other::{source_damage, source_event};
+use crate::model::value::{Value, node};
 use crate::traverse::{Boundary, Visit, boundary, rewrite};
-use serde_json::{Value, json};
 
 pub(super) fn name(body: &mut Value, object: &Value) {
-    name_role(body, &json!({"kind": "EventSubject"}), object);
+    name_role(body, &node!({"kind": "EventSubject"}), object);
 }
 
 /// Replace each reference to `subject` with `object` up to the next independent event.
@@ -37,11 +37,11 @@ fn name_role(body: &mut Value, subject: &Value, object: &Value) -> bool {
 }
 
 fn duplicate() -> Value {
-    json!({"Duplicate": {"kind": "One", "args": {"kind": "EventSubject"}}})
+    node!({"Duplicate": {"kind": "One", "args": {"kind": "EventSubject"}}})
 }
 
 fn last_known_duplicate() -> Value {
-    json!({"DuplicateLastKnown": {"kind": "EventSubject"}})
+    node!({"DuplicateLastKnown": {"kind": "EventSubject"}})
 }
 
 /// Under a trigger for a card put into a hand, a duplicate of that card copies its last
@@ -81,7 +81,7 @@ fn enclosed_sources(value: &mut Value, closed: bool) {
     if closed && value["kind"] == "Triggered" && own_subject(&value["args"]["event"]) {
         name(
             &mut value["args"]["intervening_if"],
-            &json!({"kind": "Source"}),
+            &node!({"kind": "Source"}),
         );
     }
     match value {
@@ -100,7 +100,7 @@ fn own_subject(event: &Value) -> bool {
     if let Some(filtered) = event.get("Filtered") {
         return own_subject(&filtered["event"]);
     }
-    let source = json!({"kind": "SameObject", "args": {"kind": "Source"}});
+    let source = node!({"kind": "SameObject", "args": {"kind": "Source"}});
     ["Object", "ZoneChange", "Pair"]
         .iter()
         .find_map(|kind| event.get(*kind))
@@ -117,13 +117,13 @@ pub(super) fn tribute_surface(ability: &Value) -> Option<Value> {
         || !own_subject(event)
         || event["ZoneChange"]["to"] != "Battlefield"
         || *condition
-            != json!({"kind":"ObjectMatches","args":{
+            != node!({"kind":"ObjectMatches","args":{
             "object":{"kind":"Source"},"filter":{"kind":"State","args":"TributeNotPaid"}}})
     {
         return None;
     }
     let mut view = ability.clone();
-    view["args"]["intervening_if"]["args"]["object"] = json!({"kind":"EventSubject"});
+    view["args"]["intervening_if"]["args"]["object"] = node!({"kind":"EventSubject"});
     Some(view)
 }
 
@@ -141,8 +141,8 @@ pub(super) fn name_conniving_sources(ability: &mut Value) {
 }
 
 fn name_connivers(body: &mut Value) {
-    let subject = json!({"kind": "EventSubject"});
-    let source = json!({"kind": "Source"});
+    let subject = node!({"kind": "EventSubject"});
+    let source = node!({"kind": "Source"});
     rewrite(body, &mut |node| {
         if node["kind"] == "Keyword" && node["args"]["action"]["Connive"]["object"] == subject {
             let args = &mut node["args"];
@@ -177,7 +177,7 @@ fn name_closures(body: &mut Value) {
     rewrite(body, &mut |node| {
         if node["kind"] == "ReflexiveTrigger" {
             // Its announcement too: "target creature defending player controls".
-            name(&mut node["args"], &json!({"kind": "Source"}));
+            name(&mut node["args"], &node!({"kind": "Source"}));
             return Visit::Skip;
         }
         if boundary(node) == Boundary::Ability || node["kind"] == "CreateTrigger" {
@@ -205,13 +205,13 @@ pub(super) fn name_captured_targets(ability: &mut Value) {
 /// differ. The damage recipient is a different object from the captured source.
 fn captured_target(event: &Value) -> Option<(Value, Value)> {
     let (objects, subject) = if let Some(object) = event.get("Object") {
-        (&object["objects"], json!({"kind": "EventSubject"}))
+        (&object["objects"], node!({"kind": "EventSubject"}))
     } else if let Some(damage) = event.get("Damage")
         && damage["subject"] == "Source"
     {
         (
             &damage["sources"],
-            json!({"kind": "Damage", "args": "Source"}),
+            node!({"kind": "Damage", "args": "Source"}),
         )
     } else {
         return None;
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn tribute_spelling_requires_its_own_entry_and_only_changes_the_direct_condition() {
-        let mut ability = json!({"kind":"Triggered","args":{
+        let mut ability = node!({"kind":"Triggered","args":{
             "event":{"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},
                 "from":null,"to":"Battlefield"}},
             "intervening_if":{"kind":"ObjectMatches","args":{"object":{"kind":"Source"},
@@ -237,39 +237,39 @@ mod tests {
         let view = tribute_surface(&ability).unwrap();
         assert_eq!(
             view["args"]["intervening_if"]["args"]["object"],
-            json!({"kind":"EventSubject"})
+            node!({"kind":"EventSubject"})
         );
         assert_eq!(view["args"]["body"], ability["args"]["body"]);
         assert_eq!(
-            crate::engine::canonical_abilities(&json!([view])).unwrap(),
-            crate::engine::canonical_abilities(&json!([ability])).unwrap()
+            crate::engine::canonical_abilities(&node!([view])).unwrap(),
+            crate::engine::canonical_abilities(&node!([ability])).unwrap()
         );
         ability["args"]["event"]["ZoneChange"]["objects"] =
-            json!({"kind":"CardType","args":"Creature"});
+            node!({"kind":"CardType","args":"Creature"});
         assert!(tribute_surface(&ability).is_none());
-        ability["args"]["event"] = json!({"Object":{"event":"Attacks",
+        ability["args"]["event"] = node!({"Object":{"event":"Attacks",
             "objects":{"kind":"SameObject","args":{"kind":"Source"}}}});
         assert!(tribute_surface(&ability).is_none());
-        ability["args"]["event"] = json!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"}});
-        ability["args"]["intervening_if"]["args"]["filter"]["args"] = json!("Kicked");
+        ability["args"]["event"] = node!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"}});
+        ability["args"]["intervening_if"]["args"]["filter"]["args"] = node!("Kicked");
         assert!(tribute_surface(&ability).is_none());
     }
 
     #[test]
     fn the_subject_is_named_up_to_the_next_independent_event() {
-        let subject = json!({"kind": "EventSubject"});
-        let mut body = json!([subject, {"kind":"CreateTrigger","args":{"body":[subject]}}]);
-        name(&mut body, &json!({"kind": "Source"}));
-        assert_eq!(body[0], json!({"kind": "Source"}));
+        let subject = node!({"kind": "EventSubject"});
+        let mut body = node!([subject, {"kind":"CreateTrigger","args":{"body":[subject]}}]);
+        name(&mut body, &node!({"kind": "Source"}));
+        assert_eq!(body[0], node!({"kind": "Source"}));
         assert_eq!(body[1]["args"]["body"][0], subject);
     }
 
     #[test]
     fn a_closure_under_the_sources_own_trigger_names_the_source() {
-        let subject = json!({"kind": "EventSubject"});
-        let closure = json!({"kind":"ReflexiveTrigger","args":{"body":[subject]}});
-        let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
-        let mut dies = json!({"kind":"Triggered","args":{
+        let subject = node!({"kind": "EventSubject"});
+        let closure = node!({"kind":"ReflexiveTrigger","args":{"body":[subject]}});
+        let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
+        let mut dies = node!({"kind":"Triggered","args":{
             "event":{"ZoneChange":{"objects":source,"from":"Battlefield","to":"Graveyard"}},
             "body":[subject, closure]}});
         name_reflexive_sources(&mut dies);
@@ -279,17 +279,17 @@ mod tests {
 
     #[test]
     fn an_enclosed_independent_ability_names_its_own_source() {
-        let subject = json!({"kind": "EventSubject"});
-        let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
+        let subject = node!({"kind": "EventSubject"});
+        let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
         let held = |object: &Value| {
-            json!({"kind":"Triggered","args":{"event":{"Object":{"objects":source}},
+            node!({"kind":"Triggered","args":{"event":{"Object":{"objects":source}},
                 "intervening_if":{"kind":"ObjectMatches","args":{"object":object}},
                 "body":{"instructions":[{"kind":"One","args":subject}]}}})
         };
-        let closure = |object: &Value| json!({"kind":"ReflexiveTrigger","args":{"body":{"instructions":[held(object)]}}});
+        let closure = |object: &Value| node!({"kind":"ReflexiveTrigger","args":{"body":{"instructions":[held(object)]}}});
         let mut created = closure(&subject);
         name_enclosed_sources(&mut created);
-        assert_eq!(created, closure(&json!({"kind": "Source"})));
+        assert_eq!(created, closure(&node!({"kind": "Source"})));
         let mut open = held(&subject);
         name_enclosed_sources(&mut open);
         assert_eq!(open, held(&subject));
@@ -297,21 +297,21 @@ mod tests {
 
     #[test]
     fn the_source_connives_under_its_own_event() {
-        let subject = json!({"kind": "EventSubject"});
+        let subject = node!({"kind": "EventSubject"});
         let connive = |object: &Value| {
-            json!({"kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"ControllerOf",
+            node!({"kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"ControllerOf",
                 "args":object}},"action":{"Connive":{"object":object}}}})
         };
-        let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
+        let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
         let targeted = |object: &Value| {
-            json!({"kind":"Triggered","args":{"event":{"BecomesTarget":{"objects":source}},
+            node!({"kind":"Triggered","args":{"event":{"BecomesTarget":{"objects":source}},
                 "body":{"instructions":[connive(object)]}}})
         };
         let mut own = targeted(&subject);
         name_conniving_sources(&mut own);
-        assert_eq!(own, targeted(&json!({"kind": "Source"})));
+        assert_eq!(own, targeted(&node!({"kind": "Source"})));
         let mut other = targeted(&subject);
-        other["args"]["event"]["BecomesTarget"]["objects"] = json!({"kind": "Any"});
+        other["args"]["event"]["BecomesTarget"]["objects"] = node!({"kind": "Any"});
         let unchanged = other.clone();
         name_conniving_sources(&mut other);
         assert_eq!(other, unchanged);
@@ -319,9 +319,9 @@ mod tests {
 
     #[test]
     fn a_card_put_into_a_hand_is_duplicated_as_it_last_existed() {
-        let conjure = |card: Value| json!({"kind":"Conjure","args":{"card":card}});
+        let conjure = |card: Value| node!({"kind":"Conjure","args":{"card":card}});
         let trigger = |to: &str, card: Value| {
-            json!({"kind":"Triggered","args":{"event":{"ZoneChange":{"to":to}},
+            node!({"kind":"Triggered","args":{"event":{"ZoneChange":{"to":to}},
                 "body":{"instructions":[conjure(card)]}}})
         };
         let mut drawn = trigger("Hand", duplicate());
@@ -335,17 +335,17 @@ mod tests {
 
     #[test]
     fn only_a_captured_object_or_damage_source_is_named() {
-        let target = json!({"kind":"Target","args":{"slot":0,"index":0}});
-        let same = json!({"kind":"SameObject","args":target});
-        let blocked = json!({"Object":{"event":"BecomesBlocked","objects":same}});
-        let subject = json!({"kind": "EventSubject"});
+        let target = node!({"kind":"Target","args":{"slot":0,"index":0}});
+        let same = node!({"kind":"SameObject","args":target});
+        let blocked = node!({"Object":{"event":"BecomesBlocked","objects":same}});
+        let subject = node!({"kind": "EventSubject"});
         assert_eq!(captured_target(&blocked), Some((subject, target.clone())));
-        let dealt = json!({"Damage":{"sources":same,"subject":"Source"}});
-        let source = json!({"kind": "Damage", "args": "Source"});
+        let dealt = node!({"Damage":{"sources":same,"subject":"Source"}});
+        let source = node!({"kind": "Damage", "args": "Source"});
         assert_eq!(captured_target(&dealt), Some((source, target)));
-        let received = json!({"Damage":{"sources":same,"subject":"Recipient"}});
+        let received = node!({"Damage":{"sources":same,"subject":"Recipient"}});
         assert_eq!(captured_target(&received), None);
-        let entered = json!({"ZoneChange":{"objects":same,"to":"Battlefield"}});
+        let entered = node!({"ZoneChange":{"objects":same,"to":"Battlefield"}});
         assert_eq!(captured_target(&entered), None);
     }
 }

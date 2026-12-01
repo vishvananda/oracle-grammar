@@ -1,6 +1,6 @@
 //! An explicit where-clause snapshots its value immediately before its first use.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 mod nested;
 mod observed;
@@ -66,7 +66,7 @@ pub(crate) fn shared_definition(amount: &Value) -> bool {
                 && args["information"] == "CurrentOrLastKnown"
                 && (object["kind"] == "EventSubject"
                     || object["$sym"] == "qualified_object"
-                        && object["args"] == json!(["Permanent", {"kind":"Subtype","args":"Saga"}]))
+                        && object["args"] == node!(["Permanent", {"kind":"Subtype","args":"Saga"}]))
         }
         Some("Add" | "Multiply") => amount["args"]
             .as_array()
@@ -94,7 +94,7 @@ pub(crate) fn snapshot(body: &Value, amount: &Value, at: usize) -> Result<Value,
         .as_array()
         .and_then(|items| items.iter().position(|item| x_count(item) > 0))
         .ok_or("where snapshot has no X use")?;
-    let reference = json!({"$sym":"snapshot_ref", "args":[at], "at":at});
+    let reference = node!({"$sym":"snapshot_ref", "args":[at], "at":at});
     let mut program = super::substituted(body.clone(), &reference);
     if &program == body {
         return Err("where snapshot has no X use".into());
@@ -102,16 +102,16 @@ pub(crate) fn snapshot(body: &Value, amount: &Value, at: usize) -> Result<Value,
     let instructions = program["instructions"]
         .as_array_mut()
         .ok_or("where snapshot requires a program")?;
-    let x = json!({"kind":"AnnouncedX"});
-    let marked = super::substituted(json!({"value":x}), amount)["value"].clone();
+    let x = node!({"kind":"AnnouncedX"});
+    let marked = super::substituted(node!({"value":x}), amount)["value"].clone();
     let marked = if paid_property {
-        json!({"$sym":"paid_sacrifice_definition", "args":[marked], "at":at})
+        node!({"$sym":"paid_sacrifice_definition", "args":[marked], "at":at})
     } else {
         marked
     };
     instructions.insert(
         first_use,
-        json!({"kind":"Effect","args":{
+        node!({"kind":"Effect","args":{
             "result":{"$sym":"snapshot_next","args":[at],"at":at},
             "operation":{"kind":"BindValue","args":{"value":marked}}
         }}),
@@ -178,9 +178,9 @@ fn unify_at<'p, 'v>(
         .as_array_mut()
         .unwrap()
         .remove(index);
-    let reference = json!({"kind":"BoundValue","args":id});
+    let reference = node!({"kind":"BoundValue","args":id});
     let before = abstracted.clone();
-    crate::traverse::replace(&mut abstracted, &reference, &json!({"kind":"AnnouncedX"}));
+    crate::traverse::replace(&mut abstracted, &reference, &node!({"kind":"AnnouncedX"}));
     if before == abstracted
         || abstracted["instructions"]
             .as_array()
@@ -374,7 +374,7 @@ mod tests {
     use super::*;
 
     fn draw(amount: Value) -> Value {
-        json!({"instructions":[{"kind":"Effect","args":{
+        node!({"instructions":[{"kind":"Effect","args":{
             "result":{"$sym":"next","args":[],"at":10},
             "operation":{"kind":"Draw","args":{
                 "players":{"kind":"One","args":{"kind":"AbilityController"}},
@@ -385,14 +385,14 @@ mod tests {
 
     #[test]
     fn definition_uses_private_key_instead_of_native_token_address() {
-        let body = draw(json!({"kind":"AnnouncedX"}));
-        let amount = json!({"kind":"PlayerNumber","args":{
+        let body = draw(node!({"kind":"AnnouncedX"}));
+        let amount = node!({"kind":"PlayerNumber","args":{
             "player":{"kind":"AbilityController"},"property":"Life"
         }});
         let program = snapshot(&body, &amount, 800).unwrap();
         assert_eq!(
             program["instructions"][0]["args"]["result"],
-            json!({"$sym":"snapshot_next","args":[800],"at":800})
+            node!({"$sym":"snapshot_next","args":[800],"at":800})
         );
         assert_eq!(
             program["instructions"][0]["args"]["operation"]["args"]["value"],
@@ -400,13 +400,13 @@ mod tests {
         );
         assert_eq!(
             program["instructions"][1]["args"]["operation"]["args"]["amount"],
-            json!({"$sym":"snapshot_ref","args":[800],"at":800})
+            node!({"$sym":"snapshot_ref","args":[800],"at":800})
         );
     }
 
     #[test]
     fn counter_choices_remain_outside_snapshot_contract() {
-        let body = json!({"instructions":[{"kind":"Effect","args":{
+        let body = node!({"instructions":[{"kind":"Effect","args":{
             "result":{"$sym":"next","args":[],"at":0},
             "operation":{"kind":"PutCounters","args":{"placements":[{
                 "amount":{"kind":"AnnouncedX"},"selection":{"player":{"kind":"AbilityController"}},
@@ -414,11 +414,11 @@ mod tests {
                 "kind":{"PowerToughness":[1,1]}
             }]}}
         }}]});
-        assert!(snapshot(&body, &json!({"kind":"Constant","args":2}), 0).is_err());
+        assert!(snapshot(&body, &node!({"kind":"Constant","args":2}), 0).is_err());
     }
 
     fn pump() -> Value {
-        json!({"instructions":[{"kind":"Effect","args":{
+        node!({"instructions":[{"kind":"Effect","args":{
             "result":{"$sym":"next","args":[],"at":0},
             "operation":{"kind":"CreateContinuousEffect","args":{
                 "source":{"kind":"Source"},"affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
@@ -430,7 +430,7 @@ mod tests {
 
     #[test]
     fn repeated_snapshot_pump_captures_one_number_for_both_operands() {
-        let value = snapshot(&pump(), &json!({"kind":"Constant","args":3}), 0).unwrap();
+        let value = snapshot(&pump(), &node!({"kind":"Constant","args":3}), 0).unwrap();
         let operands = &value["instructions"][1]["args"]["operation"]["args"]["changes"][0]["args"];
         assert_eq!(operands["power"], operands["toughness"]);
         assert_eq!(operands["power"]["$sym"], "snapshot_ref");
@@ -439,12 +439,12 @@ mod tests {
 
     #[test]
     fn live_durable_granted_and_multi_instruction_pumps_do_not_opt_in() {
-        let amount = json!({"kind":"Constant","args":3});
+        let amount = node!({"kind":"Constant","args":3});
         for (field, replacement) in [
-            ("evaluation", json!("Live")),
-            ("evaluation", json!("LiveObjects")),
-            ("duration", json!("Indefinite")),
-            ("source", json!({"kind":"AnnouncedX"})),
+            ("evaluation", node!("Live")),
+            ("evaluation", node!("LiveObjects")),
+            ("duration", node!("Indefinite")),
+            ("source", node!({"kind":"AnnouncedX"})),
         ] {
             let mut body = pump();
             body["instructions"][0]["args"]["operation"]["args"][field] = replacement;
@@ -454,20 +454,20 @@ mod tests {
         body["instructions"][0]["args"]["operation"]["args"]["changes"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"kind":"GrantKeyword","args":{"kind":"Haste"}}));
+            .push(node!({"kind":"GrantKeyword","args":{"kind":"Haste"}}));
         assert!(snapshot(&body, &amount, 0).is_err());
         let mut body = pump();
         body["instructions"]
             .as_array_mut()
             .unwrap()
-            .push(draw(json!({"kind":"AnnouncedX"}))["instructions"][0].clone());
+            .push(draw(node!({"kind":"AnnouncedX"}))["instructions"][0].clone());
         assert!(snapshot(&body, &amount, 0).is_err());
     }
 
     #[test]
     fn paired_eager_uses_capture_once_after_an_unrelated_prefix() {
-        let x = json!({"kind":"AnnouncedX"});
-        let amount = json!({"kind":"Constant","args":4});
+        let x = node!({"kind":"AnnouncedX"});
+        let amount = node!({"kind":"Constant","args":4});
         let mut repeated = draw(x.clone());
         repeated["instructions"]
             .as_array_mut()
@@ -494,48 +494,48 @@ mod tests {
 
     #[test]
     fn local_payments_and_grants_remain_outside_snapshot_contract() {
-        let x = json!({"kind":"AnnouncedX"});
-        let amount = json!({"kind":"Constant","args":4});
+        let x = node!({"kind":"AnnouncedX"});
+        let amount = node!({"kind":"Constant","args":4});
         let mut payment = draw(x.clone());
-        payment["instructions"][0]["args"]["operation"]["kind"] = json!("PayCost");
+        payment["instructions"][0]["args"]["operation"]["kind"] = node!("PayCost");
         assert!(snapshot(&payment, &amount, 0).is_err());
         let mut grant = draw(x);
-        grant["instructions"][0]["args"]["operation"]["kind"] = json!("GrantAbility");
+        grant["instructions"][0]["args"]["operation"]["kind"] = node!("GrantAbility");
         assert!(snapshot(&grant, &amount, 0).is_err());
         assert!(snapshot(&draw(amount.clone()), &amount, 0).is_err());
     }
 
     #[test]
     fn shared_capture_excludes_incarnation_sensitive_definitions_and_future_uses() {
-        let x = json!({"kind":"AnnouncedX"});
+        let x = node!({"kind":"AnnouncedX"});
         let mut pair = draw(x.clone());
         pair["instructions"]
             .as_array_mut()
             .unwrap()
             .push(draw(x.clone())["instructions"][0].clone());
-        let definition = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
+        let definition = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
         assert!(!shared_definition(&definition));
         assert!(snapshot(&pair, &definition, 0).is_err());
-        let future = json!({"kind":"Effect","args":{"operation":{"kind":"CreateDelayedTrigger","args":{"body":draw(x)}}}});
+        let future = node!({"kind":"Effect","args":{"operation":{"kind":"CreateDelayedTrigger","args":{"body":draw(x)}}}});
         pair["instructions"].as_array_mut().unwrap().push(future);
         assert!(!shared(&pair));
-        assert!(snapshot(&pair, &json!({"kind":"Constant","args":3}), 0).is_err());
+        assert!(snapshot(&pair, &node!({"kind":"Constant","args":3}), 0).is_err());
     }
 
     #[test]
     fn non_x_tail_retains_order_and_pair_recipients_are_not_snapshotted() {
-        let x = json!({"kind":"AnnouncedX"});
+        let x = node!({"kind":"AnnouncedX"});
         let mut pair = draw(x.clone());
         pair["instructions"]
             .as_array_mut()
             .unwrap()
             .push(draw(x)["instructions"][0].clone());
-        let tail = draw(json!({"kind":"Constant","args":1}))["instructions"][0].clone();
+        let tail = draw(node!({"kind":"Constant","args":1}))["instructions"][0].clone();
         pair["instructions"]
             .as_array_mut()
             .unwrap()
             .push(tail.clone());
-        let captured = snapshot(&pair, &json!({"kind":"Constant","args":3}), 5).unwrap();
+        let captured = snapshot(&pair, &node!({"kind":"Constant","args":3}), 5).unwrap();
         assert_eq!(captured["instructions"][3], tail);
         for index in [1, 2] {
             assert_eq!(
@@ -545,7 +545,7 @@ mod tests {
         }
     }
     fn initial_token_body() -> Value {
-        json!({"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"CreateTokens","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"tokens":[{"amount":{"kind":"Constant","args":1},"words":"CreatingEffect","recipe":{"Defined":{"power_toughness":[{"kind":"AnnouncedX"},{"kind":"AnnouncedX"}],"abilities":[]}}}],"entry":{"tapped":false,"counters":[],"states":[]}}}}}]})
+        node!({"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"CreateTokens","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"tokens":[{"amount":{"kind":"Constant","args":1},"words":"CreatingEffect","recipe":{"Defined":{"power_toughness":[{"kind":"AnnouncedX"},{"kind":"AnnouncedX"}],"abilities":[]}}}],"entry":{"tapped":false,"counters":[],"states":[]}}}}}]})
     }
 
     #[test]
@@ -553,14 +553,14 @@ mod tests {
         let mut body = initial_token_body();
         let operation = body["instructions"][0]["args"]["operation"].take();
         body["instructions"][0]["args"]["operation"] =
-            json!({"$sym":"created_result","args":[operation.clone()],"at":0});
+            node!({"$sym":"created_result","args":[operation.clone()],"at":0});
         assert!(eligible(&body));
         for wrapper in ["scope", "holder", "reflexive"] {
             body["instructions"][0]["args"]["operation"] =
-                json!({"$sym":wrapper,"args":[operation.clone()],"at":0});
+                node!({"$sym":wrapper,"args":[operation.clone()],"at":0});
             assert!(!eligible(&body));
         }
-        let definition = json!({"kind":"ObjectProperty","args":{
+        let definition = node!({"kind":"ObjectProperty","args":{
             "object":{"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}],"at":30},
             "property":"Power","information":"CurrentOrLastKnown"
         }});
@@ -569,14 +569,14 @@ mod tests {
 
     #[test]
     fn initial_token_inverse_enumerates_both_typed_slots_once() {
-        let expression = json!({"kind":"CountObjects","args":{"kind":"Selected","args":7}});
-        let recipe = json!({"Defined":{"power_toughness":[expression.clone(),expression.clone()]}});
+        let expression = node!({"kind":"CountObjects","args":{"kind":"Selected","args":7}});
+        let recipe = node!({"Defined":{"power_toughness":[expression.clone(),expression.clone()]}});
         let mut found = Vec::new();
         super::super::computed_numbers(&recipe, &mut found);
         assert_eq!(found, vec![expression]);
         let mut found = Vec::new();
         super::super::computed_numbers(
-            &json!({"power_toughness":[{"kind":"CountObjects","args":{"kind":"Selected","args":7}}]}),
+            &node!({"power_toughness":[{"kind":"CountObjects","args":{"kind":"Selected","args":7}}]}),
             &mut found,
         );
         assert!(found.is_empty());
@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn token_batch_capture_retains_the_equivalent_inline_route() {
         let body = initial_token_body();
-        let value = json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}}});
+        let value = node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}}});
         assert!(!shared(&body)); // Ordinary @where still substitutes inline.
         let inline = crate::functions::substituted(body.clone(), &value);
         assert_eq!(inline["instructions"].as_array().unwrap().len(), 1);
@@ -603,20 +603,20 @@ mod tests {
             let mut body = initial_token_body();
             let args = &mut body["instructions"][0]["args"]["operation"]["args"];
             match field {
-                "rules" => args["tokens"][0]["words"] = json!("Rules"),
-                "amount" => args["tokens"][0]["amount"]["args"] = json!(2),
+                "rules" => args["tokens"][0]["words"] = node!("Rules"),
+                "amount" => args["tokens"][0]["amount"]["args"] = node!(2),
                 "partial" => {
                     args["tokens"][0]["recipe"]["Defined"]["power_toughness"][0] =
-                        json!({"kind":"Constant","args":1})
+                        node!({"kind":"Constant","args":1})
                 }
                 "ability" => {
                     args["tokens"][0]["recipe"]["Defined"]["abilities"] =
-                        json!([{"kind":"AnnouncedX"}])
+                        node!([{"kind":"AnnouncedX"}])
                 }
-                _ => args["players"] = json!({"kind":"All"}),
+                _ => args["players"] = node!({"kind":"All"}),
             }
             assert!(
-                snapshot(&body, &json!({"kind":"Constant","args":3}), 10).is_err(),
+                snapshot(&body, &node!({"kind":"Constant","args":3}), 10).is_err(),
                 "{field}"
             );
         }
@@ -624,34 +624,34 @@ mod tests {
 
     #[test]
     fn paid_property_candidate_is_deferred_and_not_general_shared_definition() {
-        let mut body = draw(json!({"kind":"AnnouncedX"}));
+        let mut body = draw(node!({"kind":"AnnouncedX"}));
         let mut mill = body["instructions"][0].clone();
-        mill["args"]["operation"]["kind"] = json!("Mill");
+        mill["args"]["operation"]["kind"] = node!("Mill");
         body["instructions"].as_array_mut().unwrap().push(mill);
-        let definition = json!({"kind":"ObjectProperty","args":{"object":{"$sym":"named_object","args":[],"at":30},"property":"Power","information":"CurrentOrLastKnown"}});
+        let definition = node!({"kind":"ObjectProperty","args":{"object":{"$sym":"named_object","args":[],"at":30},"property":"Power","information":"CurrentOrLastKnown"}});
         assert!(!shared_definition(&definition));
         let captured = snapshot(&body, &definition, 10).unwrap();
         assert_eq!(
             captured["instructions"][0]["args"]["operation"]["args"]["value"]["$sym"],
             "paid_sacrifice_definition"
         );
-        let explicit_source = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
+        let explicit_source = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}});
         assert!(snapshot(&body, &explicit_source, 10).is_err());
     }
 
     fn paired_pump_body() -> Value {
         let mut first = pump()["instructions"][0].clone();
         first["args"]["operation"]["args"]["changes"][0]["args"]["toughness"] =
-            json!({"kind":"Constant","args":0});
+            node!({"kind":"Constant","args":0});
         let mut second = first.clone();
-        second["args"]["result"] = json!(1);
-        second["args"]["operation"]["args"]["changes"][0]["args"] = json!({"power":{"kind":"Constant","args":0},"toughness":{"kind":"Multiply","args":[{"kind":"Constant","args":-1},{"kind":"AnnouncedX"}]}});
-        json!({"instructions":[first,second]})
+        second["args"]["result"] = node!(1);
+        second["args"]["operation"]["args"]["changes"][0]["args"] = node!({"power":{"kind":"Constant","args":0},"toughness":{"kind":"Multiply","args":[{"kind":"Constant","args":-1},{"kind":"AnnouncedX"}]}});
+        node!({"instructions":[first,second]})
     }
     fn snapshot_inverse(body: &Value, definition: &Value) -> usize {
         let mut captured =
-            super::super::substituted(body.clone(), &json!({"kind":"BoundValue","args":7}));
-        captured["instructions"].as_array_mut().unwrap().insert(0, json!({"kind":"Effect","args":{"result":7,"operation":{"kind":"BindValue","args":{"value":definition}}}}));
+            super::super::substituted(body.clone(), &node!({"kind":"BoundValue","args":7}));
+        captured["instructions"].as_array_mut().unwrap().insert(0, node!({"kind":"Effect","args":{"result":7,"operation":{"kind":"BindValue","args":{"value":definition}}}}));
         let holes = [
             Pattern::Hole("program".into(), crate::model::ir_schema::Ty::Opaque),
             Pattern::Hole("value".into(), crate::model::ir_schema::Ty::Opaque),
@@ -660,10 +660,10 @@ mod tests {
     }
     #[test]
     fn where_snapshots103_scry_is_one_immediate_use_without_source_holder_alias() {
-        let mut body = draw(json!({"kind":"AnnouncedX"}));
-        body["instructions"][0]["args"]["operation"]["kind"] = json!("Scry");
+        let mut body = draw(node!({"kind":"AnnouncedX"}));
+        body["instructions"][0]["args"]["operation"]["kind"] = node!("Scry");
         for kind in ["Source", "GrantingObject"] {
-            let amount = json!({"kind":"ObjectProperty","args":{"object":{"kind":kind},"property":"Toughness","information":"CurrentOrLastKnown"}});
+            let amount = node!({"kind":"ObjectProperty","args":{"object":{"kind":kind},"property":"Toughness","information":"CurrentOrLastKnown"}});
             let captured = snapshot(&body, &amount, 4).unwrap();
             assert_eq!(
                 captured["instructions"][0]["args"]["operation"]["args"]["value"],
@@ -671,10 +671,10 @@ mod tests {
             );
             assert_eq!(snapshot_inverse(&body, &amount), 1);
         }
-        let amount = json!({"kind":"Constant","args":3});
+        let amount = node!({"kind":"Constant","args":3});
         for players in [
-            json!({"kind":"All"}),
-            json!({"kind":"One","args":{"kind":"Bound","args":1}}),
+            node!({"kind":"All"}),
+            node!({"kind":"One","args":{"kind":"Bound","args":1}}),
         ] {
             let mut foreign = body.clone();
             foreign["instructions"][0]["args"]["operation"]["args"]["players"] = players;
@@ -689,7 +689,7 @@ mod tests {
             "GrantAbility",
             "CreateDelayedTrigger",
         ] {
-            let nested = json!({"instructions":[{"kind":wrapper,"args":{"body":body}}]});
+            let nested = node!({"instructions":[{"kind":wrapper,"args":{"body":body}}]});
             assert!(snapshot(&nested, &amount, 4).is_err());
             assert_eq!(snapshot_inverse(&nested, &amount), 0);
         }
@@ -703,7 +703,7 @@ mod tests {
     #[test]
     fn where_snapshots_paired_pumps_use_one_definition() {
         let body = paired_pump_body();
-        let definition = json!({"kind":"CountObjects","args":{"kind":"Selected","args":8}});
+        let definition = node!({"kind":"CountObjects","args":{"kind":"Selected","args":8}});
         assert!(!shared(&body));
         assert!(paired_pumps(&body));
         assert!(required(&body, &definition).unwrap());
@@ -720,39 +720,39 @@ mod tests {
         assert_eq!(captured["instructions"].as_array().unwrap().len(), 3);
         assert_eq!(snapshot_inverse(&body, &definition), 1);
         for kind in ["Source", "GrantingObject"] {
-            let property = json!({"kind":"ObjectProperty","args":{"object":{"kind":kind},"property":"Power","information":"CurrentOrLastKnown"}});
+            let property = node!({"kind":"ObjectProperty","args":{"object":{"kind":kind},"property":"Power","information":"CurrentOrLastKnown"}});
             assert!(snapshot(&body, &property, 5).is_err());
             assert_eq!(snapshot_inverse(&body, &property), 0);
         }
     }
     #[test]
     fn where_snapshots103_pair_shapes_and_definitions_have_identical_inverse_exclusions() {
-        let definition = json!({"kind":"Constant","args":3});
+        let definition = node!({"kind":"Constant","args":3});
         for change in 0..11 {
             let mut body = paired_pump_body();
             let op = &mut body["instructions"][1]["args"]["operation"];
             match change {
-                0 => op["args"]["duration"] = json!("Indefinite"),
-                1 => op["args"]["evaluation"] = json!("LiveObjects"),
+                0 => op["args"]["duration"] = node!("Indefinite"),
+                1 => op["args"]["evaluation"] = node!("LiveObjects"),
                 2 => op["args"]["changes"]
                     .as_array_mut()
                     .unwrap()
-                    .push(json!({"kind":"GrantKeyword","args":{"kind":"Haste"}})),
-                3 => op["args"]["source"] = json!({"kind":"AnnouncedX"}),
-                4 => op["args"]["changes"][0]["args"]["power"] = json!({"kind":"AnnouncedX"}),
+                    .push(node!({"kind":"GrantKeyword","args":{"kind":"Haste"}})),
+                3 => op["args"]["source"] = node!({"kind":"AnnouncedX"}),
+                4 => op["args"]["changes"][0]["args"]["power"] = node!({"kind":"AnnouncedX"}),
                 5 => {
-                    op["args"]["changes"][0]["args"]["toughness"] = json!({"kind":"Multiply","args":[{"kind":"Constant","args":-2},{"kind":"AnnouncedX"}]})
+                    op["args"]["changes"][0]["args"]["toughness"] = node!({"kind":"Multiply","args":[{"kind":"Constant","args":-2},{"kind":"AnnouncedX"}]})
                 }
-                8 => op["kind"] = json!("Draw"),
+                8 => op["kind"] = node!("Draw"),
                 9 | 10 => {
                     let mut spec =
-                        json!({"count":{"Exactly":{"kind":"Constant","args":1}},"distribute":null});
+                        node!({"count":{"Exactly":{"kind":"Constant","args":1}},"distribute":null});
                     if change == 9 {
-                        spec["count"]["Exactly"] = json!({"kind":"AnnouncedX"});
+                        spec["count"]["Exactly"] = node!({"kind":"AnnouncedX"});
                     } else {
-                        spec["distribute"] = json!({"kind":"AnnouncedX"});
+                        spec["distribute"] = node!({"kind":"AnnouncedX"});
                     }
-                    op["args"]["affected"] = json!({"Objects":{"kind":"One","args":{"kind":"Target","args":{"slot":{"$sym":"target","args":[spec],"at":3},"index":0}}}});
+                    op["args"]["affected"] = node!({"Objects":{"kind":"One","args":{"kind":"Target","args":{"slot":{"$sym":"target","args":[spec],"at":3},"index":0}}}});
                 }
 
                 6 => body["instructions"]

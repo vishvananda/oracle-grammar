@@ -1,6 +1,6 @@
 //! Canonical forms for keyword actions and their object populations.
 use crate::ir::Operand;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 use std::collections::HashSet;
 
 fn objects(object: &Value, optional: Option<&HashSet<u64>>) -> Value {
@@ -12,9 +12,9 @@ fn objects(object: &Value, optional: Option<&HashSet<u64>>) -> Value {
         && super::trace::number(&args["slot"])
             .is_some_and(|slot| optional.is_some_and(|slots| slots.contains(&slot)));
     if target {
-        json!({"kind":"Targets","args":args["slot"]})
+        node!({"kind":"Targets","args":args["slot"]})
     } else {
-        json!({"kind":"One","args":object})
+        node!({"kind":"One","args":object})
     }
 }
 
@@ -54,7 +54,7 @@ pub(super) fn suspect(value: &mut Value, optional: Option<&HashSet<u64>>) {
     };
     // Move the same actor and object subtrees, including traced ID origins.
     // Unknown fields must remain invalid rather than disappearing in a rewrite.
-    *value = json!({"kind":"KeywordEach","args":{
+    *value = node!({"kind":"KeywordEach","args":{
         "actor":actor,"action":"Suspect","objects":objects(object, optional)
     }});
 }
@@ -71,7 +71,7 @@ pub(super) fn detain_singleton(value: &mut Value) {
         && objects.as_object().is_some_and(|fields| fields.len() == 2)
         && let (Some(actor), Some(object)) = (args.get("actor"), objects.get("args"))
     {
-        *value = json!({"kind":"Keyword","args":{
+        *value = node!({"kind":"Keyword","args":{
             "actor":actor,"action":{"Detain":{"object":object}}
         }});
     }
@@ -111,10 +111,10 @@ pub(super) fn conditional_flash(value: &mut Value) {
         || !value["args"]
             .as_object()
             .is_some_and(|args| args.len() == 3)
-        || value["args"]["otherwise"] != json!([])
+        || value["args"]["otherwise"] != node!([])
         || value["args"]["condition"].is_null()
         || value["args"]["then"]
-            != json!([{ "kind":"Static", "args":{
+            != node!([{ "kind":"Static", "args":{
                 "kind":"Ordinary", "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
                 "changes":[{"kind":"GrantKeyword","args":{"kind":"Flash"}}]
             }}])
@@ -122,7 +122,7 @@ pub(super) fn conditional_flash(value: &mut Value) {
         return;
     }
     let condition = value["args"]["condition"].take();
-    *value = json!({"kind":"FlashIf","args":condition});
+    *value = node!({"kind":"FlashIf","args":condition});
 }
 
 /// A coordinated list of unqualified card types names the same source
@@ -166,15 +166,15 @@ pub(super) fn hexproof_object_qualities(value: &mut Value, tracing: bool) {
         }
         filters.clone()
     };
-    filters.sort_by_cached_key(|part| super::trace::key(part, tracing));
+    filters.sort_by(|a, b| super::trace::compare(a, b, tracing));
     if filters
         .windows(2)
         .any(|pair| super::trace::same(&pair[0], &pair[1], tracing))
     {
         return;
     }
-    value["args"] = json!({"Each": filters.into_iter().map(|part| {
-        json!({"Objects":{"kind":"Any","filter":part}})
+    value["args"] = node!({"Each": filters.into_iter().map(|part| {
+        node!({"Objects":{"kind":"Any","filter":part}})
     }).collect::<Vec<_>>()});
 }
 
@@ -192,7 +192,7 @@ pub(super) fn top_ability_kinds(value: &mut Value) {
         return;
     };
     if only
-        == &json!({"kind":"Term","args":{
+        == &node!({"kind":"Term","args":{
             "family":"CheckHasable","form":"ActivatedAbility","operands":[]
         }})
     {
@@ -210,12 +210,12 @@ pub(super) fn turn_linked_face_up(value: &mut Value) {
         return;
     };
     if value
-        != &json!({"kind":"Keyword","args":{
+        != &node!({"kind":"Keyword","args":{
             "actor":{"kind":"One","args":{"kind":"AbilityController"}},
             "action":{"TurnFaceUp":{"object":object}}
         }})
         || object
-            != &json!({
+            != &node!({
                 "kind":"Query",
                 "args":{"index":0,"objects":{
                     "kind":"Zone",
@@ -227,7 +227,7 @@ pub(super) fn turn_linked_face_up(value: &mut Value) {
     {
         return;
     }
-    *value = json!({"kind":"KeywordEach","args":{
+    *value = node!({"kind":"KeywordEach","args":{
         "actor":args["actor"],"action":"TurnFaceUp","objects":{"kind":"One","args":object}
     }});
 }
@@ -244,8 +244,8 @@ pub(super) fn guarded_unsuspect(value: &mut Value, tracing: bool) -> bool {
     let objects = &operation["args"]["objects"];
     if value["kind"] != "If"
         || test["kind"] != "ObjectMatches"
-        || test["args"]["filter"] != json!({"kind":"State","args":"Suspected"})
-        || args["otherwise"]["instructions"] != json!([])
+        || test["args"]["filter"] != node!({"kind":"State","args":"Suspected"})
+        || args["otherwise"]["instructions"] != node!([])
         || effect["kind"] != "Effect"
         || operation["kind"] != "KeywordEach"
         || operation["args"]["action"] != "Unsuspect"

@@ -1,7 +1,7 @@
 //! Extract receipts and ownership evidence from one bound program.
 use super::evidence::step_operation;
 use super::object_notes::{filter_proves, is_controller};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn instructions(program: &Value) -> Option<&[Value]> {
     let steps = program["instructions"].as_array()?;

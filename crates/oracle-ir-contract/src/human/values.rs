@@ -1,8 +1,8 @@
 //! Authoring-only roles for numeric values and predicates. This metadata is built
 //! once for clients; it adds nothing to stored cards or native AST traversal.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 pub(super) fn metadata() -> Value {
-    json!({
+    node!({
         "binary":["Add","Subtract","Multiply","Minimum","Maximum","Exponentiate","Difference"],
         "variables":["AnnouncedX","EventAmount","ChosenNumber","ChosenParity","TurnNumber","TimesActivatedThisTurn","TimesResolvedThisTurn"],
         "labels":{

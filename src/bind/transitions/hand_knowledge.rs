@@ -1,5 +1,5 @@
 use super::{Introductions, Step, get, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// A characteristic test after an immediate return to a hidden hand uses
 /// the previously public object's last known state (CR 608.2h). Only the
@@ -78,7 +78,7 @@ pub(super) fn reference(
         || !movement["args"]["destination"]
             .get("OwnersHand")
             .is_some_and(Value::is_object)
-        || movement["args"]["qualifiers"] != json!([])
+        || movement["args"]["qualifiers"] != node!([])
     {
         return Ok(None);
     }
@@ -104,7 +104,7 @@ pub(super) fn reference(
         _ => false,
     };
     Ok(matched
-        .then(|| json!({"kind":"Result","args":{"result":result,"phase":"Before","index":0}})))
+        .then(|| node!({"kind":"Result","args":{"result":result,"phase":"Before","index":0}})))
 }
 
 // A perpetual change can follow an actual returned card into the hand. A

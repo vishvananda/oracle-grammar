@@ -3,8 +3,8 @@
 //! deliberately a separate gate; these exports claim parsing and validation.
 use crate::engine::{CardNote, CardReading, Engine, LayoutReminder, Refusal};
 use crate::model::mtg_types::CardType;
+use crate::model::value::{Input, Value, node};
 use crate::model::{canonical, ir, validate};
-use serde_json::{Value, json};
 
 mod source;
 #[cfg(test)]
@@ -25,13 +25,13 @@ pub struct SourceFace {
 
 /// Decode original Scryfall Oracle bulk JSON, without rewriting Oracle text.
 /// Unsupported source characteristics become per-face refusals, never defaults.
-pub fn scryfall(records: &[Value]) -> Result<Vec<SourceFace>, String> {
+pub fn scryfall(records: &[impl Input]) -> Result<Vec<SourceFace>, String> {
     source::scryfall(records, None)
 }
 
 /// Decode source metadata with the same vocabulary used to load a custom engine.
 pub fn scryfall_with_vocabulary(
-    records: &[Value],
+    records: &[impl Input],
     vocabulary: &crate::vocabulary::CustomVocabulary,
 ) -> Result<Vec<SourceFace>, String> {
     source::scryfall(records, Some(vocabulary))
@@ -55,7 +55,8 @@ fn cards(
 ) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     for reading in readings {
-        let abilities = serde_json::from_value(reading.abilities).map_err(|e| e.to_string())?;
+        let abilities =
+            crate::model::value::from_value(reading.abilities).map_err(|e| e.to_string())?;
         let card = ir::Card {
             schema_version: ir::SCHEMA_VERSION,
             name: name.to_owned(),
@@ -65,7 +66,7 @@ fn cards(
         validate::card(&card)?;
         let card = canonical::card(&card)?;
         validate::card(&card)?;
-        let value = json!({"card":card,"notes":reading.notes});
+        let value = node!({"card":card,"notes":reading.notes});
         if !out.contains(&value) {
             out.push(value);
         }
@@ -84,13 +85,13 @@ fn set_readings(row: &mut Value, readings: Vec<Value>) -> Result<(), (&'static s
             distinct_cards.push(&reading["card"]);
         }
     }
-    row["status"] = json!(if distinct_cards.len() == 1 {
+    row["status"] = node!(if distinct_cards.len() == 1 {
         "unique"
     } else {
         "ambiguous"
     });
-    row["semantic_readings"] = json!(distinct_cards.len());
-    row["readings"] = json!(readings);
+    row["semantic_readings"] = node!(distinct_cards.len());
+    row["readings"] = node!(readings);
     Ok(())
 }
 
@@ -98,7 +99,7 @@ fn sticker_readings(engine: &Engine, face: &SourceFace) -> Result<Vec<Value>, Re
     let mut readings: Vec<_> = engine
         .parse_sticker_sheet(&face.name, &face.text)?
         .into_iter()
-        .map(|card| json!({"card":card, "notes":[]}))
+        .map(|card| node!({"card":card, "notes":[]}))
         .collect();
     readings.sort_by_cached_key(Value::to_string);
     readings.dedup();
@@ -132,15 +133,15 @@ fn meld_partner(face: &SourceFace) -> Option<&str> {
 /// Exhaustive native results, including all distinct supported interpretations.
 /// Any resource-limit result discards partial success for this occurrence.
 pub fn outcome(engine: &Engine, face: &SourceFace) -> Value {
-    let mut row = json!({
+    let mut row = node!({
         "format_version":1, "schema_version":ir::SCHEMA_VERSION,
         "identity":face.identity, "name":face.name, "source":face.source,
         "status":"refused", "readings":[]
     });
     let result = (|| {
         if face.source["type_line"] == "Stickers" {
-            row["format_version"] = json!(2);
-            row["record_kind"] = json!("sticker_sheet");
+            row["format_version"] = node!(2);
+            row["record_kind"] = node!("sticker_sheet");
             return set_readings(&mut row, sticker_readings(engine, face).map_err(refusal)?);
         }
         let (characteristics, printed) = face
@@ -195,14 +196,14 @@ pub fn outcome(engine: &Engine, face: &SourceFace) -> Value {
         let readings = cards(&face.name, &context.characteristics, parsed.readings)
             .map_err(|why| ("validation", why))?;
         set_readings(&mut row, readings)?;
-        row["context"] = json!(context);
-        row["work"] = json!(parsed.counters);
+        row["context"] = node!(context);
+        row["work"] = node!(parsed.counters);
         Ok(())
     })();
     if let Err((stage, message)) = result {
-        row["status"] = json!(if stage == "limit" { "limit" } else { "refused" });
-        row["stage"] = json!(stage);
-        row["message"] = json!(message);
+        row["status"] = node!(if stage == "limit" { "limit" } else { "refused" });
+        row["stage"] = node!(stage);
+        row["message"] = node!(message);
     }
     row
 }

@@ -1,5 +1,5 @@
-//! Shared semantic operations over parse-local handles and wire values.
-use serde_json::Value;
+//! Shared semantic operations over parse-local handles and owned values.
+use crate::model::value::Value;
 use smallvec::SmallVec;
 
 pub(crate) trait SemanticValues {
@@ -30,9 +30,9 @@ pub(crate) trait SemanticValues {
     fn refused(message: &'static str) -> Self::Error;
 }
 
-pub(crate) struct WireValues;
+pub(crate) struct OwnedValues;
 
-impl SemanticValues for WireValues {
+impl SemanticValues for OwnedValues {
     type Item = Value;
     type Error = String;
 

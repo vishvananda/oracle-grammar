@@ -90,7 +90,7 @@ pub fn word<T: serde::de::DeserializeOwned>(value: &Operand, family: &str) -> Re
     if actual != family {
         return Err(format!("expected {family}, found {actual}"));
     }
-    serde_json::from_value(serde_json::json!(form)).map_err(|e| e.to_string())
+    crate::value::from_value(crate::value::node!(form)).map_err(|e| e.to_string())
 }
 pub fn face_down(
     value: &Operand,

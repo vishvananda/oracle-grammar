@@ -5,7 +5,7 @@ use crate::model::ir::{
     Count, EventZone, Expr, MovementDestination, ObjectFilter, ObjectKind, ObjectPhase, ObjectRef,
     ObjectSet, Operation, PlayerSet, ResultId, SequenceEnd, ZoneScope,
 };
-use serde_json::Value;
+use crate::model::value::Value;
 
 #[derive(Clone)]
 pub(super) struct Receipt {
@@ -20,12 +20,12 @@ pub(super) struct Receipt {
 impl Receipt {
     fn scalar(&self) -> Value {
         if let Some(filter) = &self.until {
-            return serde_json::json!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
+            return crate::model::value::node!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
                 "objects":{"kind":"Transition","args":{"result":self.result.0,"phase":"After"}},
                 "filter":filter,
             }},"index":0}});
         }
-        serde_json::to_value(ObjectRef::Result {
+        crate::model::value::to_value(ObjectRef::Result {
             result: self.result.clone(),
             phase: ObjectPhase::After,
             index: 0,
@@ -106,7 +106,7 @@ pub(super) fn marker(
             Some((depth, *index))
         } else { None }
     }).ok_or("exiled card needs a lexical instruction sequence")?;
-    let operation: Operation = serde_json::from_value(plain.clone())
+    let operation: Operation = crate::model::value::from_value(&plain)
         .map_err(|why| format!("exiled card operation: {why}"))?;
     let (sequence, instruction, until) = if single_top_card(&operation)
         || single_choice_exile(root, &path[..depth], instruction, &plain)
@@ -157,15 +157,16 @@ fn single_choice_exile(
     };
     let chosen = &choice["args"]["operation"];
     let selected = &operation["args"]["objects"];
-    let one = serde_json::from_value::<Count>(chosen["args"]["count"].clone()).is_ok_and(|count| {
-        matches!(
-            count,
-            Count::Exactly(Expr::Constant(1)) | Count::AsManyAsCan(Expr::Constant(1))
-        )
-    });
+    let one =
+        crate::model::value::from_value::<Count>(&chosen["args"]["count"]).is_ok_and(|count| {
+            matches!(
+                count,
+                Count::Exactly(Expr::Constant(1)) | Count::AsManyAsCan(Expr::Constant(1))
+            )
+        });
     choice["kind"] == "Effect"
         && chosen["kind"] == "ChooseObjects"
-        && chosen["args"]["constraints"] == serde_json::json!([])
+        && chosen["args"]["constraints"] == crate::model::value::node!([])
         && one
         && operation["kind"] == "Move"
         && operation["args"]["destination"].get("Exile").is_some()
@@ -193,7 +194,7 @@ fn until_exiled(
     let until = &reveal["args"]["operation"];
     let observed = &operation["args"]["objects"];
     (until["kind"] == "RevealUntil"
-        && until["args"]["count"] == serde_json::json!({"kind":"Constant","args":1})
+        && until["args"]["count"] == crate::model::value::node!({"kind":"Constant","args":1})
         && until["args"]["library"].is_object()
         && operation["kind"] == "Move"
         && operation["args"]["destination"].get("Exile").is_some()
@@ -219,7 +220,7 @@ pub(super) fn names_first_exiled(ability: &Value, scope: &Scope) -> bool {
         .as_ref()
         .filter(|receipt| receipt.until.is_some())
         .is_some_and(|receipt| {
-            let first = serde_json::json!({"kind":"Result","args":{
+            let first = crate::model::value::node!({"kind":"Result","args":{
                 "result":receipt.result.0,"phase":"After","index":0}});
             mentions(ability, &first)
         })
@@ -236,7 +237,7 @@ pub(crate) fn annotate(operation: &Value, at: usize) -> Result<Value, String> {
     if operation["kind"] == "Move"
         && operation["args"]["destination"].get("Exile").is_some()
         && objects["kind"] == "Take"
-        && objects["args"]["count"] == serde_json::json!({"kind":"Constant","args":1})
+        && objects["args"]["count"] == crate::model::value::node!({"kind":"Constant","args":1})
         && objects["args"]["from"] == "Top"
         && zone["kind"] == "Zone"
         && zone["args"]["scope"]["Players"]["zone"] == "Library"
@@ -244,7 +245,7 @@ pub(crate) fn annotate(operation: &Value, at: usize) -> Result<Value, String> {
         && zone["args"]["kind"] == "Card"
         && zone["args"]["filter"]["kind"] == "Any"
     {
-        Ok(serde_json::json!({"$sym":"exiled_card_result","args":[positional],"at":at}))
+        Ok(crate::model::value::node!({"$sym":"exiled_card_result","args":[positional],"at":at}))
     } else {
         Ok(operation.clone())
     }
@@ -340,7 +341,7 @@ pub(super) fn surface(ability: &mut Value) -> bool {
         };
         let operation = &producer["args"]["operation"];
         if operation["kind"] != "Move"
-            || !serde_json::from_value::<Operation>(operation.clone())
+            || !crate::model::value::from_value::<Operation>(&operation)
                 .is_ok_and(|operation| single_top_card(&operation))
         {
             continue;
@@ -361,8 +362,7 @@ pub(super) fn surface(ability: &mut Value) -> bool {
             continue;
         }
         let operation = &mut instructions[index]["args"]["operation"];
-        *operation =
-            serde_json::json!({"$sym":"exiled_card_result","args":[operation.take()],"at":0});
+        *operation = crate::model::value::node!({"$sym":"exiled_card_result","args":[operation.take()],"at":0});
         changed = true;
     }
     changed
@@ -371,10 +371,10 @@ pub(super) fn surface(ability: &mut Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn operation(count: i64, players: Value) -> Value {
-        json!({"kind":"Move","args":{"objects":{"kind":"Take","args":{"objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Library","players":players}},"kind":"Card","filter":{"kind":"Any"}}},"count":{"kind":"Constant","args":count},"from":"Top"}},"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}},"qualifiers":[]}})
+        node!({"kind":"Move","args":{"objects":{"kind":"Take","args":{"objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Library","players":players}},"kind":"Card","filter":{"kind":"Any"}}},"count":{"kind":"Constant","args":count},"from":"Top"}},"destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}},"qualifiers":[]}})
     }
 
     #[test]
@@ -382,18 +382,20 @@ mod tests {
         for (count, players, expected) in [
             (
                 1,
-                json!({"kind":"One","args":{"kind":"EventSubject"}}),
+                node!({"kind":"One","args":{"kind":"EventSubject"}}),
                 true,
             ),
             (
                 2,
-                json!({"kind":"One","args":{"kind":"EventSubject"}}),
+                node!({"kind":"One","args":{"kind":"EventSubject"}}),
                 false,
             ),
-            (1, json!({"kind":"All"}), false),
+            (1, node!({"kind":"All"}), false),
         ] {
             assert_eq!(
-                single_top_card(&serde_json::from_value(operation(count, players)).unwrap()),
+                single_top_card(
+                    &crate::model::value::from_value(operation(count, players)).unwrap()
+                ),
                 expected
             );
         }
@@ -402,7 +404,7 @@ mod tests {
     #[test]
     fn actual_after_receipt_does_not_bind_the_player_or_escape_its_branch() {
         let mut scope = Scope::default();
-        scope.players.push(json!({"kind":"EventSubject"}));
+        scope.players.push(node!({"kind":"EventSubject"}));
         let sequence = vec![Step::Key("instructions".into())];
         scope.exiled_card = Some(Receipt {
             result: ResultId(7),
@@ -415,7 +417,7 @@ mod tests {
         let mut following = sequence.clone();
         following.push(Step::Index(1));
         assert_eq!(super::reference(&scope, &following).unwrap(), reference);
-        assert_eq!(scope.player().unwrap(), json!({"kind":"EventSubject"}));
+        assert_eq!(scope.player().unwrap(), node!({"kind":"EventSubject"}));
         assert!(super::reference(&Scope::default(), &following).is_err());
         assert!(super::reference(&scope, &sequence).is_err());
         let nested = vec![
@@ -427,8 +429,8 @@ mod tests {
     }
     #[test]
     fn marker_uses_the_actual_definition_address_and_after_phase() {
-        let operation = operation(1, json!({"kind":"One","args":{"kind":"EventSubject"}}));
-        let mut root = json!({"instructions":[{"kind":"Effect","args":{"result":41,
+        let operation = operation(1, node!({"kind":"One","args":{"kind":"EventSubject"}}));
+        let mut root = node!({"instructions":[{"kind":"Effect","args":{"result":41,
             "operation":{"$sym":"exiled_card_result","args":[operation],"at":9999}}}]});
         let path = vec![
             Step::Key("instructions".into()),
@@ -437,16 +439,16 @@ mod tests {
             Step::Key("operation".into()),
         ];
         let mut scope = Scope::default();
-        scope.players.push(json!({"kind":"EventSubject"}));
+        scope.players.push(node!({"kind":"EventSubject"}));
         assert!(marker(&mut root, &mut scope, &path, "exiled_card_result", &[]).unwrap());
         let next = vec![Step::Key("instructions".into()), Step::Index(1)];
         assert_eq!(
             reference(&scope, &next).unwrap(),
-            json!({"kind":"Result","args":{
+            node!({"kind":"Result","args":{
             "result":41,"phase":"After","index":0}})
         );
-        assert_eq!(scope.player().unwrap(), json!({"kind":"EventSubject"}));
-        for reference in [json!({"kind":"Source"}), json!({"kind":"GrantingObject"})] {
+        assert_eq!(scope.player().unwrap(), node!({"kind":"EventSubject"}));
+        for reference in [node!({"kind":"Source"}), node!({"kind":"GrantingObject"})] {
             assert!(check_scalar(&reference, &[], &scope).is_ok());
         }
     }
@@ -478,9 +480,9 @@ mod tests {
     }
     #[test]
     fn inverse_marker_preserves_current_operands_and_exact_receipt_dependency() {
-        let movement = operation(1, json!({"kind":"One","args":{"kind":"EventSubject"}}));
-        let card = json!({"kind":"Result","args":{"result":7,"phase":"After","index":0}});
-        let mut ability = json!({"kind":"Triggered","args":{"body":{"instructions":[
+        let movement = operation(1, node!({"kind":"One","args":{"kind":"EventSubject"}}));
+        let card = node!({"kind":"Result","args":{"result":7,"phase":"After","index":0}});
+        let mut ability = node!({"kind":"Triggered","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"result":7,"operation":movement.clone()}},
             {"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{
                 "object":card,"filter":{"kind":"CardType","args":"Artifact"}}},"then":{"instructions":[]},"otherwise":{"instructions":[]}}}
@@ -496,17 +498,17 @@ mod tests {
         assert_eq!(ability, expected);
         let mut unrelated = expected;
         unrelated["args"]["body"]["instructions"][1]["args"]["condition"]["args"]["object"]["args"]
-            ["result"] = json!(8);
+            ["result"] = node!(8);
         assert!(!surface(&mut unrelated));
     }
     #[test]
     fn pending_target_is_probed_without_editing_the_unconsumed_operation() {
-        let spec = json!({"slot":{"$sym":"slot","args":[],"at":3},"kind":"Player",
+        let spec = node!({"slot":{"$sym":"slot","args":[],"at":3},"kind":"Player",
             "count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"Any"},
             "players":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}});
-        let target = json!({"kind":"Target","args":{"slot":{"$sym":"target","args":[spec.clone()],"at":3},"index":0}});
-        let op = operation(1, json!({"kind":"One","args":target}));
-        let mut root = json!({"instructions":[{"kind":"Effect","args":{"result":41,
+        let target = node!({"kind":"Target","args":{"slot":{"$sym":"target","args":[spec.clone()],"at":3},"index":0}});
+        let op = operation(1, node!({"kind":"One","args":target}));
+        let mut root = node!({"instructions":[{"kind":"Effect","args":{"result":41,
             "operation":{"$sym":"exiled_card_result","args":[op],"at":3}}}]});
         let before = root.clone();
         let path = vec![
@@ -519,7 +521,7 @@ mod tests {
             target_base: 2,
             ..Scope::default()
         };
-        let introduced = vec![((3, spec.to_string()), 0)];
+        let introduced = vec![((3, spec.clone()), 0)];
         assert!(
             marker(
                 &mut root,

@@ -1,5 +1,5 @@
 //! Reference frames of independently matched created events.
-use serde_json::Value;
+use crate::value::Value;
 
 pub(super) struct Frame {
     pub subject: super::Subject,
@@ -19,7 +19,7 @@ pub(super) fn created(owner: &str, args: &Value) -> Option<Frame> {
         owner,
         "EntryState::ExiledForWith" | "ExileState::ExiledForWith"
     ) {
-        let event = serde_json::to_value(crate::semantics::entry_return_event())
+        let event = crate::value::to_value(crate::semantics::entry_return_event())
             .expect("typed returning entry event");
         return Some(Frame {
             subject: subject(&event),
@@ -58,29 +58,29 @@ pub(super) fn combat_source(value: &mut Value, tracing: bool) {
 // EntersUnderControl header adds no player or transition operand to the body.
 pub(super) fn boon_entry_switch(value: &mut Value, tracing: bool) {
     use crate::ir::Operation;
-    use serde_json::json;
+    use crate::value::node;
     let args = &value["args"];
     let event = &args["event"]["Player"];
     let objects = &event["objects"];
     let program = &args["body"];
     let op = &program["args"]["instructions"][0]["args"]["operation"];
     if event["event"] != "EntersUnderControl"
-        || event["players"] != json!({"kind":"All"})
+        || event["players"] != node!({"kind":"All"})
         || objects["kind"] != "AllOf"
         || !objects["args"].as_array().is_some_and(|parts| {
-            parts.len()==2 && parts.contains(&json!({"kind":"CardType","args":"Creature"}))
-                && parts.contains(&json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}))
+            parts.len()==2 && parts.contains(&node!({"kind":"CardType","args":"Creature"}))
+                && parts.contains(&node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}))
         })
         || program["kind"] != "Program"
         || program["args"]["instructions"].as_array().map(Vec::len) != Some(1)
         || op["kind"] != "CreateContinuousEffect"
-        || op["args"]["changes"] != json!([{"kind":"SwitchPowerToughness"}])
-        || op["args"]["affected"] != json!({"Objects":{"kind":"One","args":{"kind":"EventSubject"}}})
+        || op["args"]["changes"] != node!([{"kind":"SwitchPowerToughness"}])
+        || op["args"]["affected"] != node!({"Objects":{"kind":"One","args":{"kind":"EventSubject"}}})
         || super::walk::lossless::<Operation>(value, tracing).is_none()
     {
         return;
     }
-    value["args"]["event"] = json!({"ZoneChange":{
+    value["args"]["event"] = node!({"ZoneChange":{
         "objects":objects,"from":null,"to":"Battlefield"
     }});
 }
@@ -88,7 +88,7 @@ pub(super) fn boon_entry_switch(value: &mut Value, tracing: bool) {
 // At most one player holds the monarch designation. Matching that player's
 // current state is the same defender set as reading the current holder.
 fn monarch_defender(value: &mut Value, tracing: bool) {
-    use serde_json::json;
+    use crate::value::node;
     let defenders = &value["Attack"]["defenders"]["Players"];
     let args = &defenders["args"];
     let test = &args["condition"];
@@ -101,14 +101,14 @@ fn monarch_defender(value: &mut Value, tracing: bool) {
         && super::walk::lossless::<crate::ir::EventSpec>(value, tracing).is_some()
     {
         value["Attack"]["defenders"]["Players"] =
-            json!({"kind":"One","args":{"kind":"Holder","args":"Monarch"}});
+            node!({"kind":"One","args":{"kind":"Holder","args":"Monarch"}});
     }
 }
 
 // A created event whose attack match fixes one target supplies that exact
 // attacker as its subject. A snapshot grant can retain the captured target.
 pub(super) fn fixed_attacker_grant(value: &mut Value, tracing: bool) {
-    use serde_json::json;
+    use crate::value::node;
     let args = &value["args"];
     let attack = &args["event"]["Attack"];
     let attacker = &attack["attackers"];
@@ -124,8 +124,8 @@ pub(super) fn fixed_attacker_grant(value: &mut Value, tracing: bool) {
         || value["kind"] != "CreateTrigger"
         || grant["args"]["evaluation"] != "Snapshot"
         || !(grant["args"]["affected"]
-            == json!({"Objects":{"kind":"One","args":{"kind":"EventSubject"}}})
-            || grant["args"]["affected"] == json!({"Objects":{"kind":"One","args":target}}))
+            == node!({"Objects":{"kind":"One","args":{"kind":"EventSubject"}}})
+            || grant["args"]["affected"] == node!({"Objects":{"kind":"One","args":target}}))
         || grant["args"]["changes"].as_array().is_none_or(|changes| {
             changes.is_empty()
                 || changes.len() > 8
@@ -144,12 +144,12 @@ pub(super) fn fixed_attacker_grant(value: &mut Value, tracing: bool) {
 /// A face-down permanent's flip event and controller are independent of
 /// its front-face type. Preserve all permanent types for that event (708.7).
 pub(super) fn controlled_face_up(value: &mut Value, tracing: bool) {
-    use serde_json::json;
+    use crate::value::node;
     let args = &value["Object"];
     let objects = &args["objects"];
-    let face_down = json!({"kind":"State","args":"FaceDown"});
+    let face_down = node!({"kind":"State","args":"FaceDown"});
     let controlled =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     if args["event"] != "TurnsFaceUp"
         || objects["kind"] != "AllOf"
         || !objects["args"].as_array().is_some_and(|parts| {
@@ -167,16 +167,16 @@ pub(super) fn controlled_face_up(value: &mut Value, tracing: bool) {
         "Land",
         "Planeswalker",
     ]
-    .map(|kind| json!({"kind":"CardType","args":kind}));
+    .map(|kind| node!({"kind":"CardType","args":kind}));
     value["Object"]["objects"]["args"] =
-        json!([face_down,{"kind":"AnyOf","args":types},controlled]);
+        node!([face_down,{"kind":"AnyOf","args":types},controlled]);
 }
 
 // The two disjoint face-up alternatives describe one object matcher. Rerender
 // the combined lexical description while preserving the other event arms.
 pub(super) fn join_fixed_face_up(events: &mut Vec<Value>, tracing: bool) {
-    use serde_json::json;
-    let state = json!({"kind":"State","args":"FaceDown"});
+    use crate::value::node;
+    let state = node!({"kind":"State","args":"FaceDown"});
     if events.len() != 3
         || !events.iter().any(|event| {
             let entry = &event["Player"];
@@ -190,10 +190,10 @@ pub(super) fn join_fixed_face_up(events: &mut Vec<Value>, tracing: bool) {
     {
         return;
     }
-    let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
-    let other = json!({"kind":"Not","args":source});
+    let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
+    let other = node!({"kind":"Not","args":source});
     let controlled =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     let mut self_turn = None;
     let mut controlled_turn = None;
     for (index, event) in events.iter().enumerate() {
@@ -216,8 +216,8 @@ pub(super) fn join_fixed_face_up(events: &mut Vec<Value>, tracing: bool) {
     }
     if let (Some(own), Some(controlled)) = (self_turn, controlled_turn) {
         let mut predicates = [source, events[controlled]["Object"]["objects"].clone()];
-        predicates.sort_by_cached_key(|value| super::trace::key(value, tracing));
-        events[controlled]["Object"]["objects"] = json!({"kind":"AnyOf","args":predicates});
+        predicates.sort_by(|a, b| super::trace::compare(a, b, tracing));
+        events[controlled]["Object"]["objects"] = node!({"kind":"AnyOf","args":predicates});
         events.remove(own);
     }
 }

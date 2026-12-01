@@ -14,9 +14,9 @@
 //! across candidate wordings whose lexical `at` offsets have already been bound away.
 use super::Readings;
 use crate::grammar::RuleId;
+use crate::model::value::Value;
 use crate::tokens::Token;
 use rustc_hash::FxHashMap as HashMap;
-use serde_json::Value;
 use std::rc::Rc;
 
 const MAX_PER_KEY: usize = 24;

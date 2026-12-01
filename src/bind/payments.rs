@@ -1,6 +1,6 @@
 //! Chosen payment X names an actual result in its lexical program, in both directions.
 use super::{Scope, Step, at_path};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn marker(
     root: &mut Value,
@@ -92,13 +92,13 @@ pub(super) fn controller_draw(root: &Value, path: &[Step]) -> Option<Value> {
         || payer["kind"] != "ControllerOf"
         || !damage_controller
         || branch["kind"] != "If"
-        || branch["args"]["condition"] != json!({"kind":"PaymentChosen","args":id})
+        || branch["args"]["condition"] != node!({"kind":"PaymentChosen","args":id})
         || draw["kind"] != "Draw"
         || draw["args"]["players"]["kind"] != "One"
     {
         return None;
     }
-    Some(json!({"kind":"Performer","args":id}))
+    Some(node!({"kind":"Performer","args":id}))
 }
 
 /// Only the grammar's native variable resolution costs introduce this binding.
@@ -158,11 +158,11 @@ fn instructions(items: &mut [Value], mut active: Option<u64>, inverse: bool) -> 
 fn walk(value: &mut Value, active: Option<u64>, inverse: bool) {
     if let Some(result) = active {
         if !inverse && value["kind"] == "AnnouncedX" {
-            *value = json!({"kind":"BoundValue","args":result});
+            *value = node!({"kind":"BoundValue","args":result});
             return;
         }
         if inverse && value["kind"] == "BoundValue" && value["args"].as_u64() == Some(result) {
-            *value = json!({"kind":"AnnouncedX"});
+            *value = node!({"kind":"AnnouncedX"});
             return;
         }
     }
@@ -209,16 +209,16 @@ mod tests {
     use super::*;
 
     fn pay(result: u64) -> Value {
-        json!({"kind":"Effect","args":{"result":result,"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"cost":{"parts":[{"ManaWithX":{"mana":["X"],"x":null}}]},"optional":true}}}})
+        node!({"kind":"Effect","args":{"result":result,"operation":{"kind":"PayCost","args":{"player":{"kind":"AbilityController"},"cost":{"parts":[{"ManaWithX":{"mana":["X"],"x":null}}]},"optional":true}}}})
     }
     fn amount(value: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":200,"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":value}}}})
+        node!({"kind":"Effect","args":{"result":200,"operation":{"kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":value}}}})
     }
 
     #[test]
     fn result_ids_groups_and_independent_payments_roundtrip() {
-        let x = json!({"kind":"AnnouncedX"});
-        let mut program = json!({"instructions":[amount(x.clone()),{"kind":"Group","args":{"instructions":[pay(70)]}},amount(x.clone()),pay(91),amount(x.clone()),amount(json!({"kind":"BoundValue","args":55}))]});
+        let x = node!({"kind":"AnnouncedX"});
+        let mut program = node!({"instructions":[amount(x.clone()),{"kind":"Group","args":{"instructions":[pay(70)]}},amount(x.clone()),pay(91),amount(x.clone()),amount(node!({"kind":"BoundValue","args":55}))]});
         let original = program.clone();
         bind(&mut program).unwrap();
         assert_eq!(
@@ -227,11 +227,11 @@ mod tests {
         );
         assert_eq!(
             program["instructions"][2]["args"]["operation"]["args"]["amount"],
-            json!({"kind":"BoundValue","args":70})
+            node!({"kind":"BoundValue","args":70})
         );
         assert_eq!(
             program["instructions"][4]["args"]["operation"]["args"]["amount"],
-            json!({"kind":"BoundValue","args":91})
+            node!({"kind":"BoundValue","args":91})
         );
         surface(&mut program).unwrap();
         assert_eq!(program, original);
@@ -239,14 +239,14 @@ mod tests {
 
     #[test]
     fn branch_choices_do_not_escape_and_new_holders_keep_their_own_x() {
-        let x = json!({"kind":"AnnouncedX"});
-        let inner = json!({"kind":"Activated","args":{"cost":{"parts":[{"Mana":["X"]}]},"body":{"instructions":[amount(x.clone())]}}});
-        let mut value = json!({"instructions":[{"kind":"If","args":{"then":{"instructions":[pay(71),amount(x.clone())]},"otherwise":{"instructions":[]}}},amount(x.clone()),pay(92),{"kind":"GrantAbility","args":inner}]});
+        let x = node!({"kind":"AnnouncedX"});
+        let inner = node!({"kind":"Activated","args":{"cost":{"parts":[{"Mana":["X"]}]},"body":{"instructions":[amount(x.clone())]}}});
+        let mut value = node!({"instructions":[{"kind":"If","args":{"then":{"instructions":[pay(71),amount(x.clone())]},"otherwise":{"instructions":[]}}},amount(x.clone()),pay(92),{"kind":"GrantAbility","args":inner}]});
         bind(&mut value).unwrap();
         assert_eq!(
             value["instructions"][0]["args"]["then"]["instructions"][1]["args"]["operation"]["args"]
                 ["amount"],
-            json!({"kind":"BoundValue","args":71})
+            node!({"kind":"BoundValue","args":71})
         );
         assert_eq!(
             value["instructions"][1]["args"]["operation"]["args"]["amount"],
@@ -261,12 +261,12 @@ mod tests {
 
     #[test]
     fn only_cost_variables_declare_an_announced_x() {
-        assert!(declared(&json!({"parts":[{"Mana":["X"]}]})));
+        assert!(declared(&node!({"parts":[{"Mana":["X"]}]})));
         assert!(declared(
-            &json!({"parts":[{"ManaWithX":{"mana":["X"],"x":null}}]})
+            &node!({"parts":[{"ManaWithX":{"mana":["X"],"x":null}}]})
         ));
         assert!(!declared(
-            &json!({"parts":[{"Sacrifice":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Name","args":"X"}}}}}]})
+            &node!({"parts":[{"Sacrifice":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Name","args":"X"}}}}}]})
         ));
     }
 }

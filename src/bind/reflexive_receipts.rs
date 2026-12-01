@@ -1,7 +1,7 @@
 //! The triggering action is distinct from the callback's result allocations.
 use super::{Scope, Step, at_path, bind_scope};
 use crate::model::ir::ResultId;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 #[derive(Clone)]
 pub(super) struct Receipt {
@@ -23,10 +23,10 @@ fn initialize(inner: &mut Value, scope: &mut Scope, parent: Option<&Value>) -> R
         .ok_or("a reflexive trigger needs its performed action")?
         .take();
     bind_scope(&mut performed, scope)?;
-    let result = serde_json::from_value(performed.clone())
+    let result = crate::model::value::from_value(&performed)
         .map_err(|_| "a reflexive performed action needs a native ResultId")?;
     let draw = parent.is_some_and(|root| super::addresses::draw_result(root, &performed, true))
-        || inherited.is_some_and(|receipt| receipt.draw && json!(receipt.result) == performed);
+        || inherited.is_some_and(|receipt| receipt.draw && node!(receipt.result) == performed);
     scope.reflexive_receipt = Some(Receipt {
         result,
         lexical_entry: scope.results.lexical_issued(),
@@ -83,7 +83,7 @@ fn reference(scope: &Scope) -> Result<Value, String> {
     if scope.results.lexical_issued() > receipt.lexical_entry.saturating_add(1) {
         return Err("a reflexive quantity follows an independent callback action".into());
     }
-    Ok(json!(receipt.result))
+    Ok(node!(receipt.result))
 }
 
 pub(super) fn marker(
@@ -99,7 +99,7 @@ pub(super) fn marker(
         let moved = if super::reflexive_move::requested(&node) {
             let mut performed = node["args"][0]["args"]["performed"].clone();
             bind_scope(&mut performed, &mut scope.clone())?;
-            let performed = serde_json::from_value(performed)
+            let performed = crate::model::value::from_value(performed)
                 .map_err(|_| "a reflexive performed action needs a native ResultId")?;
             super::reflexive_move::prove(root, path, performed, scope, introduced)?
         } else {
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn marked_pending_actor_keeps_its_original_introduction_path_without_receipt() {
-        let mut root = json!({"$sym":"reflexive_moved_fight_object","at":7,"args":[{
+        let mut root = node!({"$sym":"reflexive_moved_fight_object","at":7,"args":[{
             "kind":"Target","args":{"slot":{"$sym":"target","at":7,
                 "args":[{"slot":{"$sym":"slot","at":7},"kind":"Object"}]},
                 "index":0}}]});
@@ -169,33 +169,33 @@ mod tests {
         assert_eq!(root, original);
         let pending = at_path(&mut root, &target_path).unwrap();
         assert_eq!(pending["$sym"], "target");
-        *pending = json!(11);
-        assert_eq!(root["args"][0]["args"]["slot"], json!(11));
+        *pending = node!(11);
+        assert_eq!(root["args"][0]["args"]["slot"], node!(11));
     }
 
     fn symbol(name: &str, at: u64) -> Value {
-        json!({"$sym":name,"args":[],"at":at})
+        node!({"$sym":name,"args":[],"at":at})
     }
 
     fn effect(operation: Value, at: u64) -> Value {
-        json!({"kind":"Effect","args":{"result":symbol("next",at),"operation":operation}})
+        node!({"kind":"Effect","args":{"result":symbol("next",at),"operation":operation}})
     }
 
     fn tap(at: u64) -> Value {
-        let target = json!({"$sym":"target","at":at,"args":[{
+        let target = node!({"$sym":"target","at":at,"args":[{
             "slot":symbol("slot",at),"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
             "count":{"UpTo":{"kind":"CountObjects","args":{"kind":"Transition",
                 "args":{"result":symbol("reflexive_performed",at),"phase":"Before"}}}},
             "filter":{"kind":"CardType","args":"Creature"},"players":null,
             "distribute":null,"constraints":[],"chooser":null}]});
         effect(
-            json!({"kind":"SetTapped","args":{"objects":{"kind":"Targets","args":target},"tapped":true}}),
+            node!({"kind":"SetTapped","args":{"objects":{"kind":"Targets","args":target},"tapped":true}}),
             at,
         )
     }
 
     fn callback(actions: Vec<Value>, at: u64) -> Value {
-        json!({"$sym":"reflexive","at":at,"args":[{"kind":"ReflexiveTrigger","args":{
+        node!({"$sym":"reflexive","at":at,"args":[{"kind":"ReflexiveTrigger","args":{
             "performed":symbol("prior",at),"announcement":symbol("announcement",at),
             "body":{"instructions":actions}}}]})
     }
@@ -218,18 +218,18 @@ mod tests {
         for prefix in [0, 1, 6] {
             let mut scope = parent(prefix);
             scope.target_base = 2;
-            scope.targets.push(json!({"slot":2,"kind":"Player"}));
+            scope.targets.push(node!({"slot":2,"kind":"Player"}));
             let mut node = callback(vec![tap(20)], 10);
             let bound = bind_reflexive(&mut node, &mut scope).unwrap();
-            assert_eq!(bound["args"]["performed"], json!(prefix));
-            assert_eq!(*counted_result(&bound), json!(prefix));
+            assert_eq!(bound["args"]["performed"], node!(prefix));
+            assert_eq!(*counted_result(&bound), node!(prefix));
             assert_eq!(
                 bound["args"]["body"]["instructions"][0]["args"]["result"],
-                json!(prefix + 2)
+                node!(prefix + 2)
             );
             assert_eq!(
                 bound["args"]["announcement"]["targets"][0]["slot"],
-                json!(3)
+                node!(3)
             );
         }
     }
@@ -237,7 +237,7 @@ mod tests {
     #[test]
     fn an_independent_callback_action_cannot_reuse_the_parent_quantity() {
         let draw = effect(
-            json!({"kind":"Draw","args":{"players":{"kind":"One",
+            node!({"kind":"Draw","args":{"players":{"kind":"One",
             "args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":2}}}),
             20,
         );
@@ -259,7 +259,7 @@ mod tests {
         scope.results.allocate_generated().unwrap();
         scope.results.allocate_generated().unwrap();
         scope.results.allocate().unwrap();
-        assert_eq!(reference(&scope).unwrap(), json!(0));
+        assert_eq!(reference(&scope).unwrap(), node!(0));
         scope.results.allocate().unwrap();
         assert!(reference(&scope).is_err());
     }
@@ -274,17 +274,17 @@ mod tests {
             moved: None,
         });
         assert!(reference(&scope.nested()).is_err());
-        let independent = crate::bind::scope_for(&json!({"kind":"Spell","args":{}}), "Test", 1);
+        let independent = crate::bind::scope_for(&node!({"kind":"Spell","args":{}}), "Test", 1);
         assert!(reference(&independent).is_err());
-        let mut group = json!({"$sym":"reflexive","args":[{"instructions":[tap(20)]}],"at":10});
+        let mut group = node!({"$sym":"reflexive","args":[{"instructions":[tap(20)]}],"at":10});
         let bound = bind_reflexive(&mut group, &mut scope).unwrap();
-        assert_eq!(bound["instructions"][0]["args"]["result"], json!(2));
+        assert_eq!(bound["instructions"][0]["args"]["result"], node!(2));
     }
 
     #[test]
     fn a_nested_callback_uses_its_own_performed_action() {
         let sacrifice = effect(
-            json!({"kind":"Sacrifice","args":{"players":{"kind":"One",
+            node!({"kind":"Sacrifice","args":{"players":{"kind":"One",
             "args":{"kind":"AbilityController"}},"objects":{"kind":"One","args":{"kind":"Source"}}}}),
             20,
         );
@@ -292,9 +292,9 @@ mod tests {
         let bound =
             bind_reflexive(&mut callback(vec![sacrifice, inner], 10), &mut parent(0)).unwrap();
         let nested = &bound["args"]["body"]["instructions"][1]["args"]["operation"];
-        assert_eq!(bound["args"]["performed"], json!(0));
-        assert_eq!(nested["args"]["performed"], json!(2));
-        assert_eq!(*counted_result(nested), json!(2));
+        assert_eq!(bound["args"]["performed"], node!(0));
+        assert_eq!(nested["args"]["performed"], node!(2));
+        assert_eq!(*counted_result(nested), node!(2));
     }
 
     #[test]
@@ -309,22 +309,22 @@ mod tests {
         }
         let (_, args) = parse("@reflexive_performed(0)").unwrap();
         assert!(elaborate(&args, &Ty::Named("ResultId".into()), &schema).is_err());
-        for value in [json!(0), json!(u32::MAX)] {
+        for value in [node!(0), node!(u32::MAX)] {
             assert!(!pattern.unify(&value, Bindings::new()).is_empty());
         }
-        for value in [json!(-1), json!(u64::from(u32::MAX) + 1), json!("0")] {
+        for value in [node!(-1), node!(u64::from(u32::MAX) + 1), node!("0")] {
             assert!(pattern.unify(&value, Bindings::new()).is_empty());
-            let mut inner = json!({"kind":"ReflexiveTrigger","args":{"performed":value}});
+            let mut inner = node!({"kind":"ReflexiveTrigger","args":{"performed":value}});
             assert!(initialize(&mut inner, &mut parent(0), None).is_err());
         }
     }
 
     #[test]
     fn actual_draw_receipts_do_not_replace_requested_draw_amounts() {
-        let draw = json!({"kind":"Effect","args":{"result":0,"operation":{"kind":"Draw",
+        let draw = node!({"kind":"Effect","args":{"result":0,"operation":{"kind":"Draw",
             "args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
                 "amount":{"kind":"Constant","args":2}}}}});
-        let root = json!({"instructions":[draw]});
+        let root = node!({"instructions":[draw]});
         let error = bind(
             &mut callback(vec![tap(20)], 10),
             &mut parent(0),

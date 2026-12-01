@@ -3,8 +3,8 @@ use crate::model::ir::{
     DamageEvent, DamageGrouping, DamageKind, DamageRecipients, DamageSubject, EventSpec,
     ObjectFilter, ObjectKind, Operand, PlayerSet, SpellEvent, TargetingKind,
 };
+use crate::model::value::Value;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Facts {
@@ -18,7 +18,7 @@ fn discriminant<T: DeserializeOwned>(value: &Value) -> Option<T> {
     if text.len() > 64 {
         return None;
     }
-    serde_json::from_value(value.clone()).ok()
+    crate::model::value::from_value(value).ok()
 }
 
 /// Native binding capabilities depend on these discriminators. Pending player
@@ -132,7 +132,7 @@ pub(super) fn check_spell_grants(ability: &Value) -> Result<(), String> {
         Ok(())
     }
     fn visit(node: &Value, spell: bool, depth: usize, walk: &mut Walk) -> Result<(), String> {
-        let subject = serde_json::json!({"kind": "EventSubject"});
+        let subject = crate::model::value::node!({"kind": "EventSubject"});
         let spell = match (node.get("event"), node.get("body")) {
             (Some(event), Some(_)) => facts(event).subject,
             _ => spell,
@@ -142,7 +142,7 @@ pub(super) fn check_spell_grants(ability: &Value) -> Result<(), String> {
             Some("CreateContinuousEffect")
                 if spell
                     && args["affected"]["Objects"]
-                        == serde_json::json!({"kind": "One", "args": subject}) =>
+                        == crate::model::value::node!({"kind": "One", "args": subject}) =>
             {
                 return Err("a cast spell's own changes are spell changes".into());
             }
@@ -182,18 +182,18 @@ pub(super) fn check_spell_grants(ability: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn cast() -> Value {
-        json!({"Spell":{"event":"Cast","players":{"$sym":"pending_player"},
+        node!({"Spell":{"event":"Cast","players":{"$sym":"pending_player"},
             "spells":{"$sym":"pending_filter"}}})
     }
 
     #[test]
     fn cast_copy_and_pending_operands_share_the_spell_subject() {
         let mut copy = cast();
-        copy["Spell"]["event"] = json!("Copy");
-        let found = facts(&json!({"AnyOf":[cast(),copy]}));
+        copy["Spell"]["event"] = node!("Copy");
+        let found = facts(&node!({"AnyOf":[cast(),copy]}));
         assert!(found.subject);
         assert!(!found.stack);
     }
@@ -205,11 +205,11 @@ mod tests {
             ("Ability", false),
             ("SpellOrAbility", false),
         ] {
-            let found = facts(&json!({"BecomesTarget":{"kind":kind,"by":{"$sym":"pending"}}}));
+            let found = facts(&node!({"BecomesTarget":{"kind":kind,"by":{"$sym":"pending"}}}));
             assert!(!found.subject);
             assert_eq!(found.stack, expected, "{kind}");
         }
-        let mixed = json!({"AnyOf":[cast(),{"BecomesTarget":{"kind":"Spell"}}]});
+        let mixed = node!({"AnyOf":[cast(),{"BecomesTarget":{"kind":"Spell"}}]});
         assert!(!facts(&mixed).subject);
         assert!(!facts(&mixed).stack);
     }
@@ -217,16 +217,16 @@ mod tests {
     #[test]
     fn proof_is_bounded_and_wrappers_preserve_guaranteed_facts() {
         assert!(
-            facts(&json!({"Filtered":{"event":cast(),"condition":{"$sym":"pending"}}})).subject
+            facts(&node!({"Filtered":{"event":cast(),"condition":{"$sym":"pending"}}})).subject
         );
-        assert!(!facts(&json!({"AnyOf":[]})).subject);
+        assert!(!facts(&node!({"AnyOf":[]})).subject);
         let mut event = cast();
         for _ in 0..130 {
-            event = json!({"FirstEachTurn":event});
+            event = node!({"FirstEachTurn":event});
         }
         assert!(!facts(&event).subject);
-        assert!(!facts(&json!({"Spell":{"event":"X".repeat(65)}})).subject);
-        assert!(!facts(&json!({"AnyOf":vec![cast();257]})).subject);
+        assert!(!facts(&node!({"Spell":{"event":"X".repeat(65)}})).subject);
+        assert!(!facts(&node!({"AnyOf":vec![cast();257]})).subject);
     }
 
     #[test]

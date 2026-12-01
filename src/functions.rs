@@ -1,7 +1,7 @@
 //! What the pattern functions compute, and how each is undone when printing:
 //! conjunction, `@times`, `@apply`, `@where`, `@plus_one` and `@negate`.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(crate) mod arrival;
 pub(crate) mod attachment_view;
@@ -63,13 +63,13 @@ pub(crate) use tokens::{
 };
 
 pub(crate) fn conjuncts(value: Value, out: &mut Vec<Value>) {
-    crate::semantic_values::conjuncts(&crate::semantic_values::WireValues, value, out);
+    crate::semantic_values::conjuncts(&crate::semantic_values::OwnedValues, value, out);
 }
 
 /// `@and`: the conjunction of filters as the IR holds it, flat, with no `All` of one.
 pub(crate) fn conjunction(parts: Vec<Value>) -> Value {
-    crate::semantic_values::conjunction(&mut crate::semantic_values::WireValues, parts)
-        .expect("wire construction cannot fail")
+    crate::semantic_values::conjunction(&mut crate::semantic_values::OwnedValues, parts)
+        .expect("owned value construction cannot fail")
 }
 
 pub(crate) fn subset(items: &[Value], mask: usize, keep: bool) -> Value {
@@ -93,7 +93,7 @@ pub(crate) fn product(factor: &Value, count: &Value) -> Value {
     if constant(factor) == Some(1) {
         count.clone()
     } else {
-        serde_json::json!({"kind": "Multiply", "args": [factor, count]})
+        crate::model::value::node!({"kind": "Multiply", "args": [factor, count]})
     }
 }
 
@@ -114,7 +114,7 @@ pub(crate) fn unify_times<'p, 'v>(
         }
     }
     for b in factor.unify_made(
-        &serde_json::json!({"kind": "Constant", "args": 1}),
+        &crate::model::value::node!({"kind": "Constant", "args": 1}),
         &bindings,
     ) {
         solutions.extend(count.unify(value, b));
@@ -206,7 +206,7 @@ pub(crate) fn unify_apply<'p, 'v>(
     let [subject, body] = args else {
         return Vec::new();
     };
-    let marker = serde_json::json!({"$sym": "subject", "args": [], "at": 0});
+    let marker = crate::model::value::node!({"$sym": "subject", "args": [], "at": 0});
     // One operation on its own, not yet an instruction.
     if value.get("args").is_some() {
         let field = subject_field(value);
@@ -418,7 +418,7 @@ pub(crate) fn unify_where<'p, 'v>(
     };
     let mut candidates = Vec::new();
     computed_numbers(value, &mut candidates);
-    let x = serde_json::json!({"kind": "AnnouncedX"});
+    let x = crate::model::value::node!({"kind": "AnnouncedX"});
     let mut solutions = value_snapshot::unify_shared(args, value, bindings.clone());
     for candidate in candidates {
         if is_x(&candidate) {
@@ -439,7 +439,7 @@ pub(crate) fn unify_where<'p, 'v>(
 pub(crate) fn incremented(value: &Value) -> Result<Value, String> {
     constant(value)
         .and_then(|n| n.checked_add(1))
-        .map(|n| serde_json::json!({"kind": "Constant", "args": n}))
+        .map(|n| crate::model::value::node!({"kind": "Constant", "args": n}))
         .ok_or_else(|| "the total must fit after adding one to the constant count".to_string())
 }
 
@@ -453,7 +453,7 @@ pub(crate) fn unify_plus_one<'p, 'v>(
     };
     match constant(value) {
         Some(n) if n > 0 => inner.unify_made(
-            &serde_json::json!({"kind": "Constant", "args": n - 1}),
+            &crate::model::value::node!({"kind": "Constant", "args": n - 1}),
             &bindings,
         ),
         _ => Vec::new(),
@@ -468,15 +468,15 @@ pub(crate) fn unify_subtype_name<'p, 'v>(
     let [inner] = args else {
         return Vec::new();
     };
-    let filter = serde_json::json!({"kind": "Subtype", "args": value});
+    let filter = crate::model::value::node!({"kind": "Subtype", "args": value});
     inner.unify_made(&filter, &bindings)
 }
 
 /// `@negate`: a loyalty cost's minus sign.
 pub(crate) fn negated(value: &Value) -> Value {
     match constant(value) {
-        Some(number) => serde_json::json!({"kind": "Constant", "args": -number}),
-        None => serde_json::json!({"kind": "Multiply", "args": [
+        Some(number) => crate::model::value::node!({"kind": "Constant", "args": -number}),
+        None => crate::model::value::node!({"kind": "Multiply", "args": [
             {"kind": "Constant", "args": -1}, value
         ]}),
     }
@@ -492,7 +492,9 @@ pub(crate) fn unify_negate<'p, 'v>(
     };
     let positive = match constant(value) {
         // Oracle writes `-2/-0`, so zero has a minus sign to print as well.
-        Some(number) if number <= 0 => serde_json::json!({"kind": "Constant", "args": -number}),
+        Some(number) if number <= 0 => {
+            crate::model::value::node!({"kind": "Constant", "args": -number})
+        }
         Some(_) => return Vec::new(),
         None => match value["args"].as_array().map(Vec::as_slice) {
             Some([factor, item]) if constant(factor) == Some(-1) => item.clone(),
@@ -572,29 +574,29 @@ pub(crate) fn checked_operand(name: &str, operand: &Value) -> Result<Value, Stri
 #[cfg(test)]
 mod conjure_count_inverse_tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
     #[test]
     fn computed_numbers_owns_conjure_count_but_not_arbitrary_count_metadata() {
-        let value = json!({"kind":"CountCounters","args":{
+        let value = node!({"kind":"CountCounters","args":{
             "recipients":{"kind":"Objects","args":{"kind":"One","args":{"kind":"EventSubject"}}},
             "kind":{"Named":"OilCounter"},"information":"CurrentOrLastKnown"}});
-        let body = json!({"kind":"Conjure","args":{"count":value}});
+        let body = node!({"kind":"Conjure","args":{"count":value}});
         let mut candidates = Vec::new();
         computed_numbers(&body, &mut candidates);
         assert_eq!(candidates, vec![value.clone()]);
         computed_numbers(
-            &json!({"kind":"Pump","args":{"power":value,"toughness":value}}),
+            &node!({"kind":"Pump","args":{"power":value,"toughness":value}}),
             &mut candidates,
         );
         assert_eq!(candidates, vec![value.clone()]);
         let mut unrelated = Vec::new();
         computed_numbers(
-            &json!({"kind":"UnrelatedMetadata","args":{"count":value}}),
+            &node!({"kind":"UnrelatedMetadata","args":{"count":value}}),
             &mut unrelated,
         );
         assert!(unrelated.is_empty());
         computed_numbers(
-            &json!({"kind":"Conjure","args":{"count":{"kind":"Constant","args":3}}}),
+            &node!({"kind":"Conjure","args":{"count":{"kind":"Constant","args":3}}}),
             &mut unrelated,
         );
         assert!(unrelated.is_empty());
@@ -602,19 +604,19 @@ mod conjure_count_inverse_tests {
 
     #[test]
     fn target_counts_totals_base_stats_shields_and_repeats_are_where_values() {
-        let value = json!({"kind":"CountPlayers","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}});
-        let other = json!({"kind":"CountObjects","args":{"kind":"Any"}});
+        let value = node!({"kind":"CountPlayers","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}});
+        let other = node!({"kind":"CountObjects","args":{"kind":"Any"}});
         let spec =
-            json!({"slot":0,"count":{"UpTo":value},"distribute":other,"filter":{"kind":"Any"}});
+            node!({"slot":0,"count":{"UpTo":value},"distribute":other,"filter":{"kind":"Any"}});
         let mut candidates = Vec::new();
         computed_numbers(&spec, &mut candidates);
         assert_eq!(candidates, vec![value.clone(), other.clone()]);
         let mut more = Vec::new();
         for node in [
-            json!({"kind":"SetBasePowerToughness","args":{"power":value,"toughness":value}}),
-            json!({"TotalDamage":value}),
-            json!({"Investigate":{"times":value}}),
-            json!({"kind":"RevealFromHand","args":{"count":value}}),
+            node!({"kind":"SetBasePowerToughness","args":{"power":value,"toughness":value}}),
+            node!({"TotalDamage":value}),
+            node!({"Investigate":{"times":value}}),
+            node!({"kind":"RevealFromHand","args":{"count":value}}),
         ] {
             computed_numbers(&node, &mut more);
             assert_eq!(more, vec![value.clone()], "{node}");
@@ -622,7 +624,7 @@ mod conjure_count_inverse_tests {
         }
         // A count without a target slot is not one.
         computed_numbers(
-            &json!({"count":{"UpTo":value},"distribute":null}),
+            &node!({"count":{"UpTo":value},"distribute":null}),
             &mut more,
         );
         assert!(more.is_empty());

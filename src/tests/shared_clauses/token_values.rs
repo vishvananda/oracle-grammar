@@ -22,7 +22,7 @@ fn satya_measures_and_sacrifices_the_whole_created_batch() {
     assert_eq!(created[0], created[1]);
     assert_eq!(
         aggregates(reading),
-        [json!({"objects":{"kind":"Created","args":created[0]},
+        [node!({"objects":{"kind":"Created","args":created[0]},
             "property":"ManaValue","aggregation":"Sum"})]
     );
     let mut scalar = Vec::new();
@@ -70,7 +70,7 @@ fn token_stats_print_current_property_and_receipt_after_an_unrelated_action() {
     printed_types(&reading, &["Sorcery"]);
     let value = &mut reading[0]["args"]["body"]["instructions"][2]["args"]["operation"]["args"]["cost"]
         ["parts"][0]["Energy"];
-    value["args"]["property"] = json!("Power");
+    value["args"]["property"] = node!("Power");
     let text = printed_types(&reading, &["Sorcery"]);
     assert!(text.contains("power"), "{text}");
     assert!(!text.contains("mana value"), "{text}");

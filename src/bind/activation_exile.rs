@@ -4,8 +4,8 @@ use crate::model::ir::{
     Cost, CostObjectView, CostPart, MovementDestination, ObjectPhase, ObjectRef, ObjectSet,
     PaymentRef,
 };
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(super) const NAME: &str = "activation_exiled_card";
 
@@ -36,7 +36,7 @@ fn reference(root: &Value, fallback: Value) -> Result<Value, String> {
     crate::functions::branch_bounds(&raw)?;
     super::filters::strip(&mut raw);
     let cost: Cost =
-        serde_json::from_value(raw).map_err(|e| format!("activation exile cost: {e}"))?;
+        crate::model::value::from_value(raw).map_err(|e| format!("activation exile cost: {e}"))?;
     let mut found = None;
     for (_, component) in crate::model::cost_history::components(&cost) {
         let Some(part) = crate::model::cost_history::component(&cost, &component) else {
@@ -65,7 +65,7 @@ fn reference(root: &Value, fallback: Value) -> Result<Value, String> {
         });
     }
     found.map_or(Ok(fallback), |value| {
-        serde_json::to_value(value).map_err(|e| e.to_string())
+        crate::model::value::to_value(value).map_err(|e| e.to_string())
     })
 }
 
@@ -81,10 +81,10 @@ pub(crate) fn unify<'p, 'v>(
     if crate::functions::branch_bounds(value).is_err() {
         return out;
     }
-    let Ok(reference) = serde_json::from_value::<ObjectRef>(value.clone()) else {
+    let Ok(reference) = crate::model::value::from_value::<ObjectRef>(&value) else {
         return out;
     };
-    if serde_json::to_value(&reference).ok().as_ref() != Some(value) {
+    if crate::model::value::to_value(&reference).ok().as_ref() != Some(value) {
         return out;
     }
     if matches!(reference, ObjectRef::Query { objects, index: 0 } if matches!(*objects,

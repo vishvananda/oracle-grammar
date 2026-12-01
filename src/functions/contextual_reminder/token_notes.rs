@@ -1,7 +1,7 @@
 //! Compare the written characteristics or quoted ability with the last creation
 //! in the same resolution. The description never adds an ability to the token.
 use super::evidence::{step_operation, unscoped};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn last_creation(ability: &Value, follow_attachment: bool) -> Option<(&Value, &Value)> {
     let ability = unscoped(ability);
@@ -114,7 +114,7 @@ fn descriptions(ability: &Value, plural: bool) -> Vec<Value> {
     if !definition.is_object() || super::super::branch_bounds(definition).is_err() {
         return Vec::new();
     }
-    let mut shape = json!({
+    let mut shape = node!({
         "name":"FromSubtypes","card_types":definition["card_types"],"subtypes":[],
         "colors":[],"chosen_color":false,"chosen_creature_type":false,
         "supertypes":[],"power_toughness":null,"abilities":[],"abilities_of":null,
@@ -125,7 +125,7 @@ fn descriptions(ability: &Value, plural: bool) -> Vec<Value> {
     {
         let mut quoted = shape.clone();
         quoted["abilities"] = definition["abilities"].clone();
-        choices.push(json!({"Defined":quoted}));
+        choices.push(node!({"Defined":quoted}));
     }
     if !definition["power_toughness"].is_null()
         && definition["chosen_color"] == false
@@ -134,7 +134,7 @@ fn descriptions(ability: &Value, plural: bool) -> Vec<Value> {
         shape["power_toughness"] = definition["power_toughness"].clone();
         shape["colors"] = definition["colors"].clone();
         shape["subtypes"] = definition["subtypes"].clone();
-        choices.push(json!({"Defined":shape}));
+        choices.push(node!({"Defined":shape}));
     }
     choices
 }
@@ -213,7 +213,7 @@ pub(super) fn agrees(ability: &Value, written: &Value, plural: bool) -> bool {
 
 fn quoted_meaning(abilities: &Value) -> Result<Value, String> {
     match abilities.as_array().map(Vec::as_slice) {
-        Some([]) => Ok(json!([])),
+        Some([]) => Ok(node!([])),
         Some([printed]) => {
             let mut ability = if printed["$sym"] == "holder" {
                 printed["args"][0].clone()
@@ -223,7 +223,7 @@ fn quoted_meaning(abilities: &Value) -> Result<Value, String> {
             // The supported descriptions quote one intrinsic ability. It has
             // its own target announcement and no inherited result references.
             crate::bind::bind_ability(&mut ability, "")?;
-            crate::engine::semantic_abilities(&json!([ability]))
+            crate::engine::semantic_abilities(&node!([ability]))
         }
         _ => Err("expected one quoted token ability".into()),
     }

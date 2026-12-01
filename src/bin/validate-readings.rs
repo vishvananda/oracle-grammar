@@ -2,8 +2,8 @@
 //! This does not change recognition or count IR-equality as validation evidence.
 use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::canonical_abilities;
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::model::{ir::Card, validate};
-use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 
@@ -14,9 +14,10 @@ fn check(face: &Value, abilities: &Value) -> Result<(), String> {
     let mut value = face.clone();
     // The audit checks operand compatibility, using the current schema header.
     // Earlier gold stays immutable; its source schema is reported separately.
-    value["schema_version"] = json!(oracle_ir_grammar::model::ir::SCHEMA_VERSION);
+    value["schema_version"] = node!(oracle_ir_grammar::model::ir::SCHEMA_VERSION);
     value["abilities"] = abilities.clone();
-    let card: Card = serde_json::from_value(value).map_err(|e| format!("typed decode: {e}"))?;
+    let card: Card = oracle_ir_grammar::model::value::from_value(value)
+        .map_err(|e| format!("typed decode: {e}"))?;
     // card() already checks every ability and unreduced form. Do not traverse
     // the complete card once more through first_invalid() before that check.
     validate::card(&card).map_err(|why| {
@@ -93,7 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 writeln!(
                     failed,
                     "{}",
-                    json!({"name":row["name"],"population":"gold","why":why})
+                    node!({"name":row["name"],"population":"gold","why":why})
                 )?;
             }
         }
@@ -106,7 +107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             writeln!(
                 failed,
                 "{}",
-                json!({"name":row["name"],"population":"canonical_gold","why":"normalization is not idempotent"})
+                node!({"name":row["name"],"population":"canonical_gold","why":"normalization is not idempotent"})
             )?;
         }
         // Every report population keeps its own verdict. An identical value has
@@ -123,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 writeln!(
                     failed,
                     "{}",
-                    json!({"name":row["name"],"population":"canonical_gold","why":why})
+                    node!({"name":row["name"],"population":"canonical_gold","why":why})
                 )?;
             }
         }
@@ -150,7 +151,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 writeln!(
                     failed,
                     "{}",
-                    json!({"name":row["name"],"population":"reading","index":index,"why":"saved reading is not canonical"})
+                    node!({"name":row["name"],"population":"reading","index":index,"why":"saved reading is not canonical"})
                 )?;
             }
             let validation = if same_as_gold {
@@ -168,7 +169,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     writeln!(
                         failed,
                         "{}",
-                        json!({"name":row["name"],"population":"reading","index":index,"why":why})
+                        node!({"name":row["name"],"population":"reading","index":index,"why":why})
                     )?;
                 }
             }
@@ -180,7 +181,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("matching gold faces outnumber score rows".into());
     }
     failed.flush()?;
-    let mut result = json!({
+    let mut result = node!({
         "compiled_schema":oracle_ir_grammar::model::ir::SCHEMA_VERSION,
         "gold_source_schemas":source_schemas,
         "source_gold":{"faces":rows.len(),"valid":gold_valid,"invalid_reasons":gold_reasons},
@@ -219,7 +220,7 @@ mod tests {
 
     #[test]
     fn raw_valid_ids_are_not_mistaken_for_a_canonical_reading() {
-        let raw = json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
+        let raw = node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
             "body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{
                 "kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
                 "amount":{"kind":"Constant","args":1}}}}}]}}}]);

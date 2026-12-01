@@ -4,7 +4,7 @@ use crate::model::ir::{
     Count, EventZone, Expr, MovementDestination, ObjectFilter, ObjectKind, ObjectSet, Operation,
     PlayerRef, PlayerSet, SelectionConstraint, ZoneScope,
 };
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn single(count: &Count) -> bool {
     matches!(
@@ -51,7 +51,7 @@ pub(super) fn prepare(root: &mut Value) -> Result<(), String> {
                     )
                 {
                     let at = last_at(choice).max(last_at(&after[0]["args"]["operation"]));
-                    after[0]["args"]["operation"]["at"] = json!(at);
+                    after[0]["args"]["operation"]["at"] = node!(at);
                 }
             }
         }
@@ -111,8 +111,8 @@ fn single_choice(value: &Value) -> bool {
     value["kind"] == "ChooseObjects"
         && value["args"]["player"]["kind"] == "AbilityController"
         && hand_or_graveyard(&value["args"]["objects"])
-        && value["args"]["constraints"] == json!([])
-        && serde_json::from_value::<Count>(value["args"]["count"].clone())
+        && value["args"]["constraints"] == node!([])
+        && crate::model::value::from_value::<Count>(&value["args"]["count"])
             .is_ok_and(|count| single(&count))
 }
 
@@ -157,8 +157,8 @@ pub(super) fn marker(
         .clone();
     let mut plain = super::references::bound_reference(&wrapped, introduced, scope.target_base)?;
     super::filters::strip(&mut plain);
-    let operation: Operation =
-        serde_json::from_value(plain).map_err(|why| format!("search move operation: {why}"))?;
+    let operation: Operation = crate::model::value::from_value(plain)
+        .map_err(|why| format!("search move operation: {why}"))?;
     let Operation::Move {
         objects: ObjectSet::Selected(selected),
         destination,
@@ -218,7 +218,7 @@ pub(super) fn marker(
                     Selection::Seek => Some(plain["args"]["objects"]["args"]["filter"].clone()),
                     Selection::Choice => None,
                 };
-                if serde_json::from_value(plain)
+                if crate::model::value::from_value(plain)
                     .is_ok_and(|operation| producer(operation, selection))
                 {
                     filter = op_filter;
@@ -244,7 +244,7 @@ pub(super) fn marker(
             }))
     {
         let result = transitions::effect_result(root, path)?;
-        let reference = json!({"kind":"Result","args":{
+        let reference = node!({"kind":"Result","args":{
             "result":result,"phase":"After","index":0}});
         scope.objects.push(reference.clone());
         scope.named_object = Some(reference.clone());
@@ -307,7 +307,7 @@ mod tests {
         let steps = &parsed.readings[0][0]["args"]["body"]["instructions"];
         assert_eq!(
             steps[3]["args"]["operation"]["args"]["objects"],
-            json!({"kind":"One","args":{"kind":"Result","args":{
+            node!({"kind":"One","args":{"kind":"Result","args":{
             "result":steps[2]["args"]["result"],"phase":"After","index":0}}})
         );
         let parsed = engine().parse("Seek Study", "When this creature enters, seek a creature card and put a +1/+1 counter on this creature.").unwrap();
@@ -315,7 +315,7 @@ mod tests {
         assert_eq!(
             parsed.readings[0][0]["args"]["body"]["instructions"][2]["args"]["operation"]["args"]["placements"]
                 [0]["recipients"]["args"],
-            json!({"kind":"One","args":{"kind":"Source"}})
+            node!({"kind":"One","args":{"kind":"Source"}})
         );
     }
 
@@ -355,14 +355,14 @@ mod tests {
             .find(|v| v["name"] == "Fabled Passage")
             .unwrap();
         let mut root = frame["expected"][0]["args"]["body"]["instructions"][0]["args"].clone();
-        root["instructions"][0]["args"]["result"] = json!(19);
+        root["instructions"][0]["args"]["result"] = node!(19);
         root["instructions"][0]["args"]["operation"]["args"]["choices"][0]["count"]["UpTo"]["args"] =
-            json!(count);
-        root["instructions"][1]["args"]["result"] = json!(27);
-        root["instructions"][1]["args"]["operation"]["args"]["objects"]["args"] = json!(19);
+            node!(count);
+        root["instructions"][1]["args"]["result"] = node!(27);
+        root["instructions"][1]["args"]["operation"]["args"]["objects"]["args"] = node!(19);
         let operation = root["instructions"][1]["args"]["operation"].take();
         root["instructions"][1]["args"]["operation"] =
-            json!({"$sym":"search_move_result","args":[operation]});
+            node!({"$sym":"search_move_result","args":[operation]});
         (
             root,
             vec![
@@ -380,7 +380,7 @@ mod tests {
         assert!(marker(&mut root, &mut scope, &path, "search_move_result", &[]).unwrap());
         assert_eq!(
             scope.object(),
-            Some(json!({"kind":"Result","args":{"result":27,"phase":"After","index":0}}))
+            Some(node!({"kind":"Result","args":{"result":27,"phase":"After","index":0}}))
         );
         assert_eq!(
             root["instructions"][1]["args"]["operation"]["args"][0]["kind"],
@@ -399,7 +399,7 @@ mod tests {
         for mismatch in [true, false] {
             let (mut root, path) = example(1);
             if mismatch {
-                root["instructions"][0]["args"]["result"] = json!(18);
+                root["instructions"][0]["args"]["result"] = node!(18);
             } else {
                 root["instructions"].as_array_mut().unwrap().remove(2);
             }
@@ -417,7 +417,7 @@ mod tests {
                     .unwrap()
                     .insert("x".repeat(1048577), Value::Null);
             } else {
-                root["large"] = json!("x".repeat(1048577));
+                root["large"] = node!("x".repeat(1048577));
             }
             assert!(
                 marker(
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn assigned_target_player_preview_does_not_consume_introductions() {
         let (mut root, path) = example(1);
-        let target = json!({"kind":"Target","args":{"slot":{
+        let target = node!({"kind":"Target","args":{"slot":{
             "$sym":"target","args":["player"],"at":4},"index":0}});
         root["instructions"][0]["args"]["operation"]["args"]["searcher"] = target.clone();
         root["instructions"][0]["args"]["operation"]["args"]["library_owner"] = target;
@@ -443,7 +443,7 @@ mod tests {
             target_base: 3,
             ..Scope::default()
         };
-        let introduced = vec![((4, json!("player").to_string()), 1)];
+        let introduced = vec![((4, node!("player")), 1)];
         marker(
             &mut root,
             &mut scope,
@@ -459,7 +459,7 @@ mod tests {
     #[test]
     fn typed_preview_ignores_context_metadata_without_mutating_the_source() {
         let (mut root, path) = example(1);
-        root["instructions"][0]["args"]["operation"]["args"]["choices"][0]["filter"] = json!({"$sym":"in_filter","args":[{"kind":"SharesNameWith",
+        root["instructions"][0]["args"]["operation"]["args"]["choices"][0]["filter"] = node!({"$sym":"in_filter","args":[{"kind":"SharesNameWith",
                 "args":{"$sym":"pump_name_ref","args":[{"kind":"Source"}]}}]});
         let original = root["instructions"][0].clone();
         let mut scope = Scope::default();

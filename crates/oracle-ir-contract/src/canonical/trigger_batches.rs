@@ -1,5 +1,5 @@
 //! Normalize event grouping when only one event-independent trigger can resolve.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn entry_or_death(event: &Value) -> bool {
     (event["ZoneChange"]["from"] == "Battlefield" && event["ZoneChange"]["to"] == "Graveyard")
@@ -104,7 +104,7 @@ fn disjoint_source_union(left: &Value, right: &Value) -> Option<Value> {
     if (is_source(left) && source_exclusion(right, left))
         || (is_source(right) && source_exclusion(left, right))
     {
-        return Some(json!({"kind":"AnyOf", "args":[left,right]}));
+        return Some(node!({"kind":"AnyOf", "args":[left,right]}));
     }
     None
 }
@@ -121,7 +121,7 @@ fn disjoint_event_union(value: &Value) -> Option<Value> {
             && second["to"] == "Graveyard"
         {
             let objects = disjoint_source_union(&first["objects"], &second["objects"])?;
-            return Some(json!({"ZoneChange":{
+            return Some(node!({"ZoneChange":{
                 "objects":objects,"from":"Battlefield","to":"Graveyard"
             }}));
         }
@@ -138,8 +138,8 @@ fn disjoint_event_union(value: &Value) -> Option<Value> {
             && second["event"] == "TurnsFaceUp"
         {
             let objects = disjoint_source_union(&first["objects"], &second["objects"])?;
-            let faceup = json!({"Object":{"event":"TurnsFaceUp","objects":objects}});
-            return Some(json!({"AnyOf":[entrant, faceup]}));
+            let faceup = node!({"Object":{"event":"TurnsFaceUp","objects":objects}});
+            return Some(node!({"AnyOf":[entrant, faceup]}));
         }
     }
     None
@@ -154,10 +154,10 @@ fn first_counters_on_source(value: &mut Value) {
         && batch["count"].is_null()
         && batch["including"].is_null()
         && counters["change"] == "Put"
-        && counters["objects"] == json!({"kind":"SameObject","args":{"kind":"Source"}})
+        && counters["objects"] == node!({"kind":"SameObject","args":{"kind":"Source"}})
     {
         let event = events["FirstEachTurn"].take();
-        *events = json!({"FirstForObjectEachTurn":event});
+        *events = node!({"FirstForObjectEachTurn":event});
     }
 }
 
@@ -203,7 +203,7 @@ pub(super) fn attack_minimum(value: &mut Value) {
     let batch = &mut value["Batch"];
     if batch["per"] == "Whole"
         && batch["event"].get("Attack").is_some()
-        && batch["count"] == json!(["GreaterOrEqual", {"kind":"Constant","args":1}])
+        && batch["count"] == node!(["GreaterOrEqual", {"kind":"Constant","args":1}])
     {
         batch["count"] = Value::Null;
     }
@@ -348,13 +348,13 @@ pub fn print_views(ability: &Value) -> Result<Vec<Value>, String> {
             let event = variant.pointer_mut(path).ok_or("event print view lost its path")?;
             match form {
                 WrittenEvent::AttackMinimum => {
-                    event["Batch"]["count"] = json!(["GreaterOrEqual", {"kind":"Constant","args":1}]);
+                    event["Batch"]["count"] = node!(["GreaterOrEqual", {"kind":"Constant","args":1}]);
                 }
                 WrittenEvent::GroupAmount => {
-                    *event = json!({"kind":"EventAmount"});
+                    *event = node!({"kind":"EventAmount"});
                 }
                 WrittenEvent::CappedGroup => {
-                    *event = json!({"Batch":{"event":event.take(),"per":"Whole","count":null,"including":null}});
+                    *event = node!({"Batch":{"event":event.take(),"per":"Whole","count":null,"including":null}});
                 }
             }
         }

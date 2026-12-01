@@ -1,7 +1,7 @@
 //! Result focus for single object choices and whole token batches.
 use super::{Scope, Step, at_path, objects, qualified, selections, transitions};
 use crate::model::ir::{Count, Expr};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn bind_marker(
     root: &mut Value,
@@ -64,7 +64,7 @@ fn mark_selected(node: &Value, scope: &mut Scope, result: u64) -> Result<(), Str
     }
     // Object filters may still contain binding markers at this point. Only the
     // already evaluated count is needed to prove the result is singular.
-    let count: Count = serde_json::from_value(operation["args"]["count"].clone())
+    let count: Count = crate::model::value::from_value(&operation["args"]["count"])
         .map_err(|why| format!("selected result count: {why}"))?;
     if !matches!(
         count,
@@ -83,7 +83,7 @@ fn mark_selected(node: &Value, scope: &mut Scope, result: u64) -> Result<(), Str
 }
 
 fn scalar(result: u64) -> Value {
-    json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
 }
 
 pub(super) fn reference(scope: &Scope, singular: bool, explicit: bool) -> Result<Value, String> {
@@ -99,7 +99,7 @@ pub(super) fn reference(scope: &Scope, singular: bool, explicit: bool) -> Result
     if singular && !single {
         return Err("a plural token batch is not a singular referent".into());
     }
-    Ok(json!({"kind":"Created","args":result}))
+    Ok(node!({"kind":"Created","args":result}))
 }
 
 /// Scalar roles can name one token, but recipients and characteristic totals
@@ -145,7 +145,7 @@ mod tests {
     use super::*;
 
     fn choice(count: Value) -> Value {
-        json!({"symbol":"selected_result", "args":[{
+        node!({"symbol":"selected_result", "args":[{
             "kind":"ChooseObjects", "args":{
                 "player":{"kind":"AbilityController"},
                 "objects":{"kind":"One","args":{"kind":"Source"}},
@@ -157,13 +157,13 @@ mod tests {
     #[test]
     fn singular_choices_replace_event_focus_even_when_optional() {
         for count in [
-            json!({"Exactly":{"kind":"Constant","args":1}}),
-            json!({"AsManyAsCan":{"kind":"Constant","args":1}}),
-            json!({"UpTo":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"AsManyAsCan":{"kind":"Constant","args":1}}),
+            node!({"UpTo":{"kind":"Constant","args":1}}),
         ] {
             let mut scope = Scope::default();
-            scope.objects.push(json!({"kind":"Source"}));
-            scope.pronoun = Some(json!({"kind":"EventSubject"}));
+            scope.objects.push(node!({"kind":"Source"}));
+            scope.pronoun = Some(node!({"kind":"EventSubject"}));
             mark_selected(&choice(count), &mut scope, 7).unwrap();
             assert_eq!(scope.object_pronoun(false).unwrap(), scalar(7));
             assert_eq!(scope.named_object, Some(scalar(7)));
@@ -174,14 +174,14 @@ mod tests {
     #[test]
     fn plural_or_unbounded_choices_cannot_supply_a_singular_result() {
         for count in [
-            json!("AnyNumber"),
-            json!({"Exactly":{"kind":"Constant","args":2}}),
-            json!({"UpTo":{"kind":"Constant","args":2}}),
-            json!({"AtLeast":{"kind":"Constant","args":1}}),
+            node!("AnyNumber"),
+            node!({"Exactly":{"kind":"Constant","args":2}}),
+            node!({"UpTo":{"kind":"Constant","args":2}}),
+            node!({"AtLeast":{"kind":"Constant","args":1}}),
         ] {
             assert!(mark_selected(&choice(count), &mut Scope::default(), 7).is_err());
         }
-        let wrong = json!({"args":[{"kind":"Draw", "args":{
+        let wrong = node!({"args":[{"kind":"Draw", "args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},
             "amount":{"kind":"Constant","args":1}
         }}]});

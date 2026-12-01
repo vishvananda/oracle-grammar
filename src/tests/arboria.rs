@@ -64,12 +64,12 @@ fn controller_and_other_turn_windows_cannot_normalize_to_the_putting_actor() {
     for edit in 0..4 {
         let mut different = expected.clone();
         history(&mut different, &mut |query| match edit {
-            0 => query["event"]["Player"]["event"] = json!("EntersUnderControl"),
-            1 => query["window"] = json!("LastTurn"),
-            2 => query["window"] = json!({"SinceLastTurnOf":query["window"]["LastTurnOf"]}),
+            0 => query["event"]["Player"]["event"] = node!("EntersUnderControl"),
+            1 => query["window"] = node!("LastTurn"),
+            2 => query["window"] = node!({"SinceLastTurnOf":query["window"]["LastTurnOf"]}),
             _ => {
                 query["event"]["Player"]["players"] =
-                    json!({"kind":"One","args":{"kind":"AbilityController"}})
+                    node!({"kind":"One","args":{"kind":"AbilityController"}})
             }
         });
         validate_abilities(&different).unwrap();
@@ -81,7 +81,7 @@ fn controller_and_other_turn_windows_cannot_normalize_to_the_putting_actor() {
 fn actor_population_prints_edited_current_filter_operands() {
     let mut expected = canonical_abilities(&case()["expected"]).unwrap();
     history(&mut expected, &mut |query| {
-        query["event"]["Player"]["objects"] = json!({"kind":"AllOf","args":[{"kind":"Not","args":{"kind":"Token"}},{"kind":"CardType","args":"Artifact"}]});
+        query["event"]["Player"]["objects"] = node!({"kind":"AllOf","args":[{"kind":"Not","args":{"kind":"Token"}},{"kind":"CardType","args":"Artifact"}]});
     });
     assert!(printed_types(&expected, &["Enchantment"]).contains("artifact"));
 }

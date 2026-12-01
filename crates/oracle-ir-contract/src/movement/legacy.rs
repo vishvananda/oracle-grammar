@@ -119,6 +119,6 @@ pub enum EntryState {
 /// Upgrade an already decoded historical movement fragment after its nested
 /// payloads have been upgraded. Saved cards normally use `migrate::read_json`;
 /// this boundary is also useful for old typed producer snapshots without a card.
-pub fn upgrade_fields(owner: &str, value: &mut serde_json::Value) -> Result<(), String> {
+pub fn upgrade_fields(owner: &str, value: &mut crate::value::Value) -> Result<(), String> {
     crate::migrate::upgrade_authoring_movement(owner, value).map(|_| ())
 }

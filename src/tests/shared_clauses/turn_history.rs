@@ -3,7 +3,7 @@
 use super::*;
 
 fn entered_this_turn() -> Value {
-    json!({"kind":"Condition","args":{"kind":"Compare","args":{
+    node!({"kind":"Condition","args":{"kind":"Compare","args":{
         "left":{"kind":"EventHistory","args":{
             "event":{"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Candidate"}},"from":null,"to":"Battlefield"}},
             "window":"ThisTurn","measure":"Occurrences"}},
@@ -37,7 +37,7 @@ fn a_permanent_leaving_or_a_spell_warped_this_turn_is_one_condition() {
     let left = &condition["args"][0]["args"]["left"]["args"]["event"]["Object"];
     assert_eq!(left["event"], "LeavesBattlefield");
     let warped = &condition["args"][1]["args"]["left"]["args"]["event"]["Spell"]["spells"];
-    assert_eq!(warped, &json!({"kind":"State","args":"Warped"}));
+    assert_eq!(warped, &node!({"kind":"State","args":"Warped"}));
     assert_eq!(printed_types(&reading, &["Sorcery"]), text);
 }
 
@@ -52,7 +52,7 @@ fn each_counter_goes_only_on_its_kind() {
         .iter()
         .map(|instruction| instruction["args"]["condition"]["args"]["filter"]["args"].clone())
         .collect();
-    assert_eq!(tests, [json!("Creature"), json!("Planeswalker")]);
+    assert_eq!(tests, [node!("Creature"), node!("Planeswalker")]);
     let printed = printed_types(&reading, &["Land"]);
     assert!(printed.contains("loyalty counter"), "{printed}");
 }

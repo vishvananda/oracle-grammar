@@ -3,7 +3,7 @@ use super::entry_payloads::Region;
 use super::*;
 use crate::keyword_actions::{self, KeywordKind};
 fn decode<T: serde::de::DeserializeOwned>(v: &Value) -> Result<T, String> {
-    serde_json::from_value(v.clone()).map_err(|e| e.to_string())
+    crate::value::from_value(v).map_err(|e| e.to_string())
 }
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     if !matches!(owner, "Operation::Keyword" | "Operation::KeywordEach") {
@@ -22,7 +22,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             decode(&args["amount"])?,
             decode(&args["subtype"])?,
         )?;
-        let rendered = serde_json::to_value(&action).map_err(|e| e.to_string())?;
+        let rendered = crate::value::to_value(&action).map_err(|e| e.to_string())?;
         if let Some(object) = rendered.as_object() {
             let variant = object
                 .keys()
@@ -40,7 +40,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         let action = keyword_actions::each_from_parts(kind, decode(&args["until"])?)?;
         let objects: ObjectSet = decode(&args["objects"])?;
         moves.push((format!("{source}/objects"), format!("{source}/objects")));
-        if let Some(object) = serde_json::to_value(&action)
+        if let Some(object) = crate::value::to_value(&action)
             .map_err(|e| e.to_string())?
             .as_object()
         {
@@ -59,6 +59,6 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             objects,
         }
     };
-    *value = serde_json::to_value(operation).map_err(|e| e.to_string())?;
+    *value = crate::value::to_value(operation).map_err(|e| e.to_string())?;
     Ok(vec![Region { source, moves }])
 }

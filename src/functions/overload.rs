@@ -1,6 +1,6 @@
 //! Overload changes "target" in a spell's text to "each" (CR 702.96b): the paid spell
 //! acts on every object or player one of its targets could have been, and announces none.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// The overloaded spell for an ordinary one: each single object or player target
 /// becomes the collection its spec describes, in the zone it would be chosen from.
@@ -18,7 +18,7 @@ pub(crate) fn paid(unpaid: &Value) -> Result<Value, String> {
         .map(|spec| Ok((spec["slot"].clone(), collection(spec)?)))
         .collect::<Result<Vec<_>, String>>()?;
     let mut paid = unpaid.clone();
-    paid["args"]["announcement"]["targets"] = json!([]);
+    paid["args"]["announcement"]["targets"] = node!([]);
     let mut changed = 0;
     each(&mut paid["args"]["body"], &zones, &mut changed, 0)?;
     if changed == 0 {
@@ -33,15 +33,15 @@ pub(crate) fn paid(unpaid: &Value) -> Result<Value, String> {
 /// `target creature you don't control` as `each creature you don't control`, and
 /// `target player` as `each player`.
 fn collection(spec: &Value) -> Result<Value, String> {
-    let one = spec["count"] == json!({"Exactly":{"kind":"Constant","args":1}})
+    let one = spec["count"] == node!({"Exactly":{"kind":"Constant","args":1}})
         && spec["distribute"].is_null()
         && spec["chooser"].is_null()
-        && spec["constraints"] == json!([]);
+        && spec["constraints"] == node!([]);
     if spec["kind"] == "Player" {
         let any =
-            spec["players"] == json!({"kind":"All"}) && spec["filter"] == json!({"kind":"Any"});
+            spec["players"] == node!({"kind":"All"}) && spec["filter"] == node!({"kind":"Any"});
         return if one && any {
-            Ok(json!({"kind":"All"}))
+            Ok(node!({"kind":"All"}))
         } else {
             Err("an overloaded player target is any one player".into())
         };
@@ -54,7 +54,7 @@ fn collection(spec: &Value) -> Result<Value, String> {
     if !one || !spec["players"].is_null() || !object["kind"].is_string() {
         return Err("an overloaded target is one object".into());
     }
-    Ok(json!({"kind":"Zone","args":{
+    Ok(node!({"kind":"Zone","args":{
         "scope":{"Shared":zone}, "kind":object["kind"], "filter":spec["filter"]
     }}))
 }

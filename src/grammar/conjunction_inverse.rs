@@ -126,12 +126,12 @@ fn relax(pattern: &Pattern, changed: &mut bool) -> Pattern {
 mod tests {
     use super::*;
     use crate::model::ir_schema::Ty;
+    use crate::model::value::node;
     use crate::pattern::Bindings;
-    use serde_json::json;
 
     fn all_of(items: Vec<Pattern>) -> Pattern {
         Pattern::Object(vec![
-            ("kind".into(), Pattern::Value(json!("AllOf"))),
+            ("kind".into(), Pattern::Value(node!("AllOf"))),
             (
                 "args".into(),
                 Pattern::List(items.into_iter().map(Item::One).collect()),
@@ -142,33 +142,33 @@ mod tests {
     #[test]
     fn a_folded_seeded_conjunction_deals_back_out() {
         let noun = Pattern::Hole("noun".into(), Ty::Named("ObjectFilter".into()));
-        let controlled = Pattern::Value(json!({"kind":"ControlledBy","args":{"kind":"You"}}));
+        let controlled = Pattern::Value(node!({"kind":"ControlledBy","args":{"kind":"You"}}));
         let mut changed = false;
         let relaxed = relax(&all_of(vec![noun, controlled]), &mut changed);
         assert!(changed);
         // "permanent you control": the noun is `Any` and the IR keeps one filter.
-        let folded = json!({"kind":"ControlledBy","args":{"kind":"You"}});
+        let folded = node!({"kind":"ControlledBy","args":{"kind":"You"}});
         let found = relaxed.unify(&folded, Bindings::new());
         assert!(
             found
                 .iter()
-                .any(|b| b.get("noun") == Some(&json!({"kind":"Any"})))
+                .any(|b| b.get("noun") == Some(&node!({"kind":"Any"})))
         );
         // A canonical order other than the copied one still deals out.
-        let reordered = json!({"kind":"AllOf","args":[
+        let reordered = node!({"kind":"AllOf","args":[
             {"kind":"ControlledBy","args":{"kind":"You"}},
             {"kind":"CardType","args":"Creature"}]});
         let found = relaxed.unify(&reordered, Bindings::new());
         assert!(
             found
                 .iter()
-                .any(|b| b.get("noun") == Some(&json!({"kind":"CardType","args":"Creature"})))
+                .any(|b| b.get("noun") == Some(&node!({"kind":"CardType","args":"Creature"})))
         );
     }
 
     #[test]
     fn a_declared_disjunction_matches_its_canonical_order() {
-        let enters = Pattern::Value(json!({"ZoneChange":{"to":"Battlefield"}}));
+        let enters = Pattern::Value(node!({"ZoneChange":{"to":"Battlefield"}}));
         let leaves = Pattern::Hole("leaves".into(), Ty::Named("EventSpec".into()));
         let declared = Pattern::Object(vec![(
             "AnyOf".into(),
@@ -177,7 +177,7 @@ mod tests {
         let mut changed = false;
         let relaxed = relax(&declared, &mut changed);
         assert!(changed);
-        let canonical = json!({"AnyOf":[
+        let canonical = node!({"AnyOf":[
             {"Object":{"event":"LeavesBattlefield"}},
             {"ZoneChange":{"to":"Battlefield"}}]});
         assert!(declared.unify(&canonical, Bindings::new()).is_empty());
@@ -185,7 +185,7 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(
             found[0].get("leaves"),
-            Some(&json!({"Object":{"event":"LeavesBattlefield"}}))
+            Some(&node!({"Object":{"event":"LeavesBattlefield"}}))
         );
     }
 }

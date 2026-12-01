@@ -10,16 +10,14 @@ use super::*;
 /// checks the remapped groups, scopes and names as a single transaction.
 pub(super) fn upgrade_schema(value: &mut Value) -> Result<(), String> {
     let source = &value["card"];
-    let mapped = crate::migrate::mapped_read_json(
-        &serde_json::to_string(source).map_err(|e| e.to_string())?,
-    )?;
+    let mapped = crate::migrate::mapped_read_value(source.clone())?;
     let sites = crate::migrate::input_sites(mapped.source_version, source)?;
     let bindings: Vec<BindingName> =
-        serde_json::from_value(value["bindings"].clone()).map_err(|e| e.to_string())?;
+        crate::value::from_value(&value["bindings"]).map_err(|e| e.to_string())?;
     let uses: Vec<BindingUse> =
-        serde_json::from_value(value["uses"].clone()).map_err(|e| e.to_string())?;
-    if serde_json::to_value(&bindings).map_err(|e| e.to_string())? != value["bindings"]
-        || serde_json::to_value(&uses).map_err(|e| e.to_string())? != value["uses"]
+        crate::value::from_value(&value["uses"]).map_err(|e| e.to_string())?;
+    if crate::value::to_value(&bindings).map_err(|e| e.to_string())? != value["bindings"]
+        || crate::value::to_value(&uses).map_err(|e| e.to_string())? != value["uses"]
     {
         return Err("unknown or missing legacy authoring annotation fields".into());
     }
@@ -51,8 +49,8 @@ pub(super) fn upgrade_schema(value: &mut Value) -> Result<(), String> {
             ));
         }
     }
-    value["card"] = serde_json::to_value(mapped.card).map_err(|e| e.to_string())?;
-    value["uses"] = serde_json::to_value(output).map_err(|e| e.to_string())?;
+    value["card"] = crate::value::to_value(mapped.card).map_err(|e| e.to_string())?;
+    value["uses"] = crate::value::to_value(output).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -67,7 +65,7 @@ impl Document {
             return Err("version 1 authoring metadata cannot contain version 2 receipt groups or scope paths".into());
         }
         checked(&self.card)?;
-        let value = serde_json::to_value(&self.card).map_err(|e| e.to_string())?;
+        let value = crate::value::to_value(&self.card).map_err(|e| e.to_string())?;
         let mut sites = BTreeMap::new();
         id_sites(&Ty::Named("UnifiedCard".into()), &value, "", &mut sites);
         let code = super::super::write(&self.card)?;

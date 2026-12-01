@@ -41,11 +41,11 @@ fn explicit_local_x_sets_both_dimensions_and_prints_the_changed_property() {
     let mut frame = expected("Winged Temple of Orazca");
     let changes =
         &mut frame[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"];
-    changes[0]["args"] = json!({"kind":"Vigilance"});
+    changes[0]["args"] = node!({"kind":"Vigilance"});
     let pump = &mut changes[1]["args"];
     assert_eq!(pump["power"], pump["toughness"]);
-    pump["power"]["args"]["property"] = json!("Toughness");
-    pump["toughness"]["args"]["property"] = json!("Toughness");
+    pump["power"]["args"]["property"] = node!("Toughness");
+    pump["toughness"]["args"]["property"] = node!("Toughness");
     let text = printed_types(&frame, &["Land"]).to_lowercase();
     assert!(
         text.contains("vigilance") && text.contains("toughness"),
@@ -57,11 +57,11 @@ fn explicit_local_x_sets_both_dimensions_and_prints_the_changed_property() {
 #[test]
 fn attachment_conditions_print_their_own_color_supertype_and_bonus() {
     let mut frame = expected("Tenza, Godo's Maul");
-    frame[1]["args"]["condition"]["args"]["filter"] = json!({"kind":"Supertype","args":"Snow"});
-    frame[2]["args"]["condition"]["args"]["filter"] = json!({"kind":"Color","args":"Blue"});
+    frame[1]["args"]["condition"]["args"]["filter"] = node!({"kind":"Supertype","args":"Snow"});
+    frame[2]["args"]["condition"]["args"]["filter"] = node!({"kind":"Color","args":"Blue"});
     let changes = &mut frame[1]["args"]["then"][0]["args"]["changes"][0]["args"];
-    changes["power"] = json!({"kind":"Constant","args":3});
-    changes["toughness"] = json!({"kind":"Constant","args":4});
+    changes["power"] = node!({"kind":"Constant","args":3});
+    changes["toughness"] = node!({"kind":"Constant","args":4});
     let text = printed_types(&frame, &["Artifact"]).to_lowercase();
     assert!(
         text.contains("snow") && text.contains("blue") && text.contains("+3/+4"),
@@ -70,7 +70,7 @@ fn attachment_conditions_print_their_own_color_supertype_and_bonus() {
     for index in [1, 2] {
         assert_eq!(
             frame[index]["args"]["condition"]["args"]["object"],
-            json!({"kind":"AttachedTo","args":{"kind":"Source"}})
+            node!({"kind":"AttachedTo","args":{"kind":"Source"}})
         );
     }
 }
@@ -79,9 +79,9 @@ fn attachment_conditions_print_their_own_color_supertype_and_bonus() {
 fn host_characteristics_print_new_subtype_and_both_base_stats() {
     let mut frame = expected("Retro-Mutation");
     let changes = &mut frame[2]["args"]["changes"];
-    changes[0]["args"]["types"]["Listed"] = json!(["Frog"]);
-    changes[1]["args"]["power"] = json!({"kind":"Constant","args":2});
-    changes[1]["args"]["toughness"] = json!({"kind":"Constant","args":3});
+    changes[0]["args"]["types"]["Listed"] = node!(["Frog"]);
+    changes[1]["args"]["power"] = node!({"kind":"Constant","args":2});
+    changes[1]["args"]["toughness"] = node!({"kind":"Constant","args":3});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
     assert!(text.contains("frog") && text.contains("2/3"), "{text}");
     assert!(!text.contains("turtle"), "{text}");
@@ -97,7 +97,7 @@ fn numbered_grants_print_changed_amounts_as_recipient_mechanics() {
         [0]["args"];
     assert_eq!(mechanic["kind"], "Mechanic");
     assert_eq!(mechanic["args"]["mechanic"], "Annihilator");
-    mechanic["args"]["amount"] = json!({"kind":"Constant","args":3});
+    mechanic["args"]["amount"] = node!({"kind":"Constant","args":3});
     let text = printed_types(&frame, &["Instant"]).to_lowercase();
     assert!(text.contains("annihilator 3"), "{text}");
 }
@@ -106,10 +106,10 @@ fn numbered_grants_print_changed_amounts_as_recipient_mechanics() {
 fn life_margin_and_the_first_bonus_print_independent_new_values() {
     let mut frame = expected("Elenda, Saint of Dusk");
     frame[2]["args"]["then"][0]["args"]["changes"][0]["args"]["power"] =
-        json!({"kind":"Constant","args":2});
+        node!({"kind":"Constant","args":2});
     // The margin follows the starting life total it adds to.
     frame[3]["args"]["condition"]["args"]["test"]["args"]["value"]["args"][1] =
-        json!({"kind":"Constant","args":7});
+        node!({"kind":"Constant","args":7});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("+2/+1") && (text.contains("seven") || text.contains('7')),

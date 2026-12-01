@@ -1,7 +1,7 @@
 //! Only a literal reflexive damage recipient names the written damage actor.
 use super::{Scope, Step, references::TargetIntroduction, symbol_name};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 const SCALAR: &str = "literal_damage_itself";
 const OBJECTS: &str = "literal_damage_itself_objects";
@@ -178,7 +178,7 @@ fn reference(
         } else {
             "it"
         };
-        if leaf != path || symbol_name(node) != Some(expected) || node["args"] != json!([]) {
+        if leaf != path || symbol_name(node) != Some(expected) || node["args"] != node!([]) {
             return Ok(None);
         }
         let source =
@@ -186,10 +186,10 @@ fn reference(
         crate::functions::branch_bounds(source)?;
         let mut actor = super::references::bound_reference(source, introduced, scope.target_base)?;
         super::filters::strip(&mut actor);
-        serde_json::from_value::<crate::model::ir::ObjectRef>(actor.clone())
+        crate::model::value::from_value::<crate::model::ir::ObjectRef>(&actor)
             .map_err(|why| format!("damage reflexive actor must already be bound: {why}"))?;
         if objects {
-            return Ok(Some(json!({"kind":"One","args":actor})));
+            return Ok(Some(node!({"kind":"One","args":actor})));
         }
         return Ok(Some(actor));
     }
@@ -203,7 +203,7 @@ pub(crate) fn inverse_view(value: &Value) -> bool {
         && value.as_object().is_some_and(|fields| fields.len() == 2)
         && matches!(value["args"].as_array().map(Vec::as_slice), Some([_]))
         && crate::functions::branch_bounds(value).is_ok()
-        && serde_json::from_value::<crate::model::ir::ObjectRef>(value["args"][0].clone()).is_ok()
+        && crate::model::value::from_value::<crate::model::ir::ObjectRef>(&value["args"][0]).is_ok()
 }
 
 pub(crate) fn inverse_candidate(value: &Value) -> bool {
@@ -233,10 +233,10 @@ pub(super) fn surface(root: &mut Value) -> bool {
             if recipient["kind"] == "Objects"
                 && recipient["args"]["kind"] == "One"
                 && recipient["args"]["args"] == *source
-                && serde_json::from_value::<crate::model::ir::ObjectRef>(source.clone()).is_ok()
+                && crate::model::value::from_value::<crate::model::ir::ObjectRef>(&source).is_ok()
             {
                 value["args"]["recipients"]["args"]["args"] =
-                    json!({"$sym":INVERSE_VIEW,"args":[source]});
+                    node!({"$sym":INVERSE_VIEW,"args":[source]});
                 *changed = true;
             }
             return;
@@ -280,13 +280,13 @@ mod tests {
         } else {
             (SCALAR, "it")
         };
-        let annotation = json!({"$sym":marker,"args":[{"$sym":inner,"args":[]}]});
+        let annotation = node!({"$sym":marker,"args":[{"$sym":inner,"args":[]}]});
         let recipient = if objects {
             annotation
         } else {
-            json!({"kind":"One","args":annotation})
+            node!({"kind":"One","args":annotation})
         };
-        let root = json!({"kind":"DealDamage","args":{
+        let root = node!({"kind":"DealDamage","args":{
             "source":source,"recipients":{"kind":"Objects","args":recipient}
         }});
         let mut path = vec![
@@ -304,11 +304,11 @@ mod tests {
     #[test]
     fn actual_bound_source_and_creator_are_independent_of_ordinary_focus() {
         for kind in ["Source", "GrantingObject", "EventSubject"] {
-            let actor = json!({"kind":kind});
+            let actor = node!({"kind":kind});
             for objects in [false, true] {
                 let (root, path) = input(actor.clone(), objects);
                 let expected = if objects {
-                    json!({"kind":"One","args":actor})
+                    node!({"kind":"One","args":actor})
                 } else {
                     actor.clone()
                 };
@@ -322,19 +322,19 @@ mod tests {
 
     #[test]
     fn assigned_actor_target_address_is_not_announced_again() {
-        let spec = json!({"slot":{"$sym":"slot","args":[],"at":7}});
-        let pending = json!({"kind":"Target","args":{
+        let spec = node!({"slot":{"$sym":"slot","args":[],"at":7}});
+        let pending = node!({"kind":"Target","args":{
             "slot":{"$sym":"target","args":[spec],"at":7},"index":0
         }});
         let (root, path) = input(pending, false);
-        let introduced = vec![((7, spec.to_string()), 1)];
+        let introduced = vec![((7, spec.clone()), 1)];
         let scope = Scope {
             target_base: 3,
             ..Scope::default()
         };
         assert_eq!(
             reference(&root, &path, &introduced, &scope).unwrap(),
-            Some(json!({"kind":"Target","args":{"slot":4,"index":0}}))
+            Some(node!({"kind":"Target","args":{"slot":4,"index":0}}))
         );
         assert!(reference(&root, &path, &[], &scope).is_err());
     }
@@ -342,21 +342,21 @@ mod tests {
     #[test]
     fn non_damage_and_nonrecipient_annotations_restore_exact_old_prototypes() {
         for original in [
-            json!({"$sym":"it","args":[]}),
-            json!({"$sym":"created_reference_single","args":[]}),
+            node!({"$sym":"it","args":[]}),
+            node!({"$sym":"created_reference_single","args":[]}),
         ] {
             let marker = if original["$sym"] == "it" {
                 SCALAR
             } else {
                 OBJECTS
             };
-            let mut value = json!({"kind":"Sacrifice","args":{
+            let mut value = node!({"kind":"Sacrifice","args":{
                 "objects":{"$sym":marker,"args":[original]}
             }});
             prepare(&mut value).unwrap();
             assert_eq!(value["args"]["objects"], original);
         }
-        let mut value = json!({"kind":"DealDamage","args":{
+        let mut value = node!({"kind":"DealDamage","args":{
             "amount":{"$sym":SCALAR,"args":[{"$sym":"it","args":[]}]}
         }});
         prepare(&mut value).unwrap();
@@ -366,9 +366,9 @@ mod tests {
     #[test]
     fn unavailable_oversized_and_nonobject_actors_never_guess() {
         for actor in [
-            json!({"$sym":"self","args":[]}),
-            json!({"kind":"AbilityController"}),
-            json!({"kind":"Source","extra":"x".repeat(1024 * 1024 + 1)}),
+            node!({"$sym":"self","args":[]}),
+            node!({"kind":"AbilityController"}),
+            node!({"kind":"Source","extra":"x".repeat(1024 * 1024 + 1)}),
         ] {
             let (root, path) = input(actor, false);
             assert!(reference(&root, &path, &[], &Scope::default()).is_err());
@@ -377,7 +377,7 @@ mod tests {
 
     #[test]
     fn scalar_actor_itself_never_expands_to_a_replacement_enlarged_created_batch() {
-        let actor = json!({"kind":"Result","args":{"result":2,"phase":"After","index":0}});
+        let actor = node!({"kind":"Result","args":{"result":2,"phase":"After","index":0}});
         for objects in [false, true] {
             let (mut root, path) = input(actor.clone(), objects);
             let scope = Scope {
@@ -385,7 +385,7 @@ mod tests {
                 ..Scope::default()
             };
             let expected = if objects {
-                json!({"kind":"One","args":actor})
+                node!({"kind":"One","args":actor})
             } else {
                 actor.clone()
             };
@@ -405,16 +405,16 @@ mod tests {
 
     #[test]
     fn later_symbolic_actor_binds_before_earlier_literal_reflexive_recipient() {
-        let (mut root, recipient) = input(json!({"$sym":"it","args":[],"at":24}), true);
+        let (mut root, recipient) = input(node!({"$sym":"it","args":[],"at":24}), true);
         let source = vec![Step::Key("args".into()), Step::Key("source".into())];
         assert!(!deferred_reference(&root, &source));
         assert!(deferred_reference(&root, &recipient));
         assert!(reference(&root, &recipient, &[], &Scope::default()).is_err());
-        let actor = json!({"kind":"Target","args":{"slot":0,"index":0}});
+        let actor = node!({"kind":"Target","args":{"slot":0,"index":0}});
         root["args"]["source"] = actor.clone();
         assert_eq!(
             reference(&root, &recipient, &[], &Scope::default()).unwrap(),
-            Some(json!({"kind":"One","args":actor}))
+            Some(node!({"kind":"One","args":actor}))
         );
     }
 
@@ -431,13 +431,13 @@ mod tests {
     #[test]
     fn inverse_damage_view_preserves_exact_scalar_identity_and_requires_the_current_pair() {
         for actor in [
-            json!({"kind":"Source"}),
-            json!({"kind":"GrantingObject"}),
-            json!({"kind":"Target","args":{"slot":3,"index":2}}),
-            json!({"kind":"Result","args":{"result":7,"phase":"After","index":0}}),
-            json!({"kind":"Result","args":{"result":7,"phase":"After","index":4}}),
+            node!({"kind":"Source"}),
+            node!({"kind":"GrantingObject"}),
+            node!({"kind":"Target","args":{"slot":3,"index":2}}),
+            node!({"kind":"Result","args":{"result":7,"phase":"After","index":0}}),
+            node!({"kind":"Result","args":{"result":7,"phase":"After","index":4}}),
         ] {
-            let original = json!({"kind":"DealDamage","args":{"source":actor,
+            let original = node!({"kind":"DealDamage","args":{"source":actor,
                 "recipients":{"kind":"Objects","args":{"kind":"One","args":actor}}}});
             let mut marked = original.clone();
             assert!(surface(&mut marked));
@@ -448,7 +448,7 @@ mod tests {
             assert!(!reflexive_pattern().unify(view, Bindings::new()).is_empty());
             for field in ["source", "recipient"] {
                 let mut edited = original.clone();
-                let other = json!({"kind":"Target","args":{"slot":99,"index":0}});
+                let other = node!({"kind":"Target","args":{"slot":99,"index":0}});
                 if field == "source" {
                     edited["args"]["source"] = other;
                 } else {
@@ -462,25 +462,25 @@ mod tests {
         // An ordinary Granter operand is never a proof of reflexive actorhood.
         assert!(
             reflexive_pattern()
-                .unify(&json!({"kind":"GrantingObject"}), Bindings::new())
+                .unify(&node!({"kind":"GrantingObject"}), Bindings::new())
                 .is_empty()
         );
         for operation in ["Move", "PutCounters", "GainLife"] {
-            let mut other = json!({"kind":operation,"args":{"source":{"kind":"GrantingObject"},
+            let mut other = node!({"kind":operation,"args":{"source":{"kind":"GrantingObject"},
                 "recipients":{"kind":"Objects","args":{"kind":"One","args":{"kind":"GrantingObject"}}}}});
             let before = other.clone();
             assert!(!surface(&mut other));
             assert_eq!(other, before);
         }
-        let mut batch = json!({"kind":"DealDamage","args":{"source":{"kind":"Result","args":{"result":7,"phase":"After","index":0}},
+        let mut batch = node!({"kind":"DealDamage","args":{"source":{"kind":"Result","args":{"result":7,"phase":"After","index":0}},
             "recipients":{"kind":"Objects","args":{"kind":"Transition","args":{"result":7,"phase":"After"}}}}});
         let before = batch.clone();
         assert!(!surface(&mut batch));
         assert_eq!(batch, before);
-        assert!(!inverse_view(&json!({"$sym":INVERSE_VIEW,"args":[batch]})));
+        assert!(!inverse_view(&node!({"$sym":INVERSE_VIEW,"args":[batch]})));
         let mut deep = Value::Null;
         for _ in 0..130 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert!(!surface(&mut deep));
     }

@@ -5,11 +5,11 @@ use super::{
     walk::{Visit, Walker},
 };
 use crate::ir_schema::Ty;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn fields(value: &Value, names: &[&str]) -> bool {
     value.as_object().is_some_and(|object| {
-        object.len() == names.len() && names.iter().all(|name| object.contains_key(*name))
+        object.len() == names.len() && names.iter().all(|name| object.contains_key(name))
     })
 }
 
@@ -21,13 +21,13 @@ pub(super) fn one_library_top(query: &Value) -> bool {
     query["kind"] == "Take"
         && fields(query, &["kind", "args"])
         && fields(args, &["objects", "count", "from"])
-        && args["count"] == json!({"kind":"Constant","args":1})
+        && args["count"] == node!({"kind":"Constant","args":1})
         && args["from"] == "Top"
         && objects["kind"] == "Zone"
         && fields(objects, &["kind", "args"])
         && fields(zone, &["scope", "kind", "filter"])
         && zone["kind"] == "Card"
-        && zone["filter"] == json!({"kind":"Any"})
+        && zone["filter"] == node!({"kind":"Any"})
         && fields(scope, &["Players"])
         && fields(&scope["Players"], &["zone", "players"])
         && scope["Players"]["zone"] == "Library"
@@ -189,7 +189,7 @@ impl State {
                     if self.tracing {
                         trace::merge(&mut proof.query, objects);
                     }
-                    *objects = json!({"kind":"Observed","args":proof.reference});
+                    *objects = node!({"kind":"Observed","args":proof.reference});
                 }
                 Ok(true)
             }
@@ -227,7 +227,7 @@ impl State {
                 query: query.clone(),
                 result,
                 reference,
-                query_bytes: serde_json::to_vec(query).map_err(|e| e.to_string())?.len(),
+                query_bytes: query.encoded_len(),
             };
             let then = self.first(&mut branch["args"]["then"], &mut proof, 0)?;
             let otherwise = self.first(&mut branch["args"]["otherwise"], &mut proof, 0)?;

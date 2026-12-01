@@ -1,5 +1,5 @@
 //! One counter amount and its subsequent numeric test use one sampled X.
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn shared(body: &Value) -> bool {
     let Some([effect, condition]) = body["instructions"].as_array().map(Vec::as_slice) else {

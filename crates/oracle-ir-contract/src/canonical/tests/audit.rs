@@ -1,6 +1,6 @@
 //! Explicit unsealed corpus audit for iterating on the fork without cold git builds.
+use crate::value::{Value, node};
 use crate::{canonical, ir::Card, validate};
-use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 
@@ -31,25 +31,25 @@ fn audit() {
         }) {
             faces += 1;
             let mut face = face.clone();
-            face["schema_version"] = json!(crate::ir::SCHEMA_VERSION);
-            let source: Card = serde_json::from_value(face).unwrap();
+            face["schema_version"] = node!(crate::ir::SCHEMA_VERSION);
+            let source: Card = crate::value::from_value(face).unwrap();
             source_valid += usize::from(validate::card(&source).is_ok());
             let canonical = canonical::card(&source).unwrap();
-            let first = serde_json::to_value(&canonical).unwrap();
+            let first = crate::value::to_value(&canonical).unwrap();
             idempotent += usize::from(
-                first == serde_json::to_value(canonical::card(&canonical).unwrap()).unwrap(),
+                first == crate::value::to_value(canonical::card(&canonical).unwrap()).unwrap(),
             );
             match validate::card(&canonical) {
                 Ok(()) => canonical_valid += 1,
                 Err(reason) => {
                     *reasons.entry(reason.clone()).or_default() += 1;
-                    writeln!(failures, "{}", json!({"name":source.name,"why":reason})).unwrap();
+                    writeln!(failures, "{}", node!({"name":source.name,"why":reason})).unwrap();
                 }
             }
         }
     }
     failures.flush().unwrap();
-    std::fs::write(output, serde_json::to_vec_pretty(&json!({
+    std::fs::write(output, serde_json::to_vec_pretty(&node!({
         "schema":crate::ir::SCHEMA_VERSION,"faces":faces,"source_valid":source_valid,
         "canonical_valid":canonical_valid,"idempotent":idempotent,"reasons":reasons,
         "scope":"Explicit unsealed population; schema header updated only for operand compatibility. No parsing or printing."

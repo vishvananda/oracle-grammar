@@ -1,26 +1,26 @@
 //! Synthetic IR only: mode-local labels are not definition identities.
+use crate::value::{Value, node};
 use crate::{
     canonical,
     ir::{Ability, Destination, ObjectRef, ObjectSet, Operation},
     validate,
 };
-use serde_json::{Value, json};
 
 fn effect(result: u32, operation: Value) -> Value {
-    json!({"kind":"Effect","args":{"result":result,"operation":operation}})
+    node!({"kind":"Effect","args":{"result":result,"operation":operation}})
 }
 
 fn bind(result: u32) -> Value {
     effect(
         result,
-        json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":3}}}),
+        node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":3}}}),
     )
 }
 
 fn read(result: u32, receipt: u32) -> Value {
     effect(
         result,
-        json!({"kind":"GainLife","args":{
+        node!({"kind":"GainLife","args":{
         "players":{"kind":"One","args":{"kind":"AbilityController"}},
         "amount":{"kind":"BoundValue","args":receipt}}}),
     )
@@ -30,13 +30,13 @@ fn modal(bodies: Vec<Vec<Value>>, common: Vec<Value>) -> Value {
     let modes: Vec<_> = bodies
         .into_iter()
         .map(|instructions| {
-            json!({
+            node!({
                 "announcement":{"targets":[],"modes":null},
                 "body":{"instructions":instructions},"weight":1,"requires":null
             })
         })
         .collect();
-    json!([{"kind":"Spell","args":{
+    node!([{"kind":"Spell","args":{
         "announcement":{"targets":[],"modes":{
             "count":{"minimum":{"kind":"Constant","args":1},"maximum":{"kind":"Constant","args":1}},
             "options":modes,
@@ -46,7 +46,7 @@ fn modal(bodies: Vec<Vec<Value>>, common: Vec<Value>) -> Value {
 }
 
 fn valid(value: &Value) -> Result<(), String> {
-    let abilities: Vec<Ability> = serde_json::from_value(value.clone()).unwrap();
+    let abilities: Vec<Ability> = crate::value::from_value(value).unwrap();
     validate::abilities(&abilities)
 }
 
@@ -124,18 +124,18 @@ fn same_scope_duplicate_definitions_remain_invalid() {
 #[test]
 fn immediate_optional_receipt_exports_survive_mode_scope() {
     let body = |id| {
-        let movement = serde_json::to_value(Operation::Move {
+        let movement = crate::value::to_value(Operation::Move {
             objects: ObjectSet::One(ObjectRef::Source),
             destination: (Destination::Exile).into(),
             qualifiers: vec![],
         })
         .unwrap();
         vec![
-            json!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},
+            node!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},
             "body":{"instructions":[effect(id, movement)]}}}),
             effect(
                 id + 1,
-                json!({"kind":"Reveal","args":{"objects":{
+                node!({"kind":"Reveal","args":{"objects":{
             "kind":"Transition","args":{"result":id,"phase":"After"}}}}),
             ),
         ]
@@ -158,11 +158,11 @@ fn mode_bearing_created_trigger_retains_genuine_outer_capture() {
         );
         let mut value = modal(vec![], vec![]);
         value[0]["args"]["announcement"]["modes"] = Value::Null;
-        value[0]["args"]["body"]["instructions"] = json!([
+        value[0]["args"]["body"]["instructions"] = node!([
             bind(outer),
             effect(
                 creator,
-                json!({"kind":"CreateTrigger","args":{
+                node!({"kind":"CreateTrigger","args":{
                 "event":{"Turn":{"point":"UpkeepBegins","players":{"kind":"One","args":{"kind":"AbilityController"}}}},
                 "duration":"EndOfTurn","once":false,"intervening_if":null,
                 "announcement":nested[0]["args"]["announcement"],
@@ -187,20 +187,20 @@ fn targeted_modal(slots: [u32; 2]) -> Value {
         .iter_mut()
         .zip(slots)
     {
-        mode["announcement"]["targets"] = json!([player_target(slot)]);
-        mode["body"]["instructions"] = json!([target_life(slot)]);
+        mode["announcement"]["targets"] = node!([player_target(slot)]);
+        mode["body"]["instructions"] = node!([target_life(slot)]);
     }
     value
 }
 fn player_target(slot: u32) -> Value {
-    json!({"slot":slot,"kind":"Player","count":{"Exactly":{"kind":"Constant","args":1}},
+    node!({"slot":slot,"kind":"Player","count":{"Exactly":{"kind":"Constant","args":1}},
         "filter":{"kind":"Any"},"players":{"kind":"All"},"distribute":null,
         "constraints":[],"chooser":null})
 }
 fn target_life(slot: u32) -> Value {
     effect(
         0,
-        json!({"kind":"GainLife","args":{
+        node!({"kind":"GainLife","args":{
             "players":{"kind":"One","args":{"kind":"Target","args":{"slot":slot,"index":0}}},
             "amount":{"kind":"Constant","args":3}
         }}),
@@ -214,13 +214,13 @@ fn independent_mode_target_slots_are_alpha_equivalent() {
 fn mode_target_definitions_cannot_supply_sibling_reads_or_hide_duplicates() {
     let mut leaking = targeted_modal([7, 7]);
     leaking[0]["args"]["announcement"]["modes"]["options"][1]["announcement"]["targets"] =
-        json!([]);
+        node!([]);
     assert!(valid(&leaking).is_err());
     canonical::abilities(&mut leaking).unwrap();
     assert!(valid(&leaking).is_err());
     let mut duplicate = targeted_modal([7, 7]);
     duplicate[0]["args"]["announcement"]["modes"]["options"][0]["announcement"]["targets"] =
-        json!([player_target(7), player_target(7)]);
+        node!([player_target(7), player_target(7)]);
     assert!(valid(&duplicate).is_err());
     canonical::abilities(&mut duplicate).unwrap();
     assert!(valid(&duplicate).is_err());
@@ -233,13 +233,13 @@ fn mode_target_scopes_preserve_genuine_outer_targets() {
             .as_array_mut()
             .unwrap()
         {
-            mode["body"]["instructions"] = json!([target_life(outer)]);
+            mode["body"]["instructions"] = node!([target_life(outer)]);
         }
         let mut value = modal(vec![], vec![]);
-        value[0]["args"]["announcement"] = json!({"targets":[player_target(outer)],"modes":null});
-        value[0]["args"]["body"]["instructions"] = json!([effect(
+        value[0]["args"]["announcement"] = node!({"targets":[player_target(outer)],"modes":null});
+        value[0]["args"]["body"]["instructions"] = node!([effect(
             0,
-            json!({"kind":"CreateTrigger","args":{
+            node!({"kind":"CreateTrigger","args":{
                 "event":{"Turn":{"point":"UpkeepBegins","players":{"kind":"One","args":{"kind":"AbilityController"}}}},
                 "duration":"EndOfTurn","once":false,"intervening_if":null,
                 "announcement":nested[0]["args"]["announcement"],"body":{"instructions":[]}
@@ -253,18 +253,18 @@ fn mode_target_scopes_preserve_genuine_outer_targets() {
 fn shared_modal() -> Value {
     let mut value = modal(vec![vec![], vec![]], vec![]);
     let selection = &mut value[0]["args"]["announcement"]["modes"];
-    selection["count"]["minimum"] = json!({"kind":"Constant","args":0});
-    selection["count"]["maximum"] = json!({"kind":"Constant","args":2});
+    selection["count"]["minimum"] = node!({"kind":"Constant","args":0});
+    selection["count"]["maximum"] = node!({"kind":"Constant","args":2});
     selection["mechanism"] =
-        json!({"AnnouncedShared":{"chooser":"Controller","method":"PlayerChoice"}});
+        node!({"AnnouncedShared":{"chooser":"Controller","method":"PlayerChoice"}});
     for mode in selection["options"].as_array_mut().unwrap() {
-        mode["announcement"]["targets"] = json!([{"slot":0,"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},
+        mode["announcement"]["targets"] = node!([{"slot":0,"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},
             "count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"Any"},
             "players":null,"distribute":null,"constraints":[],"chooser":null}]);
     }
-    value[0]["args"]["body"]["instructions"] = json!([effect(
+    value[0]["args"]["body"]["instructions"] = node!([effect(
         0,
-        json!({"kind":"Move","args":{
+        node!({"kind":"Move","args":{
         "objects":{"kind":"ChosenModeTargets"},"destination":{"OwnersHand":{"counters":[],"states":[]}},"qualifiers":[]}})
     )]);
     value
@@ -276,23 +276,23 @@ fn shared_modal_targets_are_scoped_to_one_common_move() {
     assert!(valid(&valid_shared).is_ok());
     let mut renamed = valid_shared.clone();
     renamed[0]["args"]["announcement"]["modes"]["options"][0]["announcement"]["targets"][0]["slot"] =
-        json!(4);
+        node!(4);
     renamed[0]["args"]["announcement"]["modes"]["options"][1]["announcement"]["targets"][0]["slot"] =
-        json!(9);
+        node!(9);
     assert_eq!(norm(valid_shared.clone()), norm(renamed));
     let mut wrong_mechanism = valid_shared.clone();
     wrong_mechanism[0]["args"]["announcement"]["modes"]["mechanism"] =
-        json!({"Announced":{"chooser":"Controller","method":"PlayerChoice"}});
+        node!({"Announced":{"chooser":"Controller","method":"PlayerChoice"}});
     assert!(valid(&wrong_mechanism).is_err());
     let mut leak = valid_shared.clone();
     leak[0]["args"]["announcement"]["modes"] = Value::Null;
     assert!(valid(&leak).is_err());
     let mut bad_mode = valid_shared.clone();
     bad_mode[0]["args"]["announcement"]["modes"]["options"][0]["body"]["instructions"] =
-        json!([bind(0)]);
+        node!([bind(0)]);
     assert!(valid(&bad_mode).is_err());
     let mut wrong_kind = valid_shared;
     wrong_kind[0]["args"]["announcement"]["modes"]["options"][0]["announcement"]["targets"] =
-        json!([player_target(0)]);
+        node!([player_target(0)]);
     assert!(valid(&wrong_kind).is_err());
 }

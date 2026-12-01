@@ -17,7 +17,7 @@ fn entry_payments_and_legendary_equip_recover_original_wording() {
             "{name}"
         );
         assert!(readings.contains(&wanted), "{name}");
-        let types = serde_json::from_value::<Vec<String>>(case["types"].clone()).unwrap();
+        let types = crate::model::value::from_value::<Vec<String>>(&case["types"]).unwrap();
         let printed = engine()
             .print_keyed(name, operands, &types, &[])
             .unwrap()
@@ -66,8 +66,8 @@ fn entry_payment_prints_edited_life_and_preserves_its_actual_payer() {
         .remove(0);
     let amount = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cost"]
         ["parts"][0]["Life"]["args"];
-    assert_eq!(*amount, json!(2));
-    *amount = json!(7);
+    assert_eq!(*amount, node!(2));
+    *amount = node!(7);
     let printed = printed_types(&reading, &["Land"]);
     assert!(
         printed.contains("7 life") || printed.contains("seven life"),
@@ -75,7 +75,7 @@ fn entry_payment_prints_edited_life_and_preserves_its_actual_payer() {
     );
     assert_ne!(printed, original);
     reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["player"] =
-        json!({"kind":"Active"});
+        node!({"kind":"Active"});
     let wanted = canonical_abilities(&reading).unwrap();
     if let Some(text) = engine()
         .print_keyed("Context example", &reading, &["Land".into()], &[])
@@ -101,15 +101,15 @@ fn legendary_equip_preserves_the_written_quality_and_edited_payment() {
     let filter = &reading[0]["args"]["announcement"]["targets"][0]["filter"];
     let mut subtypes = Vec::new();
     visit(filter, "Subtype", &mut subtypes);
-    assert_eq!(subtypes, vec![json!("Goblin")]);
+    assert_eq!(subtypes, vec![node!("Goblin")]);
     let mut legendary = Vec::new();
     visit(filter, "Supertype", &mut legendary);
-    assert_eq!(legendary, vec![json!("Legendary")]);
-    reading[0]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] = json!(5);
+    assert_eq!(legendary, vec![node!("Legendary")]);
+    reading[0]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] = node!(5);
     let filter = &mut reading[0]["args"]["announcement"]["targets"][0]["filter"];
     crate::traverse::rewrite(filter, &mut |node| {
         if node["kind"] == "Subtype" && node["args"] == "Goblin" {
-            node["args"] = json!("Elf");
+            node["args"] = node!("Elf");
         }
         crate::traverse::Visit::Children
     });
@@ -128,9 +128,9 @@ fn sorcery_and_state_restrictions_compose_without_an_ignored_quantity() {
     assert_eq!(parsed.readings.len(), 1);
     let mut reading = parsed.readings[0].clone();
     let limits = &mut reading[0]["args"]["limits"];
-    assert_eq!(limits["sorcery"], json!(true));
+    assert_eq!(limits["sorcery"], node!(true));
     assert_eq!(limits["condition"]["kind"], "Controls");
-    limits["condition"]["args"]["filter"] = json!({"kind":"CardType","args":"Artifact"});
+    limits["condition"]["args"]["filter"] = node!({"kind":"CardType","args":"Artifact"});
     let printed = printed_types(&reading, &["Creature"]);
     assert!(printed.contains("artifact"), "{printed}");
     assert!(
@@ -161,7 +161,7 @@ fn the_attachment_receipt_captures_the_host_before_the_damage_target() {
     let target = &callback["announcement"]["targets"][0]["slot"];
     assert_eq!(
         damage["recipients"],
-        json!({"kind":"Objects","args":{"kind":"Targets","args":target}})
+        node!({"kind":"Objects","args":{"kind":"Targets","args":target}})
     );
     assert_ne!(host["args"]["slot"], *target);
     let trail = engine().trail_of(name, reading, text).unwrap().unwrap();

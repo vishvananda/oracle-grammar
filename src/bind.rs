@@ -1,7 +1,7 @@
 //! Resolves the reference symbols patterns leave behind, and undoes that for
 //! rendering. English refers back with `it` and `target`; the IR uses slots and
 //! result ids. Work runs in reading order, by the token each symbol started on.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(crate) mod activation_exile;
 pub(crate) mod activation_property;
@@ -510,8 +510,8 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
             entered
         } else {
             match name.as_str() {
-                "event_subject" => json!({"kind":"EventSubject"}),
-                "coin_protocol" => json!("Called"),
+                "event_subject" => node!({"kind":"EventSubject"}),
+                "coin_protocol" => node!("Called"),
                 "coin_receipt" => coin_protocol::receipt(root, &item.path)?,
                 "created_reference"
                 | "created_reference_single"
@@ -562,7 +562,7 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 }
                 "next" | "mark" | "choice_mark" | "marked" | "back" | "prior" | "last_result"
                 | "die_roll" => addresses::result(&name, node, scope)?,
-                "cost_index" => json!(scope.cost_index.ok_or("no sacrifice in this cost")?),
+                "cost_index" => node!(scope.cost_index.ok_or("no sacrifice in this cost")?),
                 "share" => {
                     shares.push(item.path.clone());
                     continue;
@@ -582,7 +582,7 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                     crate::functions::support::bind_filter(node, scope.support_on_permanent)?
                 }
                 "it" | "current_it" | "loop_card_it" if item.filter == filters::Context::Scalar => {
-                    json!({"kind":"Candidate"})
+                    node!({"kind":"Candidate"})
                 }
                 "it" | "current_it" | "loop_card_it" if item.filter == filters::Context::Query => {
                     return Err("a nested predicate captures an outer filter candidate".into());
@@ -629,9 +629,9 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 "that_much" | "that_many" | "discard_event_amount" => {
                     addresses::quantity(root, scope, &name, &item.path)?
                 }
-                "next_slot" => json!(scope.target_base + scope.targets.len()),
-                "last_slot" => json!(scope.target_base + scope.targets.len().saturating_sub(1)),
-                "card_name" => json!(scope.card_name),
+                "next_slot" => node!(scope.target_base + scope.targets.len()),
+                "last_slot" => node!(scope.target_base + scope.targets.len().saturating_sub(1)),
+                "card_name" => node!(scope.card_name),
                 "that_opponent" | "that_player_literal" | "that_player" => {
                     per_recipient::bind(&name, root, &item.path, &introduced, scope, &prior)?
                 }
@@ -642,7 +642,7 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                     player
                 }
                 "other_party" => other_player::resolve(root, &item.path, scope),
-                "self" if scope.leaving => json!({"kind": "EventSubject"}),
+                "self" if scope.leaving => node!({"kind": "EventSubject"}),
                 "named_source" => holder::named_source(scope, acted)?,
                 "self" => holder::source(scope, acted),
                 "holder" => holder::bind(node, scope)?,
@@ -747,7 +747,7 @@ fn reference_context(
         if item.filter == filters::Context::Query {
             return Err("a nested predicate captures a defined filter candidate".into());
         }
-        replacement = json!({"kind":"Candidate"});
+        replacement = node!({"kind":"Candidate"});
     }
     Ok(replacement)
 }
@@ -765,9 +765,9 @@ fn finish_scope(
     for (path, slot) in introductions {
         let node = at_path(root, &path).ok_or("binder path")?;
         let mut spec = node["args"][0].take();
-        spec["slot"] = json!(scope.target_base + slot);
+        spec["slot"] = node!(scope.target_base + slot);
         scope.targets[slot] = spec;
-        *node = json!(scope.target_base + slot);
+        *node = node!(scope.target_base + slot);
     }
     // A share names the slot whose total it divides.
     for path in shares {
@@ -776,12 +776,12 @@ fn finish_scope(
             .iter()
             .position(|spec| !spec["distribute"].is_null())
             .ok_or("a share needs a divided target")?;
-        *at_path(root, &path).ok_or("binder path")? = json!(scope.target_base + slot);
+        *at_path(root, &path).ok_or("binder path")? = node!(scope.target_base + slot);
     }
     strip_choices(root);
     for path in announcements {
         let node = at_path(root, &path).ok_or("binder path")?;
-        *node = json!({"targets": scope.targets.clone(), "modes": null});
+        *node = node!({"targets": scope.targets.clone(), "modes": null});
     }
     per_recipient::lower(root, scope.binding_floor)?;
     filters::strip(root);
@@ -817,7 +817,7 @@ fn introduce(node: &Value, scope: &mut Scope) -> Result<(), String> {
         return Err("a target needs its specification".into());
     }
     let slot = scope.target_base + scope.targets.len();
-    let reference = json!({"kind": "Target", "args": {"slot": slot, "index": 0}});
+    let reference = node!({"kind": "Target", "args": {"slot": slot, "index": 0}});
     controller_role::introduce(scope, &reference, spec)?;
     qualified::target(scope, reference.clone(), spec)?;
     scope.others.clear();
@@ -932,7 +932,7 @@ fn slot_forms(root: &Value, specs: &[Value], body: &[Step]) -> Vec<Value> {
                 let mut copy = form.clone();
                 let node = at_path(&mut copy, body).and_then(|b| at_path(b, &path));
                 if let Some(node) = node {
-                    *node = json!({"$sym": "target", "args": [spec], "at": 0});
+                    *node = node!({"$sym": "target", "args": [spec], "at": 0});
                     next.push((copy, *chose));
                 }
                 if next.len() >= 64 {
@@ -969,11 +969,11 @@ fn slot_forms(root: &Value, specs: &[Value], body: &[Step]) -> Vec<Value> {
 fn chosen_form(form: &Value, slot: usize, spec: &Value, body: &[Step]) -> Option<Value> {
     let mut copy = form.clone();
     let instructions = at_path(&mut copy, body)?.get_mut("instructions")?;
-    let target = json!({"kind": "Target", "args": {
+    let target = node!({"kind": "Target", "args": {
         "slot": {"$sym": "target", "args": [spec], "at": 0},
         "index": 0,
     }});
-    let marker = json!({"$sym": "choose", "args": [target], "at": 0});
+    let marker = node!({"$sym": "choose", "args": [target], "at": 0});
     instructions.as_array_mut()?.insert(slot.min(1), marker);
     Some(copy)
 }
@@ -1026,7 +1026,7 @@ fn mode_forms_at(forms: Vec<Value>, pointer: &str, depth: usize, work: &mut usiz
                 *work -= 1;
                 let mut copy = form.clone();
                 if let Some(slot) = copy.pointer_mut(pointer).and_then(|m| m.get_mut(index)) {
-                    *slot = json!({"$sym": "scope", "args": [variant], "at": 0});
+                    *slot = node!({"$sym": "scope", "args": [variant], "at": 0});
                 }
                 next.push(copy);
                 if next.len() == 64 {
@@ -1207,7 +1207,7 @@ fn own_forms(ability: &Value) -> Vec<Value> {
     }
     if let Some(aura) = events::Frame::of_ability(ability).aura_destination() {
         let mut returning = ability.clone();
-        replace_all(&mut returning, &aura, &json!({"kind":"Source"}));
+        replace_all(&mut returning, &aura, &node!({"kind":"Source"}));
         if returning != *ability {
             forms.extend(spelled_forms(&returning));
         }
@@ -1226,11 +1226,11 @@ fn own_forms(ability: &Value) -> Vec<Value> {
     let mut named = ability.clone();
     replace_all(
         &mut named,
-        &json!({"kind": "EventSubject"}),
-        &json!({"kind":"Source"}),
+        &node!({"kind": "EventSubject"}),
+        &node!({"kind":"Source"}),
     );
     if let Some(destination) = events::Frame::of_ability(ability).source_destination() {
-        replace_all(&mut named, &destination, &json!({"kind":"Source"}));
+        replace_all(&mut named, &destination, &node!({"kind":"Source"}));
     }
     if named == *ability {
         return forms;
@@ -1252,7 +1252,7 @@ fn names_itself(event: &Value) -> bool {
     match event {
         Value::Object(object) => {
             object.get("kind").and_then(Value::as_str) != Some("Not")
-                && (*event == json!({"kind": "SameObject", "args": {"kind": "Source"}})
+                && (*event == node!({"kind": "SameObject", "args": {"kind": "Source"}})
                     || object.values().any(names_itself))
         }
         Value::Array(items) => items.iter().any(names_itself),
@@ -1283,9 +1283,9 @@ mod mode_surface_tests {
 
     #[test]
     fn nested_modes_bound_depth_work_and_candidate_count() {
-        let leaf = json!({"announcement":{"targets":[],"modes":null},"body":{}});
+        let leaf = node!({"announcement":{"targets":[],"modes":null},"body":{}});
         let root =
-            json!({"args":{"announcement":{"modes":{"options":[leaf.clone(),leaf.clone()]}}}});
+            node!({"args":{"announcement":{"modes":{"options":[leaf.clone(),leaf.clone()]}}}});
         let original = root.clone();
         assert_eq!(mode_forms(vec![root.clone(); 100]).len(), 64);
         assert!(
@@ -1300,9 +1300,9 @@ mod mode_surface_tests {
         assert_eq!(root, original);
         let mut nested = leaf;
         for _ in 0..65 {
-            nested = json!({"announcement":{"targets":[],"modes":{"options":[nested]}},"body":{}});
+            nested = node!({"announcement":{"targets":[],"modes":{"options":[nested]}},"body":{}});
         }
-        let deep = json!({"args":{"announcement":{"modes":{"options":[nested]}}}});
+        let deep = node!({"args":{"announcement":{"modes":{"options":[nested]}}}});
         assert!(mode_forms(vec![deep]).is_empty());
     }
 }

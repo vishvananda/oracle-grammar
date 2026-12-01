@@ -6,13 +6,13 @@ mod operands;
 #[cfg(test)]
 mod tests;
 use super::{Scope, return_grants::Context};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 use std::collections::BTreeSet;
 const META: &str = "$returned_conditional";
 
 fn implicit(value: &Value) -> bool {
-    if value["$sym"] == "it" && value["args"] == json!([]) {
+    if value["$sym"] == "it" && value["args"] == node!([]) {
         return true;
     }
     matches!(
@@ -134,7 +134,7 @@ pub(crate) fn annotate(value: &Value, literal: bool) -> Result<Value, String> {
                 && raw_actions(&args["otherwise"])
         });
     if eligible {
-        instruction[META] = json!(true);
+        instruction[META] = node!(true);
     }
     Ok(value)
 }
@@ -185,8 +185,8 @@ pub(super) fn lower(value: &mut Value, scope: &mut Scope) -> Result<(), String> 
     let mut used = definitions(value)?;
     let mut allocate = || {
         for _ in 0..4096 {
-            let id: u32 = serde_json::from_value(
-                serde_json::to_value(scope.results.allocate_generated()?)
+            let id: u32 = crate::model::value::from_value(
+                crate::model::value::to_value(scope.results.allocate_generated()?)
                     .map_err(|e| e.to_string())?,
             )
             .map_err(|e| e.to_string())?;

@@ -11,8 +11,8 @@
 //! performing the action when every later instruction of the optional action acts on
 //! the entered objects: "you may return target creature card from your graveyard to the
 //! battlefield. That creature gains haste." Those instructions keep naming the result.
+use crate::model::value::{Value, node};
 use crate::traverse::{Visit, rewrite};
-use serde_json::{Value, json};
 
 /// An optional choice of one card from a hand, moved onto the battlefield.
 struct Entry {
@@ -24,7 +24,7 @@ struct Entry {
 }
 
 fn constant_one() -> Value {
-    json!({"kind": "Constant", "args": 1})
+    node!({"kind": "Constant", "args": 1})
 }
 
 fn operation<'a>(instruction: &'a Value, kind: &str) -> Option<&'a Value> {
@@ -45,7 +45,7 @@ fn hand_entry(decider: &Value, body: &[Value]) -> Option<Entry> {
     if choose["player"] != *decider
         || !from_hand
         || !unconstrained
-        || choose["count"] != json!({"AsManyAsCan": constant_one()})
+        || choose["count"] != node!({"AsManyAsCan": constant_one()})
     {
         return None;
     }
@@ -54,7 +54,7 @@ fn hand_entry(decider: &Value, body: &[Value]) -> Option<Entry> {
     let plain = movement["qualifiers"]
         .as_array()
         .is_none_or(|qualifiers| qualifiers.is_empty());
-    if movement["objects"] != json!({"kind": "Selected", "args": chosen})
+    if movement["objects"] != node!({"kind": "Selected", "args": chosen})
         || movement["destination"].get("Battlefield").is_none()
         || !plain
     {
@@ -70,16 +70,16 @@ fn hand_entry(decider: &Value, body: &[Value]) -> Option<Entry> {
 }
 
 fn paid(chosen: u64) -> Value {
-    json!({"kind": "CostObjects", "args": {"payment": {"Resolution": chosen}, "component": [0],
+    node!({"kind": "CostObjects", "args": {"payment": {"Resolution": chosen}, "component": [0],
         "view": "Performed", "phase": "After"}})
 }
 
 fn entered(moved: u64) -> Value {
-    json!({"kind": "Transition", "args": {"result": moved, "phase": "After"}})
+    node!({"kind": "Transition", "args": {"result": moved, "phase": "After"}})
 }
 
 fn entered_one(moved: u64, index: &Value) -> Value {
-    json!({"kind": "Result", "args": {"result": moved, "phase": "After", "index": index}})
+    node!({"kind": "Result", "args": {"result": moved, "phase": "After", "index": index}})
 }
 
 /// How a sentence uses the entered card: whether it names the card at all, and whether
@@ -120,9 +120,9 @@ fn uses(instruction: &Value, entry: &Entry) -> Option<(bool, bool)> {
 /// An optional payment of one cost part, and the instructions run if it was paid.
 fn payment(player: &Value, result: u64, part: Value, dependents: Vec<Value>) -> [Value; 2] {
     [
-        json!({"kind": "Effect", "args": {"result": result, "operation": {"kind": "PayCost",
+        node!({"kind": "Effect", "args": {"result": result, "operation": {"kind": "PayCost",
             "args": {"player": player, "cost": {"parts": [part]}, "optional": true}}}}),
-        json!({"kind": "If", "args": {"condition": {"kind": "PaymentChosen", "args": result},
+        node!({"kind": "If", "args": {"condition": {"kind": "PaymentChosen", "args": result},
             "then": {"instructions": dependents}, "otherwise": {"instructions": []}}}),
     ]
 }
@@ -136,15 +136,15 @@ fn guard(entry: &Entry, mut dependents: Vec<Value>) -> [Value; 2] {
             }
             if node["kind"] == "Result" {
                 let index = node["args"]["index"].clone();
-                *node = json!({"kind": "Query", "args": {"objects": paid, "index": index}});
+                *node = node!({"kind": "Query", "args": {"objects": paid, "index": index}});
             } else if node["kind"] == "Transition" {
                 *node = paid.clone();
             }
             Visit::Skip
         });
     }
-    let selection = json!({"objects": entry.cards, "choose": {"Exactly": constant_one()}});
-    let part = json!({"Move": {"selections": [selection], "destination": entry.destination}});
+    let selection = node!({"objects": entry.cards, "choose": {"Exactly": constant_one()}});
+    let part = node!({"Move": {"selections": [selection], "destination": entry.destination}});
     payment(&entry.player, entry.chosen, part, dependents)
 }
 
@@ -228,7 +228,7 @@ fn performed(instructions: &[Value], at: usize, result: u64) -> Option<([Value; 
     if inside.is_empty() && outside.is_empty() {
         return None;
     }
-    let part = json!({"PlayerAction": {"player": decider, "body": {"instructions": [entry]}}});
+    let part = node!({"PlayerAction": {"player": decider, "body": {"instructions": [entry]}}});
     let dependents = inside.iter().chain(outside).cloned().collect();
     Some((
         payment(decider, result, part, dependents),
@@ -313,7 +313,7 @@ fn place_sticker_vowels(instructions: &mut Vec<Value>) -> bool {
         || sticker["kind"] != "PutSticker"
         || sticker["args"]["name_only"] != true
         || sticker["args"]["objects"]["kind"] != "One"
-        || sticker["args"]["actor"] != json!({"kind":"One","args":{"kind":"AbilityController"}})
+        || sticker["args"]["actor"] != node!({"kind":"One","args":{"kind":"AbilityController"}})
     {
         return false;
     }
@@ -334,7 +334,7 @@ fn place_sticker_vowels(instructions: &mut Vec<Value>) -> bool {
     };
     if amount["kind"] != "Stickers"
         || amount["args"]["measure"] != "UniqueVowels"
-        || amount["args"]["objects"] != json!({"kind":"Earlier","args":{"what":"It","by":null}})
+        || amount["args"]["objects"] != node!({"kind":"Earlier","args":{"what":"It","by":null}})
     {
         return false;
     }
@@ -394,14 +394,14 @@ fn surfaced(instructions: &[Value], at: usize, moved: u64) -> Option<Vec<Value>>
         return None;
     };
     let cards = &selection["objects"];
-    let condition = json!({"kind": "PaymentChosen", "args": chosen});
+    let condition = node!({"kind": "PaymentChosen", "args": chosen});
     if pay["optional"] != true
-        || selection["choose"] != json!({"Exactly": constant_one()})
+        || selection["choose"] != node!({"Exactly": constant_one()})
         || cards["args"]["scope"]["Players"]["zone"] != "Hand"
         || part["Move"]["destination"].get("Battlefield").is_none()
         || guarded["kind"] != "If"
         || guarded["args"]["condition"] != condition
-        || guarded["args"]["otherwise"]["instructions"] != json!([])
+        || guarded["args"]["otherwise"]["instructions"] != node!([])
     {
         return None;
     }
@@ -421,14 +421,14 @@ fn surfaced(instructions: &[Value], at: usize, moved: u64) -> Option<Vec<Value>>
         });
     }
     let player = &pay["player"];
-    let choice = json!({"kind": "Effect", "args": {"result": chosen, "operation": {
+    let choice = node!({"kind": "Effect", "args": {"result": chosen, "operation": {
         "kind": "ChooseObjects", "args": {"player": player, "objects": cards,
         "count": {"AsManyAsCan": constant_one()}, "constraints": []}}}});
-    let movement = json!({"kind": "Effect", "args": {"result": moved, "operation": {
+    let movement = node!({"kind": "Effect", "args": {"result": moved, "operation": {
         "kind": "Move", "args": {"objects": {"kind": "Selected", "args": chosen},
         "destination": part["Move"]["destination"], "qualifiers": []}}}});
-    let body = json!({"instructions": [choice, movement]});
-    let mut restored = vec![json!({"kind": "Optional", "args": {"decider": player, "body": body}})];
+    let body = node!({"instructions": [choice, movement]});
+    let mut restored = vec![node!({"kind": "Optional", "args": {"decider": player, "body": body}})];
     restored.extend(dependents);
     Some(restored)
 }
@@ -454,8 +454,8 @@ fn unperformed(instructions: &[Value], at: usize) -> Option<Value> {
         || part["PlayerAction"]["player"] != *player
         || !enters(entry)
         || guarded["kind"] != "If"
-        || guarded["args"]["condition"] != json!({"kind": "PaymentChosen", "args": result})
-        || guarded["args"]["otherwise"]["instructions"] != json!([])
+        || guarded["args"]["condition"] != node!({"kind": "PaymentChosen", "args": result})
+        || guarded["args"]["otherwise"]["instructions"] != node!([])
         || dependents.is_empty()
         || !dependents.iter().all(|i| dependent(i, entered))
     {
@@ -463,7 +463,7 @@ fn unperformed(instructions: &[Value], at: usize) -> Option<Value> {
     }
     let mut body = vec![entry.clone()];
     body.extend(dependents.iter().cloned());
-    Some(json!({"kind": "Optional", "args": {"decider": player,
+    Some(node!({"kind": "Optional", "args": {"decider": player,
         "body": {"instructions": body}}}))
 }
 
@@ -497,21 +497,21 @@ mod tests {
     use super::*;
 
     fn controller() -> Value {
-        json!({"kind": "AbilityController"})
+        node!({"kind": "AbilityController"})
     }
 
     fn hand() -> Value {
-        json!({"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":{"kind":"One",
+        node!({"kind":"Zone","args":{"scope":{"Players":{"zone":"Hand","players":{"kind":"One",
             "args":controller()}}},"kind":"Card","filter":{"kind":"CardType","args":"Planeswalker"}}})
     }
 
     fn battlefield() -> Value {
-        json!({"Battlefield":{"controller":{"Player":controller()},"arrival":{"controller":null,
+        node!({"Battlefield":{"controller":{"Player":controller()},"arrival":{"controller":null,
             "tapped":false,"counters":[],"states":[]}}})
     }
 
     fn optional_entry() -> Value {
-        json!({"kind":"Optional","args":{"decider":controller(),"body":{"instructions":[
+        node!({"kind":"Optional","args":{"decider":controller(),"body":{"instructions":[
             {"kind":"Effect","args":{"result":0,"operation":{"kind":"ChooseObjects","args":{
                 "player":controller(),"objects":hand(),"count":{"AsManyAsCan":constant_one()},
                 "constraints":[]}}}},
@@ -521,19 +521,19 @@ mod tests {
     }
 
     fn sacrifice(objects: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":u32::MAX,"operation":{"kind":"Sacrifice",
+        node!({"kind":"Effect","args":{"result":u32::MAX,"operation":{"kind":"Sacrifice",
             "args":{"objects":{"kind":"One","args":objects}}}}})
     }
 
     fn body(instructions: Value) -> Value {
-        json!({"kind":"Activated","args":{"body":{"instructions":instructions}}})
+        node!({"kind":"Activated","args":{"body":{"instructions":instructions}}})
     }
 
     #[test]
     fn a_dependent_sentence_guards_the_entry_as_a_payment_and_back() {
-        let printed = body(json!([
+        let printed = body(node!([
             optional_entry(),
-            sacrifice(entered_one(1, &json!(0)))
+            sacrifice(entered_one(1, &node!(0)))
         ]));
         let mut ability = printed.clone();
         assert!(lower(&mut ability));
@@ -541,7 +541,7 @@ mod tests {
         assert_eq!(instructions[0]["args"]["operation"]["kind"], "PayCost");
         assert_eq!(
             instructions[1]["args"]["then"]["instructions"][0],
-            sacrifice(json!({"kind":"Query","args":{"objects":paid(0),"index":0}}))
+            sacrifice(node!({"kind":"Query","args":{"objects":paid(0),"index":0}}))
         );
         let mut restored = ability.clone();
         assert!(surface(&mut restored));
@@ -552,14 +552,14 @@ mod tests {
 
     #[test]
     fn a_return_its_followers_act_on_is_performed_as_a_payment_and_back() {
-        let returned = json!({"kind":"Effect","args":{"result":0,"operation":{"kind":"Move",
+        let returned = node!({"kind":"Effect","args":{"result":0,"operation":{"kind":"Move",
             "args":{"objects":{"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}},
             "destination":battlefield(),"qualifiers":[]}}}});
         let optional = |after: Value| {
-            body(json!([{"kind":"Optional","args":{"decider":controller(),
+            body(node!([{"kind":"Optional","args":{"decider":controller(),
                 "body":{"instructions":[returned, after]}}}]))
         };
-        let printed = optional(sacrifice(entered_one(0, &json!(0))));
+        let printed = optional(sacrifice(entered_one(0, &node!(0))));
         let mut ability = printed.clone();
         assert!(lower(&mut ability));
         let instructions = &ability["args"]["body"]["instructions"];
@@ -568,24 +568,24 @@ mod tests {
         assert_eq!(instructions[1]["args"]["condition"]["args"], 1);
         assert_eq!(
             instructions[1]["args"]["then"]["instructions"][0],
-            sacrifice(entered_one(0, &json!(0)))
+            sacrifice(entered_one(0, &node!(0)))
         );
         let mut restored = ability.clone();
         assert!(surface(&mut restored));
         assert_eq!(restored, printed);
         // "Return this Equipment ..., then attach it to that creature" stays optional.
-        let attached = json!({"kind":"Effect","args":{"result":1,"operation":{"kind":"Attach",
-            "args":{"attachments":{"kind":"One","args":entered_one(0, &json!(0))}}}}});
+        let attached = node!({"kind":"Effect","args":{"result":1,"operation":{"kind":"Attach",
+            "args":{"attachments":{"kind":"One","args":entered_one(0, &node!(0))}}}}});
         let mut ability = optional(attached);
         assert!(!lower(&mut ability));
     }
 
     #[test]
     fn a_test_of_the_card_or_independent_work_keeps_the_optional_action() {
-        let gain = json!({"kind":"Effect","args":{"operation":{"kind":"GainLife","args":{}}}});
-        let tested = json!({"kind":"If","args":{"condition":{"kind":"Compare","args":{
+        let gain = node!({"kind":"Effect","args":{"operation":{"kind":"GainLife","args":{}}}});
+        let tested = node!({"kind":"If","args":{"condition":{"kind":"Compare","args":{
             "left":entered(1)}},"then":{"instructions":[gain]}}});
-        for after in [json!([tested]), json!([gain]), json!([])] {
+        for after in [node!([tested]), node!([gain]), node!([])] {
             let mut instructions = vec![optional_entry()];
             instructions.extend(after.as_array().unwrap().iter().cloned());
             let mut ability = body(Value::Array(instructions));
@@ -593,11 +593,11 @@ mod tests {
             assert!(!lower(&mut ability));
             assert_eq!(ability, unchanged);
         }
-        let later = body(json!([
+        let later = body(node!([
             optional_entry(),
-            sacrifice(entered_one(1, &json!(0))),
+            sacrifice(entered_one(1, &node!(0))),
             gain,
-            sacrifice(entered_one(1, &json!(0)))
+            sacrifice(entered_one(1, &node!(0)))
         ]));
         let mut ability = later.clone();
         assert!(!lower(&mut ability));

@@ -1,5 +1,5 @@
 //! Bounded identity proofs for an event's already-defined distinguished object.
-use serde_json::Value;
+use crate::value::Value;
 
 const MAX_DEPTH: usize = 32;
 const MAX_WORK: usize = 128;
@@ -20,7 +20,7 @@ fn visit(depth: usize, left: &mut usize) -> bool {
 
 fn fields(value: &Value, keys: &[&str]) -> bool {
     value.as_object().is_some_and(|fields| {
-        fields.len() == keys.len() && keys.iter().all(|key| fields.contains_key(*key))
+        fields.len() == keys.len() && keys.iter().all(|key| fields.contains_key(key))
     })
 }
 

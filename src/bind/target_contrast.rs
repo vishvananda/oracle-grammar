@@ -1,7 +1,7 @@
 //! Lexical target contrasts preserve all existing fallback-role processing.
 use super::{Step, at_path, symbol_name};
 use crate::model::ir::{Count, Expr, ObjectRef, TargetSpec};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::cell::Cell;
 fn spend(b: &Cell<usize>) -> bool {
     let n = b.get();
@@ -29,7 +29,7 @@ fn at<'a>(mut v: &'a Value, path: &[Step]) -> Option<&'a Value> {
     Some(v)
 }
 fn source(v: &Value) -> bool {
-    *v == json!({"kind":"Source"})
+    *v == node!({"kind":"Source"})
 }
 fn fallback(v: &Value) -> bool {
     source(v)
@@ -117,14 +117,14 @@ pub(super) fn prepare(root: &mut Value) -> Result<(), String> {
         if !atoms(&site.domain, &mut noun, 0, &budget) {
             return Err("target contrast noun work bound".into());
         }
-        let encoded: Vec<_> = noun.iter().map(|a| json!([a["kind"], a["args"]])).collect();
-        let proof = json!({"path":relative,"noun":encoded});
+        let encoded: Vec<_> = noun.iter().map(|a| node!([a["kind"], a["args"]])).collect();
+        let proof = node!({"path":relative,"noun":encoded});
         let args = at_path(root, &op[..op.len() - 1]).ok_or("target contrast effect owner")?;
         let list = args
             .as_object_mut()
             .ok_or("target contrast effect arguments")?
             .entry("_target_contrast_sites")
-            .or_insert_with(|| json!([]));
+            .or_insert_with(|| node!([]));
         list.as_array_mut()
             .ok_or("target contrast site metadata")?
             .push(proof);
@@ -164,8 +164,8 @@ fn relative_path(root: &Value, op: &[Step], path: &[Step]) -> Option<Vec<Value>>
             continue;
         }
         out.push(match &path[i] {
-            Step::Key(k) => json!(k),
-            Step::Index(n) => json!(n),
+            Step::Key(k) => node!(k),
+            Step::Index(n) => node!(n),
         });
         i += 1;
     }
@@ -299,9 +299,9 @@ fn lexical_prior(owner: &Value, site: &Site, budget: &Cell<usize>) -> bool {
     let compatible: Vec<_> = targets
         .iter()
         .filter(|(_, s)| {
-            s["count"] == json!({"Exactly":{"kind":"Constant","args":1}})
+            s["count"] == node!({"Exactly":{"kind":"Constant","args":1}})
                 && s["kind"]["Object"]["kind"] == "Permanent"
-                && s["kind"]["Object"]["zones"] == json!(["Battlefield"])
+                && s["kind"]["Object"]["zones"] == node!(["Battlefield"])
                 && noun.iter().all(|a| implies(&s["filter"], a, 0, budget))
         })
         .collect();
@@ -309,7 +309,7 @@ fn lexical_prior(owner: &Value, site: &Site, budget: &Cell<usize>) -> bool {
 }
 
 fn target(v: &Value, own: &Value, domain: &Value, budget: &Cell<usize>) -> Option<Value> {
-    let ObjectRef::Target { slot, index } = serde_json::from_value(v.clone()).ok()? else {
+    let ObjectRef::Target { slot, index } = crate::model::value::from_value(v).ok()? else {
         return None;
     };
     if index != 0 {
@@ -323,12 +323,12 @@ fn target(v: &Value, own: &Value, domain: &Value, budget: &Cell<usize>) -> Optio
         if !spend(budget) {
             return None;
         }
-        let spec: TargetSpec = serde_json::from_value(raw.clone()).ok()?;
+        let spec: TargetSpec = crate::model::value::from_value(raw).ok()?;
         if spec.slot.0 != slot.0 || !matches!(spec.count, Count::Exactly(Expr::Constant(1))) {
             continue;
         }
         if raw["kind"]["Object"]["kind"] != "Permanent"
-            || raw["kind"]["Object"]["zones"] != json!(["Battlefield"])
+            || raw["kind"]["Object"]["zones"] != node!(["Battlefield"])
         {
             continue;
         }
@@ -414,7 +414,7 @@ fn regenerate_target(root: &Value, p: &[Step]) -> Option<Value> {
     for n in (0..p.len()).rev() {
         let v = at(root, &p[..n])?;
         if v["kind"] == "If"
-            && v["args"]["otherwise"]["instructions"] == json!([])
+            && v["args"]["otherwise"]["instructions"] == node!([])
             && field(p, n, "then")
         {
             let (a, i) = previous(root, &p[..n])?;
@@ -589,9 +589,9 @@ pub(super) fn lower(root: &mut Value) -> Result<(), String> {
                         {
                             return Err("target contrast noun atom".into());
                         }
-                        noun.push(json!({"kind":a[0],"args":a[1]}));
+                        noun.push(node!({"kind":a[0],"args":a[1]}));
                     }
-                    out.push((p, json!({"kind":"AllOf","args":noun})));
+                    out.push((p, node!({"kind":"AllOf","args":noun})));
                 }
             }
         }
@@ -706,7 +706,7 @@ pub(crate) fn projection(root: &Value) -> Result<Option<Value>, String> {
     let mut view = root.clone();
     for p in paths {
         if let Some(v) = at_path(&mut view, &p) {
-            *v = json!({"kind":"Source"});
+            *v = node!({"kind":"Source"});
         }
     }
     Ok(Some(view))
@@ -758,13 +758,15 @@ mod tests {
             if let Some(frame) = c.get("obsolete_source") {
                 let spell = frame[0].clone();
                 let site = source_site(&spell, &mut Vec::new()).expect("source contrast control");
-                assert!(serde_json::from_value::<crate::model::ir::Ability>(spell.clone()).is_ok());
+                assert!(
+                    crate::model::value::from_value::<crate::model::ir::Ability>(&spell).is_ok()
+                );
                 let op = operation_path(&spell, &site).unwrap();
                 let path = relative_path(&spell, &op, &site).unwrap();
                 let mut marked = spell.clone();
                 let args = at_path(&mut marked, &op[..op.len() - 1]).unwrap();
                 args["_target_contrast_sites"] =
-                    json!([{"path":path,"noun":[["CardType","Creature"]]}]);
+                    node!([{"path":path,"noun":[["CardType","Creature"]]}]);
                 return (spell, marked);
             }
         }
@@ -774,28 +776,28 @@ mod tests {
     fn target_contrast_scoped_spell_union_keeps_its_proper_source_exclusion() {
         let (before, marked) = tagged_spell();
         let expected =
-            json!({"kind":"Scoped","args":{"zones":["Stack"],"condition":null,"ability":before}});
+            node!({"kind":"Scoped","args":{"zones":["Stack"],"condition":null,"ability":before}});
         let mut actual =
-            json!({"kind":"Scoped","args":{"zones":["Stack"],"condition":null,"ability":marked}});
+            node!({"kind":"Scoped","args":{"zones":["Stack"],"condition":null,"ability":marked}});
         lower(&mut actual).unwrap();
         assert_eq!(actual, expected);
     }
     #[test]
     fn target_contrast_cost_branch_spell_union_keeps_both_proper_resolutions() {
         let (before, marked) = tagged_spell();
-        let cost = json!({"parts":[{"Mana":[{"Generic":1}]}]});
-        let expected = json!({"kind":"CostBranch","args":{"keyword":"Kicker","cost":cost,"paid":before,"unpaid":before}});
-        let mut actual = json!({"kind":"CostBranch","args":{"keyword":"Kicker","cost":cost,"paid":marked,"unpaid":marked}});
+        let cost = node!({"parts":[{"Mana":[{"Generic":1}]}]});
+        let expected = node!({"kind":"CostBranch","args":{"keyword":"Kicker","cost":cost,"paid":before,"unpaid":before}});
+        let mut actual = node!({"kind":"CostBranch","args":{"keyword":"Kicker","cost":cost,"paid":marked,"unpaid":marked}});
         lower(&mut actual).unwrap();
         assert_eq!(actual, expected);
     }
     #[test]
     fn target_contrast_rejects_auxiliary_depth_before_cloning_or_erasing_it() {
-        let mut domain = json!({"kind":"CardType","args":"Creature"});
+        let mut domain = node!({"kind":"CardType","args":"Creature"});
         for _ in 0..160 {
-            domain = json!({"kind":"AllOf","args":[domain]});
+            domain = node!({"kind":"AllOf","args":[domain]});
         }
-        let mut raw = json!({"$sym":"target_contrast","at":1,"args":[{"kind":"Source"},domain]});
+        let mut raw = node!({"$sym":"target_contrast","at":1,"args":[{"kind":"Source"},domain]});
         assert!(prepare(&mut raw).is_err());
     }
 }

@@ -1,6 +1,6 @@
 //! Public whole-card regression; no fabricated source substitutions or aliases.
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::Value;
+use crate::model::value::Value;
 fn engine() -> &'static Engine {
     crate::test_support::engine()
 }
@@ -49,7 +49,7 @@ fn yuriko_exact_and_edited_header_print_with_the_observed_card_value() {
         .unwrap()
     {
         if filter["kind"] == "Subtype" {
-            filter["args"] = serde_json::json!("Rogue");
+            filter["args"] = crate::model::value::node!("Rogue");
         }
     }
     let edited = canonical_abilities(&edited).unwrap();
@@ -83,7 +83,7 @@ fn a_typed_older_graveyard_card_is_not_the_newly_revealed_library_card() {
         .find(|c| c["name"] == "Dark Confidant")
         .unwrap()["expected"]
         .clone();
-    expected[0]["args"]["event"] = serde_json::json!({"ZoneChange":{"objects":{"kind":"AllOf","args":[{"kind":"Not","args":{"kind":"Token"}},
+    expected[0]["args"]["event"] = crate::model::value::node!({"ZoneChange":{"objects":{"kind":"AllOf","args":[{"kind":"Not","args":{"kind":"Token"}},
             {"kind":"OwnedBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}]},"from":null,"to":"Graveyard"}});
     let text = "Whenever a card is put into your graveyard from anywhere, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.";
     let expected = canonical_abilities(&expected).unwrap();

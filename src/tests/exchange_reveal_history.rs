@@ -69,16 +69,16 @@ fn greatest_value_exchanges_keep_their_players_order_and_relative_receipts() {
     let mut reading = frame("Juxtapose");
     assert_eq!(body(&mut reading).len(), 6);
     for (index, player, kind) in [
-        (0, json!({"kind":"AbilityController"}), "Creature"),
+        (0, node!({"kind":"AbilityController"}), "Creature"),
         (
             1,
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
             "Creature",
         ),
-        (3, json!({"kind":"AbilityController"}), "Artifact"),
+        (3, node!({"kind":"AbilityController"}), "Artifact"),
         (
             4,
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
             "Artifact",
         ),
     ] {
@@ -86,7 +86,7 @@ fn greatest_value_exchanges_keep_their_players_order_and_relative_receipts() {
         assert_eq!(operation["player"], player);
         assert_eq!(
             operation["count"],
-            json!({"AsManyAsCan":{"kind":"Constant","args":1}})
+            node!({"AsManyAsCan":{"kind":"Constant","args":1}})
         );
         let extreme = &mut operation["objects"]["args"]["filter"]["args"];
         assert_eq!(extreme["property"], "ManaValue");
@@ -99,7 +99,7 @@ fn greatest_value_exchanges_keep_their_players_order_and_relative_receipts() {
             .find(|f| f["kind"] == "CardType")
             .unwrap();
         assert_eq!(card_type["args"], kind);
-        card_type["args"] = json!(if kind == "Creature" {
+        card_type["args"] = node!(if kind == "Creature" {
             "Enchantment"
         } else {
             "Land"
@@ -119,7 +119,7 @@ fn greatest_value_exchanges_keep_their_players_order_and_relative_receipts() {
     }
     let mut prefix = compositional("Draw a card.");
     let mut draw = body(&mut prefix).remove(0);
-    draw["args"]["result"] = json!(100);
+    draw["args"]["result"] = node!(100);
     body(&mut reading).insert(0, draw);
     validate_abilities(&reading).unwrap();
     let text = printed(&reading);
@@ -140,18 +140,18 @@ fn revealed_card_existence_guards_both_branches_and_both_moves_use_that_receipt(
     let guard = &mut items[2]["args"];
     assert_eq!(
         guard["condition"]["args"]["left"],
-        json!({"kind":"CountObjects","args":{"kind":"Observed","args":revealed}})
+        node!({"kind":"CountObjects","args":{"kind":"Observed","args":revealed}})
     );
-    assert_eq!(guard["otherwise"]["instructions"], json!([]));
+    assert_eq!(guard["otherwise"]["instructions"], node!([]));
     let name_test = &mut guard["then"]["instructions"][0]["args"];
     for arm in ["then", "otherwise"] {
         assert_eq!(
             name_test[arm]["instructions"][0]["args"]["operation"]["args"]["objects"],
-            json!({"kind":"Observed","args":revealed})
+            node!({"kind":"Observed","args":revealed})
         );
     }
     name_test["otherwise"]["instructions"][1]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"Constant","args":4});
+        node!({"kind":"Constant","args":4});
     assert!(printed(&reading).contains("4 damage"));
 }
 
@@ -170,15 +170,15 @@ fn combat_history_and_copy_type_guards_keep_mana_cost_and_current_operands() {
     assert_eq!(damage["kind"], "Combat");
     assert_eq!(damage["grouping"], "Source");
     assert_eq!(damage["subject"], "Source");
-    assert_eq!(damage["recipients"], json!({"Players":{"kind":"All"}}));
+    assert_eq!(damage["recipients"], node!({"Players":{"kind":"All"}}));
     let filters = damage["sources"]["args"].as_array_mut().unwrap();
     assert!(filters.contains(
-        &json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
+        &node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
     ));
     filters
         .iter_mut()
         .find(|f| f["kind"] == "CardType")
-        .unwrap()["args"] = json!("Artifact");
+        .unwrap()["args"] = node!("Artifact");
     let selection =
         &items[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["steps"][0];
     assert_eq!(
@@ -188,21 +188,21 @@ fn combat_history_and_copy_type_guards_keep_mana_cost_and_current_operands() {
     let paid = items[1]["args"]["result"].clone();
     assert_eq!(
         items[2]["args"]["condition"],
-        json!({"kind":"PaymentChosen","args":paid})
+        node!({"kind":"PaymentChosen","args":paid})
     );
     let chosen = &items[2]["args"]["then"]["instructions"];
     assert_eq!(chosen.as_array().unwrap().len(), 3);
-    assert_eq!(chosen[1]["args"]["otherwise"]["instructions"], json!([]));
-    assert_eq!(chosen[2]["args"]["otherwise"]["instructions"], json!([]));
+    assert_eq!(chosen[1]["args"]["otherwise"]["instructions"], node!([]));
+    assert_eq!(chosen[2]["args"]["otherwise"]["instructions"], node!([]));
     assert_eq!(
         chosen[2]["args"]["condition"]["args"]["object"],
-        json!({"kind":"Chosen"})
+        node!({"kind":"Chosen"})
     );
     assert_eq!(
         chosen[2]["args"]["condition"]["args"]["filter"],
-        json!({"kind":"AnyOf","args":[{"kind":"CardType","args":"Instant"},{"kind":"CardType","args":"Sorcery"}]})
+        node!({"kind":"AnyOf","args":[{"kind":"CardType","args":"Instant"},{"kind":"CardType","args":"Sorcery"}]})
     );
-    op(&mut items[1])["cost"]["parts"][0] = json!({"Mana":[{"Generic":4}]});
+    op(&mut items[1])["cost"]["parts"][0] = node!({"Mana":[{"Generic":4}]});
     let printed = printed(&reading);
     assert!(
         printed.contains("{4}") && printed.contains("artifact") && !printed.contains("mana value"),

@@ -60,7 +60,7 @@ fn predicate_and_loop_bindings_are_lexical_and_alpha_equivalent() {
     validate::validate_ability(&original).unwrap();
     let normalized = normalized(&original);
     validate::abilities(&normalized).unwrap();
-    let mut value = serde_json::to_value(&normalized).unwrap();
+    let mut value = crate::value::to_value(&normalized).unwrap();
     let instructions = &value[0]["args"]["body"]["instructions"];
     for index in [0, 1] {
         assert_eq!(instructions[index]["args"]["binding"], 0);
@@ -75,13 +75,13 @@ fn predicate_and_loop_bindings_are_lexical_and_alpha_equivalent() {
     assert_eq!(value, once);
     assert_eq!(
         value,
-        serde_json::to_value(super::normalized(&nested(81, 2, 6))).unwrap()
+        crate::value::to_value(super::normalized(&nested(81, 2, 6))).unwrap()
     );
 }
 
 #[test]
 fn reduced_bindings_preserve_lowering_ids() {
-    let mut value = serde_json::to_value(vec![nested(7, 19, 91)]).unwrap();
+    let mut value = crate::value::to_value(vec![nested(7, 19, 91)]).unwrap();
     let original = value.clone();
     canonical::reduced(&mut value).unwrap();
     assert_eq!(value, original);
@@ -129,8 +129,8 @@ fn player_and_object_binding_domains_are_independent() {
     validate::abilities(&a).unwrap();
     validate::abilities(&b).unwrap();
     assert_eq!(
-        serde_json::to_value(a).unwrap(),
-        serde_json::to_value(b).unwrap()
+        crate::value::to_value(a).unwrap(),
+        crate::value::to_value(b).unwrap()
     );
 }
 
@@ -183,15 +183,15 @@ fn object_binding_shadowing_preserves_inputs_and_restores_the_outer_label() {
     validate::abilities(&a).unwrap();
     validate::abilities(&b).unwrap();
     assert_eq!(
-        serde_json::to_value(a).unwrap(),
-        serde_json::to_value(b).unwrap()
+        crate::value::to_value(a).unwrap(),
+        crate::value::to_value(b).unwrap()
     );
 }
 
 #[test]
 fn activation_modifiers_resolve_announced_targets_before_renumbering() {
     fn activated(slot: u16) -> Ability {
-        serde_json::from_value(serde_json::json!({"kind":"Activated","args":{
+        crate::value::from_value(crate::value::node!({"kind":"Activated","args":{
             "origin":"Ordinary","cost":{"parts":[]},
             "limits":{"once":false,"once_each_turn":false,"sorcery":false,
                 "condition":null,"activators":null,"keyword":null,"modifiers":[
@@ -210,7 +210,7 @@ fn activation_modifiers_resolve_announced_targets_before_renumbering() {
     validate::validate_ability(&a).unwrap();
     let normalized = normalized(&a);
     validate::abilities(&normalized).unwrap();
-    let mut other = serde_json::to_value(vec![activated(91)]).unwrap();
+    let mut other = crate::value::to_value(vec![activated(91)]).unwrap();
     canonical::abilities(&mut other).unwrap();
-    assert_eq!(serde_json::to_value(normalized).unwrap(), other);
+    assert_eq!(crate::value::to_value(normalized).unwrap(), other);
 }

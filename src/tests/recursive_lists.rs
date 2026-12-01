@@ -79,11 +79,11 @@ fn named_conjure_lists_preserve_order_and_multiplicity_at_new_lengths() {
         let mut reading = compositional(&text);
         assert_eq!(
             operation(&mut reading, "Conjure")["card"]["Each"],
-            json!(names)
+            node!(names)
         );
         let key = exact(&reading, &text);
         operation(&mut reading, "Conjure")["card"]["Each"] =
-            json!(["Mox Ruby", "Ancestral Recall", "Mox Ruby"]);
+            node!(["Mox Ruby", "Ancestral Recall", "Mox Ruby"]);
         edited(&reading, &key);
     }
 }
@@ -101,7 +101,7 @@ fn creature_type_options_keep_each_operand_after_the_list_changes_length() {
         assert_eq!(args["kind"], "CreatureType");
         assert_eq!(
             args["terms"]["count"],
-            json!({"Exactly":{"kind":"Constant","args":1}})
+            node!({"Exactly":{"kind":"Constant","args":1}})
         );
         let options = args["terms"]["options"].as_array_mut().unwrap();
         assert_eq!(
@@ -116,7 +116,7 @@ fn creature_type_options_keep_each_operand_after_the_list_changes_length() {
         );
         options.truncate(2);
         options.swap(0, 1);
-        options[0]["args"]["form"] = json!("Merfolk");
+        options[0]["args"]["form"] = node!("Merfolk");
         edited(&reading, &key);
     }
 }
@@ -127,12 +127,12 @@ fn keyword_choice_counts_follow_the_list_and_keep_the_hexproof_family_slot() {
     let mut reading = compositional(text);
     let key = exact(&reading, text);
     let args = operation(&mut reading, "ChooseObjects");
-    assert_eq!(args["count"], json!({"UpTo":{"kind":"Constant","args":12}}));
+    assert_eq!(args["count"], node!({"UpTo":{"kind":"Constant","args":12}}));
     let filters = args["constraints"][0]["OneForEach"].as_array_mut().unwrap();
     assert_eq!(filters.len(), 12);
     assert_eq!(
         filters[5],
-        json!({"kind":"HasKeywordFamily","args":"Hexproof"})
+        node!({"kind":"HasKeywordFamily","args":"Hexproof"})
     );
     assert!(
         filters
@@ -141,7 +141,7 @@ fn keyword_choice_counts_follow_the_list_and_keep_the_hexproof_family_slot() {
             .all(|(i, f)| i == 5 || f["kind"] == "HasKeyword")
     );
     filters.truncate(10);
-    args["count"] = json!({"UpTo":{"kind":"Constant","args":10}});
+    args["count"] = node!({"UpTo":{"kind":"Constant","args":10}});
     edited(&reading, &key);
 }
 
@@ -178,7 +178,7 @@ fn optional_graveyard_targets_keep_separate_slots_at_new_lengths() {
     assert_eq!(filters.len(), 6);
     for (slot, filter) in filters.iter().enumerate() {
         assert_eq!(filter["kind"], "SameObject");
-        assert_eq!(filter["args"]["args"]["slot"], json!(slot));
+        assert_eq!(filter["args"]["args"]["slot"], node!(slot));
     }
     filters.pop();
     let printed = printed_types(&reading, &["Sorcery"]);
@@ -201,7 +201,7 @@ fn repeated_graveyard_returns_keep_the_local_selection_receipt() {
         assert_eq!(movement["kind"], "Move");
         assert_eq!(
             movement["args"]["objects"],
-            json!({"kind":"Selected","args":choose["result"]})
+            node!({"kind":"Selected","args":choose["result"]})
         );
     }
     exact(&reading, text);

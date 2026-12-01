@@ -15,16 +15,16 @@ fn captured(mut reading: Value, at: usize) -> Value {
     for field in ["power", "toughness"] {
         let operand = &mut stats(&mut items[at])[field];
         if operand == &definition {
-            *operand = json!({"kind":"BoundValue","args":42});
+            *operand = node!({"kind":"BoundValue","args":42});
         } else if operand["kind"] == "Multiply" && operand["args"][1] == definition {
-            operand["args"][1] = json!({"kind":"BoundValue","args":42});
+            operand["args"][1] = node!({"kind":"BoundValue","args":42});
         } else {
             assert_eq!(operand["kind"], "Constant");
         }
     }
     items.insert(
         at,
-        json!({"kind":"Effect","args":{"result":42,
+        node!({"kind":"Effect","args":{"result":42,
         "operation":{"kind":"BindValue","args":{"value":definition}}}}),
     );
     reading
@@ -51,8 +51,8 @@ fn immediate_snapshot_pumps_inline_their_only_capture_and_print_edited_values() 
         let definition = &mut instructions(&mut legacy)[0]["args"]["operation"]["args"]["value"];
         let filter = &mut definition["args"]["args"]["filter"];
         fn artifact(value: &mut Value) {
-            if *value == json!({"kind":"CardType","args":"Creature"}) {
-                value["args"] = json!("Artifact");
+            if *value == node!({"kind":"CardType","args":"Creature"}) {
+                value["args"] = node!("Artifact");
             } else if let Some(values) = value.as_array_mut() {
                 values.iter_mut().for_each(artifact);
             } else if let Some(fields) = value.as_object_mut() {
@@ -83,8 +83,8 @@ fn snapshot_captures_cannot_move_across_an_action_or_outlive_their_only_consumer
     assert_ne!(normalized, reading);
     let mut reused = legacy;
     let mut draw = instructions(&mut reused)[0].clone();
-    draw["args"]["result"] = json!(43);
-    draw["args"]["operation"]["args"]["amount"] = json!({"kind":"BoundValue","args":42});
+    draw["args"]["result"] = node!(43);
+    draw["args"]["operation"]["args"]["amount"] = node!({"kind":"BoundValue","args":42});
     instructions(&mut reused).push(draw);
     validate_abilities(&reused).unwrap();
     assert_eq!(bind_count(&canonical_abilities(&reused).unwrap()), 1);
@@ -98,12 +98,12 @@ fn live_effects_and_nonlocal_values_keep_their_capture() {
     let legacy = captured(reading, 0);
     for evaluation in ["Live", "LiveObjects"] {
         let mut live = legacy.clone();
-        instructions(&mut live)[1]["args"]["operation"]["args"]["evaluation"] = json!(evaluation);
+        instructions(&mut live)[1]["args"]["operation"]["args"]["evaluation"] = node!(evaluation);
         assert_eq!(bind_count(&canonical_abilities(&live).unwrap()), 1);
     }
     for object in ["Affected", "Candidate"] {
         let mut invalid = legacy.clone();
-        instructions(&mut invalid)[0]["args"]["operation"]["args"]["value"] = json!({
+        instructions(&mut invalid)[0]["args"]["operation"]["args"]["value"] = node!({
             "kind":"ObjectProperty","args":{"object":{"kind":object},"property":"Power",
             "information":"CurrentOrLastKnown"}});
         assert!(validate_abilities(&invalid).is_err());
@@ -125,7 +125,7 @@ fn extra_operands_are_preserved_for_validation_instead_of_repaired() {
         "/1/args/operation/args/changes/0/args",
     ] {
         let mut invalid = legacy.clone();
-        invalid.pointer_mut(&format!("{PROGRAM}{suffix}")).unwrap()["extra"] = json!(true);
+        invalid.pointer_mut(&format!("{PROGRAM}{suffix}")).unwrap()["extra"] = node!(true);
         assert!(validate_abilities(&invalid).is_err());
         let normalized = canonical_abilities(&invalid).unwrap();
         assert_eq!(bind_count(&normalized), 1);
@@ -139,7 +139,7 @@ fn public_normalization_does_not_trust_forged_internal_origin_annotations() {
         "This creature gets +X/+X until end of turn, where X is the number of creatures you control.",
     );
     let mut invalid = captured(reading, 0);
-    instructions(&mut invalid)[0]["args"]["result"] = json!({
+    instructions(&mut invalid)[0]["args"]["result"] = node!({
         "$mtgish_id":42,"$site_origins":[0]});
     assert!(validate_abilities(&invalid).is_err());
     let normalized = canonical_abilities(&invalid).unwrap();
@@ -154,7 +154,7 @@ fn snapshot_normalization_maps_cloned_query_ids_and_deleted_capture_sites() {
         "This creature gets +X/+X until end of turn, where X is the number of cards in target player's hand.",
     );
     let legacy = captured(reading, 0);
-    let card: ir::UnifiedCard = serde_json::from_value(json!({
+    let card: ir::UnifiedCard = crate::model::value::from_value(node!({
         "schema_version":ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":ir::SCHEMA_VERSION,"name":"Context example",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -182,8 +182,8 @@ fn snapshot_normalization_maps_cloned_query_ids_and_deleted_capture_sites() {
     }
     assert!(mapped.map.introduced.is_empty());
     assert_eq!(
-        serde_json::to_value(mapped.card).unwrap(),
-        serde_json::to_value(canonical::unified(&card).unwrap()).unwrap()
+        crate::model::value::to_value(mapped.card).unwrap(),
+        crate::model::value::to_value(canonical::unified(&card).unwrap()).unwrap()
     );
 }
 
@@ -194,10 +194,10 @@ fn delayed_programs_keep_outer_captures_and_every_typed_result_use_is_counted() 
     );
     let legacy = captured(reading, 0);
     let mut delayed = legacy.clone();
-    let draw = json!({"kind":"Effect","args":{"result":44,"operation":{
+    let draw = node!({"kind":"Effect","args":{"result":44,"operation":{
         "kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
         "amount":{"kind":"BoundValue","args":42}}}}});
-    instructions(&mut delayed).push(json!({"kind":"Effect","args":{"result":43,
+    instructions(&mut delayed).push(node!({"kind":"Effect","args":{"result":43,
         "operation":{"kind":"CreateDelayedTrigger","args":{
             "event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},
             "start":"Immediately","expires":null,"intervening_if":null,
@@ -207,7 +207,7 @@ fn delayed_programs_keep_outer_captures_and_every_typed_result_use_is_counted() 
     validate_abilities(&normalized).unwrap();
     assert_eq!(bind_count(&normalized), 1);
     let mut invalid = legacy;
-    instructions(&mut invalid)[1]["args"]["operation"]["args"]["source"] = json!({
+    instructions(&mut invalid)[1]["args"]["operation"]["args"]["source"] = node!({
         "kind":"Result","args":{"result":42,"phase":"After","index":0}});
     assert!(validate_abilities(&invalid).is_err());
     let normalized = canonical_abilities(&invalid).unwrap();
@@ -224,8 +224,8 @@ fn nested_ability_scopes_are_conservative_and_independent_of_raw_result_labels()
     let child = compositional("Whenever this creature attacks, draw a card.")[0].clone();
     let mut nested = legacy;
     let mut grant = instructions(&mut reading.clone())[0].clone();
-    grant["args"]["result"] = json!(43);
-    grant["args"]["operation"]["args"]["changes"] = json!([{"kind":"GrantAbility","args":child}]);
+    grant["args"]["result"] = node!(43);
+    grant["args"]["operation"]["args"]["changes"] = node!([{"kind":"GrantAbility","args":child}]);
     instructions(&mut nested).push(grant);
     validate_abilities(&nested).unwrap();
     let normalized = canonical_abilities(&nested).unwrap();
@@ -234,7 +234,7 @@ fn nested_ability_scopes_are_conservative_and_independent_of_raw_result_labels()
     crate::model::canonical::reduced(&mut reduced).unwrap();
     assert_eq!(canonical_abilities(&reduced).unwrap(), normalized);
     let child_result = "/0/args/body/instructions/2/args/operation/args/changes/0/args/args/body/instructions/0/args/result";
-    *nested.pointer_mut(child_result).unwrap() = json!(0);
+    *nested.pointer_mut(child_result).unwrap() = node!(0);
     assert_eq!(canonical_abilities(&nested).unwrap(), normalized);
 }
 
@@ -268,7 +268,7 @@ fn local_filter_candidates_keep_their_scope_and_constant_negation_is_checked() {
     let legacy = captured(reading, 0);
     let mut filtered = legacy.clone();
     let definition = &mut instructions(&mut filtered)[0]["args"]["operation"]["args"]["value"];
-    definition["args"]["args"]["filter"] = json!({"kind":"Property","args":{
+    definition["args"]["args"]["filter"] = node!({"kind":"Property","args":{
         "property":"Power","test":{"kind":"Compare","args":{"comparison":"Greater",
         "value":{"kind":"ObjectProperty","args":{"object":{"kind":"Candidate"},
         "property":"Toughness","information":"CurrentOrLastKnown"}}}}}});
@@ -279,13 +279,13 @@ fn local_filter_candidates_keep_their_scope_and_constant_negation_is_checked() {
     for n in [3, i64::MIN] {
         let mut constant = legacy.clone();
         instructions(&mut constant)[0]["args"]["operation"]["args"]["value"] =
-            json!({"kind":"Constant","args":n});
+            node!({"kind":"Constant","args":n});
         let normalized = canonical_abilities(&constant).unwrap();
         if n == 3 {
             assert_eq!(bind_count(&normalized), 0);
             let operands = stats(&mut instructions(&mut normalized.clone())[0]).clone();
-            assert_eq!(operands["power"], json!({"kind":"Constant","args":3}));
-            assert_eq!(operands["toughness"], json!({"kind":"Constant","args":-3}));
+            assert_eq!(operands["power"], node!({"kind":"Constant","args":3}));
+            assert_eq!(operands["toughness"], node!({"kind":"Constant","args":-3}));
             printed(&constant);
         } else {
             assert_eq!(bind_count(&normalized), 1);

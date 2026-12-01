@@ -4,7 +4,7 @@ use super::{
     walk::{Visit, Walker},
 };
 use crate::ir_schema::Ty;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 use std::collections::BTreeMap;
 
 const SITE_LIMIT: usize = 4;
@@ -26,7 +26,7 @@ impl Population {
     fn member(self, set: Value) -> Value {
         match self {
             Self::Exiled => set,
-            Self::Damaged => json!({"kind":"Objects","args":set}),
+            Self::Damaged => node!({"kind":"Objects","args":set}),
         }
     }
 }
@@ -74,7 +74,7 @@ fn mentioned(value: &Value, depth: usize, work: &mut usize) -> bool {
 }
 
 fn zone(filter: &Value) -> Value {
-    json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":filter}})
+    node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":filter}})
 }
 
 fn split(operation: &Value, slots: &BTreeMap<u64, bool>) -> Option<(Population, Value)> {
@@ -86,9 +86,9 @@ fn split(operation: &Value, slots: &BTreeMap<u64, bool>) -> Option<(Population, 
             let slot = reference["args"]["slot"].as_u64()?;
             let optional = slots.get(&slot)?;
             let objects = if *optional {
-                json!({"kind":"Targets","args":slot})
+                node!({"kind":"Targets","args":slot})
             } else {
-                json!({"kind":"One","args":reference})
+                node!({"kind":"One","args":reference})
             };
             if targets.insert(slot, objects).is_some() {
                 return None;
@@ -105,7 +105,7 @@ fn split(operation: &Value, slots: &BTreeMap<u64, bool>) -> Option<(Population, 
         .chain(populations)
         .map(|set| role.member(set))
         .collect::<Vec<_>>();
-    Some((role, json!({"kind":"Union","args":groups})))
+    Some((role, node!({"kind":"Union","args":groups})))
 }
 
 #[derive(Default)]

@@ -2,7 +2,7 @@
 //! This binds choices, not instruction results; printing exposes only single-use
 //! steps that can be expressed inline without duplicating a player's decision.
 use crate::model::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -32,7 +32,7 @@ pub(super) fn index(value: &Value) -> Result<Value, String> {
         .and_then(Value::as_u64)
         .filter(|id| *id < 256)
         .ok_or("selection id needs an index below 256")?;
-    Ok(json!(id))
+    Ok(node!(id))
 }
 
 pub(super) fn action(mut operation: &Value) -> &Value {
@@ -175,7 +175,7 @@ impl Walker {
                         .and_then(Value::as_u64)
                         .filter(|n| *n < 256)
                         .ok_or("selection id needs an index below 256")?;
-                    *value = json!(id);
+                    *value = node!(id);
                     return Ok(());
                 }
                 if mode == Mode::Extract
@@ -223,9 +223,9 @@ impl Walker {
                             return Err("operation selection bound".into());
                         }
                         let binding = steps.len();
-                        step["binding"] = json!(binding);
+                        step["binding"] = node!(binding);
                         steps.push(step);
-                        *value = json!({"kind":"Prepared","args":binding});
+                        *value = node!({"kind":"Prepared","args":binding});
                     }
                     return Ok(());
                 }
@@ -322,8 +322,8 @@ impl Walker {
                     false,
                 )?;
                 let binding = steps.len() as u64;
-                step["binding"] = json!(binding);
-                mapping.insert(old, json!({"kind":"Prepared","args":binding}));
+                step["binding"] = node!(binding);
+                mapping.insert(old, node!({"kind":"Prepared","args":binding}));
                 steps.push(step);
             }
             rewrite(
@@ -333,7 +333,7 @@ impl Walker {
                 &mut mapping,
                 &mut HashMap::new(),
             );
-            value["args"]["steps"] = json!(steps);
+            value["args"]["steps"] = node!(steps);
             return Ok(());
         }
         self.walk(
@@ -345,7 +345,7 @@ impl Walker {
             true,
         )?;
         if !steps.is_empty() {
-            *value = json!({"kind":"WithSelections","args":{"steps":steps,"action":value.take()}});
+            *value = node!({"kind":"WithSelections","args":{"steps":steps,"action":value.take()}});
         }
         Ok(())
     }
@@ -373,8 +373,8 @@ fn inline(value: &mut Value, schema: &Schema) {
             &mut replacements,
             &mut uses,
         );
-        step["binding"] = json!(0);
-        replacements.insert(binding, json!({"$sym":"selection","at":0,"args":[step]}));
+        step["binding"] = node!(0);
+        replacements.insert(binding, node!({"$sym":"selection","at":0,"args":[step]}));
         uses.insert(binding, 0_usize);
     }
     let mut action = value["args"]["action"].clone();

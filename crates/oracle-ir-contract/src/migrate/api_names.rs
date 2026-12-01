@@ -14,16 +14,16 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
     if let Some(new) = rename {
         let old = owner.split("::").nth(1).unwrap();
         if value.get("kind").is_some() {
-            value["kind"] = json!(new);
+            value["kind"] = node!(new);
         } else if value.is_string() {
-            *value = json!(new);
+            *value = node!(new);
         } else {
             let args = value
                 .as_object_mut()
                 .ok_or("enum payload requires an object")?
                 .remove(old)
                 .ok_or("missing old enum payload")?;
-            let mut object = serde_json::Map::new();
+            let mut object = crate::value::Map::new();
             object.insert(new.into(), args);
             *value = Value::Object(object);
             regions.push(Region {
@@ -42,7 +42,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         let field = value["args"]
             .as_object_mut()
             .ok_or("operation requires named fields")?
-            .remove(*old)
+            .remove(old)
             .ok_or("missing old role field")?;
         value["args"][*new] = field;
         let source = format!("{path}/args/{old}");
@@ -55,13 +55,13 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         let at = format!("{path}/args/from");
         let old = value["args"]["from"].clone();
         if old["kind"] == "CountersTheEventPut" {
-            value["args"]["from"] = json!("EventPut");
+            value["args"]["from"] = node!("EventPut");
             regions.push(Region {
                 source: at,
                 moves: vec![],
             });
         } else {
-            value["args"]["from"] = json!({"On":old});
+            value["args"]["from"] = node!({"On":old});
             regions.push(Region {
                 source: at.clone(),
                 moves: vec![(at.clone(), format!("{at}/On"))],

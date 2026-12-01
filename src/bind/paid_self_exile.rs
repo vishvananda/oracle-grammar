@@ -4,7 +4,7 @@ use super::symbol_name;
 use crate::model::ir::{
     CostObjectSelection, CostPart, ExileVisibility, MovementDestination, ObjectRef, ObjectSet,
 };
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 
 mod result_uses;
@@ -15,14 +15,14 @@ pub(super) struct Site {
     action: bool,
 }
 fn controller() -> Value {
-    json!({"kind":"AbilityController"})
+    node!({"kind":"AbilityController"})
 }
 #[cfg(test)]
 fn normal_entry() -> Value {
-    json!({"controller":null,"tapped":false,"counters":[],"states":[]})
+    node!({"controller":null,"tapped":false,"counters":[],"states":[]})
 }
 fn normal_exile() -> Value {
-    json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
+    node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
 }
 fn operation(instruction: &Value) -> Option<&Value> {
     (instruction["kind"] == "Effect").then_some(&instruction["args"]["operation"])
@@ -49,7 +49,7 @@ fn return_operation(branch: &Value) -> Option<&Value> {
     let delayed = operation(delay)?;
     let d = &delayed["args"];
     if delayed["kind"] != "CreateDelayedTrigger"
-        || d["event"] != json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+        || d["event"] != node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
         || d["start"] != "Immediately"
         || !d["expires"].is_null()
         || !d["intervening_if"].is_null()
@@ -63,8 +63,8 @@ fn return_operation(branch: &Value) -> Option<&Value> {
     let a = &moved["args"];
     (moved["kind"] == "Move"
         && (a["destination"]["Battlefield"]["controller"] == "Owner"
-            || a["destination"]["Battlefield"]["controller"] == json!({"Player":controller()}))
-        && a["qualifiers"] == json!([]))
+            || a["destination"]["Battlefield"]["controller"] == node!({"Player":controller()}))
+        && a["qualifiers"] == node!([]))
     .then_some(moved)
 }
 fn implicit(mut value: &Value) -> bool {
@@ -96,20 +96,20 @@ fn implicit(mut value: &Value) -> bool {
         };
         value = inner;
     }
-    matches!(symbol_name(value), Some("it" | "current_it")) && value["args"] == json!([])
+    matches!(symbol_name(value), Some("it" | "current_it")) && value["args"] == node!([])
 }
 fn source(value: &Value, raw: bool) -> bool {
-    value == &json!({"kind":"Source"})
+    value == &node!({"kind":"Source"})
         || raw
             && matches!(symbol_name(value), Some("self" | "named_source"))
-            && value["args"] == json!([])
+            && value["args"] == node!([])
 }
 fn source_move(value: &Value, raw: bool) -> bool {
     value["kind"] == "Move"
         && value["args"]["objects"]["kind"] == "One"
         && source(&value["args"]["objects"]["args"], raw)
         && value["args"]["destination"] == normal_exile()
-        && value["args"]["qualifiers"] == json!([])
+        && value["args"]["qualifiers"] == node!([])
 }
 fn payment(value: &Value, raw: bool) -> Option<bool> {
     if value["kind"] != "PayCost"
@@ -149,7 +149,7 @@ fn prefix(items: &[Value]) -> bool {
 }
 fn bounded(value: &Value) -> Result<(), String> {
     crate::functions::branch_bounds(value)?;
-    if serde_json::to_vec(value).map_err(|e| e.to_string())?.len() > 262_144 {
+    if value.encoded_len() > 262_144 {
         return Err("paid self-exile lexical proof exceeds 256 KiB".into());
     }
     Ok(())
@@ -222,12 +222,12 @@ pub(super) fn lower(root: &mut Value, site: Option<Site>) -> Result<(), String> 
     else {
         return Ok(());
     };
-    if items[site.index + 1]["args"]["condition"] != json!({"kind":"PaymentChosen","args":result})
+    if items[site.index + 1]["args"]["condition"] != node!({"kind":"PaymentChosen","args":result})
         || !definitions(root, &mut BTreeSet::new())
     {
         return Ok(());
     }
-    let strict = serde_json::to_value(CostPart::Move {
+    let strict = crate::model::value::to_value(CostPart::Move {
         selections: vec![CostObjectSelection {
             objects: ObjectSet::One(ObjectRef::Source),
             choose: None,
@@ -238,7 +238,7 @@ pub(super) fn lower(root: &mut Value, site: Option<Site>) -> Result<(), String> 
         },
     })
     .map_err(|e| e.to_string())?;
-    let receipt = json!({"kind":"InZone","args":{
+    let receipt = node!({"kind":"InZone","args":{
         "objects":{"kind":"CostObjects","args":{"payment":{"Resolution":result},"component":[0],"view":"Performed","phase":"After"}},"zone":"Exile"
     }});
     if site.action {

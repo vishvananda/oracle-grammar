@@ -2,10 +2,10 @@
 //! yields every distinct (end, value) pair, so derivations with one meaning
 //! collapse and distinct meanings survive to be reported, never guessed between.
 use crate::grammar::{Class, Grammar, RuleId, Sym};
+use crate::model::value::Value;
 use crate::starts::Look;
 use crate::tokens::Token;
 use rustc_hash::FxHashMap as HashMap;
-use serde_json::Value;
 use smallvec::{SmallVec, smallvec};
 use std::rc::Rc;
 
@@ -143,7 +143,7 @@ fn tagged(value: &Value, rule: &str) -> Value {
 fn same_untagged(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Object(left), Value::Object(right)) => {
-            let width = |map: &serde_json::Map<String, Value>| {
+            let width = |map: &crate::model::value::Map<String, Value>| {
                 map.len() - usize::from(map.contains_key(AUDIT_TAG))
             };
             width(left) == width(right)
@@ -948,20 +948,20 @@ impl<'a> Parser<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn equal_readings_hash_alike_whatever_their_key_order_tags_or_zero_sign() {
         let pairs = [
             (
-                json!({"a": 1, "b": [true, null]}),
-                json!({"b": [true, null], "a": 1}),
+                node!({"a": 1, "b": [true, null]}),
+                node!({"b": [true, null], "a": 1}),
             ),
             (
-                json!({"x": {"kind": "It"}}),
-                json!({"x": {"kind": "It", AUDIT_TAG: ["m_rule"]}}),
+                node!({"x": {"kind": "It"}}),
+                node!({"x": {"kind": "It", AUDIT_TAG: ["m_rule"]}}),
             ),
-            (json!([0.0, {"n": -0.0}]), json!([-0.0, {"n": 0.0}])),
+            (node!([0.0, {"n": -0.0}]), node!([-0.0, {"n": 0.0}])),
         ];
         for (left, right) in pairs {
             assert!(same_untagged(&left, &right), "{left} {right}");
@@ -976,16 +976,16 @@ mod tests {
     #[test]
     fn readings_that_differ_hash_apart_in_practice() {
         let values = [
-            json!({"a": 1}),
-            json!({"a": 2}),
-            json!({"b": 1}),
-            json!([1, 2]),
-            json!([2, 1]),
-            json!({"a": [1]}),
-            json!("a"),
-            json!(1),
-            json!(1.0),
-            json!(null),
+            node!({"a": 1}),
+            node!({"a": 2}),
+            node!({"b": 1}),
+            node!([1, 2]),
+            node!([2, 1]),
+            node!({"a": [1]}),
+            node!("a"),
+            node!(1),
+            node!(1.0),
+            node!(null),
         ];
         let hashes: std::collections::BTreeSet<u64> = values.iter().map(untagged_hash).collect();
         assert_eq!(hashes.len(), values.len());

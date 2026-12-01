@@ -1,5 +1,5 @@
 use super::evidence::{step_operation, unscoped};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn spells_have_zero_x_when_played(ability: &Value) -> bool {
     let steps = &unscoped(ability)["args"]["body"]["instructions"];
@@ -103,7 +103,7 @@ pub(super) fn spent_pair_claims(ability: &Value) -> Vec<Value> {
     }
     [(first, second), (second, first)]
         .into_iter()
-        .map(|(a, b)| json!({"kind":"Cost","args":{"parts":[{"Mana":[{"Color":a},{"Color":b}]}]}}))
+        .map(|(a, b)| node!({"kind":"Cost","args":{"parts":[{"Mana":[{"Color":a},{"Color":b}]}]}}))
         .collect()
 }
 

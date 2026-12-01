@@ -1,7 +1,7 @@
 //! The defending player belongs to an attacker, independently of target focus.
 use super::{Scope, Step};
 use crate::model::ir::ObjectRef;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn defending(root: &Value, path: &[Step], scope: &Scope) -> Result<Value, String> {
     let attacker = if let Some(attacker) = &scope.defending_attacker {
@@ -11,7 +11,7 @@ pub(super) fn defending(root: &Value, path: &[Step], scope: &Scope) -> Result<Va
     } else {
         ObjectRef::Source
     };
-    Ok(json!({"kind":"DefendingPlayerOf", "args":attacker}))
+    Ok(node!({"kind":"DefendingPlayerOf", "args":attacker}))
 }
 
 /// A scalar change on an explicitly attacking population is evaluated for each
@@ -68,14 +68,14 @@ mod tests {
 
     #[test]
     fn annotated_attacking_population_keeps_its_defending_player() {
-        let objects = json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
+        let objects = node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
             "kind":"Permanent","filter":{"kind":"Attacking"}}});
-        let root = json!({"affected":{"Objects":{"$sym":"distributive_pump_subject", "args":[objects]}},
+        let root = node!({"affected":{"Objects":{"$sym":"distributive_pump_subject", "args":[objects]}},
             "changes":[{"kind":"Pump","args":{"power":null}}]});
         let path = [Step::Key("changes".into()), Step::Index(0)];
         assert_eq!(
             defending(&root, &path, &Scope::default()).unwrap(),
-            json!({"kind":"DefendingPlayerOf","args":{"kind":"Affected"}})
+            node!({"kind":"DefendingPlayerOf","args":{"kind":"Affected"}})
         );
     }
 }

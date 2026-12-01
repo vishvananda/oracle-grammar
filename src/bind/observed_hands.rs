@@ -1,7 +1,7 @@
 //! Spell an immediate whole-hand observation through its equivalent live hand.
 //! The owned normalizer proves the inverse; no source wording is retained here.
 use crate::model::canonical;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn surface(root: &Value) -> Option<Value> {
     crate::functions::branch_bounds(root).ok()?;
@@ -12,8 +12,8 @@ pub(super) fn surface(root: &Value) -> Option<Value> {
     }
     // This also rejects mismatched owners, ambiguous result definitions and
     // observation scopes that the owned contract cannot normalize back.
-    let mut before = json!([root]);
-    let mut after = json!([copy]);
+    let mut before = node!([root]);
+    let mut after = node!([copy]);
     canonical::abilities(&mut before).ok()?;
     canonical::abilities(&mut after).ok()?;
     (before == after).then_some(copy)
@@ -33,7 +33,7 @@ fn choice(first: &Value, next: &mut Value) -> bool {
     let hand = &first["args"]["operation"]["args"]["objects"];
     if hand["kind"] != "Zone"
         || hand["args"]["kind"] != "Card"
-        || hand["args"]["filter"] != json!({"kind":"Any"})
+        || hand["args"]["filter"] != node!({"kind":"Any"})
         || hand["args"]["scope"]["Players"]["zone"] != "Hand"
         || hand["args"]["scope"]["Players"]["players"]["kind"] != "One"
     {
@@ -43,16 +43,16 @@ fn choice(first: &Value, next: &mut Value) -> bool {
     let objects = &mut next["args"]["operation"]["args"]["objects"];
     if objects["kind"] != "Matching"
         || objects["args"]["objects"]
-            != json!({"kind":"InZone","args":{
+            != node!({"kind":"InZone","args":{
                 "objects":{"kind":"Observed","args":first["args"]["result"]},"zone":"Hand"
             }})
     {
         return false;
     }
     let filter = &objects["args"]["filter"];
-    let owned = json!({"kind":"OwnedBy","args":owner});
+    let owned = node!({"kind":"OwnedBy","args":owner});
     let filter = if *filter == owned {
-        json!({"kind":"Any"})
+        node!({"kind":"Any"})
     } else {
         let Some(parts) = filter["args"]
             .as_array()
@@ -66,9 +66,9 @@ fn choice(first: &Value, next: &mut Value) -> bool {
         let mut rest = parts.clone();
         rest.remove(index);
         match rest.len() {
-            0 => json!({"kind":"Any"}),
+            0 => node!({"kind":"Any"}),
             1 => rest.remove(0),
-            _ => json!({"kind":"AllOf","args":rest}),
+            _ => node!({"kind":"AllOf","args":rest}),
         }
     };
     let mut zone = hand.clone();
@@ -119,11 +119,11 @@ mod tests {
         assert!(surface(root).is_some());
         let mut foreign = root.clone();
         foreign["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["objects"]["args"]
-            ["objects"]["args"]["objects"]["args"] = json!(123);
+            ["objects"]["args"]["objects"]["args"] = node!(123);
         assert!(surface(&foreign).is_none());
         let mut intervening = root.clone();
         intervening["args"]["body"]["instructions"].as_array_mut().unwrap().insert(1,
-            json!({"kind":"Effect","args":{"result":987,"operation":{"kind":"Draw","args":{
+            node!({"kind":"Effect","args":{"result":987,"operation":{"kind":"Draw","args":{
                 "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}
             }}}}));
         assert!(surface(&intervening).is_none());

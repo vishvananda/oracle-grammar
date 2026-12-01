@@ -1,6 +1,6 @@
 //! A postposed condition's possessive names the object its consequent acts on.
 use super::symbol_name;
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// "If this spell was kicked, counter that spell if its mana value is 4 or less instead":
 /// "its" follows "that spell", so it names that spell, not the spell tested before it.

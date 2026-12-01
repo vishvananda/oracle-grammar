@@ -8,7 +8,7 @@
 //! back to this card, an event object or an earlier instruction's card. "The revealed
 //! card" and "the discarded card" name only a reveal's or a discard's card.
 use super::{Scope, Step, exiled_card, references, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const DEPTH: usize = 256;
 
@@ -58,11 +58,11 @@ pub(super) fn enclosing(path: &[Step]) -> Option<(&[Step], usize)> {
 }
 
 fn constant_one(value: &Value) -> bool {
-    *value == json!({"kind":"Constant","args":1})
+    *value == node!({"kind":"Constant","args":1})
 }
 
 fn query(objects: Value) -> Value {
-    json!({"kind":"Query","args":{"objects":objects,"index":0}})
+    node!({"kind":"Query","args":{"objects":objects,"index":0}})
 }
 
 /// A single card read straight off one player's library top.
@@ -122,7 +122,7 @@ pub(super) fn tested_exile_owner(root: &Value, path: &[Step]) -> Option<Value> {
     }
     let (outer, position) = enclosing(conditional_path)?;
     let (result, operation) = effect(at(root, outer)?.get(position.checked_sub(1)?)?)?;
-    let receipt = json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}});
+    let receipt = node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}});
     let objects = &operation["args"]["objects"];
     let target = &objects["args"];
     let slot = &target["args"]["slot"];
@@ -138,11 +138,11 @@ pub(super) fn tested_exile_owner(root: &Value, path: &[Step]) -> Option<Value> {
     }
     let spec = slot["args"].get(0)?;
     let domain = &spec["kind"]["Object"];
-    let graveyard = json!({"kind":"InZone","args":{"Players":{"zone":"Graveyard",
+    let graveyard = node!({"kind":"InZone","args":{"Players":{"zone":"Graveyard",
         "players":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}}});
     let filter = &spec["filter"];
     if domain["kind"] != "Card"
-        || domain["zones"] != json!(["Graveyard"])
+        || domain["zones"] != node!(["Graveyard"])
         || !constant_one(&spec["count"]["Exactly"])
         || !(filter == &graveyard
             || filter["kind"] == "AllOf"
@@ -152,7 +152,7 @@ pub(super) fn tested_exile_owner(root: &Value, path: &[Step]) -> Option<Value> {
     {
         return None;
     }
-    Some(json!({"kind":"OwnerOf","args":receipt}))
+    Some(node!({"kind":"OwnerOf","args":receipt}))
 }
 
 /// The receipt one producer leaves for its single card, if it proves one.
@@ -173,20 +173,20 @@ fn produced(
     }
     Ok(match operation["kind"].as_str() {
         Some("Reveal") if top_card(&args["objects"]) || args["objects"]["kind"] == "One" => Some((
-            query(json!({"kind":"Observed","args":result})),
+            query(node!({"kind":"Observed","args":result})),
             Producer::Revealed,
         )),
         Some("RevealFromHand")
             if args["actor"]["kind"] == "One" && constant_one(&args["count"]) =>
         {
             Some((
-                query(json!({"kind":"Observed","args":result})),
+                query(node!({"kind":"Observed","args":result})),
                 Producer::Revealed,
             ))
         }
         Some("Discard") if args["players"]["kind"] == "One" && constant_one(&args["amount"]) => {
             Some((
-                query(json!({"kind":"Transition","args":{"result":result,"phase":"Before"}})),
+                query(node!({"kind":"Transition","args":{"result":result,"phase":"Before"}})),
                 Producer::Discarded,
             ))
         }
@@ -198,7 +198,7 @@ fn produced(
             })
             .map(|(revealed, _)| {
                 (
-                    query(json!({"kind":"Observed","args":revealed})),
+                    query(node!({"kind":"Observed","args":revealed})),
                     Producer::Revealed,
                 )
             }),
@@ -277,7 +277,7 @@ fn paid(
         }
         _ => return Ok(None),
     };
-    let inputs = json!({"kind":"CostObjects","args":{
+    let inputs = node!({"kind":"CostObjects","args":{
         "payment":{"Resolution":result},"component":[0],"view":"Inputs","phase":"Before"
     }});
     Ok(Some((query(inputs), producer)))
@@ -392,7 +392,7 @@ pub(super) fn nearer_pronoun(
     scope: &Scope,
     introduced: &[references::TargetIntroduction],
 ) -> Value {
-    if it != json!({"kind":"Source"}) || !measured_or_tested(root, path) {
+    if it != node!({"kind":"Source"}) || !measured_or_tested(root, path) {
         return it;
     }
     match receipt(root, path, scope, introduced, true) {

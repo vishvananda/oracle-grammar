@@ -12,7 +12,7 @@ fn a_copy_of_a_dead_creature_uses_its_last_known_values() {
     assert_eq!(copies.len(), 1, "{reading:#}");
     assert_eq!(
         copies[0]["object"],
-        json!({"kind":"EventSubject"}),
+        node!({"kind":"EventSubject"}),
         "{reading:#}"
     );
     printed(&reading);

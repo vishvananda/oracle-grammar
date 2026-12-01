@@ -1,5 +1,5 @@
 //! Remove proven redundant predicates and combine nested matching intersections.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 use std::collections::HashSet;
 
 const MAX_CONJUNCTS: usize = 64;
@@ -18,10 +18,10 @@ pub(super) fn matching(value: &mut Value, keep_order: bool, tracing: bool) {
     }
     let args = &value["args"];
     let objects = &args["objects"];
-    if args["filter"] == json!({"kind":"Any"})
+    if args["filter"] == node!({"kind":"Any"})
         || (objects["kind"] == "Zone"
-            && objects["args"]["scope"] == json!({"Shared":"Battlefield"})
-            && args["filter"] == json!({"kind":"InZone","args":{"Shared":"Battlefield"}}))
+            && objects["args"]["scope"] == node!({"Shared":"Battlefield"})
+            && args["filter"] == node!({"kind":"InZone","args":{"Shared":"Battlefield"}}))
     {
         *value = value["args"]["objects"].take();
         return;
@@ -34,7 +34,7 @@ pub(super) fn matching(value: &mut Value, keep_order: bool, tracing: bool) {
             return;
         };
         let objects = value["args"]["objects"]["args"]["objects"].take();
-        *value = json!({"kind":"Matching","args":{"objects":objects,"filter":filter}});
+        *value = node!({"kind":"Matching","args":{"objects":objects,"filter":filter}});
     }
 }
 
@@ -57,21 +57,21 @@ fn conjunction(inner: &Value, outer: &Value, tracing: bool) -> Option<Value> {
         }
     }
     super::drop_identity(&mut filters);
-    filters.sort_by_cached_key(|filter| super::trace::key(filter, tracing));
+    filters.sort_by(|a, b| super::trace::compare(a, b, tracing));
     Some(if filters.len() == 1 {
         filters.pop().expect("one conjunct")
     } else {
-        json!({"kind":"AllOf","args":filters})
+        node!({"kind":"AllOf","args":filters})
     })
 }
 
 /// Exact and optional single permanent targets name the same battlefield
 /// object when expressed as a singleton or as a SameObject zone filter.
 pub(super) fn single_battlefield_target(spec: &Value) -> bool {
-    spec["kind"] == json!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
+    spec["kind"] == node!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
         && ["Exactly", "UpTo"]
             .iter()
-            .any(|name| spec["count"][*name] == json!({"kind":"Constant","args":1}))
+            .any(|name| spec["count"][*name] == node!({"kind":"Constant","args":1}))
 }
 
 fn member_filter(objects: &Value, slots: Option<&HashSet<u64>>) -> Option<Value> {
@@ -88,7 +88,7 @@ fn member_filter(objects: &Value, slots: Option<&HashSet<u64>>) -> Option<Value>
     };
     let id = super::trace::number(slot)?;
     slots.contains(&id).then(|| {
-        json!({"kind":"SameObject","args":{
+        node!({"kind":"SameObject","args":{
             "kind":"Target","args":{"slot":slot,"index":0}
         }})
     })
@@ -108,10 +108,10 @@ pub(super) fn battlefield_union<'a>(
         .collect::<Option<Vec<_>>>()?;
     super::flatten(&mut filters, "AnyOf");
     if !keep_order {
-        filters.sort_by_cached_key(|filter| super::trace::key(filter, tracing));
+        filters.sort_by(|a, b| super::trace::compare(a, b, tracing));
     }
     Some(
-        json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent",
+        node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent",
         "filter":{"kind":"AnyOf","args":filters}}}),
     )
 }
@@ -120,9 +120,9 @@ pub(super) fn battlefield_union<'a>(
 /// population proof. Ordered zones, qualifiers and other destinations keep
 /// the action's original selection shape.
 pub(super) fn plain_exile(args: &Value) -> bool {
-    args["qualifiers"] == json!([])
+    args["qualifiers"] == node!([])
         && args["destination"]
-            == json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
+            == node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
 }
 
 pub(super) fn exile_union(operation: &mut Value, slots: &HashSet<u64>, tracing: bool) {

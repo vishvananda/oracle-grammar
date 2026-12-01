@@ -1,6 +1,6 @@
 //! Whole-card semantics, edited operands and references across shared clauses.
 use crate::engine::{Engine, Refusal, canonical_abilities, validate_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn engine() -> &'static Engine {
     crate::test_support::engine()
@@ -150,7 +150,7 @@ fn edited_die_face_is_an_expiry_event_amount() {
         ["args"]["duration"]["Either"];
     assert_eq!(expiry[0], "EndOfTurn");
     expiry[1]["UntilEvent"]["Filtered"]["condition"]["args"]["test"]["args"]["value"]["args"] =
-        json!(3);
+        node!(3);
     let text = printed(&frame);
     assert!(text.contains("rolls"), "{text}");
     assert!(text.contains('3') || text.contains("three"), "{text}");
@@ -167,7 +167,7 @@ fn cleanup_sacrifice_retains_the_named_creator_inside_a_holder_trigger() {
     assert_eq!(delayed[0]["event"]["Turn"]["point"], "CleanupStepBegins");
     assert_eq!(
         delayed[0]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"One","args":{"kind":"GrantingObject"}})
+        node!({"kind":"One","args":{"kind":"GrantingObject"}})
     );
 }
 
@@ -177,19 +177,19 @@ fn fellowship_choices_are_collected_before_transfer_and_aid_counters_use_new_ope
     let ins = &mut frame[0]["args"]["body"]["instructions"];
     assert_eq!(
         ins[2]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["player"],
-        json!({"kind":"Bound","args":0})
+        node!({"kind":"Bound","args":0})
     );
     assert_eq!(
         ins[3]["args"]["operation"]["args"]["affected"]["Objects"],
-        json!({"kind":"Selected","args":0})
+        node!({"kind":"Selected","args":0})
     );
     assert_eq!(
         ins[4]["args"]["operation"]["args"]["affected"]["Objects"],
-        json!({"kind":"Affected","args":1})
+        node!({"kind":"Affected","args":1})
     );
     let placement = &mut ins[5]["args"]["operation"]["args"]["placements"][0];
-    placement["kind"] = json!({"Named":"ChargeCounter"});
-    placement["amount"] = json!({"kind":"Multiply","args":[{"kind":"Constant","args":2},{"kind":"Votes","args":{"Word":"Aid"}}]});
+    placement["kind"] = node!({"Named":"ChargeCounter"});
+    placement["amount"] = node!({"kind":"Multiply","args":[{"kind":"Constant","args":2},{"kind":"Votes","args":{"Word":"Aid"}}]});
     let text = printed(&frame);
     assert!(text.contains("charge"), "{text}");
 }
@@ -205,15 +205,15 @@ fn powerstone_quantity_does_not_scale_each_tokens_mana_ability() {
     visit(&parsed.readings[0], "AddMana", &mut mana);
     assert_eq!(
         creation[0]["tokens"][0]["amount"],
-        json!({"kind":"Constant","args":2})
+        node!({"kind":"Constant","args":2})
     );
     assert_eq!(
         mana[0]["mana"]["Amount"]["amount"],
-        json!({"kind":"Constant","args":1})
+        node!({"kind":"Constant","args":1})
     );
     assert_eq!(
         mana[0]["players"],
-        json!({"kind":"One","args":{"kind":"AbilityController"}})
+        node!({"kind":"One","args":{"kind":"AbilityController"}})
     );
     printed(&parsed.readings[0]);
 }
@@ -231,7 +231,7 @@ fn granted_owner_prohibition_distinguishes_holder_and_named_creator() {
         assert_eq!(readings.len(), 1, "{text}");
         let mut owners = Vec::new();
         visit(&readings[0], "OwnerOf", &mut owners);
-        assert_eq!(owners, vec![json!({"kind":anchor})]);
+        assert_eq!(owners, vec![node!({"kind":anchor})]);
     }
 }
 
@@ -244,13 +244,13 @@ fn untap_prohibition_names_one_players_step_but_affects_every_creature() {
     for effect in effects {
         assert_eq!(
             effect["affected"]["Objects"]["args"]["filter"],
-            json!({"kind":"CardType","args":"Creature"})
+            node!({"kind":"CardType","args":"Creature"})
         );
-        let target = json!({"kind":"Target","args":{"slot":0,"index":0}});
-        assert_eq!(effect["duration"], json!({"DuringNextUntapStep":target}));
+        let target = node!({"kind":"Target","args":{"slot":0,"index":0}});
+        assert_eq!(effect["duration"], node!({"DuringNextUntapStep":target}));
         assert_eq!(
             effect["changes"][0]["args"]["UntapStep"]["players"],
-            json!({"kind":"One","args":target})
+            node!({"kind":"One","args":target})
         );
     }
 }
@@ -258,7 +258,7 @@ fn untap_prohibition_names_one_players_step_but_affects_every_creature() {
 #[test]
 fn edited_base_stats_keep_separate_live_and_snapshot_effects() {
     let frame = expected("Atomic Microsizer");
-    let mut ability = json!([frame[1].clone()]);
+    let mut ability = node!([frame[1].clone()]);
     let ins = &mut ability[0]["args"]["body"]["instructions"];
     assert_eq!(
         ins[0]["args"]["operation"]["args"]["evaluation"],
@@ -268,8 +268,8 @@ fn edited_base_stats_keep_separate_live_and_snapshot_effects() {
         ins[1]["args"]["operation"]["args"]["evaluation"],
         "Snapshot"
     );
-    ins[1]["args"]["operation"]["args"]["changes"][0]["args"]["power"]["args"] = json!(2);
-    ins[1]["args"]["operation"]["args"]["changes"][0]["args"]["toughness"]["args"] = json!(5);
+    ins[1]["args"]["operation"]["args"]["changes"][0]["args"]["power"]["args"] = node!(2);
+    ins[1]["args"]["operation"]["args"]["changes"][0]["args"]["toughness"]["args"] = node!(5);
     assert!(printed(&ability).contains("2/5"));
 }
 
@@ -307,7 +307,7 @@ fn all_angel_readings_boost_the_chosen_hand_card() {
             if operation["kind"] == "CreatePerpetualEffect" {
                 assert_eq!(
                     operation["args"]["objects"],
-                    json!({"kind":"One","args":{
+                    node!({"kind":"One","args":{
                         "kind":"Result","args":{"result":choice.expect("prior choice"),"phase":"After","index":0}
                     }})
                 );
@@ -334,7 +334,7 @@ fn seek_discard_captures_the_moved_card_after_an_independent_prefix() {
         .unwrap();
     assert_eq!(
         discard["operation"]["args"]["objects"],
-        json!({"kind":"One","args":{
+        node!({"kind":"One","args":{
             "kind":"Result","args":{"result":movement["result"],"phase":"After","index":0}
         }})
     );
@@ -348,7 +348,7 @@ fn seek_discard_captures_the_moved_card_after_an_independent_prefix() {
     );
     let mut frame = expected("Arius, Flyby Trawler");
     frame[2]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"]["args"]["filter"]
-        ["args"]["args"] = json!("Dragon");
+        ["args"]["args"] = node!("Dragon");
     assert!(printed(&frame).to_lowercase().contains("dragon"));
 }
 
@@ -357,19 +357,19 @@ fn sacrifice_history_damage_prints_the_edited_filter_in_both_reads() {
     let mut frame = expected("Sawblade Skinripper");
     let trigger = &mut frame[2]["args"];
     trigger["intervening_if"]["args"]["left"]["args"]["event"]["Player"]["objects"] =
-        json!({"kind":"CardType","args":"Artifact"});
+        node!({"kind":"CardType","args":"Artifact"});
     trigger["body"]["instructions"][0]["args"]["operation"]["args"]["amount"]["args"]["event"]["Player"]
-        ["objects"] = json!({"kind":"CardType","args":"Artifact"});
+        ["objects"] = node!({"kind":"CardType","args":"Artifact"});
     assert!(printed(&frame).to_lowercase().contains("artifacts"));
 }
 
 #[test]
 fn optional_reveal_followup_prints_new_life_loss_instead_of_old_mana_value() {
     let full = expected("Stronghold Arena");
-    let mut frame = json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
+    let mut frame = node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
         "body":full.as_array().unwrap().last().unwrap()["args"]["body"]}}]);
     frame[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][1]["args"]["operation"]
-        ["args"]["amount"] = json!({"kind":"Constant","args":3});
+        ["args"]["amount"] = node!({"kind":"Constant","args":3});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("3 life") || text.contains("three life"),
@@ -388,7 +388,7 @@ fn nested_paid_future_trigger_keeps_creator_distinct_from_granted_holder() {
         assert_eq!(created.len(), 1);
         assert_eq!(
             created[0]["event"]["Damage"]["sources"],
-            json!({"kind":"SameObject","args":{"kind":"GrantingObject"}})
+            node!({"kind":"SameObject","args":{"kind":"GrantingObject"}})
         );
         let source = &created[0]["body"]["instructions"][0]["args"]["operation"]["args"]["source"];
         assert!(matches!(
@@ -418,20 +418,20 @@ fn every_optional_exile_return_uses_the_actual_paid_after_objects() {
         let branch = &instructions[1]["args"];
         assert_eq!(
             branch["condition"],
-            json!({"kind":"PaymentChosen","args":payment["result"]})
+            node!({"kind":"PaymentChosen","args":payment["result"]})
         );
         let part = &payment["operation"]["args"]["cost"]["parts"][0];
         assert!(part.get("Move").is_some());
-        let after = json!({"kind":"CostObjects","args":{"payment":{"Resolution":payment["result"]},
+        let after = node!({"kind":"CostObjects","args":{"payment":{"Resolution":payment["result"]},
             "component":[0],"view":"Performed","phase":"After"}});
         assert_eq!(
             branch["then"]["instructions"][0]["args"]["operation"]["args"]["objects"],
-            json!({"kind":"InZone","args":{"objects":after,"zone":"Exile"}})
+            node!({"kind":"InZone","args":{"objects":after,"zone":"Exile"}})
         );
     }
     let frame = expected("Long River Lurker");
     let trigger = &frame[2]["args"];
-    let synthesized = json!([{"kind":"Spell","args":{
+    let synthesized = node!([{"kind":"Spell","args":{
         "announcement":trigger["announcement"],"body":trigger["body"]
     }}]);
     printed(&synthesized);
@@ -442,9 +442,9 @@ fn ordinary_destroy_success_prints_the_edited_damage_and_real_mana_payment() {
     let mut frame = expected("Cosmic Horror");
     let instructions = &mut frame[1]["args"]["body"]["instructions"];
     instructions[0]["args"]["operation"]["args"]["cost"]["parts"][0]["Mana"] =
-        json!([{"Color":"Red"}]);
+        node!([{"Color":"Red"}]);
     instructions[1]["args"]["then"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]
-        ["operation"]["args"]["amount"] = json!({"kind":"Constant","args":4});
+        ["operation"]["args"]["amount"] = node!({"kind":"Constant","args":4});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("{r}"), "{text}");
     assert!(
@@ -458,7 +458,7 @@ fn selected_counter_grant_prints_the_edited_holders_life_loss() {
     let mut frame = expected("Olinda the Oblivious");
     frame[0]["args"]["body"]["instructions"][2]["args"]["operation"]["args"]["changes"][0]["args"]
         ["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"Constant","args":5});
+        node!({"kind":"Constant","args":5});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("5 life") || text.contains("five life"),
@@ -479,12 +479,12 @@ fn granted_destroy_success_uses_the_holder_and_its_controller() {
         assert_eq!(destroyed.len(), 1);
         assert_eq!(
             destroyed[0]["objects"],
-            json!({"kind":"One","args":{"kind":"Source"}})
+            node!({"kind":"One","args":{"kind":"Source"}})
         );
-        assert_eq!(damage[0]["source"], json!({"kind":"Source"}));
+        assert_eq!(damage[0]["source"], node!({"kind":"Source"}));
         assert_eq!(
             damage[0]["recipients"],
-            json!({"kind":"Players","args":{"kind":"One","args":{"kind":"AbilityController"}}})
+            node!({"kind":"Players","args":{"kind":"One","args":{"kind":"AbilityController"}}})
         );
     }
 }
@@ -494,9 +494,9 @@ fn later_target_prints_its_edited_kind_and_damage_without_moving_the_capture() {
     let mut frame = expected("Swooping Pteranodon");
     let future = &mut frame[2]["args"]["body"]["instructions"][3]["args"]["operation"]["args"];
     assert_eq!(future["announcement"]["targets"][0]["slot"], 1);
-    future["announcement"]["targets"][0]["filter"] = json!({"kind":"CardType","args":"Artifact"});
+    future["announcement"]["targets"][0]["filter"] = node!({"kind":"CardType","args":"Artifact"});
     future["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] =
-        json!({"kind":"Constant","args":5});
+        node!({"kind":"Constant","args":5});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("target artifact"), "{text}");
     assert!(
@@ -530,8 +530,8 @@ fn sacrifice_count_prints_changed_food_filter_keywords_and_receipt_stats() {
         let instructions =
             &mut frame[1]["args"]["body"]["instructions"][0]["args"]["body"]["instructions"];
         instructions[0]["args"]["operation"]["args"]["objects"]["args"]["filter"] =
-            json!({"kind":"Subtype","args":"Treasure"});
-        let receipt = json!({"kind":"CountObjects","args":{"kind":"Transition","args":{
+            node!({"kind":"Subtype","args":"Treasure"});
+        let receipt = node!({"kind":"CountObjects","args":{"kind":"Transition","args":{
             "result":instructions[0]["args"]["result"],"phase":"Before"
         }}});
         let changes = &mut instructions[1]["args"]["operation"]["args"]["body"]["instructions"][0]
@@ -539,15 +539,15 @@ fn sacrifice_count_prints_changed_food_filter_keywords_and_receipt_stats() {
         changes[0]["args"]["power"] = if counted {
             receipt.clone()
         } else {
-            json!({"kind":"Constant","args":2})
+            node!({"kind":"Constant","args":2})
         };
         changes[0]["args"]["toughness"] = if counted {
             receipt
         } else {
-            json!({"kind":"Constant","args":1})
+            node!({"kind":"Constant","args":1})
         };
-        changes[1]["args"] = json!({"kind":"Haste"});
-        changes[2]["args"] = json!({"kind":"Vigilance"});
+        changes[1]["args"] = node!({"kind":"Haste"});
+        changes[2]["args"] = node!({"kind":"Vigilance"});
         let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
         assert!(
             text.contains("treasures") && text.contains("haste") && text.contains("vigilance"),
@@ -564,7 +564,7 @@ fn sacrifice_count_prints_changed_food_filter_keywords_and_receipt_stats() {
 fn sacrifice_receipt_after_a_draw_never_binds_the_callback_to_the_draw() {
     let mut frame = expected("Campsite Cuisine");
     frame[1]["args"]["body"]["instructions"].as_array_mut().unwrap().insert(0,
-        json!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
+        node!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}
         }}}}));
     let case = cases()
@@ -597,13 +597,13 @@ fn later_target_in_a_granted_trigger_keeps_the_named_creator() {
         assert_eq!(damage.len(), 1);
         assert_eq!(
             damage[0]["recipients"],
-            json!({"kind":"Objects","args":{"kind":"One","args":{"kind":"GrantingObject"}}})
+            node!({"kind":"Objects","args":{"kind":"One","args":{"kind":"GrantingObject"}}})
         );
         let mut future = Vec::new();
         visit(&frame, "CreateTrigger", &mut future);
         assert_eq!(
             future[0]["announcement"]["targets"][0]["filter"],
-            json!({"kind":"CardType","args":"Land"})
+            node!({"kind":"CardType","args":"Land"})
         );
     }
 }
@@ -611,12 +611,12 @@ fn later_target_in_a_granted_trigger_keeps_the_named_creator() {
 #[test]
 fn paid_copy_return_prints_changed_target_duration_and_controller() {
     let mut frame = expected("Identity Thief");
-    frame[0]["args"]["announcement"]["targets"][0]["filter"]["args"][0]["args"] = json!("Artifact");
+    frame[0]["args"]["announcement"]["targets"][0]["filter"]["args"][0]["args"] = node!("Artifact");
     let branch = &mut frame[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"];
-    branch[0]["args"]["operation"]["args"]["duration"] = json!("EndOfCombat");
+    branch[0]["args"]["operation"]["args"]["duration"] = node!("EndOfCombat");
     branch[1]["args"]["operation"]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
         ["destination"]["Battlefield"]["controller"] =
-        json!({"Player":{"kind":"AbilityController"}});
+        node!({"Player":{"kind":"AbilityController"}});
     let text = printed(&frame).to_lowercase();
     assert!(
         text.contains("artifact")
@@ -637,15 +637,15 @@ fn paid_copy_return_after_a_draw_or_payment_retains_its_own_receipt() {
         .find(|c| c["name"] == "Identity Thief")
         .unwrap();
     for payment in [false, true] {
-        let draw = json!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
+        let draw = node!({"kind":"Effect","args":{"result":999u32,"operation":{"kind":"Draw","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}
         }}}});
         let prefix = if payment {
             vec![
-                json!({"kind":"Effect","args":{"result":777u32,"operation":{"kind":"PayCost","args":{
+                node!({"kind":"Effect","args":{"result":777u32,"operation":{"kind":"PayCost","args":{
                     "player":{"kind":"AbilityController"},"cost":{"parts":[{"Mana":[{"Generic":1}]}]},"optional":true
                 }}}}),
-                json!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":777u32},
+                node!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":777u32},
                 "then":{"instructions":[draw]},"otherwise":{"instructions":[]}}}),
             ]
         } else {
@@ -674,15 +674,15 @@ fn paid_copy_return_after_a_draw_or_payment_retains_its_own_receipt() {
 fn cycling_and_per_opponent_targets_print_the_edited_filters() {
     let mut wave = expected("Dismantling Wave");
     wave[0]["args"]["announcement"]["targets"][0]["filter"] =
-        json!({"kind":"CardType","args":"Creature"});
+        node!({"kind":"CardType","args":"Creature"});
     let text = printed_types(&wave, &["Sorcery"]).to_lowercase();
     assert!(text.contains("target creature"), "{text}");
 
     let mut drift = expected("Astral Drift");
     drift[0]["args"]["ability"]["args"]["announcement"]["targets"][0]["filter"] =
-        json!({"kind":"CardType","args":"Artifact"});
+        node!({"kind":"CardType","args":"Artifact"});
     drift[1]["args"]["announcement"]["targets"][0]["filter"] =
-        json!({"kind":"CardType","args":"Artifact"});
+        node!({"kind":"CardType","args":"Artifact"});
     let text = printed_types(&drift, &["Enchantment"]).to_lowercase();
     assert!(text.contains("target artifact"), "{text}");
 }
@@ -699,20 +699,20 @@ fn granted_per_opponent_targets_use_the_holders_controller_and_own_announcement(
         let spec = &granted[0]["announcement"]["targets"][0];
         assert_eq!(
             spec["count"],
-            json!({"PerPlayer":{
+            node!({"PerPlayer":{
                 "players":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}},
                 "each":{"UpTo":{"kind":"Constant","args":1}}
             }})
         );
         assert_eq!(spec["slot"], 0);
-        assert_eq!(spec["filter"], json!({"kind":"CardType","args":"Artifact"}));
+        assert_eq!(spec["filter"], node!({"kind":"CardType","args":"Artifact"}));
         assert_eq!(
             frame[0]["args"]["announcement"]["targets"][0]["filter"],
-            json!({"kind":"CardType","args":"Creature"})
+            node!({"kind":"CardType","args":"Creature"})
         );
         assert_eq!(
             granted[0]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"],
-            json!({"kind":"Targets","args":0})
+            node!({"kind":"Targets","args":0})
         );
     }
 }
@@ -721,7 +721,7 @@ fn granted_per_opponent_targets_use_the_holders_controller_and_own_announcement(
 fn named_player_hand_entry_prints_the_edited_card_filter() {
     let mut frame = expected("Braids, Conjurer Adept");
     frame[0]["args"]["body"]["instructions"][0]["args"]["body"]["instructions"][0]["args"]["operation"]
-        ["args"]["objects"]["args"]["filter"] = json!({"kind":"CardType","args":"Enchantment"});
+        ["args"]["objects"]["args"]["filter"] = node!({"kind":"CardType","args":"Enchantment"});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("enchantment card"), "{text}");
 }
@@ -730,9 +730,9 @@ fn named_player_hand_entry_prints_the_edited_card_filter() {
 fn unsuspecting_prints_changed_grant_and_static_stats() {
     let mut frame = expected("Airtight Alibi");
     frame[2]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["changes"][0]["args"] =
-        json!({"kind":"Vigilance"});
-    frame[3]["args"]["changes"][0]["args"]["power"] = json!({"kind":"Constant","args":1});
-    frame[3]["args"]["changes"][0]["args"]["toughness"] = json!({"kind":"Constant","args":3});
+        node!({"kind":"Vigilance"});
+    frame[3]["args"]["changes"][0]["args"]["power"] = node!({"kind":"Constant","args":1});
+    frame[3]["args"]["changes"][0]["args"]["toughness"] = node!({"kind":"Constant","args":3});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
     assert!(
         text.contains("vigilance") && text.contains("+1/+3"),
@@ -754,19 +754,19 @@ fn named_player_choice_in_a_granted_trigger_uses_the_upkeep_player() {
             continue;
         }
         direct = true;
-        assert_eq!(first["args"]["decider"], json!({"kind":"EventSubject"}));
+        assert_eq!(first["args"]["decider"], node!({"kind":"EventSubject"}));
         let body = &first["args"]["body"]["instructions"];
         let choice = &body[0]["args"]["operation"]["args"];
-        assert_eq!(choice["player"], json!({"kind":"EventSubject"}));
+        assert_eq!(choice["player"], node!({"kind":"EventSubject"}));
         assert_eq!(
             choice["objects"]["args"]["scope"],
-            json!({"Players":{
+            node!({"Players":{
                 "zone":"Hand","players":{"kind":"One","args":{"kind":"EventSubject"}}
             }})
         );
         assert_eq!(
             body[1]["args"]["operation"]["args"]["destination"]["Battlefield"]["controller"],
-            json!({"Player":{"kind":"EventSubject"}})
+            node!({"Player":{"kind":"EventSubject"}})
         );
     }
     assert!(direct);
@@ -784,11 +784,11 @@ fn granted_unsuspecting_keeps_the_named_creator_separate_from_the_holder() {
         assert_eq!(actions[0]["action"], "Unsuspect");
         assert_eq!(
             actions[0]["objects"],
-            json!({"kind":"One","args":{"kind":"GrantingObject"}})
+            node!({"kind":"One","args":{"kind":"GrantingObject"}})
         );
         assert_eq!(
             actions[0]["actor"],
-            json!({"kind":"One","args":{"kind":"AbilityController"}})
+            node!({"kind":"One","args":{"kind":"AbilityController"}})
         );
     }
 }
@@ -980,3 +980,5 @@ mod recursive_lists;
 
 #[cfg(feature = "compiled-grammar")]
 mod compiled_full;
+
+mod semantic_values;

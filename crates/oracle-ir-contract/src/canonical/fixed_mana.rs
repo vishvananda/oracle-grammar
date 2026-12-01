@@ -1,7 +1,7 @@
 //! One unobserved, simultaneous literal mana action can address All directly.
 use super::walk::{Uses, lossless};
 use crate::ir::{Expr, Instruction, ManaColor, ManaProduction, Operation, PlayerRef, PlayerSet};
-use serde_json::Value;
+use crate::value::Value;
 
 fn fixed(mana: &ManaProduction, depth: usize) -> bool {
     if depth > 32 {
@@ -162,7 +162,7 @@ pub(super) fn bundle(value: &mut Value, tracing: bool) -> bool {
     let Some(normalized) = literal(&typed) else {
         return false;
     };
-    let normalized = serde_json::to_value(normalized).expect("literal mana serialization");
+    let normalized = crate::value::to_value(normalized).expect("literal mana serialization");
     if *value == normalized {
         return false;
     }

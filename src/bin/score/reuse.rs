@@ -8,11 +8,11 @@
 //! writes the counts.
 use super::{Judged, Options, Score};
 use oracle_ir_grammar::engine::Engine;
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::print_reuse::{Changes, Saved};
 use oracle_ir_grammar::print_trace;
 use rustc_hash::FxHashMap as HashMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use std::hash::Hasher;
 use std::io::{BufRead, Write};
 use std::sync::Mutex;
@@ -524,7 +524,7 @@ impl<'a> Previous<'a> {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut carried = tally.carried.clone();
         carried.sort_unstable();
-        let report = json!({
+        let report = node!({
             "mode": if self.mode == Mode::On { "on" } else { "shadow" },
             "changes": self.changes.summary,
             "reused": tally.reused,
@@ -546,7 +546,7 @@ impl<'a> Previous<'a> {
 
 /// Report a previous run that cannot lend rows; every card is printed.
 pub(super) fn unavailable(path: &str, why: &str) -> Result<(), String> {
-    let report = json!({"unavailable": why, "reused": 0});
+    let report = node!({"unavailable": why, "reused": 0});
     std::fs::write(path, format!("{report}\n")).map_err(|e| e.to_string())
 }
 

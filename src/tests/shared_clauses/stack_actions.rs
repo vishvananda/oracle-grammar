@@ -20,12 +20,12 @@ fn a_countered_spell_goes_where_the_next_sentence_says() {
         (
             "Counter target spell. If that spell is countered this way, exile it instead of \
              putting it into its owner's graveyard.",
-            json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}),
+            node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}),
         ),
         (
             "Counter target spell. If that spell is countered this way, put it on top of its \
              owner's library instead of into that player's graveyard.",
-            json!({"Library":{"position":"Top","order":"DestinationDefault",
+            node!({"Library":{"position":"Top","order":"DestinationDefault",
                 "arrival":{"counters":[],"states":[]}}}),
         ),
     ] {

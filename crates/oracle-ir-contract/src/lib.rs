@@ -26,6 +26,7 @@ pub mod semantics;
 pub mod source_values;
 pub mod subtype;
 pub mod validate;
+pub mod value;
 
 #[cfg(test)]
 extern crate self as mtgish_ast;

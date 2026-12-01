@@ -3,9 +3,9 @@ use super::{entry_payloads::Region, *};
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     if owner == "EventChange::Entry" {
         let state: EntryState =
-            serde_json::from_value(value["Entry"].clone()).map_err(|e| e.to_string())?;
+            crate::value::from_value(&value["Entry"]).map_err(|e| e.to_string())?;
         value["Entry"] =
-            serde_json::to_value(crate::movement::battlefield_state_from_parts(&state)?)
+            crate::value::to_value(crate::movement::battlefield_state_from_parts(&state)?)
                 .map_err(|e| e.to_string())?;
         return Ok(vec![]);
     }
@@ -17,9 +17,9 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             | "Operation::Populate"
     ) {
         let entry: EntrySpec =
-            serde_json::from_value(value["args"]["entry"].clone()).map_err(|e| e.to_string())?;
+            crate::value::from_value(&value["args"]["entry"]).map_err(|e| e.to_string())?;
         value["args"]["entry"] =
-            serde_json::to_value(crate::movement::battlefield_from_parts(&entry)?)
+            crate::value::to_value(crate::movement::battlefield_from_parts(&entry)?)
                 .map_err(|e| e.to_string())?;
         return Ok(vec![]);
     }
@@ -38,24 +38,22 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         owner.split("::").nth(1).unwrap()
     };
     let args = &value[key];
-    let entry: EntrySpec =
-        serde_json::from_value(args["entry"].clone()).map_err(|e| e.to_string())?;
+    let entry: EntrySpec = crate::value::from_value(&args["entry"]).map_err(|e| e.to_string())?;
     let at = format!("{path}/{key}");
     let dest_path = format!("{at}/destination");
     let entry_path = format!("{at}/entry");
     let terms_path = format!("{at}/terms");
     let qualifiers_path = format!("{at}/qualifiers");
-    let mut output = serde_json::Map::new();
+    let mut output = crate::value::Map::new();
     let mut moves = vec![];
     for field in fields {
         output.insert((*field).into(), args[*field].clone());
         moves.push((format!("{at}/{field}"), format!("{at}/{field}")));
     }
     if owner == "Operation::Conjure" {
-        let zone: EventZone =
-            serde_json::from_value(args["zone"].clone()).map_err(|e| e.to_string())?;
+        let zone: EventZone = crate::value::from_value(&args["zone"]).map_err(|e| e.to_string())?;
         let spot: Option<ConjureSpot> =
-            serde_json::from_value(args["spot"].clone()).map_err(|e| e.to_string())?;
+            crate::value::from_value(&args["spot"]).map_err(|e| e.to_string())?;
         let transfer = crate::movement::conjure_from_parts(
             &zone,
             &spot,
@@ -64,15 +62,15 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         )?;
         output.insert(
             "destination".into(),
-            serde_json::to_value(transfer.destination).map_err(|e| e.to_string())?,
+            crate::value::to_value(transfer.destination).map_err(|e| e.to_string())?,
         );
         moves.extend(transfer.moves);
     } else {
         let destination: Destination =
-            serde_json::from_value(args["destination"].clone()).map_err(|e| e.to_string())?;
+            crate::value::from_value(&args["destination"]).map_err(|e| e.to_string())?;
         let ordinary = owner == "Operation::Move";
         let terms: MovementTerms = if ordinary {
-            serde_json::from_value(args["terms"].clone()).map_err(|e| e.to_string())?
+            crate::value::from_value(&args["terms"]).map_err(|e| e.to_string())?
         } else {
             MovementTerms::default()
         };
@@ -99,12 +97,12 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         )?;
         output.insert(
             "destination".into(),
-            serde_json::to_value(transfer.destination).map_err(|e| e.to_string())?,
+            crate::value::to_value(transfer.destination).map_err(|e| e.to_string())?,
         );
         if ordinary {
             output.insert(
                 "qualifiers".into(),
-                serde_json::to_value(transfer.qualifiers).map_err(|e| e.to_string())?,
+                crate::value::to_value(transfer.qualifiers).map_err(|e| e.to_string())?,
             );
         }
         moves.extend(transfer.moves);

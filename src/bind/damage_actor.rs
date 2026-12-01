@@ -1,6 +1,6 @@
 //! A leading bare literal possessive stat names the written damage actor.
 use super::{Found, Scope, Step, references::TargetIntroduction, symbol_name};
-use serde_json::Value;
+use crate::model::value::Value;
 
 impl Scope {
     pub(super) fn damage_pronoun(
@@ -26,7 +26,7 @@ impl Scope {
             return Ok(actor);
         }
         if name == "it" && recently_counted_source(root, &item.path) {
-            return Ok(serde_json::json!({"kind":"Source"}));
+            return Ok(crate::model::value::node!({"kind":"Source"}));
         }
         let before = prior_targets.before(&item.path, self);
         let it = before.object_pronoun(
@@ -36,7 +36,7 @@ impl Scope {
             && matches!(it["kind"].as_str(), Some("Source" | "EventSubject"))
             && own_blocked_damage(root, &item.path)
         {
-            return Ok(serde_json::json!({"kind":"BlockPair","args":"Attacker"}));
+            return Ok(crate::model::value::node!({"kind":"BlockPair","args":"Attacker"}));
         }
         Ok(super::card_receipt::nearer_pronoun(
             it, root, &item.path, before, introduced,
@@ -124,7 +124,7 @@ pub(super) fn reference(
     let mut actor =
         super::references::bound_reference(&operation["args"]["source"], introduced, target_base)?;
     super::filters::strip(&mut actor);
-    let typed = serde_json::from_value::<crate::model::ir::ObjectRef>(actor.clone())
+    let typed = crate::model::value::from_value::<crate::model::ir::ObjectRef>(&actor)
         .map_err(|why| format!("damage actor must already be bound: {why}"))?;
     // A moved object's current incarnation and the announced target's LKI
     // require a separate contract. Keep legacy binding for result actors.
@@ -246,7 +246,7 @@ fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn input(source: Value, amount: Value) -> (Value, Vec<Step>) {
         fn find(value: &Value, path: &mut Vec<Step>) -> Option<Vec<Step>> {
@@ -276,7 +276,7 @@ mod tests {
             }
             None
         }
-        let root = json!({"kind":"DealDamage","args":{"source":source,"amount":amount}});
+        let root = node!({"kind":"DealDamage","args":{"source":source,"amount":amount}});
         let path = find(
             &root["args"]["amount"],
             &mut vec![Step::Key("args".into()), Step::Key("amount".into())],
@@ -285,23 +285,23 @@ mod tests {
         (root, path)
     }
     fn property() -> Value {
-        json!({"kind":"ObjectProperty","args":{"object":{"$sym":"it","args":[]},
+        node!({"kind":"ObjectProperty","args":{"object":{"$sym":"it","args":[]},
             "property":"Power","information":"CurrentOrLastKnown"}})
     }
     fn literal(value: Value) -> Value {
-        json!({"$sym":"its_stat","args":[value]})
+        node!({"$sym":"its_stat","args":[value]})
     }
     fn leading(value: Value) -> Value {
-        json!({"$sym":"damage_actor_value","args":[value]})
+        node!({"$sym":"damage_actor_value","args":[value]})
     }
 
     #[test]
     fn actual_source_holder_granter_and_shifted_target_are_preserved() {
         for actor in [
-            json!({"kind":"Source"}),
-            json!({"kind":"GrantingObject"}),
-            json!({"kind":"EventSubject"}),
-            json!({"kind":"Target","args":{"slot":1,"index":0}}),
+            node!({"kind":"Source"}),
+            node!({"kind":"GrantingObject"}),
+            node!({"kind":"EventSubject"}),
+            node!({"kind":"Target","args":{"slot":1,"index":0}}),
         ] {
             let (root, path) = input(actor.clone(), leading(literal(property())));
             assert_eq!(reference(&root, &path, &[], 0).unwrap(), Some(actor));
@@ -311,7 +311,7 @@ mod tests {
     #[test]
     fn movement_result_actors_keep_existing_pronoun_binding() {
         for phase in ["Before", "After"] {
-            let actor = json!({"kind":"Result","args":{
+            let actor = node!({"kind":"Result","args":{
                 "result":0,"phase":phase,"index":0}});
             let (root, path) = input(actor, leading(literal(property())));
             assert_eq!(reference(&root, &path, &[], 0).unwrap(), None);
@@ -320,13 +320,13 @@ mod tests {
 
     #[test]
     fn pending_source_target_uses_its_assigned_shifted_address_once() {
-        let spec = json!({"slot":{"$sym":"slot","args":[]},"filter":{"kind":"Any"}});
-        let source = json!({"kind":"Target","args":{"slot":{"$sym":"target","at":4,"args":[spec]},"index":0}});
-        let introduced = vec![((4, spec.to_string()), 0)];
+        let spec = node!({"slot":{"$sym":"slot","args":[]},"filter":{"kind":"Any"}});
+        let source = node!({"kind":"Target","args":{"slot":{"$sym":"target","at":4,"args":[spec]},"index":0}});
+        let introduced = vec![((4, spec.clone()), 0)];
         let (root, path) = input(source, leading(literal(property())));
         assert_eq!(
             reference(&root, &path, &introduced, 1).unwrap(),
-            Some(json!({"kind":"Target","args":{"slot":1,"index":0}}))
+            Some(node!({"kind":"Target","args":{"slot":1,"index":0}}))
         );
     }
 
@@ -336,11 +336,11 @@ mod tests {
             leading(property()),
             literal(property()),
             leading(
-                json!({"kind":"Add","args":[literal(property()),{"kind":"Constant","args":1}]}),
+                node!({"kind":"Add","args":[literal(property()),{"kind":"Constant","args":1}]}),
             ),
-            leading(json!({"kind":"CountObjects","args":{"filter":literal(property())}})),
+            leading(node!({"kind":"CountObjects","args":{"filter":literal(property())}})),
         ] {
-            let (root, path) = input(json!({"kind":"Source"}), amount);
+            let (root, path) = input(node!({"kind":"Source"}), amount);
             assert_eq!(reference(&root, &path, &[], 0).unwrap(), None);
         }
     }
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn unresolved_actor_is_refused_instead_of_defaulting_to_source() {
         let (root, path) = input(
-            json!({"$sym":"self","args":[]}),
+            node!({"$sym":"self","args":[]}),
             leading(literal(property())),
         );
         assert!(
@@ -359,7 +359,7 @@ mod tests {
     }
     fn deep(mut root: Value, mut path: Vec<Step>) -> (Value, Vec<Step>) {
         for _ in 0..130 {
-            root = json!({"wrapper":root});
+            root = node!({"wrapper":root});
             path.insert(0, Step::Key("wrapper".into()));
         }
         assert!(path.len() > 128);
@@ -375,16 +375,16 @@ mod tests {
     #[test]
     fn deep_non_damage_composite_with_the_same_suffix_is_unchanged() {
         let amount =
-            json!({"kind":"Add","args":[literal(property()),{"kind":"Constant","args":1}]});
-        let (mut root, path) = input(json!({"kind":"Source"}), amount);
-        root["kind"] = json!("GainLife");
+            node!({"kind":"Add","args":[literal(property()),{"kind":"Constant","args":1}]});
+        let (mut root, path) = input(node!({"kind":"Source"}), amount);
+        root["kind"] = node!("GainLife");
         let (root, path) = deep(root, path);
         assert_eq!(reference(&root, &path, &[], 0).unwrap(), None);
     }
 
     #[test]
     fn depth_bound_still_applies_to_the_exact_actor_annotation_intersection() {
-        let (root, path) = input(json!({"kind":"Source"}), leading(literal(property())));
+        let (root, path) = input(node!({"kind":"Source"}), leading(literal(property())));
         let (root, path) = deep(root, path);
         assert!(
             reference(&root, &path, &[], 0)

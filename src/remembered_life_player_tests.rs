@@ -1,6 +1,6 @@
 //! The target is remembered by the entry ability, not inferred from the leave event.
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::Value;
+use crate::model::value::Value;
 fn engine() -> &'static Engine {
     crate::test_support::engine()
 }

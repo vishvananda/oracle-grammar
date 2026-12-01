@@ -4,12 +4,12 @@ use super::{
     trace,
     walk::{Uses, Visit, Walker, lossless},
 };
+use crate::value::{Value, node};
 use crate::{ir::Instruction, ir_schema::Ty};
-use serde_json::{Value, json};
 
 fn max_one(count: &Value) -> bool {
-    (count["AsManyAsCan"] == json!({"kind":"Constant","args":1}))
-        || (count["UpTo"] == json!({"kind":"Constant","args":1}))
+    (count["AsManyAsCan"] == node!({"kind":"Constant","args":1}))
+        || (count["UpTo"] == node!({"kind":"Constant","args":1}))
 }
 
 pub(super) fn may_need(op: &Value) -> bool {
@@ -72,7 +72,7 @@ fn direct_program(
         || selection["kind"] != "ChooseObjects"
         || args["player"]["kind"] != "AbilityController"
         || !max_one(&args["count"])
-        || args["constraints"] != json!([])
+        || args["constraints"] != node!([])
         || args["objects"]["kind"] != "Zone"
         || args["objects"]["args"]["scope"]["Shared"] != "Battlefield"
         || args["objects"]["args"]["kind"] != "Permanent"
@@ -103,7 +103,7 @@ fn direct_program(
     let mut combined = counter.clone();
     let placement = &mut combined["args"]["operation"]["args"]["placements"][0];
     placement["recipients"]["args"] = args["objects"].clone();
-    placement["selection"] = json!({"player":args["player"],"count":args["count"]});
+    placement["selection"] = node!({"player":args["player"],"count":args["count"]});
     Some((combined, grant))
 }
 
@@ -137,7 +137,7 @@ fn grant_selected(counter: &Value, grant: &mut Value, tracing: bool) -> bool {
         return false;
     }
     grant["args"]["operation"]["args"]["affected"]["Objects"] =
-        json!({"kind":"Selected","args":label});
+        node!({"kind":"Selected","args":label});
     true
 }
 
@@ -152,7 +152,7 @@ pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> boo
         {
             if shares_grant {
                 after[1]["args"]["operation"]["args"]["affected"]["Objects"] =
-                    json!({"kind":"Selected","args":combined["args"]["result"]});
+                    node!({"kind":"Selected","args":combined["args"]["result"]});
             }
             after[0] = combined.take();
             items.remove(i - 1);
@@ -216,7 +216,7 @@ impl Visit for PrintSites {
                             "{path}/instructions/{}/args/operation/args/affected/Objects",
                             i + 1
                         ),
-                        json!({"kind":"Affected","args":result}),
+                        node!({"kind":"Affected","args":result}),
                     ));
                 }
             }

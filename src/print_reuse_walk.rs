@@ -2,10 +2,10 @@
 //! own nodes and, through its holes and splices, what the children bound to them
 //! print. A symbol the printer looks through keeps what it matches.
 use crate::grammar::RuleId;
+use crate::model::value::Value;
 use crate::pattern::{Item, Pattern, passes_through};
 use crate::print_trace::{ELEMENT, FEATURE_DEPTH, feature_key, node_tag};
 use rustc_hash::FxHashMap as HashMap;
-use serde_json::Value;
 use std::rc::Rc;
 
 /// The most transparent symbols a required node may sit under; past them a symbol

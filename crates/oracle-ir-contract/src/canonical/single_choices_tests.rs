@@ -3,11 +3,11 @@ use crate::{ir::*, validate};
 
 fn ability(count: Value, phase: &str, index: u32, selected: bool) -> Value {
     let objects = if selected {
-        json!({"kind":"Selected","args":7})
+        node!({"kind":"Selected","args":7})
     } else {
-        json!({"kind":"One","args":{"kind":"Result","args":{"result":7,"phase":phase,"index":index}}})
+        node!({"kind":"One","args":{"kind":"Result","args":{"result":7,"phase":phase,"index":index}}})
     };
-    json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
+    node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
         {"kind":"Effect","args":{"result":7,"operation":{"kind":"ChooseObjects","args":{
             "player":{"kind":"AbilityController"},"objects":{"kind":"Zone","args":{
                 "scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}},
@@ -17,18 +17,18 @@ fn ability(count: Value, phase: &str, index: u32, selected: bool) -> Value {
     ]}}})
 }
 fn compared(value: Value) -> Value {
-    let mut value = json!([value]);
+    let mut value = node!([value]);
     semantic_abilities(&mut value).unwrap();
     value
 }
 fn valid(value: &Value) -> bool {
-    validate::validate_ability(&serde_json::from_value::<Ability>(value.clone()).unwrap()).is_ok()
+    validate::validate_ability(&crate::value::from_value::<Ability>(&value).unwrap()).is_ok()
 }
 
 #[test]
 fn a_maximum_one_choice_and_its_direct_after_reference_name_the_selected_identities() {
     for kind in ["Exactly", "UpTo", "AsManyAsCan"] {
-        let count = json!({kind:{"kind":"Constant","args":1}});
+        let count = node!({kind:{"kind":"Constant","args":1}});
         let a = ability(count.clone(), "After", 0, false);
         assert!(valid(&a));
         let normalized = compared(a.clone());
@@ -44,7 +44,7 @@ fn a_maximum_one_choice_and_its_direct_after_reference_name_the_selected_identit
                 ["kind"],
             "One"
         );
-        let mut authored = json!([a]);
+        let mut authored = node!([a]);
         reduced(&mut authored).unwrap();
         assert_eq!(
             authored[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["objects"]
@@ -56,27 +56,27 @@ fn a_maximum_one_choice_and_its_direct_after_reference_name_the_selected_identit
 
 #[test]
 fn before_nonzero_plural_and_nonadjacent_queries_keep_their_own_meanings() {
-    let plural = json!([ability(
-        json!({"UpTo":{"kind":"Constant","args":2}}),
+    let plural = node!([ability(
+        node!({"UpTo":{"kind":"Constant","args":2}}),
         "After",
         0,
         true
     )]);
     assert!(immediate_parameter_print_views(&plural).unwrap().is_empty());
     for (number, phase, index) in [(2, "After", 0), (1, "Before", 0), (1, "After", 1)] {
-        let count = json!({"AsManyAsCan":{"kind":"Constant","args":number}});
+        let count = node!({"AsManyAsCan":{"kind":"Constant","args":number}});
         assert_ne!(
             compared(ability(count.clone(), phase, index, false)),
             compared(ability(count, phase, index, true))
         );
     }
     let mut a = ability(
-        json!({"Exactly":{"kind":"Constant","args":1}}),
+        node!({"Exactly":{"kind":"Constant","args":1}}),
         "After",
         0,
         false,
     );
-    a["args"]["body"]["instructions"].as_array_mut().unwrap().insert(1,json!({"kind":"Effect","args":{
+    a["args"]["body"]["instructions"].as_array_mut().unwrap().insert(1,node!({"kind":"Effect","args":{
         "result":8,"operation":{"kind":"GainLife","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}}}}}));
     assert!(valid(&a));
     assert_eq!(
@@ -88,15 +88,15 @@ fn before_nonzero_plural_and_nonadjacent_queries_keep_their_own_meanings() {
 #[test]
 fn local_iteration_choices_are_single_but_exported_gathered_sets_are_not() {
     let sample = ability(
-        json!({"AsManyAsCan":{"kind":"Constant","args":1}}),
+        node!({"AsManyAsCan":{"kind":"Constant","args":1}}),
         "After",
         0,
         false,
     );
-    let loop_instruction = json!({"kind":"ForEachPlayer","args":{"players":{"kind":"All"},"binding":3,
+    let loop_instruction = node!({"kind":"ForEachPlayer","args":{"players":{"kind":"All"},"binding":3,
         "starting_with":null,"in_chosen_direction":false,"body":sample["args"]["body"]}});
     let mut a = sample.clone();
-    a["args"]["body"]["instructions"] = json!([loop_instruction]);
+    a["args"]["body"]["instructions"] = node!([loop_instruction]);
     assert!(valid(&a));
     let normalized = compared(a);
     assert!(valid(&normalized[0]));
@@ -110,7 +110,7 @@ fn local_iteration_choices_are_single_but_exported_gathered_sets_are_not() {
         .as_array_mut()
         .unwrap()
         .remove(0);
-    gather = json!({"kind":"ForEachPlayer","args":{"players":{"kind":"All"},"binding":3,
+    gather = node!({"kind":"ForEachPlayer","args":{"players":{"kind":"All"},"binding":3,
         "starting_with":null,"in_chosen_direction":false,"body":{"instructions":[gather]}}});
     a["args"]["body"]["instructions"]
         .as_array_mut()
@@ -126,8 +126,8 @@ fn a_selected_reference_moves_its_original_result_id_site_without_cloning() {
         serde_json::from_str(include_str!("../fixtures/extraction-190.json")).unwrap();
     let mut card = crate::migrate::read_json(&packet["records"][0]["card"].to_string()).unwrap();
     card.faces[0].abilities = vec![
-        serde_json::from_value(ability(
-            json!({"UpTo":{"kind":"Constant","args":1}}),
+        crate::value::from_value(ability(
+            node!({"UpTo":{"kind":"Constant","args":1}}),
             "After",
             0,
             false,
@@ -137,7 +137,7 @@ fn a_selected_reference_moves_its_original_result_id_site_without_cloning() {
     validate::unified(&card).unwrap();
     let mapped = mapped_unified(&card).unwrap();
     assert_eq!(
-        serde_json::to_value(mapped.card).unwrap()["faces"][0]["abilities"][0]["args"]["body"]["instructions"]
+        crate::value::to_value(mapped.card).unwrap()["faces"][0]["abilities"][0]["args"]["body"]["instructions"]
             [1]["args"]["operation"]["args"]["objects"]["kind"],
         "Selected"
     );
@@ -145,16 +145,16 @@ fn a_selected_reference_moves_its_original_result_id_site_without_cloning() {
 
 #[test]
 fn malformed_program_shapes_supply_no_choice_or_capture_print_proof() {
-    for body in [json!(1), json!(null), json!([])] {
+    for body in [node!(1), node!(null), node!([])] {
         let mut a = ability(
-            json!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
             "After",
             0,
             true,
         );
         a["args"]["body"] = body;
         assert!(
-            immediate_parameter_print_views(&json!([a]))
+            immediate_parameter_print_views(&node!([a]))
                 .unwrap()
                 .is_empty()
         );

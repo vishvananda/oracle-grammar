@@ -4,7 +4,7 @@ use super::{
     walk::{Uses, lossless},
 };
 use crate::ir::Instruction;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 const LOSE_LIFE: u8 = 1;
 const LOSE_GAME: u8 = 2;
@@ -21,18 +21,18 @@ fn dimensions(change: &Value) -> Option<u8> {
     let permission = &rule["PlayPermission"];
     if rule["Prohibit"] == "LoseLife" {
         Some(LOSE_LIFE)
-    } else if rule["Prohibit"] == json!({"LoseGame":{"reason":null}}) {
+    } else if rule["Prohibit"] == node!({"LoseGame":{"reason":null}}) {
         Some(LOSE_GAME)
     } else if rule["Prohibit"] == "WinGame" {
         Some(WIN_GAME)
-    } else if permission["origins"] == json!(["Exile"])
+    } else if permission["origins"] == node!(["Exile"])
         && permission["action"] == "Either"
-        && permission["filter"] == json!({"kind":"Any"})
+        && permission["filter"] == node!({"kind":"Any"})
         && permission["cards"]["kind"] == "Transition"
         && permission["cards"]["args"]["phase"] == "After"
     {
         Some(PLAY_EXILE)
-    } else if rule["AdditionalLandPlays"] == json!({"Exactly":{"kind":"Constant","args":1}}) {
+    } else if rule["AdditionalLandPlays"] == node!({"Exactly":{"kind":"Constant","args":1}}) {
         Some(EXTRA_LAND)
     } else {
         None
@@ -43,7 +43,7 @@ fn effect(instruction: &Value) -> Option<&Value> {
     let operation = &instruction["args"]["operation"];
     (instruction["kind"] == "Effect"
         && operation["kind"] == "CreateContinuousEffect"
-        && operation["args"]["source"] == json!({"kind":"Source"})
+        && operation["args"]["source"] == node!({"kind":"Source"})
         && operation["args"]["affected"].get("Players").is_some()
         && operation["args"]["duration"] == "EndOfTurn"
         && operation["args"]["evaluation"] == "LiveObjects")

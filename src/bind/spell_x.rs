@@ -4,8 +4,8 @@
 use crate::model::ir::{
     Ability, Condition, Cost, Expr, Information, ObjectRef, Operation, Property,
 };
+use crate::model::value::Value;
 use crate::model::visit::{VisitorMut, WalkMut};
-use serde_json::Value;
 
 pub(crate) fn lower(value: &mut Value) -> Result<(), String> {
     if let Some(native) = transformed(value, Form::Bound)? {
@@ -46,12 +46,12 @@ fn transformed(value: &Value, form: Form) -> Result<Option<Value>, String> {
     if !contains(value, form) {
         return Ok(None);
     }
-    let mut ability: Ability = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-    if serde_json::to_value(&ability).map_err(|e| e.to_string())? != *value {
+    let mut ability: Ability = crate::model::value::from_value(value).map_err(|e| e.to_string())?;
+    if crate::model::value::to_value(&ability).map_err(|e| e.to_string())? != *value {
         return Err("spell X normalization requires complete native fields".into());
     }
     if normalize(&mut ability, form) {
-        return serde_json::to_value(ability)
+        return crate::model::value::to_value(ability)
             .map(Some)
             .map_err(|e| e.to_string());
     }

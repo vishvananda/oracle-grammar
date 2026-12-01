@@ -1,6 +1,6 @@
 //! Shared bounded JSON input for native upgrades and the browser bridge.
+use crate::value::Value;
 use serde::Deserialize;
-use serde_json::Value;
 
 pub fn value(input: &str) -> Result<Value, String> {
     parse(input, 255)
@@ -42,4 +42,34 @@ fn parse(input: &str, maximum: usize) -> Result<Value, String> {
     let value = Value::deserialize(&mut reader).map_err(|e| e.to_string())?;
     reader.end().map_err(|e| e.to_string())?;
     Ok(value)
+}
+
+pub(crate) fn display(
+    value: &crate::value::Value,
+    output: &mut std::fmt::Formatter<'_>,
+) -> std::fmt::Result {
+    let text = serde_json::to_string(value).map_err(|_| std::fmt::Error)?;
+    output.write_str(&text)
+}
+
+impl crate::value::Input for serde_json::Value {
+    fn semantic(&self) -> std::borrow::Cow<'_, Value> {
+        std::borrow::Cow::Owned(
+            crate::value::to_value(self).expect("JSON value has a semantic representation"),
+        )
+    }
+
+    fn edit_semantic<R>(&mut self, update: impl FnOnce(&mut Value) -> R) -> R {
+        let mut value = self.semantic().into_owned();
+        let result = update(&mut value);
+        *self = value.to_json();
+        result
+    }
+}
+
+impl Value {
+    /// Convert an in-memory semantic result to a JSON value at a caller boundary.
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::to_value(self).expect("semantic value has a JSON representation")
+    }
 }

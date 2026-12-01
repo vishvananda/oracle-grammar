@@ -3,8 +3,8 @@ use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::{
     CardNote, CardReading, Engine, Parsed, Refusal, canonical_abilities, semantic_abilities,
 };
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::parse::RuleSet;
-use serde_json::{Value, json};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -152,7 +152,7 @@ fn render_row_with_default(
     let first = printed.as_deref() == Some(text);
     let mut any = first;
     if !first {
-        row["default"] = json!(printed);
+        row["default"] = node!(printed);
         let default = engine.productions_of_memo(memo, name, abilities, types)?;
         if let Some(full) = engine.derivation_of_types(name, types, abilities, text)? {
             score.reachable += 1;
@@ -178,28 +178,28 @@ fn render_row_with_default(
                 }
             }
             any = found.is_some();
-            row["key"] = json!(found.unwrap_or(&full));
+            row["key"] = node!(found.unwrap_or(&full));
             // A set cannot tell two uses of one rule apart, and an ordered key can.
             if !any && let Some(trail) = engine.trail_of_types(name, types, abilities, text)? {
                 let replayed = engine.print_trail_types(name, types, abilities, &trail)?;
                 any = replayed.as_deref() == Some(text);
                 if any {
                     score.ordered_keys += 1;
-                    row["key"] = json!(trail);
-                    row["ordered"] = json!(true);
+                    row["key"] = node!(trail);
+                    row["ordered"] = node!(true);
                 }
             }
         }
     }
     score.exact_no_key += u64::from(first);
     score.exact_key += u64::from(any);
-    row["exact"] = json!(any);
+    row["exact"] = node!(any);
     if !any {
-        row["rendered"] = json!(printed.iter().collect::<Vec<_>>());
-        row["print_frontier"] = json!(engine.print_frontier(name, abilities, text)?);
+        row["rendered"] = node!(printed.iter().collect::<Vec<_>>());
+        row["print_frontier"] = node!(engine.print_frontier(name, abilities, text)?);
     }
     if !first {
-        row["first"] = json!(printed);
+        row["first"] = node!(printed);
     }
     Ok(())
 }
@@ -221,9 +221,9 @@ fn record_round_trip(row: &mut Value, score: &mut Score, (texts, lost): (u64, Ve
     let same = texts - lost.len() as u64;
     score.candidates += texts;
     score.candidates_kept += same;
-    row["round_trip"] = json!([texts, same]);
+    row["round_trip"] = node!([texts, same]);
     if !lost.is_empty() {
-        row["lost"] = json!(lost);
+        row["lost"] = node!(lost);
     }
 }
 
@@ -245,7 +245,7 @@ fn render_raw_readings(
     for (index, reading) in matching {
         let mut presented = face.clone();
         presented["abilities"] = (*reading).clone();
-        let mut detail = json!({"reading":index});
+        let mut detail = node!({"reading":index});
         let mut one = Score::default();
         if options.render {
             card::render(
@@ -283,11 +283,11 @@ fn render_raw_readings(
             flags.iter().all(|f| f.exact_key == 1) && flags.iter().any(|f| f.ordered_keys == 1),
         );
         score.reachable += u64::from(flags.iter().any(|f| f.reachable == 1));
-        row["exact"] = json!(flags.iter().all(|f| f.exact_key == 1));
+        row["exact"] = node!(flags.iter().all(|f| f.exact_key == 1));
     }
     score.candidates += flags.iter().map(|f| f.candidates).sum::<u64>();
     score.candidates_kept += flags.iter().map(|f| f.candidates_kept).sum::<u64>();
-    row["printing"] = json!(reports);
+    row["printing"] = node!(reports);
     Ok(())
 }
 
@@ -307,7 +307,8 @@ fn judge(
     let contextual_face = if source_context.station_present {
         let mut contextual_face = face.clone();
         contextual_face["_source_context"] =
-            serde_json::to_value(&source_context).map_err(|e| e.to_string())?;
+            oracle_ir_grammar::model::value::to_value(&source_context)
+                .map_err(|e| e.to_string())?;
         Some(contextual_face)
     } else {
         None
@@ -328,12 +329,12 @@ fn judge(
         ..Score::default()
     };
     let mut stuck = None;
-    let mut row = json!({"name": name, "text": text});
+    let mut row = node!({"name": name, "text": text});
     if options.source_context && source_context.station_present && source_error.is_none() {
         row["source_context"] = face["_source_context"].clone();
     }
     if options.raw {
-        row["input_mode"] = json!("raw");
+        row["input_mode"] = node!("raw");
     }
     let mut notes = Vec::new();
     let parsed = if let Some(why) = source_error {
@@ -357,8 +358,8 @@ fn judge(
                 }
             })
     } else if options.raw {
-        let context =
-            serde_json::from_value(face["characteristics"].clone()).map_err(|e| e.to_string())?;
+        let context = oracle_ir_grammar::model::value::from_value(&face["characteristics"])
+            .map_err(|e| e.to_string())?;
         engine.parse_card(name, &text, &context).map(|parsed| {
             notes = parsed
                 .readings
@@ -376,8 +377,8 @@ fn judge(
     };
     match parsed {
         Err(refusal) => {
-            row["status"] = json!("refused");
-            row["why"] = json!(format!("{refusal:?}"));
+            row["status"] = node!("refused");
+            row["why"] = node!(format!("{refusal:?}"));
             match refusal {
                 Refusal::Lexical(_) => score.lexical += 1,
                 Refusal::Limit(_) => score.limit += 1,
@@ -388,7 +389,7 @@ fn judge(
                     score.no_parse += 1;
                     let frontier = engine.frontier_at(name, &text, furthest);
                     row["syntax"] =
-                        json!({"furthest":furthest,"tokens":tokens,"frontier":frontier});
+                        node!({"furthest":furthest,"tokens":tokens,"frontier":frontier});
                     stuck = Some(frontier);
                 }
             }
@@ -412,17 +413,17 @@ fn judge(
             }
             let equal = !matching.is_empty();
             if options.raw || source_context.station_present {
-                row["notes_all"] = json!(notes);
-                row["semantic_all"] = json!(meanings);
+                row["notes_all"] = node!(notes);
+                row["semantic_all"] = node!(meanings);
                 row["matching_readings"] =
-                    json!(matching.iter().map(|(index, _)| index).collect::<Vec<_>>());
+                    node!(matching.iter().map(|(index, _)| index).collect::<Vec<_>>());
             }
             score.unique += u64::from(parsed.readings.len() == 1);
             score.ir_equal += u64::from(equal);
-            row["status"] = json!(if equal { "equal" } else { "different" });
-            row["readings"] = json!(parsed.readings.len());
+            row["status"] = node!(if equal { "equal" } else { "different" });
+            row["readings"] = node!(parsed.readings.len());
             if options.raw || options.all_readings || parsed.readings.len() > 1 {
-                row["all"] = json!(parsed.readings);
+                row["all"] = node!(parsed.readings);
             }
             if !equal {
                 row["gold"] = gold;
@@ -662,7 +663,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         score.lexical, score.limit, score.no_parse, score.binding
     );
     if let Some(path) = &options.totals {
-        let mut totals = json!({
+        let mut totals = node!({
             "cards": score.cards,
             "recognized": score.recognized,
             "one_reading": score.unique,
@@ -676,10 +677,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "refused_binding": score.binding,
         });
         if options.raw {
-            totals["input_mode"] = json!("raw");
+            totals["input_mode"] = node!("raw");
             if options.round_trip {
-                totals["candidate_pairs"] = json!(score.candidates);
-                totals["candidate_pairs_kept"] = json!(score.candidates_kept);
+                totals["candidate_pairs"] = node!(score.candidates);
+                totals["candidate_pairs_kept"] = node!(score.candidates_kept);
             }
         }
         std::fs::write(path, format!("{totals}\n"))?;

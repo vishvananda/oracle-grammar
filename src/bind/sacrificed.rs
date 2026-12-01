@@ -3,7 +3,7 @@ use super::{Scope, Step, at_path, selections, transitions};
 use crate::model::ir::{
     Cost, CostObjectView, CostPart, ObjectPhase, ObjectRef, ObjectSet, PaymentRef, ResultId,
 };
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 #[derive(Clone)]
 pub(super) struct Information {
@@ -36,7 +36,7 @@ impl Information {
 
     fn reference(&self) -> Value {
         if let Some((result, component)) = &self.resolution {
-            serde_json::to_value(ObjectRef::Query {
+            crate::model::value::to_value(ObjectRef::Query {
                 objects: Box::new(ObjectSet::CostObjects {
                     payment: PaymentRef::Resolution(result.clone()),
                     component: vec![*component],
@@ -53,7 +53,7 @@ impl Information {
 }
 
 fn reference_at(result: u64) -> Value {
-    json!({"kind":"Query","args":{"objects":{"kind":"Transition",
+    node!({"kind":"Query","args":{"objects":{"kind":"Transition",
         "args":{"result":result,"phase":"Before"}},"index":0}})
 }
 
@@ -69,7 +69,7 @@ pub(super) fn marker(
             return Err("a sacrificed damage source needs its immediate damage operation".into());
         }
         let node = at_path(root, path).ok_or("sacrificed damage source path")?;
-        if node["args"][0] != json!({"kind":"Source"}) {
+        if node["args"][0] != node!({"kind":"Source"}) {
             return Err("a sacrificed damage source must name this activation's holder".into());
         }
         *node = paid_source(component);
@@ -138,7 +138,7 @@ pub(super) fn reference(
     }
     // In the paid-holder reading, the damage dealer also supplies its own
     // possessive property read. This leaves the ordinary Source reading intact.
-    if reference == json!({"kind":"Source"})
+    if reference == node!({"kind":"Source"})
         && matches!(
             name,
             "it" | "current_it" | "defined_it" | "named_object" | "current_named_object"
@@ -250,7 +250,7 @@ fn own_source_component(root: &Value) -> Result<usize, String> {
     }
     let mut cost = ability["args"]["cost"].clone();
     super::filters::strip(&mut cost);
-    let cost: Cost = serde_json::from_value(cost)
+    let cost: Cost = crate::model::value::from_value(cost)
         .map_err(|why| format!("sacrificed holder activation cost: {why}"))?;
     let mut components = cost.parts.iter().enumerate().filter_map(|(index, part)| {
         matches!(
@@ -272,7 +272,7 @@ fn own_source_component(root: &Value) -> Result<usize, String> {
 }
 
 fn paid_source(component: usize) -> Value {
-    json!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
+    node!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
         "payment":"Activation","component":[component],"view":"Inputs","phase":"Before"
     }},"index":0}})
 }
@@ -327,23 +327,23 @@ mod paid_holder_tests {
     use super::*;
 
     fn activation(parts: Value) -> Value {
-        json!({"kind":"Activated","args":{"cost":{"parts":parts}}})
+        node!({"kind":"Activated","args":{"cost":{"parts":parts}}})
     }
     fn sacrifice(reference: &str) -> Value {
-        json!({"Sacrifice":{"objects":{"kind":"One","args":{"kind":reference}},"choose":null}})
+        node!({"Sacrifice":{"objects":{"kind":"One","args":{"kind":reference}},"choose":null}})
     }
 
     #[test]
     fn source_component_is_not_the_first_other_sacrifice() {
-        let root = activation(json!([
+        let root = activation(node!([
             sacrifice("GrantingObject"),
             "TapSymbol",
             sacrifice("Source")
         ]));
         assert_eq!(own_source_component(&root).unwrap(), 2);
-        assert!(own_source_component(&activation(json!([sacrifice("GrantingObject")]))).is_err());
+        assert!(own_source_component(&activation(node!([sacrifice("GrantingObject")]))).is_err());
         assert!(
-            own_source_component(&activation(json!([
+            own_source_component(&activation(node!([
                 sacrifice("Source"),
                 sacrifice("Source")
             ])))
@@ -353,11 +353,11 @@ mod paid_holder_tests {
 
     #[test]
     fn resolution_or_optional_nested_payment_does_not_supply_an_activation_source() {
-        let mut root = activation(json!([sacrifice("Source")]));
-        root["kind"] = json!("Spell");
+        let mut root = activation(node!([sacrifice("Source")]));
+        root["kind"] = node!("Spell");
         assert!(own_source_component(&root).is_err());
-        let mut root = activation(json!([{"Mana":[{"Generic":1}]}]));
-        root["args"]["body"] = json!({"instructions":[{"kind":"Effect","args":{
+        let mut root = activation(node!([{"Mana":[{"Generic":1}]}]));
+        root["args"]["body"] = node!({"instructions":[{"kind":"Effect","args":{
             "result":0,"operation":{"kind":"PayCost","args":{
                 "player":{"kind":"AbilityController"},"optional":true,
                 "cost":{"parts":[sacrifice("Source")]}
@@ -368,7 +368,7 @@ mod paid_holder_tests {
 
     #[test]
     fn annotated_counter_recipients_keep_the_separate_source_sacrifice() {
-        let root = activation(json!([
+        let root = activation(node!([
             {"RemoveCounters":{"removals":[{"player":{"kind":"AbilityController"},
                 "recipients":{"kind":"Objects","args":{"$sym":"distributive_pump_subject","args":[{
                     "kind":"Zone","args":{"scope":{"Shared":"Battlefield"},

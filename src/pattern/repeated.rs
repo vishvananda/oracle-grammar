@@ -6,7 +6,7 @@
 //! card each departure put in its own zone, or the discarded card where the
 //! other trigger names the source itself. Those copies are the same capture too.
 
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// How deep two held values are compared before they count as different.
 const DEPTH: usize = 128;
@@ -71,10 +71,10 @@ fn unread(id: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn draw(result: u64) -> Value {
-        json!({"instructions":[{"kind":"Effect","args":{"result":result,
+        node!({"instructions":[{"kind":"Effect","args":{"result":result,
             "operation":{"kind":"Draw","args":{"amount":{"kind":"Constant","args":1}}}}}]})
     }
 
@@ -84,33 +84,33 @@ mod tests {
         assert!(!same(&draw(0), &draw(1)));
         assert!(!same(&draw(4_294_967_294), &draw(2)));
         let mut other = draw(4_294_967_293);
-        other["instructions"][0]["args"]["operation"]["args"]["amount"]["args"] = json!(2);
+        other["instructions"][0]["args"]["operation"]["args"]["amount"]["args"] = node!(2);
         assert!(!same(&draw(4_294_967_294), &other));
     }
 
     #[test]
     fn per_trigger_bindings_of_one_card_are_one_capture() {
         let landed = |zone: &str| {
-            json!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
+            node!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
                 "objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":zone}},"index":0}})
         };
         assert!(same(&landed("Graveyard"), &landed("Exile")));
         assert!(same(
-            &json!({"kind":"Discarded"}),
-            &json!({"kind":"Source"})
+            &node!({"kind":"Discarded"}),
+            &node!({"kind":"Source"})
         ));
-        assert!(!same(&landed("Graveyard"), &json!({"kind":"Source"})));
+        assert!(!same(&landed("Graveyard"), &node!({"kind":"Source"})));
         assert!(!same(
-            &json!({"kind":"Source"}),
-            &json!({"kind":"EventSubject"})
+            &node!({"kind":"Source"}),
+            &node!({"kind":"EventSubject"})
         ));
     }
 
     #[test]
     fn comparison_stops_at_its_depth_bound() {
-        let mut deep = json!(1);
+        let mut deep = node!(1);
         for _ in 0..DEPTH {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert!(!same(&deep, &deep.clone()));
     }

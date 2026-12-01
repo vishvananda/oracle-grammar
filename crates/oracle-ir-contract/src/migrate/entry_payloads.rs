@@ -13,7 +13,7 @@ fn region(source: &str, moves: Vec<(String, String)>) -> Region {
     }
 }
 fn operand(value: &Value) -> Result<Operand, String> {
-    serde_json::from_value(value.clone()).map_err(|e| e.to_string())
+    crate::value::from_value(value).map_err(|e| e.to_string())
 }
 fn child(path: &str, index: usize) -> String {
     format!("{path}/args/operands/{index}")
@@ -46,7 +46,7 @@ pub(super) fn structure(name: &str, value: &mut Value, path: &str) -> Result<Vec
     )?;
     let size =
         crate::source_values::power_toughness(&pt, &format!("{path}/power_toughness"), path)?;
-    *value = serde_json::to_value(shape).map_err(|e| e.to_string())?;
+    *value = crate::value::to_value(shape).map_err(|e| e.to_string())?;
     Ok(vec![region(path, size.moves)])
 }
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
@@ -67,13 +67,13 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
                 moves.push((format!("{at}/{i}/args"), format!("{at}/{i}")));
             }
             value["FaceDownWith"]["abilities"] =
-                serde_json::to_value(abilities).map_err(|e| e.to_string())?;
+                crate::value::to_value(abilities).map_err(|e| e.to_string())?;
             regions.push(region(&at, moves));
         }
         "EntryState::FaceDownLand" => {
             let land: crate::mtg_types::LandType =
                 crate::source_values::word(&operand(&value["FaceDownLand"])?, "LandType")?;
-            value["FaceDownLand"] = serde_json::to_value(land).map_err(|e| e.to_string())?;
+            value["FaceDownLand"] = crate::value::to_value(land).map_err(|e| e.to_string())?;
             regions.push(region(&format!("{path}/FaceDownLand"), vec![]));
         }
         "EntryState::ExiledForWith" => {
@@ -87,7 +87,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         }
         "EntryState::May" => {
             let flags: Vec<Operand> =
-                serde_json::from_value(value["May"].clone()).map_err(|e| e.to_string())?;
+                crate::value::from_value(&value["May"]).map_err(|e| e.to_string())?;
             let entry = crate::movement::entry_from_source(&flags);
             let moves = flag_origins(
                 &flags,
@@ -95,13 +95,13 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
                 &format!("{path}/Optional/entry"),
                 0,
             )?;
-            *value = json!({"Optional":{"decider":{"kind":"AbilityController"},"entry":entry}});
+            *value = node!({"Optional":{"decider":{"kind":"AbilityController"},"entry":entry}});
             regions.push(region(path, moves));
         }
         "EntryState::RulesUntil" => {
             let args = &value["RulesUntil"];
             let rules: Vec<Operand> =
-                serde_json::from_value(args["rules"].clone()).map_err(|e| e.to_string())?;
+                crate::value::from_value(&args["rules"]).map_err(|e| e.to_string())?;
             let changes = crate::source_values::rules(&rules)?;
             let mut moves = vec![(
                 format!("{path}/RulesUntil/until"),
@@ -112,11 +112,11 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
                 &format!("{path}/RulesUntil/rules"),
                 &format!("{path}/ChangesUntil/changes"),
             ));
-            *value = json!({"ChangesUntil":{"changes":changes,"duration":args["until"]}});
+            *value = node!({"ChangesUntil":{"changes":changes,"duration":args["until"]}});
             regions.push(region(path, moves));
         }
         "EntryState::Primitive" => {
-            *value = json!({"Draft":value["Primitive"]});
+            *value = node!({"Draft":value["Primitive"]});
             regions.push(region(
                 path,
                 vec![(format!("{path}/Primitive"), format!("{path}/Draft"))],

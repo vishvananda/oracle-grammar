@@ -11,10 +11,10 @@ fn direct() -> Value {
 }
 fn looped(mut value: Value, binding: u32, result: u32) -> Value {
     let mut child = items(&mut value)[0].clone();
-    child["args"]["result"] = json!(result);
+    child["args"]["result"] = node!(result);
     child["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"Bound","args":binding}});
-    items(&mut value)[0] = json!({"kind":"ForEachPlayer","args":{
+        node!({"kind":"One","args":{"kind":"Bound","args":binding}});
+    items(&mut value)[0] = node!({"kind":"ForEachPlayer","args":{
         "players":{"kind":"All"},"binding":binding,"starting_with":null,
         "in_chosen_direction":false,"body":{"instructions":[child]}}});
     value
@@ -28,7 +28,7 @@ fn loops(value: &Value) -> usize {
     found.len()
 }
 fn observe(value: &mut Value) {
-    items(value).push(json!({"kind":"Effect","args":{"result":43,"operation":{
+    items(value).push(node!({"kind":"Effect","args":{"result":43,"operation":{
         "kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
             "amount":{"kind":"PerformedTotal","args":42}}}}}));
 }
@@ -47,8 +47,8 @@ fn unobserved_fixed_player_mana_normalizes_and_prints_current_operands() {
     assert_eq!(loops(&reduced), 0);
     assert_eq!(items(&mut reduced)[0]["args"]["result"], 42);
     let production = mana(&mut legacy);
-    production["All"][0]["Amount"]["color"] = json!("Blue");
-    production["All"][0]["Amount"]["amount"]["args"] = json!(2);
+    production["All"][0]["Amount"]["color"] = node!("Blue");
+    production["All"][0]["Amount"]["amount"]["args"] = node!(2);
     let text = printed_types(&legacy, &["Sorcery"]);
     assert!(
         text.matches("{U}").count() == 2 && text.contains("{R}") && text.contains("{G}"),
@@ -61,11 +61,11 @@ fn unobserved_fixed_player_mana_normalizes_and_prints_current_operands() {
 fn fixed_mana_does_not_move_choices_dynamic_values_or_restrictions() {
     let base = looped(direct(), 17, 42);
     for replacement in [
-        json!({"ChooseOne":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}},
+        node!({"ChooseOne":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}},
             {"Amount":{"color":"Red","amount":{"kind":"Constant","args":1}}}]}),
-        json!({"Amount":{"color":"Blue","amount":{"kind":"PlayerNumber","args":{
+        node!({"Amount":{"color":"Blue","amount":{"kind":"PlayerNumber","args":{
             "player":{"kind":"Bound","args":17},"number":"CardsInHand"}}}}),
-        json!({"Amount":{"color":"Chosen","amount":{"kind":"Constant","args":1}}}),
+        node!({"Amount":{"color":"Chosen","amount":{"kind":"Constant","args":1}}}),
     ] {
         let mut reading = base.clone();
         *mana(&mut reading) = replacement;
@@ -76,18 +76,18 @@ fn fixed_mana_does_not_move_choices_dynamic_values_or_restrictions() {
     }
     let mut restricted = base.clone();
     items(&mut restricted)[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["restriction"] =
-        json!({"CastSpell":{"kind":"Any"}});
+        node!({"CastSpell":{"kind":"Any"}});
     validate_abilities(&restricted).unwrap();
     assert_eq!(loops(&canonical_abilities(&restricted).unwrap()), 1);
     let mut ordered = base.clone();
-    items(&mut ordered)[0]["args"]["starting_with"] = json!({"kind":"Active"});
+    items(&mut ordered)[0]["args"]["starting_with"] = node!({"kind":"Active"});
     assert_eq!(loops(&canonical_abilities(&ordered).unwrap()), 1);
     items(&mut ordered)[0]["args"]["starting_with"] = Value::Null;
-    items(&mut ordered)[0]["args"]["in_chosen_direction"] = json!(true);
+    items(&mut ordered)[0]["args"]["in_chosen_direction"] = node!(true);
     assert_eq!(loops(&canonical_abilities(&ordered).unwrap()), 1);
     let mut other_player = base;
     items(&mut other_player)[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"AbilityController"}});
+        node!({"kind":"One","args":{"kind":"AbilityController"}});
     assert_eq!(loops(&canonical_abilities(&other_player).unwrap()), 1);
 }
 
@@ -101,7 +101,7 @@ fn fixed_mana_preserves_results_observed_afterward_or_by_a_future_program() {
     let mut delayed = base;
     observe(&mut delayed);
     let draw = items(&mut delayed).pop().unwrap();
-    items(&mut delayed).push(json!({"kind":"Effect","args":{"result":44,"operation":{
+    items(&mut delayed).push(node!({"kind":"Effect","args":{"result":44,"operation":{
         "kind":"CreateDelayedTrigger","args":{"event":{"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}},
             "start":"Immediately","expires":null,"intervening_if":null,"body":{"instructions":[draw]}}}}}));
     validate_abilities(&delayed).unwrap();
@@ -119,28 +119,28 @@ fn fixed_mana_keeps_duplicate_bindings_and_invalid_extra_operands_invalid() {
         "/args/body/instructions/0/args/operation/args/mana/All/0/Amount",
     ] {
         let mut invalid = base.clone();
-        invalid.pointer_mut(&format!("{ITEMS}/0{suffix}")).unwrap()["extra"] = json!(true);
+        invalid.pointer_mut(&format!("{ITEMS}/0{suffix}")).unwrap()["extra"] = node!(true);
         assert!(validate_abilities(&invalid).is_err());
         let normalized = canonical_abilities(&invalid).unwrap();
         assert_eq!(loops(&normalized), 1);
         assert!(validate_abilities(&normalized).is_err());
     }
     let mut negative = base.clone();
-    mana(&mut negative)["All"][0]["Amount"]["amount"]["args"] = json!(-1);
+    mana(&mut negative)["All"][0]["Amount"]["amount"]["args"] = node!(-1);
     assert!(validate_abilities(&negative).is_err());
     let normalized = canonical_abilities(&negative).unwrap();
     assert_eq!(loops(&normalized), 1);
     assert!(validate_abilities(&normalized).is_err());
     let mut forged = base.clone();
     items(&mut forged)[0]["args"]["body"]["instructions"][0]["args"]["result"] =
-        json!({"$mtgish_id":42,"$site_origins":[0]});
+        node!({"$mtgish_id":42,"$site_origins":[0]});
     assert!(validate_abilities(&forged).is_err());
     let normalized = canonical_abilities(&forged).unwrap();
     assert_eq!(loops(&normalized), 1);
     assert!(validate_abilities(&normalized).is_err());
     let mut duplicate = base;
     let inner = items(&mut duplicate)[0].clone();
-    items(&mut duplicate)[0]["args"]["body"]["instructions"] = json!([inner]);
+    items(&mut duplicate)[0]["args"]["body"]["instructions"] = node!([inner]);
     assert!(validate_abilities(&duplicate).is_err());
     let normalized = canonical_abilities(&duplicate).unwrap();
     assert_eq!(loops(&normalized), 2);
@@ -151,7 +151,7 @@ fn fixed_mana_keeps_duplicate_bindings_and_invalid_extra_operands_invalid() {
 fn fixed_mana_normalizes_sibling_binding_labels_independently() {
     let mut reading = looped(direct(), 17, 42);
     let mut other = items(&mut reading)[0].clone();
-    other["args"]["body"]["instructions"][0]["args"]["result"] = json!(43);
+    other["args"]["body"]["instructions"][0]["args"]["result"] = node!(43);
     items(&mut reading).push(other);
     validate_abilities(&reading).unwrap();
     let normalized = canonical_abilities(&reading).unwrap();
@@ -163,7 +163,7 @@ fn fixed_mana_normalizes_sibling_binding_labels_independently() {
 fn fixed_mana_moves_the_original_result_origin_and_deletes_only_binding_sites() {
     use crate::model::ir;
     let legacy = looped(direct(), 17, 42);
-    let card: ir::UnifiedCard = serde_json::from_value(json!({
+    let card: ir::UnifiedCard = crate::model::value::from_value(node!({
         "schema_version":ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":ir::SCHEMA_VERSION,"name":"Context example",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -184,8 +184,8 @@ fn fixed_mana_moves_the_original_result_origin_and_deletes_only_binding_sites() 
     }
     assert!(mapped.map.introduced.is_empty());
     assert_eq!(
-        serde_json::to_value(mapped.card).unwrap(),
-        serde_json::to_value(canonical::unified(&card).unwrap()).unwrap()
+        crate::model::value::to_value(mapped.card).unwrap(),
+        crate::model::value::to_value(canonical::unified(&card).unwrap()).unwrap()
     );
 }
 
@@ -194,15 +194,15 @@ fn fixed_mana_preserves_duplicate_results_and_unbound_player_errors() {
     let mut duplicate = looped(direct(), 17, 42);
     let mut draw = compositional("Draw a card.");
     let mut draw = items(&mut draw).remove(0);
-    draw["args"]["result"] = json!(42);
+    draw["args"]["result"] = node!(42);
     items(&mut duplicate).push(draw.clone());
     assert!(validate_abilities(&duplicate).is_err());
     let normalized = canonical_abilities(&duplicate).unwrap();
     assert_eq!(loops(&normalized), 1);
     assert!(validate_abilities(&normalized).is_err());
     let mut unbound = looped(direct(), 17, 42);
-    draw["args"]["result"] = json!(43);
-    draw["args"]["operation"]["args"]["amount"] = json!({"kind":"PlayerNumber","args":{
+    draw["args"]["result"] = node!(43);
+    draw["args"]["operation"]["args"]["amount"] = node!({"kind":"PlayerNumber","args":{
         "player":{"kind":"Bound","args":17},"number":"CardsInHand"}});
     items(&mut unbound).push(draw);
     assert!(validate_abilities(&unbound).is_err());
@@ -212,9 +212,9 @@ fn fixed_mana_preserves_duplicate_results_and_unbound_player_errors() {
 #[test]
 fn fixed_mana_keeps_unproved_deep_productions_and_enclosing_abilities() {
     let mut deep = looped(direct(), 17, 42);
-    let mut production = json!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}});
+    let mut production = node!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}});
     for _ in 0..40 {
-        production = json!({"All":[production]});
+        production = node!({"All":[production]});
     }
     *mana(&mut deep) = production;
     let normalized = canonical_abilities(&deep).unwrap();
@@ -222,8 +222,8 @@ fn fixed_mana_keeps_unproved_deep_productions_and_enclosing_abilities() {
     let mut enclosing = looped(direct(), 17, 42);
     // A descendant Ability introduces a separate ID scope, even when its body
     // does not happen to use the enclosing receipt in this particular value.
-    let grant = json!([{"kind":"GrantAbility","args":{"kind":"Keyword","args":{"kind":"Flying"}}}]);
-    items(&mut enclosing).push(json!({"kind":"Effect","args":{"result":43,"operation":{
+    let grant = node!([{"kind":"GrantAbility","args":{"kind":"Keyword","args":{"kind":"Flying"}}}]);
+    items(&mut enclosing).push(node!({"kind":"Effect","args":{"result":43,"operation":{
         "kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
             "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},
             "changes":grant,"duration":"EndOfTurn","evaluation":"Snapshot"}}}}));
@@ -257,9 +257,9 @@ fn literal_mana_totals_print_every_current_color_order_and_multiplicity() {
     let production = &mut items(&mut reading)[0]["args"]["operation"]["args"]["mana"];
     assert_eq!(
         *production,
-        json!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":2}}})
+        node!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":2}}})
     );
-    production["Amount"]["amount"]["args"] = json!(3);
+    production["Amount"]["amount"]["args"] = node!(3);
     let text = printed(&reading);
     assert!(text.contains("{U}{U}{U}"), "{text}");
 }
@@ -268,12 +268,12 @@ fn literal_mana_totals_print_every_current_color_order_and_multiplicity() {
 fn literal_mana_does_not_guess_choices_zeroes_or_overflow() {
     use crate::model::ir::ManaProduction;
     for mana in [
-        json!({"All":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":0}}}]}),
-        json!({"All":[{"Amount":{"color":"Chosen","amount":{"kind":"Constant","args":2}}}]}),
-        json!({"All":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":i64::MAX}}},
+        node!({"All":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":0}}}]}),
+        node!({"All":[{"Amount":{"color":"Chosen","amount":{"kind":"Constant","args":2}}}]}),
+        node!({"All":[{"Amount":{"color":"Blue","amount":{"kind":"Constant","args":i64::MAX}}},
             {"Amount":{"color":"Blue","amount":{"kind":"Constant","args":1}}}]}),
     ] {
-        let typed: ManaProduction = serde_json::from_value(mana).unwrap();
+        let typed: ManaProduction = crate::model::value::from_value(mana).unwrap();
         assert!(canonical::literal_mana(&typed).is_none());
     }
 }
@@ -315,7 +315,7 @@ fn closed_literal_mana_declarations_share_the_current_ir_normal_form() {
     let current = &items(&mut frame)[0]["args"]["operation"]["args"]["mana"];
     assert_eq!(
         *current,
-        json!({"Amount":{"color":"Green","amount":{"kind":"Constant","args":2}}})
+        node!({"Amount":{"color":"Green","amount":{"kind":"Constant","args":2}}})
     );
     assert!(!pattern.unify(current, Default::default()).is_empty());
 }

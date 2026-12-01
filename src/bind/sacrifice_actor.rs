@@ -4,7 +4,7 @@ use crate::model::ir::{
     CostObjectView, Count, EventZone, Expr, ObjectKind, ObjectPhase, ObjectRef, ObjectSet,
     Operation, PaymentRef, PlayerSet, ResultId, ZoneScope,
 };
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) const ACTOR: &str = "selected_sacrifice_actor";
 /// A required sacrifice written without "if you do", whose damage must read it.
@@ -46,17 +46,17 @@ fn filter(item: &Value) -> Option<&Value> {
     let a = &op["args"];
     let one = ["Exactly", "UpTo", "AsManyAsCan"]
         .iter()
-        .any(|tag| a["choose"][tag] == json!({"kind":"Constant","args":1}));
+        .any(|tag| a["choose"][tag] == node!({"kind":"Constant","args":1}));
     (op["kind"] == "Sacrifice"
         && a["players"]["kind"] == "One"
         && one
         && a["objects"]["kind"] == "Zone"
         && a["objects"]["args"]["kind"] == "Permanent"
-        && a["objects"]["args"]["scope"] == json!({"Shared":"Battlefield"}))
+        && a["objects"]["args"]["scope"] == node!({"Shared":"Battlefield"}))
     .then_some(&a["objects"]["args"]["filter"])
 }
 fn implies(filter: &Value, noun: &Value) -> bool {
-    if noun == &json!({"kind":"Any"}) {
+    if noun == &node!({"kind":"Any"}) {
         return true;
     }
     if noun["kind"] != "CardType" || !noun["args"].is_string() {
@@ -150,12 +150,12 @@ fn prepare_list(items: &mut [Value]) -> Result<(), String> {
             continue;
         };
         current["args"]["operation"]["args"]["source"] =
-            json!({"$sym":ACTOR,"args":[proved],"at":at});
+            node!({"$sym":ACTOR,"args":[proved],"at":at});
         if proved && symbol_name(&previous["args"]["operation"]) != Some("sacrificed_result") {
             let at = previous["args"]["result"]["at"].as_u64().unwrap_or(0);
             let operation = previous["args"]["operation"].take();
             previous["args"]["operation"] =
-                json!({"$sym":"sacrificed_result","args":[operation],"at":at});
+                node!({"$sym":"sacrificed_result","args":[operation],"at":at});
         }
     }
     Ok(())
@@ -231,10 +231,10 @@ fn paid_filter(op: &Value) -> Option<&Value> {
     };
     let objects = &part["Sacrifice"]["objects"];
     (op["kind"] == "PayCost"
-        && part["Sacrifice"]["choose"] == json!({"Exactly":{"kind":"Constant","args":1}})
+        && part["Sacrifice"]["choose"] == node!({"Exactly":{"kind":"Constant","args":1}})
         && objects["kind"] == "Zone"
         && objects["args"]["kind"] == "Permanent"
-        && objects["args"]["scope"] == json!({"Shared":"Battlefield"}))
+        && objects["args"]["scope"] == node!({"Shared":"Battlefield"}))
     .then_some(&objects["args"]["filter"])
 }
 /// A possessive noun ("that creature's", "the sacrificed creature's") names the
@@ -309,7 +309,7 @@ fn measured_list(items: &mut [Value]) -> Result<(), String> {
             return Err("paid sacrifice actor proof work/depth limit".into());
         }
         match lexical(&args["source"], &selected) {
-            Some((proved, at)) => args["source"] = json!({"$sym":ACTOR,"args":[proved],"at":at}),
+            Some((proved, at)) => args["source"] = node!({"$sym":ACTOR,"args":[proved],"at":at}),
             None if !marked || names_object(&args["amount"], 0, &mut 4096) => {}
             None => {
                 return Err(
@@ -395,7 +395,7 @@ fn paid_reference(root: &Value, path: &[Step]) -> Result<Option<Value>, String> 
     {
         return Err("a paid sacrifice actor needs its own PaymentChosen branch".into());
     }
-    serde_json::to_value(ObjectRef::Query {
+    crate::model::value::to_value(ObjectRef::Query {
         objects: Box::new(ObjectSet::CostObjects {
             payment: PaymentRef::Resolution(ResultId(result)),
             component: vec![0],
@@ -418,7 +418,7 @@ fn get<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
 }
 pub(super) fn reference(root: &Value, path: &[Step]) -> Result<Value, String> {
     let node = get(root, path).ok_or("sacrifice actor path")?;
-    if node["args"] != json!([true]) {
+    if node["args"] != node!([true]) {
         return Err(
             "selected sacrifice source noun/provenance is not positively established".into(),
         );
@@ -456,8 +456,8 @@ pub(super) fn reference(root: &Value, path: &[Step]) -> Result<Value, String> {
     if !bounded(op, 0, &mut 4096) {
         return Err("sacrifice actor producer work/depth limit".into());
     }
-    let typed: Operation =
-        serde_json::from_value(op.clone()).map_err(|e| format!("sacrifice actor producer: {e}"))?;
+    let typed: Operation = crate::model::value::from_value(op)
+        .map_err(|e| format!("sacrifice actor producer: {e}"))?;
     if !matches!(
         typed,
         Operation::Sacrifice {
@@ -480,7 +480,7 @@ pub(super) fn reference(root: &Value, path: &[Step]) -> Result<Value, String> {
         .as_u64()
         .and_then(|id| u32::try_from(id).ok())
         .ok_or("sacrifice actor actual result address")?;
-    serde_json::to_value(ObjectRef::Query {
+    crate::model::value::to_value(ObjectRef::Query {
         objects: Box::new(ObjectSet::Transition {
             result: ResultId(result),
             phase: ObjectPhase::Before,

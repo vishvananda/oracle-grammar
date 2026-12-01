@@ -41,7 +41,7 @@ fn labelled_spell_replacement_reprints_edited_damage() {
     let damage = &mut presentation["ability"]["args"]["body"]["instructions"][0]["args"]["otherwise"]
         ["instructions"][0]["args"]["operation"]["args"]["amount"];
     assert_eq!(damage["args"], 4);
-    damage["args"] = serde_json::json!(3);
+    damage["args"] = crate::model::value::node!(3);
     let engine = super::engine();
     let printed = engine
         .print_card_keyed(NAME, &labelled, &context, &[])
@@ -286,7 +286,7 @@ fn named_battlefield_entry_preserves_a_required_target() {
     assert_eq!(long, short);
     assert_eq!(
         long.abilities[0]["args"]["announcement"]["targets"][0]["count"],
-        serde_json::json!({"Exactly":{"kind":"Constant","args":1}})
+        crate::model::value::node!({"Exactly":{"kind":"Constant","args":1}})
     );
 }
 
@@ -971,7 +971,8 @@ fn graveyard_copy_reminders_agree_on_cost_and_source_creature_types() {
         );
     }
 
-    reading.abilities[1]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] = serde_json::json!(2);
+    reading.abilities[1]["args"]["cost"]["parts"][0]["Mana"][0]["Generic"] =
+        crate::model::value::node!(2);
     context.subtypes = vec![SubType::Cat];
     let edited = embalm.replace("{3}", "{2}").replace("Human Cleric", "Cat");
     let key = engine

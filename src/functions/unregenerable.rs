@@ -1,8 +1,8 @@
 //! "A creature destroyed this way can't be regenerated" forbids regenerating each
 //! object the sentence before it destroys. The noun names what was destroyed and
 //! its number agrees with it: "a creature" for one object, "creatures" for a set.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 /// Destroy operations in a sentence, bounded like any branch payload.
 fn destroys(value: &Value, depth: usize, found: &mut Vec<Vec<String>>, path: &mut Vec<String>) {
@@ -35,7 +35,9 @@ fn pointer(path: &[String]) -> String {
 fn same(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Object(a), Value::Object(b)) => {
-            let keys = |o: &serde_json::Map<String, Value>| o.keys().filter(|k| *k != "at").count();
+            let keys = |o: &crate::model::value::Map<String, Value>| {
+                o.keys().filter(|k| *k != "at").count()
+            };
             keys(a) == keys(b)
                 && a.iter()
                     .filter(|(k, _)| *k != "at")
@@ -162,7 +164,7 @@ pub(crate) fn unify<'p, 'v>(
         Some(kinds) if !kinds.is_empty() => kinds,
         _ => REFERENCE_KINDS
             .iter()
-            .map(|kind| serde_json::json!({"kind": "CardType", "args": kind}))
+            .map(|kind| crate::model::value::node!({"kind": "CardType", "args": kind}))
             .collect(),
     };
     let mut out = Vec::new();

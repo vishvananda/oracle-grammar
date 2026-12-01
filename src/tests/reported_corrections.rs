@@ -24,7 +24,7 @@ fn reading(name: &str) -> Value {
     let text = case["text"].as_str().unwrap();
     validate_abilities(&case["expected"]).unwrap();
     let expected = semantic_abilities(&case["expected"]).unwrap();
-    let context = serde_json::from_value(case["characteristics"].clone()).unwrap();
+    let context = crate::model::value::from_value(&case["characteristics"]).unwrap();
     let parsed = engine().parse_card(name, text, &context).unwrap();
     assert_eq!(parsed.readings.len(), 1, "{name}");
     let reading = &parsed.readings[0];
@@ -68,7 +68,7 @@ fn found(value: &Value, name: &str) -> Vec<Value> {
 }
 
 fn lands(player: Value) -> Value {
-    json!({"kind":"CountObjects","args":{"kind":"Zone","args":{
+    node!({"kind":"CountObjects","args":{"kind":"Zone","args":{
         "scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[
             {"kind":"CardType","args":"Land"},
             {"kind":"ControlledBy","args":{"kind":"One","args":player}}]}}}})
@@ -90,8 +90,8 @@ fn snowfall_offers_one_or_two_blue_for_a_snow_island() {
         .into_iter()
         .map(|op| op["mana"].clone())
         .collect();
-    let blue = |n: u32| json!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":n}}});
-    assert_eq!(mana, [json!({"ChooseOne":[blue(1), blue(2)]}), blue(1)]);
+    let blue = |n: u32| node!({"Amount":{"color":"Blue","amount":{"kind":"Constant","args":n}}});
+    assert_eq!(mana, [node!({"ChooseOne":[blue(1), blue(2)]}), blue(1)]);
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn bison_whistle_offers_the_graveyard_for_any_looked_at_card() {
     let graveyard = &options[2]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(
         graveyard["objects"]["args"]["objects"]["args"]["filter"],
-        json!({"kind":"Any"})
+        node!({"kind":"Any"})
     );
 }
 
@@ -125,16 +125,16 @@ fn land_differences_subtract_the_smaller_count() {
         let count = search_count(&reading(name));
         assert_eq!(
             count,
-            json!([{"kind":"BoundValue","args":0}, lands(json!({"kind":"Bound","args":0}))]),
+            node!([{"kind":"BoundValue","args":0}, lands(node!({"kind":"Bound","args":0}))]),
             "{name}"
         );
     }
     let count = search_count(&reading("Boreas Charger"));
     assert_eq!(
         count,
-        json!([
-            lands(json!({"kind":"Chosen"})),
-            lands(json!({"kind":"AbilityController"}))
+        node!([
+            lands(node!({"kind":"Chosen"})),
+            lands(node!({"kind":"AbilityController"}))
         ])
     );
 }
@@ -147,16 +147,16 @@ fn heroism_pays_for_each_attacking_creature_as_it_resolves() {
     let body = &loops[0]["body"]["instructions"];
     let pay = &body[0]["args"]["operation"];
     assert_eq!(pay["kind"], "PayCost");
-    let bound = json!({"kind":"Bound","args":0});
+    let bound = node!({"kind":"Bound","args":0});
     assert_eq!(
         pay["args"]["player"],
-        json!({"kind":"ControllerOf","args":bound})
+        node!({"kind":"ControllerOf","args":bound})
     );
     let shields = found(&body[1], "CreateReplacement");
     assert_eq!(shields.len(), 1);
     assert_eq!(
         shields[0]["event"]["Damage"]["sources"],
-        json!({"kind":"SameObject","args":bound})
+        node!({"kind":"SameObject","args":bound})
     );
     assert!(found(&shields[0]["body"], "PayCost").is_empty());
 }
@@ -166,14 +166,14 @@ fn infernal_denizen_pays_both_swamps_or_none() {
     // "Sacrifice two Swamps. If you can't, ..." is a cost paid as the trigger
     // resolves, in full or not at all (CR 118.12, 118.3).
     let reading = reading("Infernal Denizen");
-    let trigger = json!([reading[0].clone()]);
+    let trigger = node!([reading[0].clone()]);
     let payments = found(&trigger, "PayCost");
     assert_eq!(payments.len(), 1);
     assert_eq!(payments[0]["optional"], false);
     let part = &payments[0]["cost"]["parts"][0]["Sacrifice"];
     assert_eq!(
         part["choose"],
-        json!({"Exactly":{"kind":"Constant","args":2}})
+        node!({"Exactly":{"kind":"Constant","args":2}})
     );
     let test = &found(&trigger, "If")[0]["condition"];
     assert_eq!(test["kind"], "Not");
@@ -184,7 +184,7 @@ fn infernal_denizen_pays_both_swamps_or_none() {
 #[test]
 fn tetravus_exiles_only_tokens_from_its_linked_creating_ability() {
     let reading = reading("Tetravus");
-    let made = json!({"kind":"CreatedWith","args":{"kind":"Source"}});
+    let made = node!({"kind":"CreatedWith","args":{"kind":"Source"}});
     let conjunctions: Vec<_> = found(&reading, "AllOf")
         .into_iter()
         .filter(|parts| parts.as_array().unwrap().contains(&made))
@@ -192,7 +192,7 @@ fn tetravus_exiles_only_tokens_from_its_linked_creating_ability() {
     assert_eq!(conjunctions.len(), 1);
     let parts = conjunctions[0].as_array().unwrap();
     assert_eq!(parts.len(), 2);
-    assert!(parts.contains(&json!({"kind":"Token"})));
+    assert!(parts.contains(&node!({"kind":"Token"})));
     let text = reading.to_string();
     assert_eq!(text.matches(&made.to_string()).count(), 1, "{text}");
 }
@@ -206,12 +206,12 @@ fn players_do_body(name: &str) -> Value {
 }
 
 fn one(player: &Value) -> Value {
-    json!({"kind":"One","args":player})
+    node!({"kind":"One","args":player})
 }
 
 #[test]
 fn players_do_names_the_acting_player_acting() {
-    let acting = json!({"kind":"Acting"});
+    let acting = node!({"kind":"Acting"});
     let mastery = players_do_body("Ingenious Mastery");
     assert_eq!(found(&mastery, "CreateTokens")[0]["players"], one(&acting));
     assert_eq!(found(&mastery, "Scry")[0]["players"], one(&acting));
@@ -224,8 +224,8 @@ fn players_do_names_the_acting_player_acting() {
 
 #[test]
 fn players_do_keeps_the_ability_controller_apart_from_the_actor() {
-    let acting = json!({"kind":"Acting"});
-    let controller = json!({"kind":"AbilityController"});
+    let acting = node!({"kind":"Acting"});
+    let controller = node!({"kind":"AbilityController"});
     // The opponent chooses and gains control of a creature the controller controls.
     let denizen = players_do_body("Infernal Denizen");
     let choice = &found(&denizen, "ChooseObjects")[0];
@@ -247,8 +247,8 @@ fn players_do_keeps_the_ability_controller_apart_from_the_actor() {
 
 #[test]
 fn the_controller_decides_whether_a_target_player_acts() {
-    let target = one(&json!({"kind":"Target","args":{"slot":0,"index":0}}));
-    let controller = json!({"kind":"AbilityController"});
+    let target = one(&node!({"kind":"Target","args":{"slot":0,"index":0}}));
+    let controller = node!({"kind":"AbilityController"});
     for (name, action) in [
         ("Cloudhoof Kirin", "Mill"),
         ("Natural Selection", "Shuffle"),
@@ -277,7 +277,7 @@ fn drach_nyen_counts_the_power_of_every_card_exiled_with_it() {
     assert_eq!(sums.len(), 1);
     assert_eq!(sums[0]["property"], "Power");
     assert_eq!(sums[0]["aggregation"], "Sum");
-    let exiled = json!({"kind":"ExiledWith","args":{"kind":"Source"}});
+    let exiled = node!({"kind":"ExiledWith","args":{"kind":"Source"}});
     assert_eq!(found(&sums[0]["objects"], "Zone")[0]["filter"], exiled);
     assert!(found(&reading, "Query").is_empty());
 }
@@ -293,10 +293,10 @@ fn graveyard_exile_chooses_the_cards_then_moves_the_selection() {
         let moved = &body[1]["args"]["operation"]["args"];
         assert_eq!(
             moved["objects"],
-            json!({"kind":"Selected","args":choice["result"]}),
+            node!({"kind":"Selected","args":choice["result"]}),
             "{name}"
         );
-        let receipt = json!({"kind":"Transition","args":{"result":body[1]["args"]["result"],"phase":"After"}});
+        let receipt = node!({"kind":"Transition","args":{"result":body[1]["args"]["result"],"phase":"After"}});
         assert!(reading.to_string().contains(&receipt.to_string()), "{name}");
     }
 }
@@ -305,7 +305,7 @@ fn graveyard_exile_chooses_the_cards_then_moves_the_selection() {
 fn negate_outside(value: &mut Value) -> bool {
     if value["kind"] == "Condition" && value["args"]["kind"] == "Not" {
         let condition = value["args"]["args"].take();
-        *value = json!({"kind":"Not","args":{"kind":"Condition","args":condition}});
+        *value = node!({"kind":"Not","args":{"kind":"Condition","args":condition}});
         return true;
     }
     match value {
@@ -368,8 +368,8 @@ fn a_color_or_colors_requires_a_nonempty_choice() {
         );
         let mut edited = original.clone();
         let count = edited.pointer_mut(path).unwrap();
-        assert_eq!(*count, json!({"AtLeast":{"kind":"Constant","args":1}}));
-        *count = json!("AnyNumber");
+        assert_eq!(*count, node!({"AtLeast":{"kind":"Constant","args":1}}));
+        *count = node!("AnyNumber");
         let types = types.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         if let Some(printed) = engine().print_keyed(name, &edited, &types, &[]).unwrap() {
             assert!(
@@ -408,12 +408,12 @@ fn delayed_group_exile_returns_the_named_departure_and_only_then_reattaches() {
                 "AttachedToCurrentOrLastKnown"
             );
             (
-                json!({"kind":"Recorded","args":{"result":note["result"],"by":null}}),
+                node!({"kind":"Recorded","args":{"result":note["result"],"by":null}}),
                 &program[1],
             )
         } else {
             (
-                json!({"kind":"Target","args":{"slot":0,"index":0}}),
+                node!({"kind":"Target","args":{"slot":0,"index":0}}),
                 &program[0],
             )
         };
@@ -422,15 +422,15 @@ fn delayed_group_exile_returns_the_named_departure_and_only_then_reattaches() {
             Some("Union") => group["args"]
                 .as_array()
                 .unwrap()
-                .contains(&json!({"kind":"One","args":departure})),
+                .contains(&node!({"kind":"One","args":departure})),
             Some("Zone") => group["args"]["filter"]["args"]
                 .as_array()
                 .unwrap()
-                .contains(&json!({"kind":"SameObject","args":departure})),
+                .contains(&node!({"kind":"SameObject","args":departure})),
             _ => false,
         };
         assert!(includes_host, "{name}");
-        let returned = json!({"kind":"One","args":{"kind":"MoveArrivalFrom","args":{
+        let returned = node!({"kind":"One","args":{"kind":"MoveArrivalFrom","args":{
             "result":exile["args"]["result"],"departure":departure,"zone":"Exile"
         }}});
         let delayed = found(reading, "CreateDelayedTrigger");
@@ -448,7 +448,7 @@ fn delayed_group_exile_returns_the_named_departure_and_only_then_reattaches() {
         );
         assert_eq!(
             other["destination"]["Battlefield"]["arrival"]["states"][0]["AttachedTo"],
-            json!({"kind":"MoveArrivalAt","args":{"result":primary["result"],"zone":"Battlefield"}}),
+            node!({"kind":"MoveArrivalAt","args":{"result":primary["result"],"zone":"Battlefield"}}),
             "{name}"
         );
         let trail = engine().trail_of(name, reading, text).unwrap().unwrap();

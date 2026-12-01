@@ -1,6 +1,6 @@
 //! Object filters with one meaning and two spellings.
 use super::trace;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 /// Name queries ignore ASCII case. Leave the written forms available to the
 /// printer and normalize only for semantic comparison.
@@ -38,7 +38,7 @@ pub(super) fn negated_condition(value: &mut Value) {
     }
     // Move the intact condition, including ID-origin annotations.
     let condition = value["args"]["args"].take();
-    *value = json!({"kind": "Condition", "args": {"kind": "Not", "args": condition}});
+    *value = node!({"kind": "Condition", "args": {"kind": "Not", "args": condition}});
 }
 
 /// `AnyOf([Property{property: p, test: t1}, Property{property: p, test: t2}, ...])`
@@ -54,7 +54,7 @@ pub(super) fn merge_same_property_any_of(value: &mut Value, tracing: bool) {
     if items.len() < 2 {
         return;
     }
-    let mut shared_key: Option<String> = None;
+    let mut shared_key: Option<&Value> = None;
     for item in items {
         let Some(obj) = item.as_object() else {
             return;
@@ -68,9 +68,9 @@ pub(super) fn merge_same_property_any_of(value: &mut Value, tracing: bool) {
         if args.len() != 2 || !args.contains_key("property") || !args.contains_key("test") {
             return;
         }
-        let key = trace::key(&args["property"], tracing);
-        if let Some(prev) = &shared_key {
-            if prev != &key {
+        let key = &args["property"];
+        if let Some(prev) = shared_key {
+            if !trace::same(prev, key, tracing) {
                 return;
             }
         } else {
@@ -99,8 +99,8 @@ pub(super) fn merge_same_property_any_of(value: &mut Value, tracing: bool) {
             tests.push(test);
         }
     }
-    tests.sort_by_cached_key(|v| trace::key(v, tracing));
-    *value = json!({
+    tests.sort_by(|a, b| trace::compare(a, b, tracing));
+    *value = node!({
         "kind": "Property",
         "args": {
             "property": property,
@@ -149,7 +149,7 @@ pub(super) fn equal_or_ordered_stats(value: &mut Value, tracing: bool) {
         }
         _ => return,
     };
-    *value = json!(ObjectFilter::State(state));
+    *value = node!(ObjectFilter::State(state));
 }
 
 /// Both clauses test the same event object with a pure stat comparison.
@@ -157,7 +157,7 @@ pub(super) fn event_subject_disjunction(value: &mut Value, tracing: bool) {
     let Some([left, right]) = value["args"].as_array().map(Vec::as_slice) else {
         return;
     };
-    let subject = json!({"kind":"EventSubject"});
+    let subject = node!({"kind":"EventSubject"});
     let is_stat_match = |clause: &Value| {
         let filter = &clause["args"]["filter"];
         matches!(
@@ -165,7 +165,7 @@ pub(super) fn event_subject_disjunction(value: &mut Value, tracing: bool) {
             Some("Power" | "Toughness")
         ) && filter["kind"] == "Property"
             && filter["args"]["test"]["kind"] == "Compare"
-            && *clause == json!({"kind":"ObjectMatches","args":{"object":subject,"filter":filter}})
+            && *clause == node!({"kind":"ObjectMatches","args":{"object":subject,"filter":filter}})
     };
     if !is_stat_match(left) || !is_stat_match(right) {
         return;
@@ -174,8 +174,8 @@ pub(super) fn event_subject_disjunction(value: &mut Value, tracing: bool) {
         left["args"]["filter"].clone(),
         right["args"]["filter"].clone(),
     ];
-    alternatives.sort_by_cached_key(|filter| trace::key(filter, tracing));
-    *value = json!({"kind":"ObjectMatches","args":{
+    alternatives.sort_by(|a, b| trace::compare(a, b, tracing));
+    *value = node!({"kind":"ObjectMatches","args":{
         "object":subject,"filter":{"kind":"AnyOf","args":alternatives}
     }});
 }
@@ -198,11 +198,11 @@ pub(super) fn excluded_types(value: &mut Value, tracing: bool) {
         return;
     }
     let mut tests = [
-        json!({"kind":"Not","args":a}),
-        json!({"kind":"Not","args":b}),
+        node!({"kind":"Not","args":a}),
+        node!({"kind":"Not","args":b}),
     ];
-    tests.sort_by_cached_key(|test| trace::key(test, tracing));
-    *value = json!({"kind":"AllOf","args":tests});
+    tests.sort_by(|a, b| trace::compare(a, b, tracing));
+    *value = node!({"kind":"AllOf","args":tests});
 }
 
 pub(super) fn cast_payment_actions(name: &str, variant: &str, content: &mut Value) {
@@ -237,7 +237,7 @@ pub(super) fn allowed_creature_types(
             | ("Expr", "CountCreatureTypeMatching")
     ) && let Some(allowed) = content.get_mut("allowed").and_then(Value::as_array_mut)
     {
-        allowed.sort_by_cached_key(|item| trace::key(item, tracing));
+        allowed.sort_by(|a, b| trace::compare(a, b, tracing));
         allowed.dedup();
     }
 }

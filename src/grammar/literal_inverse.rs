@@ -4,9 +4,9 @@
 use super::{Class, Rule, RuleId, Sym};
 use crate::engine::{canonical_abilities, validate_abilities};
 use crate::model::ir_schema::Ty;
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Item, Pattern};
 use rustc_hash::FxHashMap;
-use serde_json::Value;
 
 const NODES: usize = 8192;
 const DEPTH: usize = 64;

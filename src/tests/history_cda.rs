@@ -59,13 +59,13 @@ fn total_war_attack_history_is_current_combat_while_control_exemption_is_turn_lo
     assert_eq!(histories[0]["event"]["Object"]["event"], "Attacks");
     assert_eq!(
         histories[0]["event"]["Object"]["objects"],
-        json!({"kind":"SameObject","args":{"kind":"Candidate"}})
+        node!({"kind":"SameObject","args":{"kind":"Candidate"}})
     );
     let mut controlled = Vec::new();
     visit(&reading, "ControlledBy", &mut controlled);
     assert_eq!(
         controlled,
-        vec![json!({"kind":"One","args":{"kind":"EventSubject"}})]
+        vec![node!({"kind":"One","args":{"kind":"EventSubject"}})]
     );
     assert!(reading.to_string().contains("ControlledSinceTurnBegan"));
     let mut histories = Vec::new();
@@ -92,17 +92,17 @@ fn chosen_number_definition_retains_its_symbolic_formula_and_prints_edited_const
     let definition = &mut reading[2]["args"];
     assert_eq!(
         definition["kind"],
-        json!({"CharacteristicDefining":{"keyword":null,"contributes_to_color_identity":true}})
+        node!({"CharacteristicDefining":{"keyword":null,"contributes_to_color_identity":true}})
     );
     assert_eq!(
         definition["affected"],
-        json!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
+        node!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
     );
     assert_eq!(
         definition["changes"],
-        json!([{"kind":"SetBasePowerToughness","args":{"power":{"kind":"ChosenNumber"},"toughness":{"kind":"Subtract","args":[{"kind":"Constant","args":7},{"kind":"ChosenNumber"}]}}}])
+        node!([{"kind":"SetBasePowerToughness","args":{"power":{"kind":"ChosenNumber"},"toughness":{"kind":"Subtract","args":[{"kind":"Constant","args":7},{"kind":"ChosenNumber"}]}}}])
     );
-    definition["changes"][0]["args"]["toughness"]["args"][0]["args"] = json!(9);
+    definition["changes"][0]["args"]["toughness"]["args"][0]["args"] = node!(9);
     let text = printed(&reading);
     assert!(
         text.contains("9 minus") || text.contains("nine minus"),
@@ -113,7 +113,7 @@ fn chosen_number_definition_retains_its_symbolic_formula_and_prints_edited_const
         "Ordinary"
     );
     let text = "This creature's power is equal to the last chosen number and its toughness is equal to 7 minus that number.";
-    assert_eq!(compositional(text), json!([frame("Shapeshifter")[2]]));
+    assert_eq!(compositional(text), node!([frame("Shapeshifter")[2]]));
 }
 
 #[test]

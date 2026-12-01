@@ -3,7 +3,7 @@ use super::{
     scalar_reads,
     walk::{Uses, Walker, lossless},
 };
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub(super) fn slots(operation: &Value) -> Option<&'static [&'static str]> {
     let args = &operation["args"];
@@ -15,7 +15,7 @@ pub(super) fn slots(operation: &Value) -> Option<&'static [&'static str]> {
                 && args["objects"]["args"]["from"] == "Top"
                 && args["objects"]["args"]["objects"]["kind"] == "Zone"
                 && args["objects"]["args"]["objects"]["args"]["scope"]["Players"]
-                    == json!({"zone":"Library","players":{"kind":"One","args":{"kind":"AbilityController"}}}) =>
+                    == node!({"zone":"Library","players":{"kind":"One","args":{"kind":"AbilityController"}}}) =>
         {
             Some(&["/args/objects/args/count"])
         }
@@ -23,7 +23,7 @@ pub(super) fn slots(operation: &Value) -> Option<&'static [&'static str]> {
             if args["players"]["kind"] == "One"
                 || matches!(operation["kind"].as_str(), Some("LoseLife" | "Mill"))
                     && args["players"]
-                        == json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}}) =>
+                        == node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}}) =>
         {
             Some(&["/args/amount"])
         }
@@ -64,16 +64,16 @@ fn single_token(args: &Value) -> bool {
     };
     let definition = &token["recipe"]["Defined"];
     args["players"]["kind"] == "One"
-        && token["amount"] == json!({"kind":"Constant","args":1})
+        && token["amount"] == node!({"kind":"Constant","args":1})
         && token["words"] == "CreatingEffect"
         && definition["power_toughness"]
             .as_array()
             .is_some_and(|stats| stats.len() == 2)
         && definition["chosen_color"] == false
         && definition["chosen_creature_type"] == false
-        && definition["abilities"] == json!([])
+        && definition["abilities"] == node!([])
         && definition["abilities_of"].is_null()
-        && args["entry"] == json!({"controller":null,"tapped":false,"counters":[],"states":[]})
+        && args["entry"] == node!({"controller":null,"tapped":false,"counters":[],"states":[]})
 }
 
 fn candidate(
@@ -129,7 +129,7 @@ fn paid_before_power(value: &Value) -> bool {
         && object["args"]["index"] == 0
         && objects["kind"] == "CostObjects"
         && super::trace::number(&history["payment"]["Resolution"]).is_some()
-        && history["component"] == json!([0])
+        && history["component"] == node!([0])
         && history["view"] == "Inputs"
         && history["phase"] == "Before"
 }
@@ -147,7 +147,7 @@ fn fixed_amount_pair(items: &mut [Value], uses: &Uses, tracing: bool) -> bool {
     let left = &first["args"]["operation"];
     let right = &second["args"]["operation"];
     let pair = (left["kind"].as_str(), right["kind"].as_str());
-    let event_count = value == &json!({"kind":"CountObjects","args":{"kind":"EventGroup"}})
+    let event_count = value == &node!({"kind":"CountObjects","args":{"kind":"EventGroup"}})
         && pair == (Some("Draw"), Some("Discard"))
         && right["args"]["random"] == false;
     let paid_power = matches!(
@@ -163,7 +163,7 @@ fn fixed_amount_pair(items: &mut [Value], uses: &Uses, tracing: bool) -> bool {
     if uses.definitions.get(&id) != Some(&1) || uses.total.get(&id) != Some(&3) {
         return false;
     }
-    let actor = json!({"kind":"One","args":{"kind":"AbilityController"}});
+    let actor = node!({"kind":"One","args":{"kind":"AbilityController"}});
     let owns_amount = |item: &Value| {
         let args = &item["args"]["operation"]["args"];
         item["kind"] == "Effect"
@@ -188,13 +188,13 @@ fn fixed_amount_pair(items: &mut [Value], uses: &Uses, tracing: bool) -> bool {
 fn optional_entry_bound(capture: &Value, next: &mut Value, uses: &Uses, tracing: bool) -> bool {
     let definition = &capture["args"]["operation"];
     let value = &definition["args"]["value"];
-    let controller = json!({"kind":"AbilityController"});
+    let controller = node!({"kind":"AbilityController"});
     if capture["kind"] != "Effect"
         || definition["kind"] != "BindValue"
         || value["kind"] != "CountCounters"
         || value["args"]["information"] != "CurrentOrLastKnown"
         || value["args"]["recipients"]
-            != json!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Source"}}})
+            != node!({"kind":"Objects","args":{"kind":"One","args":{"kind":"Source"}}})
         || next["kind"] != "Optional"
         || next["args"]["decider"] != controller
     {
@@ -224,8 +224,8 @@ fn optional_entry_bound(capture: &Value, next: &mut Value, uses: &Uses, tracing:
     let mover = &movement["args"]["operation"];
     if choose["kind"] != "ChooseObjects"
         || choose["args"]["player"] != controller
-        || choose["args"]["constraints"] != json!([])
-        || choose["args"]["count"] != json!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        || choose["args"]["constraints"] != node!([])
+        || choose["args"]["count"] != node!({"AsManyAsCan":{"kind":"Constant","args":1}})
         || movement["kind"] != "Effect"
         || mover["kind"] != "Move"
         || mover["args"]["objects"]["kind"] != "Selected"
@@ -238,7 +238,7 @@ fn optional_entry_bound(capture: &Value, next: &mut Value, uses: &Uses, tracing:
     if objects["kind"] != "Zone"
         || objects["args"]["kind"] != "Card"
         || objects["args"]["scope"]
-            != json!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller}}})
+            != node!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller}}})
         || objects["args"]["filter"]["kind"] != "AllOf"
     {
         return false;

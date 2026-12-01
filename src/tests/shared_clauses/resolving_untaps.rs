@@ -14,11 +14,11 @@ fn resolving_untaps_print_changed_population_and_count() {
     let choice_id = body[0]["args"]["result"].clone();
     assert_eq!(
         body[1]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Selected","args":choice_id})
+        node!({"kind":"Selected","args":choice_id})
     );
     body[0]["args"]["operation"]["args"]["objects"]["args"]["filter"] =
-        json!({"kind":"CardType","args":"Creature"});
-    body[0]["args"]["operation"]["args"]["count"] = json!({"UpTo":{"kind":"Constant","args":3}});
+        node!({"kind":"CardType","args":"Creature"});
+    body[0]["args"]["operation"]["args"]["count"] = node!({"UpTo":{"kind":"Constant","args":3}});
     let text = printed_types(&frame, &["Sorcery"]).to_lowercase();
     assert!(text.contains("creatures"), "{text}");
     assert!(text.contains("three") || text.contains('3'), "{text}");
@@ -33,7 +33,7 @@ fn optional_untap_targets_are_announced_without_a_resolving_choice() {
     assert_eq!(targets.len(), 1);
     assert_eq!(
         targets[0]["count"],
-        json!({"UpTo":{"kind":"Constant","args":1}})
+        node!({"UpTo":{"kind":"Constant","args":1}})
     );
     let mut choices = Vec::new();
     visit(&frame, "ChooseObjects", &mut choices);
@@ -71,9 +71,9 @@ fn temporary_characteristic_changes_print_the_edited_operands() {
     );
     let changes =
         &mut frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"];
-    changes[0]["args"]["args"]["form"] = json!("Trample");
-    changes[1]["args"]["power"] = json!({"kind":"Constant","args":4});
-    changes[1]["args"]["toughness"] = json!({"kind":"Constant","args":5});
+    changes[0]["args"]["args"]["form"] = node!("Trample");
+    changes[1]["args"]["power"] = node!({"kind":"Constant","args":4});
+    changes[1]["args"]["toughness"] = node!({"kind":"Constant","args":5});
     let text = printed_types(&frame, &["Instant"]).to_lowercase();
     assert!(text.contains("trample"), "{text}");
     assert!(text.contains("4/5"), "{text}");

@@ -1,17 +1,17 @@
 use super::*;
 
 fn top() -> Value {
-    json!({"kind":"Take","args":{"objects":{"kind":"Zone","args":{
+    node!({"kind":"Take","args":{"objects":{"kind":"Zone","args":{
         "scope":{"Players":{"zone":"Library","players":{"kind":"One","args":{
             "kind":"AbilityController"}}}},"kind":"Card","filter":{"kind":"Any"}}},
         "count":{"kind":"Constant","args":1},"from":"Top"}})
 }
 fn movement(result: u32) -> Value {
-    json!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
+    node!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
         "objects":top(),"destination":{"OwnersHand":{"counters":[],"states":[]}},"qualifiers":[]}}}})
 }
 fn example() -> Value {
-    json!({"instructions":[{"kind":"Effect","args":{"result":0,
+    node!({"instructions":[{"kind":"Effect","args":{"result":0,
         "operation":{"kind":"Reveal","args":{"objects":top()}}}},
         {"kind":"If","args":{"condition":{"kind":"Compare","args":{
             "left":{"kind":"CountObjects","args":{"kind":"Matching","args":{
@@ -20,7 +20,7 @@ fn example() -> Value {
             "then":{"instructions":[movement(1)]},"otherwise":{"instructions":[movement(2)]}}}]})
 }
 fn draw() -> Value {
-    json!({"kind":"Effect","args":{"result":9,"operation":{"kind":"Draw","args":{
+    node!({"kind":"Effect","args":{"result":9,"operation":{"kind":"Draw","args":{
         "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}}}}})
 }
 fn objects<'a>(program: &'a Value, branch: &str, index: usize) -> &'a Value {
@@ -35,27 +35,27 @@ fn immediate_branch_moves_use_the_reveal_and_the_inverse_uses_current_operands()
     assert!(program(&mut value, false).unwrap());
     assert_eq!(
         objects(&value, "then", 0),
-        &json!({"kind":"Observed","args":0})
+        &node!({"kind":"Observed","args":0})
     );
     assert_eq!(
         objects(&value, "otherwise", 0),
-        &json!({"kind":"Observed","args":0})
+        &node!({"kind":"Observed","args":0})
     );
     assert!(!program(&mut value, false).unwrap());
     let ability =
-        json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":value}});
+        node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":value}});
     let projected = projection(&ability).unwrap().unwrap();
     assert_eq!(projected["args"]["body"], original);
     // Changing the current producer changes its spelling view, not its result identity.
     let mut changed = ability.clone();
     changed["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"]["args"]["objects"]
         ["args"]["scope"]["Players"]["players"]["args"] =
-        json!({"kind":"OwnerOf","args":{"kind":"Source"}});
+        node!({"kind":"OwnerOf","args":{"kind":"Source"}});
     let mut projected = projection(&changed).unwrap().unwrap();
     assert_eq!(
         objects(&projected["args"]["body"], "then", 0)["args"]["objects"]["args"]["scope"]["Players"]
             ["players"]["args"],
-        json!({"kind":"OwnerOf","args":{"kind":"Source"}})
+        node!({"kind":"OwnerOf","args":{"kind":"Source"}})
     );
     assert!(program(&mut projected["args"]["body"], false).unwrap());
     assert_eq!(projected["args"]["body"], changed["args"]["body"]);
@@ -72,15 +72,15 @@ fn intervening_draws_other_libraries_and_other_observation_kinds_are_not_aliases
     assert!(!program(&mut outer, false).unwrap());
     assert_eq!(outer, before);
     let mut foreign = example();
-    foreign["instructions"][1]["args"]["otherwise"]["instructions"] = json!([]);
+    foreign["instructions"][1]["args"]["otherwise"]["instructions"] = node!([]);
     foreign["instructions"][1]["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["objects"]
         ["args"]["objects"]["args"]["scope"]["Players"]["players"]["args"] =
-        json!({"kind":"OwnerOf","args":{"kind":"Source"}});
+        node!({"kind":"OwnerOf","args":{"kind":"Source"}});
     let before = foreign.clone();
     assert!(!program(&mut foreign, false).unwrap());
     assert_eq!(foreign, before);
     let mut inspected = example();
-    inspected["instructions"][0]["args"]["operation"]["kind"] = json!("LookAt");
+    inspected["instructions"][0]["args"]["operation"]["kind"] = node!("LookAt");
     let before = inspected.clone();
     assert!(!program(&mut inspected, false).unwrap());
     assert_eq!(inspected, before);
@@ -101,7 +101,7 @@ fn child_effects_invalidate_only_their_own_branch_and_proofs_never_escape_a_join
     assert_eq!(objects(&value, "then", 1), &top());
     assert_eq!(
         objects(&value, "otherwise", 0),
-        &json!({"kind":"Observed","args":0})
+        &node!({"kind":"Observed","args":0})
     );
     assert_eq!(
         value["instructions"][2]["args"]["operation"]["args"]["objects"],
@@ -112,14 +112,14 @@ fn child_effects_invalidate_only_their_own_branch_and_proofs_never_escape_a_join
 #[test]
 fn mapped_observations_clone_read_origins_and_merge_redundant_query_origins() {
     let mut body = example();
-    let player = json!({"kind":"One","args":{"kind":"Target","args":{"slot":7,"index":0}}});
+    let player = node!({"kind":"One","args":{"kind":"Target","args":{"slot":7,"index":0}}});
     body["instructions"][0]["args"]["operation"]["args"]["objects"]["args"]["objects"]["args"]["scope"]
         ["Players"]["players"] = player.clone();
     for branch in ["then", "otherwise"] {
         body["instructions"][1]["args"][branch]["instructions"][0]["args"]["operation"]["args"]["objects"]
             ["args"]["objects"]["args"]["scope"]["Players"]["players"] = player.clone();
     }
-    let card: crate::ir::UnifiedCard = serde_json::from_value(json!({
+    let card: crate::ir::UnifiedCard = crate::value::from_value(node!({
         "schema_version":crate::ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":crate::ir::SCHEMA_VERSION,"name":"Observation origin control",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],"mana_cost":null,

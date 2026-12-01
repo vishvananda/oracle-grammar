@@ -1,6 +1,6 @@
 //! A singular query keeps its declared zone when used as an action operand.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn query_zone(objects: &Value) -> Option<&Value> {
     match objects["kind"].as_str()? {
@@ -39,7 +39,7 @@ pub(crate) fn zone_members(objects: &Value) -> Value {
         .then(|| query_zone(&reference["args"]["objects"]))
         .flatten();
     match zone {
-        Some(zone) => json!({"kind":"InZone","args":{"objects":objects,"zone":zone}}),
+        Some(zone) => node!({"kind":"InZone","args":{"objects":objects,"zone":zone}}),
         None => objects.clone(),
     }
 }
@@ -65,7 +65,7 @@ fn unify_zone_members<'p, 'v>(
         solutions.extend(argument.unify(&value["args"]["objects"], bindings.clone()));
     }
     if let Some(zone) = singleton_zone(value) {
-        let guarded = json!({"kind":"InZone","args":{"objects":value,"zone":zone}});
+        let guarded = node!({"kind":"InZone","args":{"objects":value,"zone":zone}});
         solutions.extend(argument.unify_made(&guarded, &bindings));
     }
     if zone_members(value) == *value {
@@ -99,7 +99,7 @@ fn targeted_card_zone(objects: &Value) -> Option<&Value> {
 /// card only while it remains in the zone it was targeted in.
 pub(crate) fn zone_card_members(objects: &Value) -> Value {
     match targeted_card_zone(objects) {
-        Some(zone) => json!({"kind":"InZone","args":{"objects":objects,"zone":zone}}),
+        Some(zone) => node!({"kind":"InZone","args":{"objects":objects,"zone":zone}}),
         None => objects.clone(),
     }
 }
@@ -144,8 +144,8 @@ mod tests {
     use crate::model::ir_schema::Ty;
 
     fn card_target(zones: Value, kind: &str) -> Value {
-        let spec = json!({"slot":0,"kind":{"Object":{"kind":kind,"zones":zones}}});
-        json!({"kind":"One","args":{"kind":"Target","args":{
+        let spec = node!({"slot":0,"kind":{"Object":{"kind":kind,"zones":zones}}});
+        node!({"kind":"One","args":{"kind":"Target","args":{
             "slot":{"$sym":"target","args":[spec],"at":0},"index":0}}})
     }
 
@@ -155,7 +155,7 @@ mod tests {
             "objects".into(),
             Ty::Named("ObjectSet".into()),
         )];
-        let objects = card_target(json!(["Graveyard"]), "Card");
+        let objects = card_target(node!(["Graveyard"]), "Card");
         let value = zone_card_members(&objects);
         assert_eq!(value["kind"], "InZone");
         assert_eq!(value["args"]["zone"], "Graveyard");
@@ -164,10 +164,10 @@ mod tests {
         assert_eq!(found[0].get("objects"), Some(&objects));
         assert!(unify_zone_card_members(&args, &objects, Bindings::new()).is_empty());
         for other in [
-            card_target(json!(["Battlefield"]), "Card"),
-            card_target(json!(["Graveyard", "Exile"]), "Card"),
-            card_target(json!(["Graveyard"]), "Permanent"),
-            json!({"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}}),
+            card_target(node!(["Battlefield"]), "Card"),
+            card_target(node!(["Graveyard", "Exile"]), "Card"),
+            card_target(node!(["Graveyard"]), "Permanent"),
+            node!({"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}}),
         ] {
             assert_eq!(zone_card_members(&other), other);
             let found = unify_zone_card_members(&args, &other, Bindings::new());
@@ -180,13 +180,13 @@ mod tests {
     fn singular_zone_actions_and_their_references_are_inverses() {
         for zone in ["Exile", "Graveyard", "Library"] {
             let scope = if zone == "Exile" {
-                json!({"Shared":zone})
+                node!({"Shared":zone})
             } else {
-                json!({"Players":{"zone":zone,"players":{"kind":"One","args":{"kind":"AbilityController"}}}})
+                node!({"Players":{"zone":zone,"players":{"kind":"One","args":{"kind":"AbilityController"}}}})
             };
-            let reference = json!({"kind":"Query","args":{"objects":{"kind":"Zone",
+            let reference = node!({"kind":"Query","args":{"objects":{"kind":"Zone",
                 "args":{"scope":scope,"kind":"Card","filter":{"kind":"ExiledWith","args":{"kind":"Source"}}}},"index":0}});
-            let objects = json!({"kind":"One","args":reference});
+            let objects = node!({"kind":"One","args":reference});
             let args = [Pattern::Hole(
                 "objects".into(),
                 Ty::Named("ObjectSet".into()),
@@ -198,13 +198,13 @@ mod tests {
                 assert_eq!(zone_members(binding.get("objects").unwrap()), value);
             }
             let mut wrong = value;
-            wrong["args"]["zone"] = json!("Battlefield");
+            wrong["args"]["zone"] = node!("Battlefield");
             let found = unify_zone_members(&args, &wrong, Bindings::new());
             assert!(found.iter().all(|b| b.get("objects") != Some(&objects)));
         }
         for objects in [
-            json!({"kind":"One","args":{"kind":"Source"}}),
-            json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Any"}}}),
+            node!({"kind":"One","args":{"kind":"Source"}}),
+            node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Any"}}}),
         ] {
             assert_eq!(zone_members(&objects), objects);
         }
@@ -213,16 +213,16 @@ mod tests {
     #[test]
     fn a_current_singleton_query_does_not_need_another_zone_check() {
         for zone in ["Exile", "Graveyard", "Library"] {
-            let reference = json!({"kind":"Query","args":{"objects":{"kind":"InZone",
+            let reference = node!({"kind":"Query","args":{"objects":{"kind":"InZone",
                 "args":{"objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":zone}},"index":0}});
-            let objects = json!({"kind":"One","args":reference});
+            let objects = node!({"kind":"One","args":reference});
             assert_eq!(zone_members(&objects), objects);
             let args = [Pattern::Hole(
                 "objects".into(),
                 Ty::Named("ObjectSet".into()),
             )];
             let found = unify_zone_members(&args, &objects, Bindings::new());
-            let guarded = json!({"kind":"InZone","args":{"objects":objects,"zone":zone}});
+            let guarded = node!({"kind":"InZone","args":{"objects":objects,"zone":zone}});
             assert_eq!(zone_members(&guarded), objects);
             assert_eq!(found.len(), 2);
             assert!(found.iter().any(|b| b.get("objects") == Some(&objects)));
@@ -230,7 +230,7 @@ mod tests {
             for binding in found {
                 assert_eq!(zone_members(binding.get("objects").unwrap()), objects);
             }
-            let other = json!({"kind":"InZone","args":{"objects":objects,"zone":"Command"}});
+            let other = node!({"kind":"InZone","args":{"objects":objects,"zone":"Command"}});
             assert_eq!(zone_members(&other), other);
         }
     }

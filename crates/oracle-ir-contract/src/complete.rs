@@ -1,6 +1,6 @@
 //! Completeness checks shared by validation and optional legacy lowering.
+use crate::value::Value;
 use serde::Serialize;
-use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// A fieldless form that names something in scope, not a word from a vocabulary.
@@ -48,7 +48,7 @@ pub fn forms(value: &impl Serialize) -> Forms {
     }
     let mut forms = Forms::default();
     walk(
-        &serde_json::to_value(value).expect("serializable AST"),
+        &crate::value::to_value(value).expect("serializable AST"),
         &mut forms,
     );
     forms

@@ -1,7 +1,7 @@
 //! Implicit action pronouns after an optional, physically single card entry.
 //! This changes references only. Optional/payment scope is deliberately preserved.
 use super::{Step, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 #[derive(Clone, Copy)]
 struct Receipt {
@@ -18,7 +18,7 @@ fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
     Some(value)
 }
 fn controller() -> Value {
-    json!({"kind":"AbilityController"})
+    node!({"kind":"AbilityController"})
 }
 fn is_list(path: &[Step]) -> bool {
     path.len() == 3
@@ -67,13 +67,13 @@ fn inspected(value: &Value) -> bool {
     bounded(value, 0, &mut 4096, &mut 65536)
 }
 fn positive(filter: &Value, kind: &str) -> bool {
-    filter == &json!({"kind":"CardType","args":kind})
+    filter == &node!({"kind":"CardType","args":kind})
         || (filter["kind"] == "AllOf"
             && filter["args"].as_array().is_some_and(|parts| {
                 parts.len() <= 8
                     && parts
                         .iter()
-                        .any(|p| p == &json!({"kind":"CardType","args":kind}))
+                        .any(|p| p == &node!({"kind":"CardType","args":kind}))
             }))
 }
 fn action(mut value: &Value) -> &Value {
@@ -90,12 +90,12 @@ fn operation(instruction: &Value) -> Option<&Value> {
 }
 fn entry(move_op: &Value) -> bool {
     let a = &move_op["args"];
-    a["destination"]["Battlefield"]["controller"] == json!({"Player":controller()})
-        && a["qualifiers"] == json!([])
+    a["destination"]["Battlefield"]["controller"] == node!({"Player":controller()})
+        && a["qualifiers"] == node!([])
         && (a["destination"]["Battlefield"]["arrival"]
-            == json!({"controller":null,"tapped":false,"counters":[],"states":[]})
+            == node!({"controller":null,"tapped":false,"counters":[],"states":[]})
             || a["destination"]["Battlefield"]["arrival"]
-                == json!({"controller":null,"tapped":true,"counters":[],"states":[{"Attacking":{"player":null,"or_planeswalker":false}}]}))
+                == node!({"controller":null,"tapped":true,"counters":[],"states":[{"Attacking":{"player":null,"or_planeswalker":false}}]}))
 }
 fn producer(items: &[Value]) -> Option<Receipt> {
     if !(1..=2).contains(&items.len()) || !items.iter().all(inspected) {
@@ -112,7 +112,7 @@ fn producer(items: &[Value]) -> Option<Receipt> {
     }
     if items.len() == 1 {
         let spec = super::move_after::input_spec(m)?;
-        let own = json!({"kind":"InZone","args":{"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller()}}}});
+        let own = node!({"kind":"InZone","args":{"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller()}}}});
         let has_own =
             spec["filter"]["kind"] == "AllOf" && spec["filter"]["args"].as_array()?.contains(&own);
         return (has_own && super::move_after::eligible(m).ok()?).then_some(Receipt {
@@ -128,7 +128,7 @@ fn producer(items: &[Value]) -> Option<Receipt> {
     let creature = positive(filter, "Creature");
     let single = ["Exactly", "AsManyAsCan"]
         .iter()
-        .any(|kind| c["count"][*kind] == json!({"kind":"Constant","args":1}));
+        .any(|kind| c["count"][*kind] == node!({"kind":"Constant","args":1}));
     (choose["kind"] == "ChooseObjects"
         && c["player"] == controller()
         && single
@@ -136,9 +136,9 @@ fn producer(items: &[Value]) -> Option<Receipt> {
         && objects["kind"] == "Zone"
         && objects["args"]["kind"] == "Card"
         && objects["args"]["scope"]
-            == json!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller()}}})
+            == node!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller()}}})
         && (creature || positive(filter, "Planeswalker"))
-        && m["args"]["objects"] == json!({"kind":"Selected","args":chosen["args"]["result"]}))
+        && m["args"]["objects"] == node!({"kind":"Selected","args":chosen["args"]["result"]}))
     .then_some(Receipt { result, creature })
 }
 fn grant(op: &Value) -> bool {
@@ -160,7 +160,7 @@ fn grant(op: &Value) -> bool {
         })
 }
 fn receipt_object(result: u64) -> Value {
-    json!({"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}})
+    node!({"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}})
 }
 fn transparent(mut value: &Value) -> &Value {
     for _ in 0..12 {
@@ -277,15 +277,15 @@ fn delayed(operation: &Value) -> Option<&Value> {
     }
     let op = self::operation(&body[0])?;
     let allowed = (op["kind"] == "Move"
-        && (op["args"]["destination"] == json!({"OwnersHand":{"counters":[],"states":[]}})
+        && (op["args"]["destination"] == node!({"OwnersHand":{"counters":[],"states":[]}})
             || op["args"]["destination"]
-                == json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}))
-        && op["args"]["qualifiers"] == json!([]))
+                == node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}}))
+        && op["args"]["qualifiers"] == node!([]))
         || (op["kind"] == "Sacrifice"
-            && op["args"]["players"] == json!({"kind":"One","args":controller()})
+            && op["args"]["players"] == node!({"kind":"One","args":controller()})
             && op["args"]["choose"].is_null());
     (allowed
-        && d["event"] == json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+        && d["event"] == node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
         && d["start"] == "Immediately"
         && d["expires"].is_null()
         && d["intervening_if"].is_null())
@@ -353,7 +353,7 @@ pub(super) fn reference(
     if noun
         && at(root, path).is_none_or(|v| {
             v["args"][0] != "Permanent"
-                || v["args"][1] != json!({"kind":"CardType","args":"Creature"})
+                || v["args"][1] != node!({"kind":"CardType","args":"Creature"})
         })
     {
         return Ok(None);
@@ -397,7 +397,7 @@ fn paid_then(branch: &Value) -> Option<&[Value]> {
     let args = &branch["args"];
     if branch["kind"] != "If"
         || args["condition"]["kind"] != "PaymentChosen"
-        || args["otherwise"]["instructions"] != json!([])
+        || args["otherwise"]["instructions"] != node!([])
     {
         return None;
     }
@@ -424,7 +424,7 @@ fn attaches_to_recent_entrant(objects: &Value) -> bool {
         symbol_name(reference),
         Some("it" | "created_reference_single" | "counter_reference_single")
     ) || symbol_name(reference) == Some("qualified_object")
-        && reference["args"] == json!(["Permanent",{"kind":"CardType","args":"Creature"}])
+        && reference["args"] == node!(["Permanent",{"kind":"CardType","args":"Creature"}])
 }
 
 // A terminal keyword grant or delayed sacrifice of the entrant still uses
@@ -476,11 +476,11 @@ pub(super) fn detached_followup(ability: &Value) -> bool {
         || !attaches_to_recent_entrant(&inside["args"]["affected"]["Objects"])
         || selection["objects"]["args"]["scope"]["Players"]["zone"] != "Hand"
         || !positive(&selection["objects"]["args"]["filter"], "Creature")
-        || selection["choose"] != json!({"Exactly":{"kind":"Constant","args":1}})
+        || selection["choose"] != node!({"Exactly":{"kind":"Constant","args":1}})
         || move_into["destination"].get("Battlefield").is_none()
         || remaining["kind"] != "CreateDelayedTrigger"
         || remaining["args"]["event"]
-            != json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+            != node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
     {
         return false;
     }

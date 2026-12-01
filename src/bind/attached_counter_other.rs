@@ -1,15 +1,15 @@
 //! The literal enchanted-creature subject owns only its Pump counter exclusion.
 use super::{Step, at_path, symbol_name};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 fn host() -> Value {
-    json!({"kind":"AttachedTo","args":{"kind":"Source"}})
+    node!({"kind":"AttachedTo","args":{"kind":"Source"}})
 }
 fn creature() -> Value {
-    json!({"kind":"CardType","args":"Creature"})
+    node!({"kind":"CardType","args":"Creature"})
 }
 fn controlled() -> Value {
-    json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
+    node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}})
 }
 fn unary(value: &Value) -> Option<&Value> {
     let [inner] = value["args"].as_array()?.as_slice() else {
@@ -23,7 +23,7 @@ pub(crate) fn literal(value: &Value, at: usize) -> Result<Value, String> {
     if *value != host() {
         return Err("enchanted creature needs literal host".into());
     }
-    Ok(json!({"$sym":"enchanted_operand","args":[value],"at":at,"attached_noun":"Creature"}))
+    Ok(node!({"$sym":"enchanted_operand","args":[value],"at":at,"attached_noun":"Creature"}))
 }
 fn owner(root: &Value, lexical: bool) -> Result<bool, String> {
     if root["kind"] != "Static" || root["args"]["kind"] != "Ordinary" {
@@ -103,9 +103,9 @@ fn lexical_other(r: &Value) -> bool {
     match symbol_name(r) {
         Some("other_reference") => unary(r).is_some_and(domain),
         Some("pump_other_ref") => unary(r).is_some_and(|inner| {
-            *inner == json!({"kind":"Source"})
+            *inner == node!({"kind":"Source"})
                 || symbol_name(inner) == Some("move_after_other")
-                    && unary(inner) == Some(&json!({"kind":"Source"}))
+                    && unary(inner) == Some(&node!({"kind":"Source"}))
         }),
         _ => false,
     }
@@ -129,7 +129,7 @@ fn count_site(v: &Value, base: &[Step], lexical: bool) -> Option<Vec<Step>> {
         path.extend([Step::Key("args".into()), Step::Index(0)]);
     }
     if objects["kind"] != "Zone"
-        || objects["args"]["scope"] != json!({"Shared":"Battlefield"})
+        || objects["args"]["scope"] != node!({"Shared":"Battlefield"})
         || objects["args"]["kind"] != "Permanent"
     {
         return None;
@@ -237,10 +237,10 @@ pub(super) fn surface(root: &Value) -> Result<Option<Value>, String> {
         return Ok(None);
     }
     let _: crate::model::ir::Ability =
-        serde_json::from_value(root.clone()).map_err(|e| e.to_string())?;
+        crate::model::value::from_value(root).map_err(|e| e.to_string())?;
     let mut copy = root.clone();
     for path in sites {
-        *at_path(&mut copy, &path).ok_or("attached counter inverse path")? = json!({"$sym":"attached_counter_other_view","args":[host(),{"kind":"AllOf","args":[creature(),controlled()]}]});
+        *at_path(&mut copy, &path).ok_or("attached counter inverse path")? = node!({"$sym":"attached_counter_other_view","args":[host(),{"kind":"AllOf","args":[creature(),controlled()]}]});
     }
     Ok(Some(copy))
 }

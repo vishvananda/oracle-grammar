@@ -1,7 +1,7 @@
 //! A mana-option set has one meaning and finitely many printed orders.
 use crate::model::ir::ManaColor;
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 fn rank(color: &ManaColor) -> u8 {
     match color {
@@ -21,7 +21,7 @@ fn colors(value: &Value) -> Result<Vec<ManaColor>, String> {
         return Err("mana options need one to five distinct colors".into());
     }
     let mut colors: Vec<ManaColor> =
-        serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+        crate::model::value::from_value(value).map_err(|e| e.to_string())?;
     colors.sort_by_key(rank);
     if colors.windows(2).any(|pair| pair[0] == pair[1]) {
         return Err("mana options repeat a color".into());
@@ -30,12 +30,12 @@ fn colors(value: &Value) -> Result<Vec<ManaColor>, String> {
 }
 
 pub(crate) fn mana_options(value: &Value) -> Result<Value, String> {
-    serde_json::to_value(colors(value)?).map_err(|e| e.to_string())
+    crate::model::value::to_value(colors(value)?).map_err(|e| e.to_string())
 }
 
 fn permutations(colors: &mut [ManaColor], at: usize, out: &mut Vec<Value>) {
     if at == colors.len() {
-        out.push(serde_json::to_value(colors).expect("native colors serialize"));
+        out.push(crate::model::value::to_value(colors).expect("native colors serialize"));
         return;
     }
     for i in at..colors.len() {

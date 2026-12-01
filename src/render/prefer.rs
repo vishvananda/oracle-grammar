@@ -1,7 +1,7 @@
 //! `@prefer` between alternatives: by the value's kind, or by whether an event happens to
 //! the card once, or by a spelling view proved from current operands.
 use crate::grammar::{Alternative, Grammar, Sym};
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// What `@prefer` gives an alternative: `value(X)` reads the value's kind. `always`
 /// prefers a neutral wording when the value cannot name a retained trait.
@@ -126,7 +126,7 @@ const ONCE_ANYONE: [&str; 4] = [
 mod tests {
     use super::*;
     use crate::grammar::Rule;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn symbolic_preference_requires_the_current_spelling_view() {
@@ -146,14 +146,14 @@ mod tests {
             preferred(
                 &grammar,
                 &alternative,
-                &json!({"$sym":"qualified_object","args":[]})
+                &node!({"$sym":"qualified_object","args":[]})
             ),
             1
         );
         for value in [
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
-            json!({"kind":"Query"}),
-            json!({"$sym":"it","args":[]}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Query"}),
+            node!({"$sym":"it","args":[]}),
         ] {
             assert_eq!(preferred(&grammar, &alternative, &value), 0);
         }

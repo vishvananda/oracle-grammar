@@ -37,7 +37,7 @@ fn shared_attachment_preserves_the_granted_ability_source_and_the_edited_gate() 
     let text = "Equipped creature has lifelink if you control a Cleric, and \"{B}: Regenerate this creature\" if you control a Rogue.";
     let parsed = engine().parse_types(name, text, &types).unwrap();
     let [mut reading] = <[Value; 1]>::try_from(parsed.readings).unwrap();
-    let affected = json!({"Objects":{"kind":"One","args":{
+    let affected = node!({"Objects":{"kind":"One","args":{
         "kind":"AttachedTo","args":{"kind":"Source"}
     }}});
     for arm in reading.as_array().unwrap() {
@@ -47,13 +47,13 @@ fn shared_attachment_preserves_the_granted_ability_source_and_the_edited_gate() 
     assert_eq!(grant["kind"], "GrantAbility");
     assert_eq!(
         grant["args"]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"One","args":{"kind":"Source"}})
+        node!({"kind":"One","args":{"kind":"Source"}})
     );
     assert_static_trail(name, &types, &reading, text);
 
     let mut mixed_subjects = reading.clone();
     mixed_subjects[0]["args"]["then"][0]["args"]["affected"] =
-        json!({"Objects":{"kind":"One","args":{"kind":"Source"}}});
+        node!({"Objects":{"kind":"One","args":{"kind":"Source"}}});
     assert!(
         engine()
             .trail_of_types(name, &types, &mixed_subjects, text)
@@ -61,7 +61,7 @@ fn shared_attachment_preserves_the_granted_ability_source_and_the_edited_gate() 
             .is_none()
     );
 
-    reading[1]["args"]["condition"]["args"]["filter"]["args"] = json!("Wizard");
+    reading[1]["args"]["condition"]["args"]["filter"]["args"] = node!("Wizard");
     let printed = engine()
         .print_keyed(name, &reading, &types, &[])
         .unwrap()

@@ -1,6 +1,6 @@
 //! Resolve the source's attachment operand in a rules-text resolution program.
+use crate::model::value::Value;
 use crate::traverse::{Boundary, boundary};
-use serde_json::Value;
 
 const LIVE: &str = "AttachedTo";
 const RESOLUTION: &str = "AttachedToCurrentOrLastKnown";

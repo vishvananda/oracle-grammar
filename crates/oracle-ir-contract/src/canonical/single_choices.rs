@@ -1,7 +1,7 @@
 //! A directly preceding maximum-one choice has no arbitrary index-zero member.
 use super::walk::lossless;
 use crate::ir::{Instruction, Operation};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn selected(objects: &Value, result: u64) -> bool {
     let reference = &objects["args"];
@@ -51,11 +51,11 @@ fn rewrite(program: &mut Value, tracing: bool, inverse: bool) -> bool {
         }
         let objects = &mut next["args"]["operation"]["args"]["objects"];
         if inverse {
-            *objects = json!({"kind":"One","args":{"kind":"Result","args":{
+            *objects = node!({"kind":"One","args":{"kind":"Result","args":{
                 "result":result,"phase":"After","index":0}}});
         } else {
             let result = objects["args"]["args"]["result"].take();
-            *objects = json!({"kind":"Selected","args":result});
+            *objects = node!({"kind":"Selected","args":result});
         }
         changed = true;
     }

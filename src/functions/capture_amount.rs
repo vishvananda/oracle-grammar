@@ -1,6 +1,6 @@
 //! A repeated requested scalar has a definition without a lexical game action.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn paired_amounts(body: &Value, amount: &Value) -> bool {
     let Some(instructions) = body.as_array() else {
@@ -18,15 +18,15 @@ fn paired_amounts(body: &Value, amount: &Value) -> bool {
 }
 
 pub(crate) fn lower(body: &Value, amount: &Value, at: usize) -> Result<Value, String> {
-    let x = json!({"kind":"AnnouncedX"});
+    let x = node!({"kind":"AnnouncedX"});
     if !paired_amounts(body, &x) {
         return Err("requested capture requires paired immediate amounts".into());
     }
-    let reference = json!({"$sym":"capture_ref","args":[at],"at":at});
+    let reference = node!({"$sym":"capture_ref","args":[at],"at":at});
     let mut instructions = super::substituted(body.clone(), &reference);
     instructions.as_array_mut().unwrap().insert(
         0,
-        json!({"kind":"Effect","args":{
+        node!({"kind":"Effect","args":{
             "result":{"$sym":"capture_next","args":[at],"at":at},
             "operation":{"kind":"BindValue","args":{"value":amount}}
         }}),
@@ -56,12 +56,12 @@ pub(crate) fn unify<'p, 'v>(
     let Some(id) = definition["args"]["result"].as_u64() else {
         return Vec::new();
     };
-    let mut abstracted = json!(rest);
-    if !paired_amounts(&abstracted, &json!({"kind":"BoundValue","args":id})) {
+    let mut abstracted = node!(rest);
+    if !paired_amounts(&abstracted, &node!({"kind":"BoundValue","args":id})) {
         return Vec::new();
     }
     for instruction in abstracted.as_array_mut().unwrap() {
-        instruction["args"]["operation"]["args"]["amount"] = json!({"kind":"AnnouncedX"});
+        instruction["args"]["operation"]["args"]["amount"] = node!({"kind":"AnnouncedX"});
     }
     amount
         .unify_made(&definition["args"]["operation"]["args"]["value"], &bindings)

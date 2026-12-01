@@ -30,7 +30,7 @@ fn each_opponent_target_is_up_to_one_per_opponent_and_ends_its_sentence() {
         let spec = &reading[0]["args"]["announcement"]["targets"][0];
         assert_eq!(
             spec["count"],
-            json!({"PerPlayer":{
+            node!({"PerPlayer":{
                 "players":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}},
                 "each":{"UpTo":{"kind":"Constant","args":1}}
             }}),
@@ -149,7 +149,7 @@ fn your_hand_or_graveyard_is_one_pool_for_one_card() {
         .map(|zone| zone["args"]["scope"]["Players"]["zone"].clone())
         .collect();
     assert_eq!(choice["objects"]["kind"], "Union", "{choice}");
-    assert_eq!(zones, [json!("Hand"), json!("Graveyard")], "{choice}");
+    assert_eq!(zones, [node!("Hand"), node!("Graveyard")], "{choice}");
     printed(&reading);
 }
 
@@ -170,7 +170,7 @@ fn a_combat_cap_limits_each_group_or_one_defender() {
         .collect();
     assert_eq!(
         caps,
-        [(json!("Attacker"), json!(1)), (json!("Blocker"), json!(2))]
+        [(node!("Attacker"), node!(1)), (node!("Blocker"), node!(2))]
     );
     printed_types(&reading, &["Enchantment"]);
 
@@ -196,7 +196,7 @@ fn an_activation_cap_counts_twice_or_n_times_each_turn() {
         let reading = compositional(text);
         assert_eq!(
             reading[0]["args"]["limits"]["modifiers"],
-            json!([{"kind":"ActivationRule","args":{"MaxPerTurn":{"kind":"Constant","args":most}}}]),
+            node!([{"kind":"ActivationRule","args":{"MaxPerTurn":{"kind":"Constant","args":most}}}]),
             "{text}"
         );
         printed(&reading);
@@ -208,11 +208,11 @@ fn an_alternative_cost_for_the_spells_you_cast_is_your_rule() {
     for (text, spells) in [
         (
             "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast.",
-            json!({"kind":"Any"}),
+            node!({"kind":"Any"}),
         ),
         (
             "You may pay {1} rather than pay the mana cost for Rune spells you cast.",
-            json!({"kind":"Subtype","args":"Rune"}),
+            node!({"kind":"Subtype","args":"Rune"}),
         ),
     ] {
         let reading = compositional(text);
@@ -290,11 +290,11 @@ fn a_card_from_a_graveyard_is_any_graveyard_card() {
     assert_eq!(targets.len(), 2, "{reading}");
     assert_eq!(
         targets[1]["kind"],
-        json!({"Object":{"kind":"Card","zones":["Graveyard"]}})
+        node!({"Object":{"kind":"Card","zones":["Graveyard"]}})
     );
     assert_eq!(
         targets[1]["count"],
-        json!({"UpTo":{"kind":"Constant","args":1}})
+        node!({"UpTo":{"kind":"Constant","args":1}})
     );
     printed_types(&reading, &["Sorcery"]);
 }

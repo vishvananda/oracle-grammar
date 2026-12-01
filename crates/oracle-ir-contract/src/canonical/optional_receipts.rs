@@ -3,11 +3,11 @@ use super::{
     trace,
     walk::{Uses, Visit, Walker, lossless},
 };
+use crate::value::{Value, node};
 use crate::{ir::Instruction, ir_schema::Ty};
-use serde_json::{Value, json};
 
 fn controller() -> Value {
-    json!({"kind":"One","args":{"kind":"AbilityController"}})
+    node!({"kind":"One","args":{"kind":"AbilityController"}})
 }
 
 fn exile_permission(operation: &Value) -> bool {
@@ -32,8 +32,8 @@ fn optional_exile(optional: &Value, uses: &Uses, tracing: bool) -> bool {
     if movement["kind"] != "Effect"
         || moved["kind"] != "Move"
         || moved["args"]["destination"]
-            != json!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
-        || moved["args"]["qualifiers"] != json!([])
+            != node!({"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[]}}})
+        || moved["args"]["qualifiers"] != node!([])
         || permission["kind"] != "Effect"
         || !exile_permission(granted)
         || lossless::<Instruction>(optional, tracing).is_none()
@@ -63,7 +63,7 @@ fn optional_exile(optional: &Value, uses: &Uses, tracing: bool) -> bool {
     receipt["phase"] == "After"
         && trace::number(&receipt["result"]) == Some(move_id)
         && granted["args"]
-            == json!({"source":{"kind":"Source"},"affected":{"Players":controller()},
+            == node!({"source":{"kind":"Source"},"affected":{"Players":controller()},
             "changes":[{"kind":"PlayerRule","args":{"PlayPermission":{
                 "cards":set,"origins":["Exile"],"action":"Either","filter":{"kind":"Any"}
             }}}],"duration":"EndOfTurn","evaluation":"LiveObjects"})
@@ -77,11 +77,11 @@ fn one_card_for_hand(operation: &Value) -> bool {
 
 fn graveyard_choice(operation: &Value) -> bool {
     one_card_for_hand(operation)
-        && operation["args"]["count"] == json!({"Exactly":{"kind":"Constant","args":1}})
+        && operation["args"]["count"] == node!({"Exactly":{"kind":"Constant","args":1}})
 }
 
 fn optional_return(optional: &Value, uses: &Uses, tracing: bool) -> bool {
-    let controller = json!({"kind":"AbilityController"});
+    let controller = node!({"kind":"AbilityController"});
     if optional["kind"] != "Optional" || optional["args"]["decider"] != controller {
         return false;
     }
@@ -103,13 +103,13 @@ fn optional_return(optional: &Value, uses: &Uses, tracing: bool) -> bool {
         && movement["kind"] == "Effect"
         && graveyard_choice(selected)
         && selected["args"]["objects"]["args"]["scope"]
-            == json!({"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller}}})
+            == node!({"Players":{"zone":"Graveyard","players":{"kind":"One","args":controller}}})
         && selected["args"]["objects"]["args"]["kind"] == "Card"
         && selected["args"]["player"] == controller
-        && selected["args"]["constraints"] == json!([])
+        && selected["args"]["constraints"] == node!([])
         && moved["kind"] == "Move"
-        && moved["args"]["qualifiers"] == json!([])
-        && moved["args"]["destination"] == json!({"OwnersHand":{"counters":[],"states":[]}})
+        && moved["args"]["qualifiers"] == node!([])
+        && moved["args"]["destination"] == node!({"OwnersHand":{"counters":[],"states":[]}})
         && moved["args"]["objects"]["kind"] == "Selected"
         && trace::number(&moved["args"]["objects"]["args"]) == Some(id)
         && uses.definitions.get(&id) == Some(&1)
@@ -126,7 +126,7 @@ fn successful_transition(condition: &Value, producer: &Value, id: u64) -> bool {
     if producer["kind"] == "Destroy"
         && condition["kind"] == "Compare"
         && args["test"]
-            == json!({"kind":"Compare","args":{"comparison":"Greater","value":{"kind":"Constant","args":0}}})
+            == node!({"kind":"Compare","args":{"comparison":"Greater","value":{"kind":"Constant","args":0}}})
         && args["left"]["kind"] == "CountObjects"
         && args["left"]["args"]["kind"] == "Matching"
     {
@@ -136,7 +136,7 @@ fn successful_transition(condition: &Value, producer: &Value, id: u64) -> bool {
             && transition["args"]["phase"] == "After"
             && trace::number(&transition["args"]["result"]) == Some(id)
             && matched["filter"]
-                == json!({"kind":"InZone","args":{"Players":{"zone":"Graveyard","players":{"kind":"All"}}}});
+                == node!({"kind":"InZone","args":{"Players":{"zone":"Graveyard","players":{"kind":"All"}}}});
     }
     let object = &args["object"];
     producer["kind"] == "Move"
@@ -175,7 +175,7 @@ fn optional_success(optional: &Value, uses: &Uses, tracing: bool) -> bool {
     };
     producer["kind"] == "Effect"
         && followup["kind"] == "If"
-        && followup["args"]["otherwise"]["instructions"] == json!([])
+        && followup["args"]["otherwise"]["instructions"] == node!([])
         && uses.definitions.get(&id) == Some(&1)
         && successful_transition(
             &followup["args"]["condition"],
@@ -189,7 +189,7 @@ fn optional_success(optional: &Value, uses: &Uses, tracing: bool) -> bool {
 /// not change state. This offer exports no result when its test fails.
 fn conditional_target(optional: &mut Value, uses: &Uses, tracing: bool) -> bool {
     if optional["kind"] != "Optional"
-        || optional["args"]["decider"] != json!({"kind":"AbilityController"})
+        || optional["args"]["decider"] != node!({"kind":"AbilityController"})
     {
         return false;
     }
@@ -217,7 +217,7 @@ fn conditional_target(optional: &mut Value, uses: &Uses, tracing: bool) -> bool 
         || filter["args"]["property"] != "Power"
         || test["kind"] != "Compare"
         || !pure_threshold
-        || guard["args"]["otherwise"]["instructions"] != json!([])
+        || guard["args"]["otherwise"]["instructions"] != node!([])
     {
         return false;
     }
@@ -245,7 +245,7 @@ fn conditional_target(optional: &mut Value, uses: &Uses, tracing: bool) -> bool 
     let mut guard = guard.clone();
     let mut choice = optional.take();
     choice["args"]["body"] = guard["args"]["then"].take();
-    guard["args"]["then"] = json!({"instructions":[choice]});
+    guard["args"]["then"] = node!({"instructions":[choice]});
     *optional = guard;
     true
 }
@@ -296,7 +296,7 @@ pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> boo
             // An eligible card must be chosen after accepting. With no eligible
             // card, either form produces no card to return.
             item["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["count"] =
-                json!({"AsManyAsCan":{"kind":"Constant","args":1}});
+                node!({"AsManyAsCan":{"kind":"Constant","args":1}});
             changed = true;
         }
         at += 1;
@@ -316,7 +316,7 @@ fn single_return(optional: &Value) -> bool {
     let operation = &choice["args"]["operation"];
     optional["kind"] == "Optional"
         && one_card_for_hand(operation)
-        && operation["args"]["count"] == json!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        && operation["args"]["count"] == node!({"AsManyAsCan":{"kind":"Constant","args":1}})
         && movement["args"]["operation"]["kind"] == "Move"
         && movement["args"]["operation"]["args"]["destination"]
             .get("OwnersHand")
@@ -326,7 +326,7 @@ fn single_return(optional: &Value) -> bool {
 fn after_transition(optional: &Value, followup: &Value) -> bool {
     if optional["kind"] != "Optional"
         || followup["kind"] != "If"
-        || followup["args"]["otherwise"]["instructions"] != json!([])
+        || followup["args"]["otherwise"]["instructions"] != node!([])
     {
         return false;
     }
@@ -384,7 +384,7 @@ impl Visit for PrintSites {
         if matches!(ty, Ty::Named(name) if name == "Instruction") && single_return(value) {
             self.0.push((
                 format!("{path}/args/body/instructions/0/args/operation/args/count"),
-                json!({"Exactly":{"kind":"Constant","args":1}}),
+                node!({"Exactly":{"kind":"Constant","args":1}}),
             ));
         }
         if matches!(ty, Ty::Vec(inner) if matches!(inner.as_ref(), Ty::Named(name) if name == "Instruction"))

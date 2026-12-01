@@ -12,7 +12,7 @@ fn population_example() -> Value {
 fn redundant_population(reading: &mut Value) {
     let population = reading.pointer_mut(POPULATION).unwrap();
     assert_eq!(population["kind"], "Zone");
-    *population = json!({"kind":"Matching","args":{
+    *population = node!({"kind":"Matching","args":{
         "objects":population,"filter":{"kind":"InZone","args":{"Shared":"Battlefield"}}
     }});
 }
@@ -33,11 +33,11 @@ fn current_battlefield_populations_do_not_repeat_their_zone_filter() {
 fn redundant_zone_filter_keeps_id_origins_through_the_population_move() {
     use crate::model::{canonical, ir};
     let mut reading = population_example();
-    reading.pointer_mut(POPULATION).unwrap()["args"]["filter"] = json!({
+    reading.pointer_mut(POPULATION).unwrap()["args"]["filter"] = node!({
         "kind":"SameObject","args":{"kind":"Target","args":{"slot":0,"index":0}}
     });
     redundant_population(&mut reading);
-    let card: ir::UnifiedCard = serde_json::from_value(json!({
+    let card: ir::UnifiedCard = crate::model::value::from_value(node!({
         "schema_version":ir::SCHEMA_VERSION,"layout":"Card","data":[],"faces":[{
             "schema_version":ir::SCHEMA_VERSION,"name":"Context example",
             "characteristics":{"supertypes":[],"card_types":["Sorcery"],"subtypes":[],
@@ -54,8 +54,8 @@ fn redundant_zone_filter_keeps_id_origins_through_the_population_move() {
     );
     assert!(mapped.map.introduced.is_empty());
     assert_eq!(
-        serde_json::to_value(mapped.card).unwrap(),
-        serde_json::to_value(canonical::unified(&card).unwrap()).unwrap()
+        crate::model::value::to_value(mapped.card).unwrap(),
+        crate::model::value::to_value(canonical::unified(&card).unwrap()).unwrap()
     );
 }
 
@@ -66,18 +66,18 @@ fn zone_normalization_preserves_unknown_fields_and_different_membership() {
         redundant_population(&mut invalid);
         invalid
             .pointer_mut(&format!("{POPULATION}{suffix}"))
-            .unwrap()["extra"] = json!(true);
+            .unwrap()["extra"] = node!(true);
         crate::model::canonical::abilities(&mut invalid).unwrap();
         assert_eq!(
             invalid.pointer(&format!("{POPULATION}{suffix}/extra")),
-            Some(&json!(true))
+            Some(&node!(true))
         );
         assert!(validate_abilities(&invalid).is_err());
     }
     let mut other_zone = population_example();
     redundant_population(&mut other_zone);
     other_zone.pointer_mut(POPULATION).unwrap()["args"]["filter"]["args"]["Shared"] =
-        json!("Exile");
+        node!("Exile");
     let normalized = canonical_abilities(&other_zone).unwrap();
     assert_eq!(normalized.pointer(POPULATION).unwrap()["kind"], "Matching");
     assert_ne!(normalized, population_example());
@@ -107,7 +107,7 @@ fn all_players_choose_before_all_players_sacrifice_their_unselected_lands() {
     let body = &reading[0]["args"]["body"]["instructions"];
     assert_eq!(body.as_array().unwrap().len(), 2);
     assert_eq!(body[0]["kind"], "ForEachPlayer");
-    assert_eq!(body[0]["args"]["players"], json!({"kind":"All"}));
+    assert_eq!(body[0]["args"]["players"], node!({"kind":"All"}));
     let choices = &body[0]["args"]["body"]["instructions"];
     assert_eq!(
         choices.as_array().unwrap().len(),
@@ -117,14 +117,14 @@ fn all_players_choose_before_all_players_sacrifice_their_unselected_lands() {
     assert_eq!(choices[0]["args"]["operation"]["kind"], "ChooseObjects");
     assert_eq!(
         body[1]["args"]["operation"]["args"]["players"],
-        json!({"kind":"All"})
+        node!({"kind":"All"})
     );
     assert_eq!(
         body[1]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Unselected","args":choices[0]["args"]["result"]})
+        node!({"kind":"Unselected","args":choices[0]["args"]["result"]})
     );
     printed_types(&reading, &["Sorcery"]);
     reading[0]["args"]["body"]["instructions"][0]["args"]["body"]["instructions"][0]["args"]["operation"]
-        ["args"]["count"]["AsManyAsCan"] = json!({"kind":"Constant","args":3});
+        ["args"]["count"]["AsManyAsCan"] = node!({"kind":"Constant","args":3});
     assert!(printed_types(&reading, &["Sorcery"]).contains("three lands"));
 }

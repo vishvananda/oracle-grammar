@@ -1,6 +1,6 @@
 //! Availability is outside the granted ability's own binding/result namespace.
 use super::{Scope, bind_scope, holder, scope_for};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     crate::functions::branch_bounds(node)?;

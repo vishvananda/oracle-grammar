@@ -1,6 +1,6 @@
 //! A return can use an exile result only while that incarnation remains exiled.
+use crate::model::value::{Value, node};
 use crate::traverse::{self, Boundary};
-use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 pub(super) fn guard(root: &mut Value) {
@@ -47,7 +47,7 @@ fn visit(value: &mut Value, prior: &BTreeSet<u64>, root: bool) {
                     .as_u64()
                     .is_some_and(|result| prior.contains(&result))
             {
-                *operand = json!({"kind":"InZone","args":{
+                *operand = node!({"kind":"InZone","args":{
                     "objects":operand.take(),"zone":"Exile"
                 }});
             }
@@ -72,11 +72,11 @@ mod tests {
     use super::*;
 
     fn program(from: &str, to: &str, reference: Value) -> Value {
-        json!({"instructions":[{"kind":"Effect","args":{"result":7,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":super::super::movement::test_destination(json!(from)),"qualifiers":[]}}}},{"kind":"Effect","args":{"result":8,"operation":{"kind":"Move","args":{"objects":{"$sym":"zone_members","args":[{"kind":"One","args":reference}]},"destination":super::super::movement::test_destination(json!(to)),"qualifiers":[]}}}}]})
+        node!({"instructions":[{"kind":"Effect","args":{"result":7,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},"destination":super::super::movement::test_destination(node!(from)),"qualifiers":[]}}}},{"kind":"Effect","args":{"result":8,"operation":{"kind":"Move","args":{"objects":{"$sym":"zone_members","args":[{"kind":"One","args":reference}]},"destination":super::super::movement::test_destination(node!(to)),"qualifiers":[]}}}}]})
     }
 
     fn result() -> Value {
-        json!({"kind":"Result","args":{"result":7,"phase":"After","index":0}})
+        node!({"kind":"Result","args":{"result":7,"phase":"After","index":0}})
     }
 
     fn guarded(value: &Value) -> bool {
@@ -95,17 +95,17 @@ mod tests {
             program(
                 "Exile",
                 "OwnersBattlefield",
-                json!({"kind":"Target","args":{"slot":7,"index":0}}),
+                node!({"kind":"Target","args":{"slot":7,"index":0}}),
             ),
             program(
                 "Exile",
                 "OwnersBattlefield",
-                json!({"kind":"Result","args":{"result":7,"phase":"Before","index":0}}),
+                node!({"kind":"Result","args":{"result":7,"phase":"Before","index":0}}),
             ),
             program(
                 "Exile",
                 "OwnersBattlefield",
-                json!({"kind":"Result","args":{"result":6,"phase":"After","index":0}}),
+                node!({"kind":"Result","args":{"result":6,"phase":"After","index":0}}),
             ),
         ] {
             guard(&mut no);
@@ -123,7 +123,7 @@ mod tests {
         let p = program("Exile", "OwnersBattlefield", result());
         let mut delayed = p.clone();
         let instruction = delayed["instructions"][1].take();
-        delayed["instructions"][1] = json!({"kind":"Effect","args":{"result":9,
+        delayed["instructions"][1] = node!({"kind":"Effect","args":{"result":9,
             "operation":{"kind":"CreateDelayedTrigger","args":{"body":{"instructions":[instruction]}}}}});
         guard(&mut delayed);
         assert_eq!(
@@ -134,12 +134,12 @@ mod tests {
         let mut branch = p.clone();
         let definition = branch["instructions"][0].take();
         branch["instructions"][0] =
-            json!({"kind":"Optional","args":{"body":{"instructions":[definition]}}});
+            node!({"kind":"Optional","args":{"body":{"instructions":[definition]}}});
         guard(&mut branch);
         assert!(!guarded(&branch));
         let mut independent = p;
         let instruction = independent["instructions"][1].take();
-        independent["instructions"][1] = json!({"kind":"Static","args":{"changes":[
+        independent["instructions"][1] = node!({"kind":"Static","args":{"changes":[
             {"kind":"GrantAbility","args":{"kind":"Activated","args":{"body":{"instructions":[instruction]}}}}
         ]}});
         let old = independent.clone();

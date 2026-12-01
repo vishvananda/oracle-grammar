@@ -1,5 +1,5 @@
 //! Simultaneous equal damage has one amount for disjoint recipient domains.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn same_snapshot(value: &Value) -> bool {
     if value["kind"] == "Constant" {
@@ -38,7 +38,7 @@ pub(super) fn equal_amounts(value: &mut Value) {
     if players["args"]["kind"] != "One" || players["args"]["args"]["kind"] != "AbilityController" {
         return;
     }
-    *value = json!({"kind":"DealDamage","args":{
+    *value = node!({"kind":"DealDamage","args":{
         "source":args["source"], "amount":amount, "preventable":args["preventable"],
         "recipients":{"kind":"Union","args":[objects,players]}
     }});

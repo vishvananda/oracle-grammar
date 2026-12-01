@@ -1,7 +1,7 @@
 //! The infinity heading is semantic eligibility, never display or a number.
 use crate::engine::{Engine, canonical_abilities};
+use crate::model::value::Value;
 use crate::tokens::{self, Names, Token};
-use serde_json::Value;
 
 fn engine() -> &'static Engine {
     crate::test_support::engine()
@@ -69,7 +69,7 @@ fn complete_real_infinity_original_is_sole_native_while_harnessed() {
         conditional["args"]["condition"]["args"]
             .as_array()
             .unwrap()
-            .contains(&serde_json::json!({"kind":"ObjectMatches","args":{
+            .contains(&crate::model::value::node!({"kind":"ObjectMatches","args":{
                 "object":{"kind":"Source"},"filter":{"kind":"State","args":"Harnessed"}}}))
     );
     let trigger = &conditional["args"]["then"][0];
@@ -132,7 +132,7 @@ fn owned_harness_and_turn_compositions_work_without_mined_rules() {
         ] {
             assert_eq!(result.unwrap().readings, vec![expected.clone()], "{source}");
         }
-        let types: Vec<String> = serde_json::from_value(case["types"].clone()).unwrap();
+        let types: Vec<String> = crate::model::value::from_value(&case["types"]).unwrap();
         checked_print(name, source, &expected, &types);
     }
 }

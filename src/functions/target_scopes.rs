@@ -1,7 +1,7 @@
 //! Distinguish fresh lexical target declarations from already captured operands.
 //! These guards never change instructions or infer a target from native integers.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 fn introduced(value: &Value) -> Result<bool, String> {
     crate::functions::branch_bounds(value)?;
@@ -62,18 +62,18 @@ pub(crate) fn unify<'p, 'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn declaration() -> Value {
-        json!({"kind":"Target","args":{"slot":{"$sym":"target","args":[{}],"at":9},"index":0}})
+        node!({"kind":"Target","args":{"slot":{"$sym":"target","args":[{}],"at":9},"index":0}})
     }
 
     #[test]
     fn fresh_declarations_and_captured_integer_references_are_disjoint() {
-        let captured = json!([{"kind":"Target","args":{"slot":3,"index":0}}]);
+        let captured = node!([{"kind":"Target","args":{"slot":3,"index":0}}]);
         assert!(guard(&captured, false).is_ok());
         assert!(guard(&captured, true).is_err());
-        let fresh = json!([declaration()]);
+        let fresh = node!([declaration()]);
         assert!(guard(&fresh, true).is_ok());
         assert!(guard(&fresh, false).is_err());
     }
@@ -81,10 +81,10 @@ mod tests {
     #[test]
     fn nested_bodies_own_their_targets_but_created_headers_belong_to_creator() {
         for name in ["scope", "holder", "reflexive"] {
-            let nested = json!([{"$sym":name,"args":[declaration()],"at":4}]);
+            let nested = node!([{"$sym":name,"args":[declaration()],"at":4}]);
             assert!(guard(&nested, false).is_ok());
         }
-        let mut trigger = json!([{"$sym":"scope","args":[{"kind":"CreateTrigger","args":{
+        let mut trigger = node!([{"$sym":"scope","args":[{"kind":"CreateTrigger","args":{
             "event":{},"duration":"EndOfTurn","announcement":{},"body":[declaration()]
         }}],"at":4}]);
         assert!(guard(&trigger, false).is_ok());

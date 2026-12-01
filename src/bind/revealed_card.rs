@@ -3,7 +3,7 @@
 //! No operand is retargeted: the complete proper reading owns its reveal receipt
 //! and later value snapshot, not a fresh read of the next library card.
 use super::{Scope, Step, qualified, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
     for step in path {
@@ -80,7 +80,7 @@ fn eligible(root: &Value, path: &[Step]) -> Result<Option<Proof>, String> {
     let Some(reference) = at(root, path) else {
         return Ok(None);
     };
-    if symbol_name(reference) != Some("current_named_object") || reference["args"] != json!([]) {
+    if symbol_name(reference) != Some("current_named_object") || reference["args"] != node!([]) {
         return Ok(None);
     }
     let previous = &instructions[index - 1];
@@ -90,7 +90,7 @@ fn eligible(root: &Value, path: &[Step]) -> Result<Option<Proof>, String> {
     let operation = &previous["args"]["operation"];
     crate::functions::branch_bounds(operation)?;
     if operation["args"]["objects"]
-        != json!({"kind":"Take","args":{
+        != node!({"kind":"Take","args":{
         "objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Library","players":{"kind":"One","args":{"kind":"AbilityController"}}}},"kind":"Card","filter":{"kind":"Any"}}},
         "count":{"kind":"Constant","args":1},"from":"Top"}})
     {
@@ -238,7 +238,7 @@ fn paid_library_look(root: &Value, path: &[Step]) -> Option<()> {
 /// one is optional. An earlier object cannot stand in for that selection.
 fn one_searched_card(operation: &Value) -> bool {
     if operation["kind"] != "Search"
-        || operation["args"]["also"] != json!([])
+        || operation["args"]["also"] != node!([])
         || operation["args"]["either"] != false
         || operation["args"]["outside"] != false
     {
@@ -249,16 +249,16 @@ fn one_searched_card(operation: &Value) -> bool {
     };
     ["Exactly", "AsManyAsCan", "UpTo"]
         .iter()
-        .any(|kind| choice["count"][*kind] == json!({"kind":"Constant","args":1}))
+        .any(|kind| choice["count"][*kind] == node!({"kind":"Constant","args":1}))
 }
 
 /// A choice with a one-card bound supplies its actual selection to the next move.
 fn one_chosen_card(operation: &Value) -> bool {
     operation["kind"] == "ChooseObjects"
-        && operation["args"]["constraints"] == json!([])
+        && operation["args"]["constraints"] == node!([])
         && ["Exactly", "AsManyAsCan", "UpTo"]
             .iter()
-            .any(|kind| operation["args"]["count"][*kind] == json!({"kind":"Constant","args":1}))
+            .any(|kind| operation["args"]["count"][*kind] == node!({"kind":"Constant","args":1}))
         && {
             let objects = &operation["args"]["objects"];
             let zone = if objects["kind"] == "Take" {
@@ -279,7 +279,7 @@ pub(super) fn resolve(
     // Decide ownership/shape before invoking the existing reference clone path.
     let proof = if own { eligible(root, path)? } else { None };
     let reference = qualified::card(scope)?;
-    if reference == json!({"kind":"Source"}) && super::historical_death::unproved_source(root, path)
+    if reference == node!({"kind":"Source"}) && super::historical_death::unproved_source(root, path)
     {
         return Err(
             "a historical death card requires its destination query, not the source".into(),
@@ -293,28 +293,28 @@ pub(super) fn resolve(
         let result = &previous["args"]["result"];
         let chosen = matches!(operation["kind"].as_str(), Some("Search" | "ChooseObjects"));
         crate::functions::branch_bounds(operation)?;
-        let receipt = json!({"kind":"Query","args":{
+        let receipt = node!({"kind":"Query","args":{
             "objects":{"kind":if chosen { "Selected" } else { "Observed" },"args":result},"index":0}});
         let same_card = if chosen {
             reference
-                == json!({"kind":"Result","args":{
+                == node!({"kind":"Result","args":{
                 "result":result,"phase":"After","index":0}})
         } else {
             let objects = &operation["args"]["objects"];
-            let queried = json!({"kind":"Query","args":{"objects":objects,"index":0}});
+            let queried = node!({"kind":"Query","args":{"objects":objects,"index":0}});
             reference == queried || objects["kind"] == "One" && reference == objects["args"]
         };
         if reference != receipt && !same_card {
             return Err("that card needs the preceding one-card observation or selection".into());
         }
     }
-    if own && reference == json!({"kind":"Source"}) && paid_library_look(root, path).is_some() {
+    if own && reference == node!({"kind":"Source"}) && paid_library_look(root, path).is_some() {
         return Err("that card in a successful look branch is the card just looked at".into());
     }
     if let Some(proof) = proof {
         let same = proof.result.is_some_and(|result| {
             reference
-                == json!({"kind":"Query","args":{
+                == node!({"kind":"Query","args":{
             "objects":{"kind":"Observed","args":result},"index":0}})
         });
         if !same {
@@ -354,7 +354,7 @@ pub(super) fn tests_previous_reveal(previous: &Value, branch: &Value) -> bool {
         && branch["kind"] == "If"
         && test["kind"] == "Compare"
         && test["args"]["test"]
-            == json!({"kind":"Compare","args":{
+            == node!({"kind":"Compare","args":{
                 "comparison":"GreaterOrEqual","value":{"kind":"Constant","args":1}
             }})
         && left["kind"] == "CountObjects"
@@ -415,12 +415,12 @@ pub(super) fn tested_pronoun(root: &Value, path: &[Step]) -> Result<(), String> 
 mod tests {
     use super::*;
     fn fixture() -> (Value, Vec<Step>, Scope) {
-        let root = json!({"kind":"Triggered","args":{"body":{"instructions":[{"kind":"Effect","args":{"result":17,"operation":{"kind":"Reveal","args":{"objects":{"kind":"Take","args":{"objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Library","players":{"kind":"One","args":{"kind":"AbilityController"}}}},"kind":"Card","filter":{"kind":"Any"}}},"count":{"kind":"Constant","args":1},"from":"Top"}}}}}},{"kind":"Effect","args":{"result":18,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":{"$sym":"current_named_object","args":[],"at":10}},"destination":{"OwnersHand":{"counters":[],"states":[]}},"qualifiers":[]}}}}]}}});
+        let root = node!({"kind":"Triggered","args":{"body":{"instructions":[{"kind":"Effect","args":{"result":17,"operation":{"kind":"Reveal","args":{"objects":{"kind":"Take","args":{"objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":"Library","players":{"kind":"One","args":{"kind":"AbilityController"}}}},"kind":"Card","filter":{"kind":"Any"}}},"count":{"kind":"Constant","args":1},"from":"Top"}}}}}},{"kind":"Effect","args":{"result":18,"operation":{"kind":"Move","args":{"objects":{"kind":"One","args":{"$sym":"current_named_object","args":[],"at":10}},"destination":{"OwnersHand":{"counters":[],"states":[]}},"qualifiers":[]}}}}]}}});
         (
             root,
             steps("/args/body/instructions/1/args/operation/args/objects/args"),
             Scope {
-                objects: vec![json!({"kind":"Source"})],
+                objects: vec![node!({"kind":"Source"})],
                 root_card_scope: true,
                 ..Scope::default()
             },
@@ -438,7 +438,7 @@ mod tests {
         let (root, path, mut scope) = fixture();
         let unchanged = root.clone();
         for kind in ["Source", "EventSubject", "GrantingObject"] {
-            scope.objects = vec![json!({"kind":kind})];
+            scope.objects = vec![node!({"kind":kind})];
             assert!(resolve(&root, &path, true, &scope).is_err());
         }
         assert_eq!(root, unchanged);
@@ -449,42 +449,42 @@ mod tests {
         let objects = root
             .pointer_mut("/args/body/instructions/1/args/operation/args/objects")
             .unwrap();
-        *objects = json!({"$sym":"exile_followup","args":[objects.clone()],"at":9});
+        *objects = node!({"$sym":"exile_followup","args":[objects.clone()],"at":9});
         let path = steps("/args/body/instructions/1/args/operation/args/objects/args/0/args");
         assert!(resolve(&root, &path, true, &scope).is_err());
         root.pointer_mut("/args/body/instructions/1/args/operation/args/objects/args")
             .unwrap()
             .as_array_mut()
             .unwrap()
-            .push(json!({"kind":"Any"}));
+            .push(node!({"kind":"Any"}));
         assert_eq!(
             resolve(&root, &path, true, &scope).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
     #[test]
     fn only_the_exact_previous_reveal_receipt_proves_marker_identity() {
         let (root, path, mut scope) = fixture();
         let right =
-            json!({"kind":"Query","args":{"objects":{"kind":"Observed","args":17},"index":0}});
+            node!({"kind":"Query","args":{"objects":{"kind":"Observed","args":17},"index":0}});
         scope.objects = vec![right.clone()];
         assert_eq!(resolve(&root, &path, true, &scope).unwrap(), right);
         for reference in [
-            json!({"kind":"Query","args":{"objects":{"kind":"Observed","args":16},"index":0}}),
-            json!({"kind":"Target","args":{"slot":2,"index":0}}),
-            json!({"kind":"EventSubject"}),
+            node!({"kind":"Query","args":{"objects":{"kind":"Observed","args":16},"index":0}}),
+            node!({"kind":"Target","args":{"slot":2,"index":0}}),
+            node!({"kind":"EventSubject"}),
         ] {
             scope.objects = vec![reference.clone()];
             scope.references.push(qualified::event(
                 reference,
-                &json!({"kind":"Any"}),
+                &node!({"kind":"Any"}),
                 true,
                 false,
             ));
             assert!(resolve(&root, &path, true, &scope).is_err());
         }
         let mut explicit = root.clone();
-        let target = json!({"kind":"Target","args":{"slot":2,"index":0}});
+        let target = node!({"kind":"Target","args":{"slot":2,"index":0}});
         *explicit
             .pointer_mut("/args/body/instructions/1/args/operation/args/objects/args")
             .unwrap() = target.clone();
@@ -500,27 +500,27 @@ mod tests {
         ] {
             let mut variant = root.clone();
             *variant.pointer_mut(pointer).unwrap() = if pointer.ends_with("kind") {
-                json!("EventSubject")
+                node!("EventSubject")
             } else {
-                json!(2)
+                node!(2)
             };
             assert_eq!(
                 resolve(&variant, &path, true, &scope).unwrap(),
-                json!({"kind":"Source"})
+                node!({"kind":"Source"})
             );
         }
         let mut variant = root.clone();
         variant
             .pointer_mut("/args/body/instructions/1/args/operation/args/objects/args/$sym")
             .unwrap()
-            .clone_from(&json!("self"));
+            .clone_from(&node!("self"));
         assert_eq!(
             resolve(&variant, &path, true, &scope).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
         assert_eq!(
             resolve(&root, &path, false, &scope).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
         assert!(!scope.nested().root_card_scope);
     }
@@ -534,29 +534,29 @@ mod tests {
             .unwrap();
         instructions.insert(
             1,
-            json!({"kind":"Effect","args":{"result":99,"operation":{"kind":"GainLife"}}}),
+            node!({"kind":"Effect","args":{"result":99,"operation":{"kind":"GainLife"}}}),
         );
         let path = steps("/args/body/instructions/2/args/operation/args/objects/args");
         assert_eq!(
             resolve(&root, &path, true, &scope).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
         let (inner, _, _) = fixture();
-        let wrapped = json!({"kind":"Triggered","args":{"body":{"instructions":[{"kind":"If","args":{"then":inner["args"]["body"]}}]}}});
+        let wrapped = node!({"kind":"Triggered","args":{"body":{"instructions":[{"kind":"If","args":{"then":inner["args"]["body"]}}]}}});
         let path = steps(
             "/args/body/instructions/0/args/then/instructions/1/args/operation/args/objects/args",
         );
         assert_eq!(
             resolve(&wrapped, &path, true, &scope).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
     #[test]
     fn oversized_candidate_producer_fails_closed_before_reference_clone() {
         let (mut root, path, scope) = fixture();
-        let mut deep = json!(null);
+        let mut deep = node!(null);
         for _ in 0..130 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         root["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["extra"] = deep;
         assert!(resolve(&root, &path, true, &scope).is_err());

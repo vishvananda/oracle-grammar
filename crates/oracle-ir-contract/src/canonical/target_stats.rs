@@ -1,7 +1,7 @@
 //! A snapshot's single object is also its affected-object property owner.
 use super::{trace, walk::lossless};
 use crate::ir::Operation;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 const STATS: [&str; 2] = ["power", "toughness"];
 
@@ -48,7 +48,7 @@ fn property_node(expr: &Value) -> Option<&Value> {
         return None;
     };
     if expr["kind"] != "Multiply"
-        || *sign != json!({"kind":"Constant","args":-1})
+        || *sign != node!({"kind":"Constant","args":-1})
         || difference["kind"] != "Subtract"
     {
         return None;
@@ -91,7 +91,7 @@ fn rewrite(operation: &mut Value, affected: bool, tracing: bool) -> bool {
     let Some((target, changes)) = snapshot(operation) else {
         return false;
     };
-    let implicit = json!({"kind":"Affected"});
+    let implicit = node!({"kind":"Affected"});
     let (from, to) = if affected {
         (target, &implicit)
     } else {
@@ -138,7 +138,7 @@ pub(super) fn exclude_fixed_holder(value: &mut Value, tracing: bool) {
         return;
     };
     if args["kind"] != "Ordinary"
-        || args["affected"] != json!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
+        || args["affected"] != node!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
         || change["kind"] != "Pump"
         || power["kind"] != "CountObjects"
         || set["kind"] != "Zone"
@@ -146,13 +146,13 @@ pub(super) fn exclude_fixed_holder(value: &mut Value, tracing: bool) {
         || set["args"]["kind"] != "Permanent"
         || filter["kind"] != "AllOf"
         || toughness["kind"] != "Multiply"
-        || *zero != json!({"kind":"Constant","args":0})
+        || *zero != node!({"kind":"Constant","args":0})
         || !trace::same(repeat, power, tracing)
         || lossless::<crate::ir::Ability>(value, tracing).is_none()
     {
         return;
     }
-    let old = json!({"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Affected"}}});
+    let old = node!({"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Affected"}}});
     let Some(index) = filter["args"]
         .as_array()
         .and_then(|parts| parts.iter().position(|part| *part == old))
@@ -161,7 +161,7 @@ pub(super) fn exclude_fixed_holder(value: &mut Value, tracing: bool) {
     };
     let stats = &mut value["args"]["changes"][0]["args"];
     stats["power"]["args"]["args"]["filter"]["args"][index]["args"]["args"] =
-        json!({"kind":"Source"});
+        node!({"kind":"Source"});
     stats["toughness"]["args"][1]["args"]["args"]["filter"]["args"][index]["args"]["args"] =
-        json!({"kind":"Source"});
+        node!({"kind":"Source"});
 }

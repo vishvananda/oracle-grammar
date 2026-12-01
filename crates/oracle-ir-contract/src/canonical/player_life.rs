@@ -4,7 +4,7 @@ use crate::ir::{
     EventZone, Expr, Instruction, ObjectFilter, ObjectKind, ObjectSet, Operation, PlayerRef,
     PlayerSet, ZoneScope,
 };
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn one_player(value: &Value, path: &str, uses: &Uses, tracing: bool) -> Option<(Value, usize)> {
     let Instruction::ForEachPlayer {
@@ -121,8 +121,8 @@ fn optional_hand_entry(outer: &Value, uses: &Uses, tracing: bool) -> Option<Valu
         || put["kind"] != "Effect"
         || selection["kind"] != "ChooseObjects"
         || !bound(&selection["args"]["player"])
-        || selection["args"]["count"] != json!({"AsManyAsCan":{"kind":"Constant","args":1}})
-        || selection["args"]["constraints"] != json!([])
+        || selection["args"]["count"] != node!({"AsManyAsCan":{"kind":"Constant","args":1}})
+        || selection["args"]["constraints"] != node!([])
         || hand["kind"] != "Zone"
         || zone["kind"] != "Card"
         || scope["zone"] != "Hand"
@@ -135,11 +135,11 @@ fn optional_hand_entry(outer: &Value, uses: &Uses, tracing: bool) -> Option<Valu
         || move_card["kind"] != "Move"
         || move_card["args"]["objects"]["kind"] != "Selected"
         || super::trace::number(&move_card["args"]["objects"]["args"]) != Some(selected)
-        || move_card["args"]["qualifiers"] != json!([])
+        || move_card["args"]["qualifiers"] != node!([])
         || !bound(&arrival["controller"]["Player"])
         || !arrival["arrival"]["controller"].is_null()
-        || arrival["arrival"]["counters"] != json!([])
-        || arrival["arrival"]["states"] != json!([])
+        || arrival["arrival"]["counters"] != node!([])
+        || arrival["arrival"]["states"] != node!([])
         || uses.definitions.get(&selected) != Some(&1)
         || uses.total.get(&selected) != Some(&2)
         || uses.definitions.get(&returned) != Some(&1)
@@ -255,7 +255,7 @@ pub(super) fn declined_target(items: &mut [Value], tracing: bool) -> bool {
         || !super::trace::same(&choice["args"], &offer["args"]["result"], tracing)
         || branch["args"]["then"]["instructions"][0]["kind"] != "Effect"
         || loss["kind"] != "LoseLife"
-        || loss["args"]["players"] != json!({"kind":"One","args":{"kind":"Acting"}})
+        || loss["args"]["players"] != node!({"kind":"One","args":{"kind":"Acting"}})
         || loss["args"]["amount"]["kind"] != "Constant"
         || lossless::<Instruction>(branch, tracing).is_none()
     {
@@ -286,9 +286,9 @@ pub(super) fn counted_damage_recipient(value: &mut Value, tracing: bool) -> bool
     let Some(parts) = filter["args"].as_array() else {
         return false;
     };
-    let controller = json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"Acting"}}});
+    let controller = node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"Acting"}}});
     if value["kind"] != "ForEachPlayer"
-        || args["players"] != json!({"kind":"All"})
+        || args["players"] != node!({"kind":"All"})
         || !args["starting_with"].is_null()
         || args["in_chosen_direction"] != false
         || effect["kind"] != "Effect"
@@ -303,7 +303,7 @@ pub(super) fn counted_damage_recipient(value: &mut Value, tracing: bool) -> bool
         || zone["kind"] != "Permanent"
         || filter["kind"] != "AllOf"
         || parts.len() != 2
-        || !parts.contains(&json!({"kind":"CardType","args":"Land"}))
+        || !parts.contains(&node!({"kind":"CardType","args":"Land"}))
         || lossless::<Instruction>(value, tracing).is_none()
     {
         return false;
@@ -343,7 +343,7 @@ fn rounded_half_loss(outer: &Value, uses: &Uses, tracing: bool) -> Option<Value>
         || operands["players"]["kind"] != "One"
         || !bound(&operands["players"]["args"])
         || amount["kind"] != "Divide"
-        || amount["args"]["denominator"] != json!({"kind":"Constant","args":2})
+        || amount["args"]["denominator"] != node!({"kind":"Constant","args":2})
         || !matches!(amount["args"]["rounding"].as_str(), Some("Up" | "Down"))
         || numerator["kind"] != "PlayerNumber"
         || numerator["args"]["number"] != "Life"
@@ -357,6 +357,6 @@ fn rounded_half_loss(outer: &Value, uses: &Uses, tracing: bool) -> Option<Value>
     let mut direct = effect.clone();
     let op = &mut direct["args"]["operation"]["args"];
     op["players"] = args["players"].clone();
-    op["amount"]["args"]["numerator"]["args"]["player"] = json!({"kind":"Acting"});
+    op["amount"]["args"]["numerator"]["args"]["player"] = node!({"kind":"Acting"});
     Some(direct)
 }

@@ -1,11 +1,11 @@
 //! Preserve one declared optional action across an explicit conjunction.
 use crate::model::canonical::resolution_payments::hand_discard;
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, UnifyCtx, bind};
-use serde_json::{Value, json};
 use std::borrow::Cow;
 
 fn controller() -> Value {
-    json!({"kind":"One","args":{"kind":"AbilityController"}})
+    node!({"kind":"One","args":{"kind":"AbilityController"}})
 }
 
 // The simple sequence guards inspect only fixed-depth direct operands. The existing semantic
@@ -89,7 +89,7 @@ fn compound(mut actions: &[Value]) -> bool {
 /// whole option, so `and` cannot end the option before a payment it checks.
 fn split_optional(head: &[Value], tail: &[Value]) -> bool {
     let [head] = head else { return false };
-    if head["kind"] != "Optional" || head["args"]["decider"] != json!({"kind":"AbilityController"})
+    if head["kind"] != "Optional" || head["args"]["decider"] != node!({"kind":"AbilityController"})
     {
         return false;
     }
@@ -123,7 +123,7 @@ fn split_delayed_self_return(head: &[Value], tail: &[Value]) -> bool {
     }
     delayed["kind"] == "Effect"
         && d["kind"] == "CreateDelayedTrigger"
-        && arguments["event"] == json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+        && arguments["event"] == node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
         && arguments["start"] == "Immediately"
         && arguments["expires"].is_null()
         && arguments["intervening_if"].is_null()
@@ -219,7 +219,7 @@ fn then_parts(value: &Value) -> Result<&[Value], String> {
     if items.is_empty()
         || items.len() > THEN_ACTIONS
         || (json_size_upper_bound(value, THEN_BYTES) > THEN_BYTES
-            && serde_json::to_vec(value).map_err(|e| e.to_string())?.len() > THEN_BYTES)
+            && value.encoded_len() > THEN_BYTES)
     {
         return Err("then composition work bound".into());
     }
@@ -350,7 +350,7 @@ fn hand_entry(items: &[Value]) -> bool {
     }
     chosen["kind"] == "ChooseObjects"
         && chosen["args"]["objects"]["args"]["scope"]
-            == json!({"Players":{"zone":"Hand","players":controller()}})
+            == node!({"Players":{"zone":"Hand","players":controller()}})
         && moved["kind"] == "Move"
         && moved["args"]["destination"].get("Battlefield").is_some()
 }
@@ -379,14 +379,14 @@ pub(crate) fn independent_top_continuation(actions: &Value) -> Result<Value, Str
     let destination = &args["destination"];
     if effect["kind"] == "Effect"
         && operation["kind"] == "Move"
-        && args["qualifiers"] == json!([])
+        && args["qualifiers"] == node!([])
         && (destination.get("OwnersGraveyard").is_some()
             || destination["Library"]["position"] == "Bottom")
         && objects["$sym"] == "exile_followup"
         && one["kind"] == "One"
         && reference["$sym"] == "member_count_it"
         && pronoun["$sym"] == "it"
-        && pronoun["args"] == json!([])
+        && pronoun["args"] == node!([])
     {
         return Err("the moved card is the revealed top card".into());
     }
@@ -492,7 +492,7 @@ fn independent_followup(items: &[Value]) -> bool {
         && zone["scope"]["Shared"] == "Battlefield"
         && filter["kind"] == "AllOf"
         && filter["args"].as_array().is_some_and(|parts|
-            parts.contains(&json!({"kind":"Modified"})))
+            parts.contains(&node!({"kind":"Modified"})))
 }
 
 /// A bare optional prefix cannot absorb the later card-selection sentence.
@@ -667,19 +667,19 @@ mod tests {
 
     #[test]
     fn generic_optional_actions_do_not_absorb_required_sacrifice_payments() {
-        let payment = json!({"kind":"Effect","args":{"operation":{
+        let payment = node!({"kind":"Effect","args":{"operation":{
             "kind":"PayCost","args":{"optional":false,"cost":{"parts":[{"Sacrifice":{}}]}}
         }}});
-        let direct = json!({"instructions":[payment.clone()]});
+        let direct = node!({"instructions":[payment.clone()]});
         assert!(action_program(&direct).is_err());
         assert!(program(&direct).is_ok()); // The earlier policy is unchanged.
-        let grouped = json!({"instructions":[{"kind":"Group","args":direct}]});
+        let grouped = node!({"instructions":[{"kind":"Group","args":direct}]});
         assert!(action_program(&grouped).is_err());
-        let nested = json!({"instructions":[{"kind":"If","args":{
+        let nested = node!({"instructions":[{"kind":"If","args":{
             "then":{"instructions":[payment]},"otherwise":{"instructions":[]}
         }}]});
         assert_eq!(action_program(&nested).unwrap(), nested);
-        let independent = json!({"instructions":[{"kind":"Optional"}]});
+        let independent = node!({"instructions":[{"kind":"Optional"}]});
         assert_eq!(action_program(&independent).unwrap(), independent);
         let args = [Pattern::Hole("body".into(), Ty::Named("Program".into()))];
         assert!(
@@ -708,17 +708,17 @@ mod tests {
     #[test]
     fn an_offered_action_never_performs_a_put_from_the_hand() {
         let choose = |zone: &str| {
-            json!({"kind":"Effect","args":{"operation":{"kind":"ChooseObjects","args":{
+            node!({"kind":"Effect","args":{"operation":{"kind":"ChooseObjects","args":{
                 "objects":{"kind":"Zone","args":{"scope":{"Players":{"zone":zone,"players":controller()}}}}
             }}}})
         };
-        let put = json!({"kind":"Effect","args":{"operation":{"kind":"Move","args":{
+        let put = node!({"kind":"Effect","args":{"operation":{"kind":"Move","args":{
             "destination":{"Battlefield":{}}
         }}}});
-        let hand = json!([choose("Hand"), put.clone()]);
+        let hand = node!([choose("Hand"), put.clone()]);
         assert!(offered_action(&hand).is_err());
         let mut marked = hand.clone();
-        marked[1]["args"]["operation"] = json!({"$sym":"choice_move_result",
+        marked[1]["args"]["operation"] = node!({"$sym":"choice_move_result",
             "args":[put["args"]["operation"]],"at":0});
         assert!(offered_action(&marked).is_err());
         let args = [Pattern::Hole(
@@ -726,7 +726,7 @@ mod tests {
             Ty::Vec(Box::new(Ty::Named("Instruction".into()))),
         )];
         assert!(unify("offered_action", &args, &hand, Bindings::new(), None).is_empty());
-        let graveyard = json!([choose("Graveyard"), put]);
+        let graveyard = node!([choose("Graveyard"), put]);
         assert_eq!(offered_action(&graveyard).unwrap(), graveyard);
         assert_eq!(
             unify("offered_action", &args, &graveyard, Bindings::new(), None).len(),
@@ -737,33 +737,33 @@ mod tests {
     #[test]
     fn generic_optional_actions_do_not_absorb_a_payment_checked_by_its_success() {
         let pay = |optional: bool| {
-            json!({"kind":"Effect","args":{"result":0,"operation":{
+            node!({"kind":"Effect","args":{"result":0,"operation":{
                 "kind":"PayCost","args":{"optional":optional,"cost":{"parts":[{"Mana":[]}]}}
             }}})
         };
-        let check = json!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":0}}});
+        let check = node!({"kind":"If","args":{"condition":{"kind":"PaymentChosen","args":0}}});
         let reflexive =
-            json!({"kind":"Effect","args":{"result":1,"operation":{"kind":"ReflexiveTrigger"}}});
-        let checked = json!({"instructions":[pay(false), check.clone()]});
+            node!({"kind":"Effect","args":{"result":1,"operation":{"kind":"ReflexiveTrigger"}}});
+        let checked = node!({"instructions":[pay(false), check.clone()]});
         assert!(action_program(&checked).is_err());
         assert!(program(&checked).is_ok());
-        let grouped = json!({"instructions":[{"kind":"Group","args":checked}]});
+        let grouped = node!({"instructions":[{"kind":"Group","args":checked}]});
         assert!(action_program(&grouped).is_err());
         // `You may pay {1}. When you do, ...` keeps its required payment.
-        let when = json!({"instructions":[pay(false), reflexive]});
+        let when = node!({"instructions":[pay(false), reflexive]});
         assert!(action_program(&when).is_ok());
-        let offered = json!({"instructions":[pay(true), check]});
+        let offered = node!({"instructions":[pay(true), check]});
         assert!(action_program(&offered).is_ok());
     }
 
     #[test]
     fn optional_offer_excludes_a_new_choice_but_keeps_conditional_choices() {
-        let extra = json!({"kind":"Optional","args":{"body":{"instructions":[]}}});
-        let bad = json!({"instructions":[{"kind":"Effect"},extra.clone()]});
+        let extra = node!({"kind":"Optional","args":{"body":{"instructions":[]}}});
+        let bad = node!({"instructions":[{"kind":"Effect"},extra.clone()]});
         assert!(program(&bad).is_err());
-        let grouped = json!({"instructions":[{"kind":"Group","args":bad}]});
+        let grouped = node!({"instructions":[{"kind":"Group","args":bad}]});
         assert!(program(&grouped).is_err());
-        let allowed = json!({"instructions":[{"kind":"If","args":{
+        let allowed = node!({"instructions":[{"kind":"If","args":{
             "then":{"instructions":[extra]},"otherwise":{"instructions":[]}
         }}]});
         assert_eq!(program(&allowed).unwrap(), allowed);
@@ -798,13 +798,13 @@ mod tests {
 
     #[test]
     fn then_continues_an_option_but_another_option_starts_a_new_choice() {
-        let plain = json!([{"kind":"Effect"}]);
-        let option = json!([{"kind":"Optional"}]);
+        let plain = node!([{"kind":"Effect"}]);
+        let option = node!([{"kind":"Optional"}]);
         assert!(then_sequence(&option, &plain, false).is_err());
         assert!(then_sequence(&option, &option, false).is_ok());
         assert!(then_sequence(&plain, &option, true).is_err());
         assert!(then_sequence(&plain, &plain, true).is_ok());
-        let too_many = Value::Array(vec![json!({"kind":"Effect"}); THEN_ACTIONS + 1]);
+        let too_many = Value::Array(vec![node!({"kind":"Effect"}); THEN_ACTIONS + 1]);
         assert!(then_sequence(&too_many, &plain, true).is_err());
     }
 
@@ -814,8 +814,8 @@ mod tests {
             Pattern::Hole("head".into(), Ty::Opaque),
             Pattern::Hole("tail".into(), Ty::Opaque),
         ];
-        let plain = json!([{"kind":"Effect"}]);
-        let option = json!([{"kind":"Optional"}]);
+        let plain = node!([{"kind":"Effect"}]);
+        let option = node!([{"kind":"Optional"}]);
         for (head, tail, inside, permitted) in [
             (&plain, &plain, false, true),
             (&plain, &plain, true, true),
@@ -823,53 +823,53 @@ mod tests {
             (&option, &option, false, true),
             (&plain, &option, true, false),
         ] {
-            let value = json!([head[0].clone(), tail[0].clone()]);
+            let value = node!([head[0].clone(), tail[0].clone()]);
             let inverse = unify_then(&args, &value, Bindings::new(), inside, None);
             assert_eq!(then_sequence(head, tail, inside).is_ok(), permitted);
             assert_eq!(!inverse.is_empty(), permitted);
         }
-        assert!(then_sequence(&json!([]), &plain, false).is_err());
+        assert!(then_sequence(&node!([]), &plain, false).is_err());
         assert!(unify_then(&args, &plain, Bindings::new(), false, None).is_empty());
     }
     fn discard() -> Value {
-        json!({"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":0},"operation":{"kind":"Discard","args":{
+        node!({"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":0},"operation":{"kind":"Discard","args":{
             "players":controller(),"random":false,"amount":{"kind":"CountObjects","args":{"kind":"Zone","args":{
                 "scope":{"Players":{"zone":"Hand","players":controller()}},"kind":"Card","filter":{"kind":"Any"}
             }}}
         }}}})
     }
     fn draw() -> Value {
-        json!({"kind":"Effect","args":{"result":1,"operation":{"kind":"Draw","args":{"players":controller(),"amount":{"kind":"Constant","args":2}}}}})
+        node!({"kind":"Effect","args":{"result":1,"operation":{"kind":"Draw","args":{"players":controller(),"amount":{"kind":"Constant","args":2}}}}})
     }
     fn option() -> Value {
-        json!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[discard()]}}})
+        node!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[discard()]}}})
     }
     #[test]
     fn only_declared_same_player_hand_draw_split_is_rejected() {
-        assert!(sequence(&json!([option()]), &json!([draw()])).is_err());
-        assert!(sequence(&json!([discard()]), &json!([draw()])).is_ok());
+        assert!(sequence(&node!([option()]), &node!([draw()])).is_err());
+        assert!(sequence(&node!([discard()]), &node!([draw()])).is_ok());
         let mut other = draw();
         other["args"]["operation"]["args"]["players"] =
-            json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
-        assert!(sequence(&json!([option()]), &json!([other])).is_ok());
+            node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
+        assert!(sequence(&node!([option()]), &node!([other])).is_ok());
         let mut one = option();
         one["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["amount"] =
-            json!({"kind":"Constant","args":1});
-        assert!(sequence(&json!([one]), &json!([draw()])).is_ok());
-        let scope = json!({"$sym":"scope","args":[option()]});
-        assert!(sequence(&json!([scope]), &json!([draw()])).is_ok());
+            node!({"kind":"Constant","args":1});
+        assert!(sequence(&node!([one]), &node!([draw()])).is_ok());
+        let scope = node!({"$sym":"scope","args":[option()]});
+        assert!(sequence(&node!([scope]), &node!([draw()])).is_ok());
     }
     #[test]
     fn compound_base_guard_has_the_same_forward_and_inverse_contract() {
-        let actions = json!([discard(), draw()]);
+        let actions = node!([discard(), draw()]);
         let hole = [Pattern::Hole("body".into(), Ty::Opaque)];
         assert!(single_base(&actions).is_err());
         assert!(unify_base(&hole, &actions, Bindings::new(), None).is_empty());
         for allowed in [
-            json!([discard()]),
-            json!([draw()]),
-            json!([draw(), discard()]),
-            json!([{"$sym":"holder","args":[actions.clone()]}]),
+            node!([discard()]),
+            node!([draw()]),
+            node!([draw(), discard()]),
+            node!([{"$sym":"holder","args":[actions.clone()]}]),
         ] {
             assert_eq!(single_base(&allowed).unwrap(), allowed);
             assert_eq!(unify_base(&hole, &allowed, Bindings::new(), None).len(), 1);
@@ -877,7 +877,7 @@ mod tests {
     }
     #[test]
     fn inverse_partitions_never_reintroduce_the_forbidden_join() {
-        let value = json!([option(), draw()]);
+        let value = node!([option(), draw()]);
         let args = [
             Pattern::Hole("head".into(), Ty::Opaque),
             Pattern::Hole("tail".into(), Ty::Opaque),
@@ -893,11 +893,11 @@ mod tests {
     }
     #[test]
     fn may_command_rejects_only_direct_indicative_connive() {
-        let connive = json!({"instructions":[{"kind":"Effect","args":{"operation":{
+        let connive = node!({"instructions":[{"kind":"Effect","args":{"operation":{
             "kind":"Keyword","args":{"actor":{"kind":"One","args":{"kind":"AbilityController"}},
                 "action":{"Connive":{"object":{"kind":"Source"},"amount":null}}}
         }}}]});
-        let draw = json!({"instructions":[{"kind":"Effect","args":{"operation":{
+        let draw = node!({"instructions":[{"kind":"Effect","args":{"operation":{
             "kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}}
         }}}]});
         assert!(may_command_program(&connive).is_err());

@@ -1,8 +1,8 @@
 //! A lexical creature property may name one proved activation sacrifice input.
 use super::{Scope, Step, at_path};
 use crate::model::ir::{Cost, CostPart, Count, EventZone, Expr, ObjectKind, ObjectSet, ZoneScope};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(super) const NAME: &str = "activation_creature_property";
 
@@ -24,7 +24,7 @@ pub(super) fn marker(
 fn reference(root: &Value, scope: &Scope, path: &[Step], fallback: Value) -> Result<Value, String> {
     // A named target, receipt, holder or explicit source keeps its own identity.
     // This annotation wraps only the existing literal `that creature's` branch.
-    if root["kind"] != "Activated" || fallback != json!({"kind":"Source"}) {
+    if root["kind"] != "Activated" || fallback != node!({"kind":"Source"}) {
         return Ok(fallback);
     }
     let Some((instruction, field)) = property_path(root, path) else {
@@ -35,8 +35,8 @@ fn reference(root: &Value, scope: &Scope, path: &[Step], fallback: Value) -> Res
     }
     let mut raw = root["args"]["cost"].clone();
     super::filters::strip(&mut raw);
-    let cost: Cost =
-        serde_json::from_value(raw).map_err(|e| format!("activation property cost: {e}"))?;
+    let cost: Cost = crate::model::value::from_value(raw)
+        .map_err(|e| format!("activation property cost: {e}"))?;
     if !cost.parts.iter().any(|p| has_sacrifice(p, 32)) {
         return Ok(fallback);
     }
@@ -91,7 +91,7 @@ fn reference(root: &Value, scope: &Scope, path: &[Step], fallback: Value) -> Res
                 else {
                     return Err("activation property needs a battlefield creature selection".into());
                 };
-                let filter = serde_json::to_value(filter).expect("typed sacrifice filter");
+                let filter = crate::model::value::to_value(filter).expect("typed sacrifice filter");
                 if !creature(&filter, 32) {
                     return Err("activation property does not prove a creature input".into());
                 }
@@ -102,7 +102,7 @@ fn reference(root: &Value, scope: &Scope, path: &[Step], fallback: Value) -> Res
     }
     let index = component.ok_or("activation property lacks one direct sacrifice component")?;
     Ok(
-        json!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
+        node!({"kind":"Query","args":{"objects":{"kind":"CostObjects","args":{
         "payment":"Activation","component":[index],"view":"Inputs","phase":"Before"
     }},"index":0}}),
     )
@@ -128,7 +128,7 @@ fn creature(filter: &Value, depth: usize) -> bool {
     if depth == 0 {
         return false;
     }
-    if filter == &json!({"kind":"CardType","args":"Creature"}) {
+    if filter == &node!({"kind":"CardType","args":"Creature"}) {
         return true;
     }
     let Some(parts) = filter["args"].as_array() else {
@@ -205,7 +205,7 @@ fn immediate(root: &Value, index: usize, field: &str, scope: &Scope) -> bool {
                 && capture["args"]["operation"]["kind"] == "BindValue"
                 && draw["args"]["operation"]["kind"] == "Draw"
                 && draw["args"]["operation"]["args"]["amount"]
-                    == json!({"kind":"BoundValue","args":capture["args"]["result"]})
+                    == node!({"kind":"BoundValue","args":capture["args"]["result"]})
                 && !scope.snapshot_payment
         }
         _ => false,

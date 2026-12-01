@@ -1,6 +1,6 @@
 //! Keep an adjacent controller qualifier in the comparative's counted phrase.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 fn count_population(value: &Value) -> Option<&Value> {
     match value["kind"].as_str()? {
@@ -34,7 +34,7 @@ fn misplaced_controller(first: &Value, rest: &Value) -> bool {
         return false;
     }
     let controller =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     let next = if rest["kind"] == "AllOf" {
         &rest["args"][0]
     } else {

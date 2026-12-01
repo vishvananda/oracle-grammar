@@ -2,17 +2,17 @@
 //! This proof is binding metadata: the actual producer remains ObjectSet::Targets.
 use super::{Step, symbol_name, transitions::Introductions};
 use crate::model::ir::{Count, Expr, TargetKind};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 
 fn single_object(spec: &Value) -> Result<bool, String> {
     crate::functions::branch_bounds(spec)?;
     // Filters/players may still contain binding symbols here. Decode only the
     // independent typed kind and literal bound; an unknown bound proves nothing.
-    let Ok(kind) = serde_json::from_value::<TargetKind>(spec["kind"].clone()) else {
+    let Ok(kind) = crate::model::value::from_value::<TargetKind>(&spec["kind"]) else {
         return Ok(false);
     };
-    let Ok(count) = serde_json::from_value::<Count>(spec["count"].clone()) else {
+    let Ok(count) = crate::model::value::from_value::<Count>(&spec["count"]) else {
         return Ok(false);
     };
     Ok(matches!(kind, TargetKind::Object(_))
@@ -122,12 +122,12 @@ pub(super) fn reference(
         }
         let key = (
             slot["at"].as_u64().ok_or("single exile target position")?,
-            spec.to_string(),
+            spec.clone(),
         );
         if !introductions.keys.iter().any(|(owned, _)| *owned == key) {
             return Ok(None);
         }
-        let reference = json!({"kind":"Target","args":{"slot":slot,"index":0}});
+        let reference = node!({"kind":"Target","args":{"slot":slot,"index":0}});
         return super::references::bound_reference(
             &reference,
             introductions.keys,
@@ -140,7 +140,7 @@ pub(super) fn reference(
     };
     if slots(root)?.contains(&slot) {
         Ok(Some(
-            json!({"kind":"Target","args":{"slot":slot,"index":0}}),
+            node!({"kind":"Target","args":{"slot":slot,"index":0}}),
         ))
     } else {
         Ok(None)
@@ -152,31 +152,31 @@ mod tests {
     use super::*;
 
     fn spec(slot: u16, count: Value) -> Value {
-        json!({"slot":slot,"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},
+        node!({"slot":slot,"kind":{"Object":{"kind":"Card","zones":["Graveyard"]}},
             "count":count,"filter":"Any","players":null,"distribute":null,"constraints":[],"chooser":null})
     }
     fn movement(result: u32, objects: Value, destination: Value) -> Value {
-        json!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
+        node!({"kind":"Effect","args":{"result":result,"operation":{"kind":"Move","args":{
             "objects":objects,"destination":super::super::movement::test_destination(destination),"qualifiers":[]}}}})
     }
     fn marker(result: u32) -> Value {
-        json!({"$sym":"exile_followup","args":[{"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}}],"at":30})
+        node!({"$sym":"exile_followup","args":[{"kind":"One","args":{"kind":"Result","args":{"result":result,"phase":"After","index":0}}}],"at":30})
     }
     fn spell(targets: Vec<Value>, instructions: Vec<Value>) -> Value {
-        json!({"kind":"Spell","args":{"announcement":{"targets":targets,"modes":null},"body":{"instructions":instructions}}})
+        node!({"kind":"Spell","args":{"announcement":{"targets":targets,"modes":null},"body":{"instructions":instructions}}})
     }
     fn group(result: u32) -> Value {
-        json!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{"result":result,"phase":"After"}},"zone":"Exile"}})
+        node!({"kind":"InZone","args":{"objects":{"kind":"Transition","args":{"result":result,"phase":"After"}},"zone":"Exile"}})
     }
     #[test]
     fn only_literal_zero_or_one_object_bounds_supply_scoped_proof() {
         for count in [
-            json!({"Exactly":{"kind":"Constant","args":1}}),
-            json!({"UpTo":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"UpTo":{"kind":"Constant","args":1}}),
         ] {
             let mut value = spec(2, count);
             // A pending filter must not make a valid independent count proof fail.
-            value["filter"] = json!({"$sym":"self","args":[],"at":1});
+            value["filter"] = node!({"$sym":"self","args":[],"at":1});
             assert!(single_object(&value).unwrap());
             assert_eq!(
                 slots(&spell(vec![value], vec![])).unwrap(),
@@ -184,23 +184,23 @@ mod tests {
             );
         }
         for count in [
-            json!({"UpTo":{"kind":"Constant","args":2}}),
-            json!({"Exactly":{"kind":"Constant","args":2}}),
-            json!({"AsManyAsCan":{"kind":"Constant","args":1}}),
-            json!({"UpTo":{"kind":"Variable","args":"X"}}),
+            node!({"UpTo":{"kind":"Constant","args":2}}),
+            node!({"Exactly":{"kind":"Constant","args":2}}),
+            node!({"AsManyAsCan":{"kind":"Constant","args":1}}),
+            node!({"UpTo":{"kind":"Variable","args":"X"}}),
         ] {
             assert!(!single_object(&spec(0, count)).unwrap());
         }
-        let mut player = spec(0, json!({"UpTo":{"kind":"Constant","args":1}}));
-        player["kind"] = json!("Player");
+        let mut player = spec(0, node!({"UpTo":{"kind":"Constant","args":1}}));
+        player["kind"] = node!("Player");
         assert!(!single_object(&player).unwrap());
     }
     #[test]
     fn pending_target_identity_uses_the_owning_introduction_and_prefix_namespace() {
-        let declared = spec(0, json!({"UpTo":{"kind":"Constant","args":1}}));
-        let symbol = json!({"$sym":"target","args":[declared],"at":17});
-        let objects = json!({"kind":"Targets","args":symbol});
-        let keys = vec![((17, declared.to_string()), 0)];
+        let declared = spec(0, node!({"UpTo":{"kind":"Constant","args":1}}));
+        let symbol = node!({"$sym":"target","args":[declared],"at":17});
+        let objects = node!({"kind":"Targets","args":symbol});
+        let keys = vec![((17, declared.clone()), 0)];
         let own = Introductions {
             slots: &[],
             keys: &keys,
@@ -208,7 +208,7 @@ mod tests {
         };
         assert_eq!(
             reference(&Value::Null, &objects, &own).unwrap(),
-            Some(json!({"kind":"Target","args":{"slot":2,"index":0}}))
+            Some(node!({"kind":"Target","args":{"slot":2,"index":0}}))
         );
         let foreign = Introductions {
             slots: &[],
@@ -223,27 +223,27 @@ mod tests {
         assert_eq!(objects["kind"], "Targets");
         let mut deep = Value::Null;
         for _ in 0..130 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
-        let over = json!({"kind":"Targets","args":deep});
+        let over = node!({"kind":"Targets","args":deep});
         assert!(reference(&Value::Null, &over, &own).is_err());
     }
     #[test]
     fn exact_actual_targets_receipt_is_preserved_without_coercing_the_producer() {
         for count in [
-            json!({"UpTo":{"kind":"Constant","args":1}}),
-            json!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"UpTo":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
         ] {
-            let producer = movement(7, json!({"kind":"Targets","args":2}), json!("Exile"));
+            let producer = movement(7, node!({"kind":"Targets","args":2}), node!("Exile"));
             let mut value = spell(
                 vec![
-                    spec(0, json!({"Exactly":{"kind":"Constant","args":1}})),
-                    spec(1, json!({"Exactly":{"kind":"Constant","args":1}})),
+                    spec(0, node!({"Exactly":{"kind":"Constant","args":1}})),
+                    spec(1, node!({"Exactly":{"kind":"Constant","args":1}})),
                     spec(2, count),
                 ],
                 vec![
                     producer.clone(),
-                    movement(8, marker(7), json!("OwnersBattlefield")),
+                    movement(8, marker(7), node!("OwnersBattlefield")),
                 ],
             );
             super::super::exile_followups::lower(&mut value).unwrap();
@@ -257,12 +257,12 @@ mod tests {
         for slot in [0, 3] {
             let mut value = spell(
                 vec![
-                    spec(0, json!({"UpTo":{"kind":"Constant","args":2}})),
-                    spec(2, json!({"UpTo":{"kind":"Constant","args":1}})),
+                    spec(0, node!({"UpTo":{"kind":"Constant","args":2}})),
+                    spec(2, node!({"UpTo":{"kind":"Constant","args":1}})),
                 ],
                 vec![
-                    movement(7, json!({"kind":"Targets","args":slot}), json!("Exile")),
-                    movement(8, marker(7), json!("OwnersBattlefield")),
+                    movement(7, node!({"kind":"Targets","args":slot}), node!("Exile")),
+                    movement(8, marker(7), node!("OwnersBattlefield")),
                 ],
             );
             super::super::exile_followups::lower(&mut value).unwrap();
@@ -274,19 +274,19 @@ mod tests {
     }
     #[test]
     fn explicit_indexed_selected_and_ordinal_targets_are_not_implicit_action_proof() {
-        let announcement = spec(0, json!({"UpTo":{"kind":"Constant","args":1}}));
+        let announcement = spec(0, node!({"UpTo":{"kind":"Constant","args":1}}));
         for reference in [
-            json!({"kind":"Target","args":{"slot":0,"index":0}}),
-            json!({"kind":"Target","args":{"slot":0,"index":1}}),
-            json!({"kind":"Query","args":{"objects":{"kind":"Targets","args":0},"index":0}}),
-            json!({"kind":"Query","args":{"objects":{"kind":"Selected","args":0},"index":0}}),
+            node!({"kind":"Target","args":{"slot":0,"index":0}}),
+            node!({"kind":"Target","args":{"slot":0,"index":1}}),
+            node!({"kind":"Query","args":{"objects":{"kind":"Targets","args":0},"index":0}}),
+            node!({"kind":"Query","args":{"objects":{"kind":"Selected","args":0},"index":0}}),
         ] {
-            let objects = json!({"kind":"One","args":reference});
+            let objects = node!({"kind":"One","args":reference});
             let mut root = spell(
                 vec![announcement.clone()],
                 vec![
-                    movement(7, json!({"kind":"Targets","args":0}), json!("Exile")),
-                    movement(8, objects.clone(), json!("OwnersBattlefield")),
+                    movement(7, node!({"kind":"Targets","args":0}), node!("Exile")),
+                    movement(8, objects.clone(), node!("OwnersBattlefield")),
                 ],
             );
             let path = vec![
@@ -320,7 +320,7 @@ mod tests {
             // Even a hand-authored enclosing action annotation cannot convert
             // an explicitly indexed spelling into an ordinary pronoun.
             root["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["objects"] =
-                json!({"$sym":"exile_followup","args":[objects],"at":30});
+                node!({"$sym":"exile_followup","args":[objects],"at":30});
             let mut nested = path[..path.len() - 1].to_vec();
             nested.extend([
                 Step::Key("args".into()),
@@ -333,13 +333,13 @@ mod tests {
 
     #[test]
     fn delayed_capture_keeps_receipt_but_fresh_holder_and_mode_do_not_inherit_it() {
-        let target = spec(0, json!({"UpTo":{"kind":"Constant","args":1}}));
-        let returned = movement(8, marker(7), json!("OwnersBattlefield"));
+        let target = spec(0, node!({"UpTo":{"kind":"Constant","args":1}}));
+        let returned = movement(8, marker(7), node!("OwnersBattlefield"));
         let mut delayed = spell(
             vec![target.clone()],
             vec![
-                movement(7, json!({"kind":"Targets","args":0}), json!("Exile")),
-                json!({"kind":"Effect","args":{"result":9,"operation":{"kind":"CreateDelayedTrigger","args":{"body":{"instructions":[returned.clone()]}}}}}),
+                movement(7, node!({"kind":"Targets","args":0}), node!("Exile")),
+                node!({"kind":"Effect","args":{"result":9,"operation":{"kind":"CreateDelayedTrigger","args":{"body":{"instructions":[returned.clone()]}}}}}),
             ],
         );
         super::super::exile_followups::lower(&mut delayed).unwrap();
@@ -350,13 +350,13 @@ mod tests {
         );
         for inner in [
             spell(vec![target.clone()], vec![returned.clone()]),
-            json!({"announcement":{"targets":[target],"modes":null},"weight":1,"body":{"instructions":[returned]}}),
+            node!({"announcement":{"targets":[target],"modes":null},"weight":1,"body":{"instructions":[returned]}}),
         ] {
             let mut outer = spell(
-                vec![spec(0, json!({"UpTo":{"kind":"Constant","args":1}}))],
+                vec![spec(0, node!({"UpTo":{"kind":"Constant","args":1}}))],
                 vec![
-                    movement(7, json!({"kind":"Targets","args":0}), json!("Exile")),
-                    json!({"kind":"Effect","args":{"result":9,"operation":{"kind":"CreatePerpetualEffect","args":{
+                    movement(7, node!({"kind":"Targets","args":0}), node!("Exile")),
+                    node!({"kind":"Effect","args":{"result":9,"operation":{"kind":"CreatePerpetualEffect","args":{
                         "objects":{"kind":"One","args":{"kind":"Source"}},
                         "changes":[{"kind":"GrantAbility","args":inner}]
                     }}}}),
@@ -406,7 +406,7 @@ mod native_preflight {
         {
             let r = &value["args"]["objects"]["args"]["args"];
             if r["index"] == 0 {
-                value["args"]["objects"] = json!({"kind":"Targets","args":r["slot"]});
+                value["args"]["objects"] = node!({"kind":"Targets","args":r["slot"]});
                 *changed = true;
             }
             return;
@@ -471,7 +471,7 @@ mod native_preflight {
         let expected = case["expected"].clone();
         let mut scalar_input = expected.clone();
         scalar_input[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["objects"] =
-            json!({"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}});
+            node!({"kind":"One","args":{"kind":"Target","args":{"slot":0,"index":0}}});
         let actual = engine
             .parse(
                 case["name"].as_str().unwrap(),
@@ -528,7 +528,7 @@ mod native_preflight {
                     .clone();
             let mut indexed = expected.clone();
             indexed[0]["args"]["body"]["instructions"][producer]["args"]["operation"]["args"]["objects"] =
-                json!({"kind":"One","args":{"kind":"Target","args":{"slot":slot,"index":0}}});
+                node!({"kind":"One","args":{"kind":"Target","args":{"slot":slot,"index":0}}});
             let actual = engine.parse(name, text).unwrap().readings;
             assert_eq!(
                 canonical_set(actual.clone()),
@@ -578,7 +578,7 @@ mod native_preflight {
         let trail = engine.trail_of(name, &old, text).unwrap().unwrap();
         let mut edited = old.clone();
         edited[0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["destination"]
-            ["Battlefield"]["controller"] = json!({"Player":{"kind":"AbilityController"}});
+            ["Battlefield"]["controller"] = node!({"Player":{"kind":"AbilityController"}});
         let edited = canonical_abilities(&edited).unwrap();
         assert!(!engine.parse(name, text).unwrap().readings.contains(&edited));
         assert!(engine.print_trail(name, &edited, &trail).unwrap().is_none());

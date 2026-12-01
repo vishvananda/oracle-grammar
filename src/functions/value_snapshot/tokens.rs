@@ -1,6 +1,6 @@
 //! The token recipe and subsequent damage can share one written value.
 use super::x_count;
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// CreatingEffect initial copiable values are sampled before the entire batch
 /// (IR CreateTokens contract). This is distinct from live token ability/CDA X.

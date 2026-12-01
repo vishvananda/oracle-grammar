@@ -24,7 +24,7 @@ fn a_return_from_the_graveyard_works_there() {
          card from your graveyard to the battlefield.",
     ] {
         let reading = compositional(text);
-        assert_eq!(scoped_zones(&reading), [json!(["Graveyard"])], "{text}");
+        assert_eq!(scoped_zones(&reading), [node!(["Graveyard"])], "{text}");
         printed(&reading);
     }
 }
@@ -43,7 +43,7 @@ fn a_departure_trigger_never_works_from_the_graveyard() {
         assert!(
             readings
                 .iter()
-                .all(|reading| !scoped_zones(reading).contains(&json!(["Graveyard"]))),
+                .all(|reading| !scoped_zones(reading).contains(&node!(["Graveyard"]))),
             "{text}: {readings:#?}"
         );
     }
@@ -55,11 +55,11 @@ fn the_dying_creatures_controller_chooses_targets_and_allocates_counters() {
                 counters equal to its power among any number of target creatures they control.";
     let reading = compositional(text);
     let target = &reading[0]["args"]["announcement"]["targets"][0];
-    let controller = json!({"kind": "ControllerOf", "args": {"kind": "EventSubject"}});
+    let controller = node!({"kind": "ControllerOf", "args": {"kind": "EventSubject"}});
     assert_eq!(target["chooser"], controller);
     assert_eq!(
         target["distribute"],
-        json!({"kind": "ObjectProperty", "args": {
+        node!({"kind": "ObjectProperty", "args": {
             "object": {"kind": "EventSubject"}, "property": "Power",
             "information": "CurrentOrLastKnown"
         }})
@@ -68,7 +68,7 @@ fn the_dying_creatures_controller_chooses_targets_and_allocates_counters() {
     assert_eq!(
         reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["placements"][0]
             ["amount"],
-        json!({"kind": "DistributedShare", "args": target["slot"]})
+        node!({"kind": "DistributedShare", "args": target["slot"]})
     );
     assert_eq!(printed_types(&reading, &[]), text);
 

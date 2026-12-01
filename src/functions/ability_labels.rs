@@ -1,7 +1,7 @@
 //! Keep optional presentation at its written position in an ability.
 use crate::model::ir_schema::{Schema, Ty};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, UnifyCtx, elaborate};
-use serde_json::{Value, json};
 
 pub(crate) fn is_symbol(name: &str) -> bool {
     matches!(
@@ -84,7 +84,7 @@ fn optional_presentation(name: &str, ability: &Value, decoration: &Value) -> Res
         }
         _ => return Err("invalid optional ability presentation".into()),
     };
-    Ok(json!({"kind":"WithPresentation","args":{
+    Ok(node!({"kind":"WithPresentation","args":{
         "label":label, "reminder":reminder, "ability":ability
     }}))
 }
@@ -118,7 +118,7 @@ pub(crate) fn unify<'p, 'v>(
                 .collect()
         }
         ("unlabelled_instructions", [spell]) if value.is_array() => {
-            let unlabelled = json!({"kind":"Spell","args":{
+            let unlabelled = node!({"kind":"Spell","args":{
                 "announcement":{"$sym":"announcement","args":[]},
                 "body":{"instructions":value}
             }});

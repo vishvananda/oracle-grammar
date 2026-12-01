@@ -3,8 +3,8 @@ use super::{
     immediate_values, scalar_reads, single_choices, target_stats,
     walk::{Visit, Walker, lossless},
 };
+use crate::value::{Value, node};
 use crate::{ir::Instruction, ir_schema::Ty};
-use serde_json::{Value, json};
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -80,7 +80,7 @@ impl View {
         self.ids.insert(id);
         self.next += 1;
         self.captures += 1;
-        let reference = json!({"kind":"BoundValue","args":id});
+        let reference = node!({"kind":"BoundValue","args":id});
         for slot in slots {
             let operand = operation.pointer_mut(slot).expect("checked immediate slot");
             if let Some((_, sign)) = scalar_reads::parameter(operand) {
@@ -89,7 +89,7 @@ impl View {
             }
         }
         Ok(Some(
-            json!({"kind":"Effect","args":{"result":id,"operation":{
+            node!({"kind":"Effect","args":{"result":id,"operation":{
             "kind":"BindValue","args":{"value":value}}}}),
         ))
     }

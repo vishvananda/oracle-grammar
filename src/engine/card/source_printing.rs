@@ -79,7 +79,7 @@ impl Engine {
         if let [CardNote::LayoutReminder(LayoutReminder::OngoingScheme)] = wanted.notes.as_slice()
             && let Some(&root) = self.grammar.names.get("ongoing_scheme_header")
         {
-            let layout = serde_json::to_value(LayoutReminder::OngoingScheme)
+            let layout = crate::model::value::to_value(LayoutReminder::OngoingScheme)
                 .map_err(|error| error.to_string())?;
             let headers = self.enumerated_surfaces(root, &[layout], name, &types, 1, &[])?;
             let body = CardReading {

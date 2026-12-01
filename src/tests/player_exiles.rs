@@ -10,7 +10,7 @@ fn moved_result(reading: &Value) -> Value {
         .filter(|effect| effect["operation"]["kind"] == "Move")
         .collect();
     assert_eq!(moves.len(), 1, "{reading:#}");
-    json!({"kind":"Result","args":{"result":moves[0]["result"],"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":moves[0]["result"],"phase":"After","index":0}})
 }
 
 #[test]

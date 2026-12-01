@@ -1,7 +1,7 @@
 //! One literal linked-card action has two distinct, positively proved contexts.
 //! Lexical sites are external metadata; properties and explicit queries stay scalar.
 use crate::model::ir::Ability;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 const MARKER: &str = "linked_return_literal";
 
@@ -14,17 +14,17 @@ pub(crate) struct Site {
     plural: bool,
 }
 fn controller() -> Value {
-    json!({"kind":"AbilityController"})
+    node!({"kind":"AbilityController"})
 }
 fn linked_zone() -> Value {
-    json!({"kind":"Zone","args":{"scope":{"Shared":"Exile"},"kind":"Card",
+    node!({"kind":"Zone","args":{"scope":{"Shared":"Exile"},"kind":"Card",
         "filter":{"kind":"ExiledWith","args":{"kind":"Source"}}}})
 }
 fn scalar() -> Value {
-    json!({"kind":"One","args":{"kind":"Query","args":{"objects":linked_zone(),"index":0}}})
+    node!({"kind":"One","args":{"kind":"Query","args":{"objects":linked_zone(),"index":0}}})
 }
 fn guarded(objects: Value) -> Value {
-    json!({"kind":"InZone","args":{"objects":objects,"zone":"Exile"}})
+    node!({"kind":"InZone","args":{"objects":objects,"zone":"Exile"}})
 }
 fn items(value: &Value) -> Option<&[Value]> {
     value["args"]["body"]["instructions"]
@@ -56,7 +56,7 @@ fn returned<'a>(card: &'a Value, site: &Site) -> Option<&'a Value> {
         return (op["kind"] == "Move").then_some(op);
     }
     if op["kind"] != "CreateDelayedTrigger"
-        || op["args"]["event"] != json!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
+        || op["args"]["event"] != node!({"Turn":{"point":"EndStepBegins","players":{"kind":"All"}}})
         || op["args"]["start"] != "Immediately"
         || !op["args"]["expires"].is_null()
         || !op["args"]["intervening_if"].is_null()
@@ -74,7 +74,7 @@ fn raw_literal(mut objects: &Value) -> bool {
         objects = inner;
     }
     if super::symbol_name(objects) == Some(MARKER) {
-        return objects["args"] == json!([guarded(scalar())]);
+        return objects["args"] == node!([guarded(scalar())]);
     }
     if objects["kind"] != "One" {
         return false;
@@ -106,7 +106,7 @@ fn source_leaves(event: &Value, lexical: bool) -> bool {
         return false;
     };
     objects["kind"] == "SameObject"
-        && (objects["args"] == json!({"kind":"Source"})
+        && (objects["args"] == node!({"kind":"Source"})
             || lexical
                 && matches!(
                     super::symbol_name(&objects["args"]),
@@ -135,7 +135,7 @@ fn leaving_return(ability: usize, value: &Value) -> Option<Site> {
     (move_card["kind"] == "Move"
         && (destination.get("OwnersHand").is_some()
             || destination["Battlefield"]["controller"] == "Owner")
-        && move_card["args"]["qualifiers"] == json!([]))
+        && move_card["args"]["qualifiers"] == node!([]))
     .then_some(Site {
         ability,
         returned: 0,
@@ -232,7 +232,7 @@ fn has_literal(card: &Value, site: &Site) -> bool {
     } else {
         objects
     };
-    super::symbol_name(objects) == Some(MARKER) && objects["args"] == json!([linked_zone()])
+    super::symbol_name(objects) == Some(MARKER) && objects["args"] == node!([linked_zone()])
 }
 
 /// Capture noun provenance and erase no-focus recipe annotations before binding.
@@ -384,15 +384,15 @@ fn strip_context(
 }
 
 fn empty_announcement(value: &Value) -> bool {
-    value["args"]["announcement"] == json!({"targets":[],"modes":null})
+    value["args"]["announcement"] == node!({"targets":[],"modes":null})
 }
 fn hand_entry(value: &Value) -> bool {
     if value["kind"] != "Triggered"
         || value["args"]["event"]
-            != json!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"}})
+            != node!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"}})
         || !empty_announcement(value)
         || !value["args"]["intervening_if"].is_null()
-        || value["args"]["limits"] != json!({"per_turn":null,"total":null})
+        || value["args"]["limits"] != node!({"per_turn":null,"total":null})
     {
         return false;
     }
@@ -413,16 +413,16 @@ fn hand_entry(value: &Value) -> bool {
         && a["player"] == controller()
         && a["objects"]["kind"] == "Zone"
         && a["objects"]["args"]["scope"]
-            == json!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller()}}})
+            == node!({"Players":{"zone":"Hand","players":{"kind":"One","args":controller()}}})
         && a["objects"]["args"]["kind"] == "Card"
         && ["Exactly", "AsManyAsCan", "UpTo"]
             .iter()
-            .any(|key| a["count"][*key] == json!({"kind":"Constant","args":1}))
-        && a["constraints"] == json!([])
+            .any(|key| a["count"][*key] == node!({"kind":"Constant","args":1}))
+        && a["constraints"] == node!([])
         && choice["args"]["result"] != optional["args"]["body"]["instructions"][1]["args"]["result"]
         && moved["kind"] == "Move"
         && super::movement::zone(&moved["args"]["destination"]) == Some("Exile")
-        && moved["args"]["objects"] == json!({"kind":"Selected","args":choice["args"]["result"]})
+        && moved["args"]["objects"] == node!({"kind":"Selected","args":choice["args"]["result"]})
 }
 fn mana_only(program: &Value) -> bool {
     let Some(items) = program["instructions"].as_array() else {
@@ -468,7 +468,7 @@ fn cost(value: &Value, linked: bool) -> bool {
                 || part == "TapSymbol"
                 || !linked
                     && part["Sacrifice"]
-                        == json!({"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null})
+                        == node!({"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null})
         })
         && (!linked || parts.iter().any(|part| part == "TapSymbol"))
 }
@@ -520,15 +520,15 @@ fn actual_group(value: &Value, site: &Site) -> Option<Value> {
     let mut targets = specs.iter().filter(|spec| spec["slot"] == slot);
     let target = targets.next()?;
     if targets.next().is_some()
-        || target["kind"] != json!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
+        || target["kind"] != node!({"Object":{"kind":"Permanent","zones":["Battlefield"]}})
         || !["Exactly", "UpTo"]
             .iter()
-            .any(|key| target["count"][*key] == json!({"kind":"Constant","args":1}))
+            .any(|key| target["count"][*key] == node!({"kind":"Constant","args":1}))
     {
         return None;
     }
     Some(guarded(
-        json!({"kind":"Transition","args":{"result":body[index]["args"]["result"],"phase":"After"}}),
+        node!({"kind":"Transition","args":{"result":body[index]["args"]["result"],"phase":"After"}}),
     ))
 }
 fn direct_exile(instruction: &Value) -> bool {
@@ -540,7 +540,7 @@ fn direct_exile(instruction: &Value) -> bool {
 fn entry_produces_link(value: &Value) -> bool {
     if value["kind"] != "Triggered"
         || value["args"]["event"]
-            != json!({"ZoneChange":{
+            != node!({"ZoneChange":{
                 "objects":{"kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"
             }})
     {
@@ -588,7 +588,7 @@ fn unambiguous_departure_producer(card: &Value) -> bool {
 fn spell_exile_group(card: &Value, ability: &Value, site: &Site) -> Option<Value> {
     let movement = returned(card, site)?;
     if movement["args"]["destination"]["Battlefield"]["controller"] != "Owner"
-        || movement["args"]["qualifiers"] != json!([])
+        || movement["args"]["qualifiers"] != node!([])
         || !ability["args"]["announcement"]["modes"].is_null()
     {
         return None;
@@ -600,7 +600,7 @@ fn spell_exile_group(card: &Value, ability: &Value, site: &Site) -> Option<Value
     }
     let result = body.first()?["args"]["result"].as_u64()?;
     Some(guarded(
-        json!({"kind":"Transition","args":{"result":result,"phase":"After"}}),
+        node!({"kind":"Transition","args":{"result":result,"phase":"After"}}),
     ))
 }
 
@@ -637,7 +637,7 @@ fn group(card: &Value, site: &Site, departure_producer: bool) -> Option<Value> {
 }
 fn typed(card: &Value) -> Result<bool, String> {
     crate::functions::branch_bounds(card)?;
-    Ok(serde_json::from_value::<Vec<Ability>>(card.clone()).is_ok())
+    Ok(crate::model::value::from_value::<Vec<Ability>>(&card).is_ok())
 }
 fn objects_mut<'a>(card: &'a mut Value, site: &Site) -> Option<&'a mut Value> {
     let ability = super::presentation::core_mut(card.get_mut(site.ability)?);

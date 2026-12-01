@@ -2,7 +2,7 @@
 use super::{CardReading, Characteristics, Engine};
 use crate::engine::Enumerated;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
-use serde_json::Value;
+use crate::model::value::Value;
 
 impl Engine {
     pub fn enumerate_card(

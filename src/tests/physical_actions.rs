@@ -1,6 +1,6 @@
 use crate::engine::validate_abilities;
+use crate::model::value::{Value, node};
 use crate::test_support::engine;
-use serde_json::{Value, json};
 
 const CHAOS_ORB: &str = concat!(
     "{1}, {T}: If this artifact is on the battlefield, flip it onto the battlefield ",
@@ -111,7 +111,7 @@ fn slaying_mantis_reads_contacts_from_the_triggering_entry() {
     );
 
     let mut unrelated = reading;
-    unrelated[2]["args"]["event"]["ZoneChange"]["to"] = json!("Graveyard");
+    unrelated[2]["args"]["event"]["ZoneChange"]["to"] = node!("Graveyard");
     assert!(
         validate_abilities(&unrelated)
             .unwrap_err()
@@ -148,11 +148,11 @@ fn chaos_orb_self_destruction_is_outside_both_checks() {
     assert_eq!(destroyed["args"]["objects"]["args"]["relation"], "Touches");
     assert_eq!(
         destroyed["args"]["filter"],
-        json!({"kind":"Not","args":{"kind":"Token"}})
+        node!({"kind":"Not","args":{"kind":"Token"}})
     );
     assert_eq!(
         final_effect["args"]["operation"]["args"]["objects"],
-        json!({"kind":"One","args":{"kind":"Source"}})
+        node!({"kind":"One","args":{"kind":"Source"}})
     );
 }
 
@@ -167,8 +167,8 @@ fn falling_star_taps_damage_recipients_and_prints_edited_damage() {
     let filter = tap["args"]["operation"]["args"]["objects"]["args"]["filter"]["args"]
         .as_array()
         .unwrap();
-    assert!(filter.contains(&json!({"kind":"DamagedBy","args":damage["args"]["result"]})));
-    damage["args"]["operation"]["args"]["amount"]["args"] = json!(5);
+    assert!(filter.contains(&node!({"kind":"DamagedBy","args":damage["args"]["result"]})));
+    damage["args"]["operation"]["args"]["amount"]["args"] = node!(5);
     let printed = engine()
         .print_keyed("Falling Star", &reading, &["Sorcery".into()], &[])
         .unwrap();

@@ -1,9 +1,9 @@
 //! Noun-qualified references retain introduced objects across token creation.
-use super::{Scope, json};
+use super::{Scope, node};
 use crate::model::ir::ObjectKind;
 use crate::model::mtg_types::{CardType, SubType};
+use crate::model::value::Value;
 use crate::traverse::{Visit, rewrite};
-use serde_json::Value;
 use std::sync::Arc;
 
 mod groups;
@@ -22,12 +22,12 @@ pub(super) struct Referent {
 fn labels(value: &Value, types: &mut Vec<CardType>, subtypes: &mut Vec<SubType>) {
     match value["kind"].as_str() {
         Some("CardType") => {
-            if let Ok(kind) = serde_json::from_value(value["args"].clone()) {
+            if let Ok(kind) = crate::model::value::from_value(&value["args"]) {
                 types.push(kind);
             }
         }
         Some("Subtype") => {
-            if let Ok(kind) = serde_json::from_value(value["args"].clone()) {
+            if let Ok(kind) = crate::model::value::from_value(&value["args"]) {
                 subtypes.push(kind);
             }
         }
@@ -116,7 +116,7 @@ pub(super) fn target(scope: &mut Scope, reference: Value, spec: &Value) -> Resul
         return Ok(());
     };
     let kind: ObjectKind =
-        serde_json::from_value(domain["kind"].clone()).map_err(|e| e.to_string())?;
+        crate::model::value::from_value(&domain["kind"]).map_err(|e| e.to_string())?;
     let single = ["Exactly", "UpTo", "AsManyAsCan"].iter().any(|tag| {
         let amount = &spec["count"][tag];
         amount["kind"] == "Constant" && amount["args"].as_u64().is_some_and(|n| n <= 1)
@@ -133,16 +133,16 @@ pub(super) fn created(
     single: bool,
 ) -> Result<(), String> {
     let mut entry = described(
-        json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}}),
+        node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}}),
         vec![ObjectKind::Permanent],
         &Value::Null,
         single,
     );
     if let Some(definition) = operation["args"]["tokens"][0]["recipe"].get("Defined") {
-        entry.types =
-            serde_json::from_value(definition["card_types"].clone()).map_err(|e| e.to_string())?;
+        entry.types = crate::model::value::from_value(&definition["card_types"])
+            .map_err(|e| e.to_string())?;
         entry.subtypes =
-            serde_json::from_value(definition["subtypes"].clone()).map_err(|e| e.to_string())?;
+            crate::model::value::from_value(&definition["subtypes"]).map_err(|e| e.to_string())?;
     } else if let Some(copy) = operation["args"]["tokens"][0]["recipe"].get("Copy") {
         if let Some(source) = scope
             .references
@@ -159,7 +159,7 @@ pub(super) fn created(
             && change["kind"] == "AddCreatureTypes"
         {
             let added: Vec<SubType> =
-                serde_json::from_value(change["args"].clone()).map_err(|e| e.to_string())?;
+                crate::model::value::from_value(&change["args"]).map_err(|e| e.to_string())?;
             entry.subtypes.extend(added);
         }
     }
@@ -167,12 +167,12 @@ pub(super) fn created(
 }
 
 fn contains<T: serde::Serialize>(items: &[T], item: &T) -> bool {
-    let Ok(wanted) = serde_json::to_value(item) else {
+    let Ok(wanted) = crate::model::value::to_value(item) else {
         return false;
     };
-    items
-        .iter()
-        .any(|candidate| serde_json::to_value(candidate).is_ok_and(|value| value == wanted))
+    items.iter().any(|candidate| {
+        crate::model::value::to_value(candidate).is_ok_and(|value| value == wanted)
+    })
 }
 
 fn matches(entry: &Referent, kind: &ObjectKind, filter: &Value) -> bool {
@@ -185,16 +185,16 @@ fn describes(entry: &Referent, kind: &ObjectKind, filter: &Value) -> bool {
     }
     match filter["kind"].as_str() {
         Some("Any") => true,
-        Some("CardType") => serde_json::from_value::<CardType>(filter["args"].clone())
+        Some("CardType") => crate::model::value::from_value::<CardType>(&filter["args"])
             .is_ok_and(|kind| contains(&entry.types, &kind)),
-        Some("Subtype") => serde_json::from_value::<SubType>(filter["args"].clone())
+        Some("Subtype") => crate::model::value::from_value::<SubType>(&filter["args"])
             .is_ok_and(|kind| contains(&entry.subtypes, &kind)),
         _ => false,
     }
 }
 
 pub(super) fn created_matches(scope: &Scope, result: u64, filter: &Value) -> bool {
-    let reference = json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}});
+    let reference = node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}});
     scope.preceding() == Some(reference.clone())
         && scope.references.iter().any(|entry| {
             entry.reference == reference && describes(entry, &ObjectKind::Permanent, filter)
@@ -217,7 +217,7 @@ pub(super) fn resolve(node: &Value, scope: &Scope, announced: bool) -> Result<Va
     let args = node["args"]
         .as_array()
         .ok_or("qualified reference operands")?;
-    let kind: ObjectKind = serde_json::from_value(args[0].clone()).map_err(|e| e.to_string())?;
+    let kind: ObjectKind = crate::model::value::from_value(&args[0]).map_err(|e| e.to_string())?;
     // Preserve a positively described lexical focus. Otherwise an explicit
     // noun may recover one earlier compatible introduction across an unrelated
     // action; numeric proximity alone never breaks a genuine ambiguity.
@@ -296,7 +296,7 @@ pub(super) fn card(scope: &Scope) -> Result<Value, String> {
     }
     if scope.objectless_player_event
         && scope.objects.len() == 1
-        && scope.objects[0] == json!({"kind":"Source"})
+        && scope.objects[0] == node!({"kind":"Source"})
         && scope.others.is_empty()
     {
         return Err("an objectless player event supplies no card antecedent".into());
@@ -311,14 +311,14 @@ pub(super) fn members(node: &Value, scope: &Scope) -> Result<Value, String> {
         .get(0)
         .ok_or("qualified members need a reference")?;
     if let Some((result, single)) = scope.created_result
-        && *reference == json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+        && *reference == node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
     {
         if !single {
             return Err("a qualified singular noun cannot select a token batch member".into());
         }
-        return Ok(json!({"kind":"Created","args":result}));
+        return Ok(node!({"kind":"Created","args":result}));
     }
-    Ok(json!({"kind":"One","args":reference}))
+    Ok(node!({"kind":"One","args":reference}))
 }
 
 /// Supply one bounded extra spelling form from current operands. The ordinary
@@ -327,10 +327,10 @@ pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
     let mut descriptions = Vec::new();
     for spec in specs {
         if let Some(domain) = spec["kind"].get("Object")
-            && let Ok(kind) = serde_json::from_value::<ObjectKind>(domain["kind"].clone())
+            && let Ok(kind) = crate::model::value::from_value::<ObjectKind>(&domain["kind"])
         {
             descriptions.push(described(
-                json!({"kind":"Target","args":{
+                node!({"kind":"Target","args":{
                     "slot":spec["slot"],"index":0
                 }}),
                 vec![kind],
@@ -351,14 +351,14 @@ pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
             let moved =
                 event.get("ZoneChange").is_some() || event.get("ZoneChangeFromElsewhere").is_some();
             local.push(self::event(
-                json!({"kind":"EventSubject"}),
+                node!({"kind":"EventSubject"}),
                 filter,
                 moved,
                 false,
             ));
             if let Ok(current) = super::events::Frame::of_ability(&form)
-                .reference(json!({"kind":"EventSubject"}), true)
-                && current != json!({"kind":"EventSubject"})
+                .reference(node!({"kind":"EventSubject"}), true)
+                && current != node!({"kind":"EventSubject"})
             {
                 local.push(described(current, vec![ObjectKind::Card], filter, true));
             }
@@ -370,7 +370,7 @@ pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
         if copy != form {
             out.push(copy);
         }
-        let subject = json!({"kind":"EventSubject"});
+        let subject = node!({"kind":"EventSubject"});
         if let Some(entry) = local
             .iter()
             .find(|entry| entry.reference == subject && !entry.subtypes.is_empty())
@@ -403,7 +403,7 @@ fn role_referents(mut event: &Value) -> Vec<Referent> {
             _ => None,
         };
         if let Some(filter) = filter {
-            let subject = json!({"kind":"EventSubject"});
+            let subject = node!({"kind":"EventSubject"});
             out.push(described(
                 subject,
                 vec![ObjectKind::Permanent],
@@ -419,7 +419,7 @@ fn role_referents(mut event: &Value) -> Vec<Referent> {
             _ => None,
         };
         if let Some(role) = role {
-            let other = json!({"kind":"BlockPair","args":role});
+            let other = node!({"kind":"BlockPair","args":role});
             out.push(described(
                 other,
                 vec![ObjectKind::Permanent],
@@ -518,15 +518,15 @@ fn spelling(entry: &Referent) -> Option<Value> {
         return None;
     }
     if entry.kinds.first() == Some(&ObjectKind::Card) {
-        return Some(json!({"$sym":"current_named_object","args":[]}));
+        return Some(node!({"$sym":"current_named_object","args":[]}));
     }
     let filter = if let Some(subtype) = entry.subtypes.first() {
-        json!({"kind":"Subtype","args":subtype})
+        node!({"kind":"Subtype","args":subtype})
     } else {
         let kind = entry.types.first()?;
-        json!({"kind":"CardType","args":kind})
+        node!({"kind":"CardType","args":kind})
     };
-    Some(json!({"$sym":"qualified_object","args":[entry.kinds[0],filter]}))
+    Some(node!({"$sym":"qualified_object","args":[entry.kinds[0],filter]}))
 }
 
 /// A drafted card's type is unknown until the draft resolves. Do not infer a
@@ -535,7 +535,7 @@ pub(super) fn drafted(scope: &mut Scope, result: u64, single: bool) -> Result<()
     push(
         scope,
         described(
-            json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}}),
+            node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}}),
             vec![ObjectKind::Card],
             &Value::Null,
             single,

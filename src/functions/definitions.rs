@@ -1,7 +1,7 @@
 //! Explicit defining power/toughness and creature-type words retain their
 //! declaration context until binding (CR604.3).
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 const MARK: &str = "$stat_definition";
 
@@ -27,7 +27,7 @@ pub(crate) fn mark(name: &str, value: &Value) -> Result<Value, String> {
                 "a defining static needs explicit power/toughness or creature-type setters".into(),
             );
         }
-        value[MARK] = json!(true);
+        value[MARK] = node!(true);
     } else {
         if !definable(&value) {
             return Err(
@@ -35,7 +35,7 @@ pub(crate) fn mark(name: &str, value: &Value) -> Result<Value, String> {
             );
         }
         for change in value.as_array_mut().expect("checked list") {
-            change[MARK] = json!(true);
+            change[MARK] = node!(true);
         }
     }
     Ok(value)
@@ -62,7 +62,7 @@ pub(crate) fn unify<'p, 'v>(
         return Vec::new();
     }
     let mut prototype = value.clone();
-    prototype["args"]["kind"] = json!("Ordinary");
+    prototype["args"]["kind"] = node!("Ordinary");
     inner.unify_made(&prototype, &bindings)
 }
 
@@ -124,15 +124,15 @@ fn walk(value: &mut Value, context: Context, depth: usize, work: &mut usize) -> 
     }
     if kind == "Static" && marked {
         let own =
-            value["args"]["affected"]["Objects"] == json!({"kind":"One","args":{"kind":"Source"}});
+            value["args"]["affected"]["Objects"] == node!({"kind":"One","args":{"kind":"Source"}});
         value["args"]["kind"] = if own
             && context.intrinsic
             && !context.conditional
             && definable(&value["args"]["changes"])
         {
-            json!({"CharacteristicDefining":{"keyword":null,"contributes_to_color_identity":true}})
+            node!({"CharacteristicDefining":{"keyword":null,"contributes_to_color_identity":true}})
         } else {
-            json!("Ordinary")
+            node!("Ordinary")
         };
     }
     Ok(())
@@ -143,7 +143,7 @@ mod tests {
     use super::*;
 
     fn definition(object: &str) -> Value {
-        let value = json!({"kind":"Static","args":{"kind":"Ordinary",
+        let value = node!({"kind":"Static","args":{"kind":"Ordinary",
             "affected":{"Objects":{"kind":"One","args":{"kind":object}}},
             "changes":[{"kind":"SetPower","args":{"kind":"Constant","args":7}}]}});
         mark("defining_static", &value).unwrap()
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn intrinsic_holder_token_copy_and_conditional_contexts_stay_distinct() {
-        let mut values = json!([definition("Source"), definition("GrantingObject"),
+        let mut values = node!([definition("Source"), definition("GrantingObject"),
             {"kind":"GrantAbility","args":definition("Source")},
             {"kind":"Conditional","args":{"then":[definition("Source")]}},
             {"Defined":{"abilities":[definition("Source")]}},

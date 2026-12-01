@@ -102,10 +102,16 @@ Serialized inputs must pass schema and semantic validation before acceptance.
 
 The parser constructs intermediate values in a bounded arena. Rule results share
 child handles and reuse interned text and field names. Literal-only rules share
-precompiled values across parses. Some semantic operators materialize JSON values
-to use the existing implementation. Binding, canonicalization and inverse
-rendering use schema-checked JSON values. Complete abilities are validated as
-native IR.
+precompiled values across parses. Contextual operators, binding, canonicalization
+and inverse rendering operate on in-memory semantic values with shared records.
+The same values convert directly to typed IR for validation. JSON is used at
+the serialization boundaries, including compiled grammar tables, catalog input
+and diagnostic output.
+
+The Rust parser returns semantic values. They implement Serde for direct
+serialization, and `Value::to_json()` adapts them for a caller that needs an
+owned `serde_json::Value`. The main print and canonicalization entry points
+also accept JSON values and lower them once at the input boundary.
 
 `Engine::load()` uses the standard vocabulary. Custom catalogs can declare
 subtypes and named counters in `CustomVocabulary` and pass it to

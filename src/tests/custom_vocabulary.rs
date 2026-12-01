@@ -1,8 +1,8 @@
 use crate::engine::{Engine, Refusal, VocabularyHint};
 use crate::export;
 use crate::model::mtg_types::{SubType, SubtypeDomain};
+use crate::model::value::node;
 use crate::vocabulary::CustomVocabulary;
-use serde_json::json;
 
 #[test]
 fn custom_names_parse_and_print_in_their_declared_scope() {
@@ -64,8 +64,8 @@ fn custom_names_parse_and_print_in_their_declared_scope() {
         );
     }
 
-    let source = |type_line| {
-        json!({"oracle_id":"custom-fixture","name":"Aetherwright example",
+    let source = |type_line: &str| {
+        node!({"oracle_id":"custom-fixture","name":"Aetherwright example",
                "layout":"normal","type_line":type_line,"power":"1","toughness":"1"})
     };
     let creature = [source("Creature — Human Aetherwright")];
@@ -112,7 +112,7 @@ fn type_lines_infer_only_a_unique_custom_subtype() {
         .unwrap();
     let parsed = export::scryfall_with_vocabulary(
         &[
-            json!({"oracle_id":"custom-fixture","name":"Probe","layout":"normal",
+            node!({"oracle_id":"custom-fixture","name":"Probe","layout":"normal",
                  "type_line":"Creature — Aetherwright","power":"1","toughness":"1"}),
         ],
         &vocabulary,

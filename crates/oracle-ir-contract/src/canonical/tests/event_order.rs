@@ -1,15 +1,15 @@
+use crate::value::{Value, node};
 use crate::{canonical, ir::Ability, validate};
-use serde_json::{Value, json};
 
 fn events() -> Vec<Value> {
     vec![
-        json!({"Object":{"event":"Attacks","objects":{"kind":"CardType","args":"Creature"}}}),
-        json!({"ZoneChange":{"objects":{"kind":"CardType","args":"Artifact"},"from":null,"to":"Battlefield"}}),
+        node!({"Object":{"event":"Attacks","objects":{"kind":"CardType","args":"Creature"}}}),
+        node!({"ZoneChange":{"objects":{"kind":"CardType","args":"Artifact"},"from":null,"to":"Battlefield"}}),
     ]
 }
 
 fn trigger(events: Vec<Value>) -> Value {
-    json!({"kind":"Triggered","args":{"event":{"AnyOf":events},"intervening_if":null,
+    node!({"kind":"Triggered","args":{"event":{"AnyOf":events},"intervening_if":null,
         "limits":{"per_turn":null,"total":null},"announcement":{"targets":[],"modes":null},
         "body":{"instructions":[{"kind":"Effect","args":{"result":1,"operation":{
             "kind":"Draw","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}}}}}]}}})
@@ -18,17 +18,17 @@ fn trigger(events: Vec<Value>) -> Value {
 fn contexts(events: Vec<Value>) -> Vec<Value> {
     let ability = trigger(events.clone());
     vec![
-        json!([ability]),
-        json!([{"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Any"}}}},"changes":[{"kind":"GrantAbility","args":ability}]}}]),
-        json!([{"kind":"Replacement","args":{"active":"SourceEntering","event":{"Enter":{"objects":{"kind":"SameObject","args":{"kind":"Source"}}}},"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"ModifyEvent","args":{"change":{"Entry":{"CopyOf":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}},"exceptions":[{"kind":"AddAbilities","args":[ability]}],"until":null}}}}}}}]}}}]),
-        json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"CreateTrigger","args":{
+        node!([ability]),
+        node!([{"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Any"}}}},"changes":[{"kind":"GrantAbility","args":ability}]}}]),
+        node!([{"kind":"Replacement","args":{"active":"SourceEntering","event":{"Enter":{"objects":{"kind":"SameObject","args":{"kind":"Source"}}}},"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"ModifyEvent","args":{"change":{"Entry":{"CopyOf":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}},"exceptions":[{"kind":"AddAbilities","args":[ability]}],"until":null}}}}}}}]}}}]),
+        node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[{"kind":"Effect","args":{"result":0,"operation":{"kind":"CreateTrigger","args":{
             "event":{"AnyOf":events},"duration":"EndOfTurn","announcement":{"targets":[],"modes":null},"once":false,"intervening_if":null,
             "body":ability["args"]["body"]}}}}]}}}]),
     ]
 }
 
 fn valid(value: &Value) {
-    let abilities: Vec<Ability> = serde_json::from_value(value.clone()).unwrap();
+    let abilities: Vec<Ability> = crate::value::from_value(value).unwrap();
     validate::abilities(&abilities).unwrap();
 }
 
@@ -67,7 +67,7 @@ fn local_bindings_remain_canonical_when_event_alternatives_move() {
         .enumerate()
         .map(|(index, event)| {
             let binding = index + 7;
-            json!({"Filtered":{"event":event,"condition":{"kind":"ExistsPlayer","args":{
+            node!({"Filtered":{"event":event,"condition":{"kind":"ExistsPlayer","args":{
                 "players":{"kind":"All"},"binding":binding,
                 "condition":{"kind":"PlayerIsActive","args":{"kind":"Bound","args":binding}}
             }}}})

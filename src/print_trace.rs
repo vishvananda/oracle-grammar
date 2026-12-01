@@ -7,10 +7,10 @@
 //! it looked up. A rule whose pattern could match none of those prefixes, and which is
 //! not among those rules, cannot change what this card prints.
 use crate::grammar::RuleId;
+use crate::model::value::Value;
 use crate::pattern::{Item, Pattern};
 use crate::tokens::Token;
 use rustc_hash::{FxHashSet as HashSet, FxHasher};
-use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::hash::Hasher;
 
@@ -346,11 +346,11 @@ pub fn pattern_prefix(pattern: &Pattern) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn a_pattern_prefix_is_one_of_the_prefixes_of_every_value_it_can_fit() {
-        let value = json!({"DealDamage": {"amount": 3, "target": {"kind": "Any"}}});
+        let value = node!({"DealDamage": {"amount": 3, "target": {"kind": "Any"}}});
         let fitting = Pattern::Object(vec![(
             "DealDamage".into(),
             Pattern::Object(vec![

@@ -1,7 +1,7 @@
 //! Schedule program reductions with one bounded, typed use/definition proof.
 use super::walk::{Uses, Visit, Walker};
 use crate::ir_schema::Ty;
-use serde_json::Value;
+use crate::value::Value;
 
 #[derive(Default)]
 struct Needed {

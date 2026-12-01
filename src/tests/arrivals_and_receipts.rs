@@ -72,7 +72,7 @@ fn an_exile_until_names_the_card_it_stopped_on() {
     assert_eq!(kinds(body), ["Effect", "Effect", "Effect"]);
     let exile = body[1]["args"]["result"].clone();
     let text = body[2].to_string();
-    let receipt = json!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
+    let receipt = node!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
         "objects":{"kind":"Transition","args":{"result":exile,"phase":"After"}},
         "filter":{"kind":"Not","args":{"kind":"CardType","args":"Land"}}}},"index":0}});
     assert!(text.contains(&receipt.to_string()), "{text}");

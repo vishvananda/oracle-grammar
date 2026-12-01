@@ -1,7 +1,7 @@
 //! Native type-table proof: other integer namespaces cannot impersonate results.
 use crate::model::ir::Ability;
 use crate::model::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::Value;
+use crate::model::value::Value;
 use std::sync::OnceLock;
 
 fn schema() -> Result<&'static Schema, String> {
@@ -17,10 +17,10 @@ fn schema() -> Result<&'static Schema, String> {
 /// separately: any remaining occurrence of this ResultId would be a read.
 pub(super) fn absent(value: Value, removed: u64) -> Result<bool, String> {
     super::bounded(&value)?;
-    let Ok(ability) = serde_json::from_value::<Ability>(value) else {
+    let Ok(ability) = crate::model::value::from_value::<Ability>(value) else {
         return Ok(false);
     };
-    let plain = serde_json::to_value(ability).map_err(|e| e.to_string())?;
+    let plain = crate::model::value::to_value(ability).map_err(|e| e.to_string())?;
     super::bounded(&plain)?;
     let mut scan = Scan {
         schema: schema()?,

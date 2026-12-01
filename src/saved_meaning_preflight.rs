@@ -1,7 +1,7 @@
 //! Opt-in rules-text diagnostic. No printing, full-card validation, or coverage claim.
 use crate::engine::{Engine, canonical_abilities, validate_abilities};
+use crate::model::value::{Value, node};
 use serde::Deserialize;
-use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io::{Read, Write};
 
@@ -63,7 +63,7 @@ fn request(path: &std::path::Path) -> Result<Request, String> {
             return Err("outside explicit allowed names or duplicate occurrence".into());
         }
     }
-    let request: Request = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    let request: Request = crate::model::value::from_value(value).map_err(|e| e.to_string())?;
     if request.schema != 1 || request.mode != "rules_text_parse_only" {
         return Err("only schema 1 rules_text_parse_only is supported".into());
     }
@@ -99,7 +99,7 @@ fn inspect(engine: &Engine, case: &Case) -> Value {
                     expected.push(value);
                 }
             }
-            Err(why) => old_errors.push(json!({"reading":index,"why":why})),
+            Err(why) => old_errors.push(node!({"reading":index,"why":why})),
         }
     }
     // Exactly one whole rules-text parse per case, including initially refused cases.
@@ -111,7 +111,7 @@ fn inspect(engine: &Engine, case: &Case) -> Value {
     let missing: Vec<_> = expected.iter().filter(|v| !current.contains(v)).collect();
     let added: Vec<_> = current.iter().filter(|v| !expected.contains(v)).collect();
     let evidence = (!missing.is_empty()).then_some(attempt.evidence);
-    json!({"occurrence":case.occurrence,"name":case.name,
+    node!({"occurrence":case.occurrence,"name":case.name,
         "required_readings":case.required_readings.len(),"canonical_required":expected.len(),
         "current_readings":current.len(),"missing":missing,"old_errors":old_errors,
         "passed":missing.is_empty() && old_errors.is_empty(),"refusal":refusal,
@@ -152,7 +152,7 @@ fn saved_meaning_cohort() {
         rows.push(row);
     }
     let passed = rows.iter().all(|row| row["passed"] == true);
-    let report = json!({"schema":1,"mode":"rules_text_parse_only","passed":passed,
+    let report = node!({"schema":1,"mode":"rules_text_parse_only","passed":passed,
         "limits":{"request_bytes":REQUEST_BYTES,"output_bytes":OUTPUT_BYTES,"cases":CASES,
                   "text_bytes_per_case":TEXT_BYTES,"required_readings_per_case":READINGS,
                   "current_readings_per_case":engine.reading_limit},

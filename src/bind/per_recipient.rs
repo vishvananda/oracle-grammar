@@ -1,7 +1,7 @@
 //! A value written after a plural player recipient can name that current player.
 use super::{Step, symbol_name};
 use crate::model::ir::PlayerRef;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// Only the written "they control" in a count derives the group-member
 /// context. Preserve an ordinary amount's shape through its enclosing X
@@ -28,7 +28,7 @@ pub(crate) fn life_amount(recipients: &Value, expression: &Value, at: usize) -> 
     if !controlled {
         return expression.clone();
     }
-    json!({"$sym":"recipient_value","args":[recipients,expression],"at":at})
+    node!({"$sym":"recipient_value","args":[recipients,expression],"at":at})
 }
 
 pub(super) fn bind(
@@ -62,7 +62,7 @@ pub(super) fn reference(
         return Ok(payer);
     }
     player(root, path, introduced, scope.target_base)?
-        .map(|player| json!(player))
+        .map(|player| node!(player))
         .or_else(|| prior_targets.before(path, scope).player())
         .ok_or_else(|| "no player for this reference".into())
 }
@@ -96,7 +96,7 @@ pub(super) fn player(
                 && let Some(player) = action_player
             {
                 let plain = super::references::bound_reference(player, introduced, target_base)?;
-                return serde_json::from_value(plain)
+                return crate::model::value::from_value(plain)
                     .map(Some)
                     .map_err(|why| format!("annotated player amount: {why}"));
             }
@@ -105,7 +105,7 @@ pub(super) fn player(
                 && recipients["args"]["kind"] == "One"
                 && recipients["args"]["args"]["kind"] == "Bound"
             {
-                return serde_json::from_value(recipients["args"]["args"].clone())
+                return crate::model::value::from_value(&recipients["args"]["args"])
                     .map(Some)
                     .map_err(|why| format!("bound damage recipient: {why}"));
             }
@@ -282,13 +282,13 @@ fn loop_value(value: &Value, next: &mut u64, work: &mut Work) -> Result<Option<V
     {
         return Ok(None);
     }
-    let binding: crate::model::ir::LoopBinding = serde_json::from_value(json!(*next))
+    let binding: crate::model::ir::LoopBinding = crate::model::value::from_value(node!(*next))
         .map_err(|why| format!("generated recipient binding: {why}"))?;
-    let reference = json!({"kind":"Bound", "args":binding});
+    let reference = node!({"kind":"Bound", "args":binding});
     let mut expression = amount["args"][1].clone();
     if !replace(
         &mut expression,
-        &json!({"kind":"Acting"}),
+        &node!({"kind":"Acting"}),
         &reference,
         work,
         0,
@@ -298,13 +298,13 @@ fn loop_value(value: &Value, next: &mut u64, work: &mut Work) -> Result<Option<V
     *next = next.checked_add(1).ok_or("recipient binding overflow")?;
     let mut operation = original.clone();
     operation["args"]["amount"] = expression;
-    let recipient = json!({"kind":"One", "args":reference});
+    let recipient = node!({"kind":"One", "args":reference});
     if original["kind"] == "DealDamage" {
-        operation["args"]["recipients"] = json!({"kind":"Players","args":recipient});
+        operation["args"]["recipients"] = node!({"kind":"Players","args":recipient});
     } else {
         operation["args"]["players"] = recipient;
     }
-    Ok(Some(json!({"kind":"ForEachPlayer", "args":{
+    Ok(Some(node!({"kind":"ForEachPlayer", "args":{
         "players":players, "binding":binding, "starting_with":null,
         "in_chosen_direction":false, "body":{"instructions":[{
             "kind":"Effect", "args":{"result":value["args"]["result"], "operation":operation}
@@ -329,15 +329,15 @@ fn unloop(value: &Value, work: &mut Work) -> Result<Option<Value>, String> {
         return Ok(None);
     };
     let operation = &effect["args"]["operation"];
-    let reference = json!({"kind":"Bound", "args":args["binding"]});
+    let reference = node!({"kind":"Bound", "args":args["binding"]});
     if effect["kind"] != "Effect" {
         return Ok(None);
     }
-    let recipient = json!({"kind":"One","args":reference});
-    let acting = json!({"kind":"Acting"});
+    let recipient = node!({"kind":"One","args":reference});
+    let acting = node!({"kind":"Acting"});
     match operation["kind"].as_str() {
         Some("DealDamage")
-            if operation["args"]["recipients"] == json!({"kind":"Players","args":recipient}) =>
+            if operation["args"]["recipients"] == node!({"kind":"Players","args":recipient}) =>
         {
             let mut source = operation["args"]["source"].clone();
             if replace(&mut source, &reference, &acting, work, 0)? {
@@ -356,7 +356,7 @@ fn unloop(value: &Value, work: &mut Work) -> Result<Option<Value>, String> {
     let mut copy = effect.clone();
     if operation["kind"] == "DealDamage" {
         copy["args"]["operation"]["args"]["recipients"] =
-            json!({"kind":"Players", "args":args["players"]});
+            node!({"kind":"Players", "args":args["players"]});
     } else {
         copy["args"]["operation"]["args"]["players"] = args["players"].clone();
     }
@@ -366,17 +366,17 @@ fn unloop(value: &Value, work: &mut Work) -> Result<Option<Value>, String> {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn explicit_single_player_amount_uses_the_written_controller() {
-        let controller = json!({"kind":"ControllerOf","args":{
+        let controller = node!({"kind":"ControllerOf","args":{
             "kind":"Target","args":{"slot":3,"index":0}
         }});
-        let recipients = json!({"kind":"Players","args":{
+        let recipients = node!({"kind":"Players","args":{
             "kind":"One","args":controller
         }});
-        let root = json!({"kind":"Mill","args":{
+        let root = node!({"kind":"Mill","args":{
             "players":{"kind":"One","args":controller},
             "amount":{"$sym":"recipient_value","args":[recipients,
                 {"$sym":"that_player","args":[],"at":9}],"at":2}
@@ -388,7 +388,7 @@ mod tests {
             super::super::Step::Index(1),
         ]);
         assert_eq!(
-            serde_json::to_value(
+            crate::model::value::to_value(
                 super::player(&root, &reference_path, &[], 0)
                     .unwrap()
                     .unwrap()
@@ -397,16 +397,16 @@ mod tests {
             controller
         );
         let mut ordinary = root;
-        ordinary["args"]["amount"] = json!({"$sym":"that_player","args":[],"at":9});
+        ordinary["args"]["amount"] = node!({"$sym":"that_player","args":[],"at":9});
         assert!(super::player(&ordinary, &path, &[], 0).unwrap().is_none());
     }
 
     #[test]
     fn pending_targets_use_their_assigned_slot_and_unknown_introductions_refuse() {
-        let player = json!({"kind":"Target","args":{
+        let player = node!({"kind":"Target","args":{
             "slot":{"$sym":"target","args":[{}],"at":2},"index":0
         }});
-        let root = json!({"kind":"Discard","args":{
+        let root = node!({"kind":"Discard","args":{
             "players":{"kind":"One","args":player},
             "amount":{"$sym":"recipient_value","args":[
                 {"kind":"Players","args":{"kind":"One","args":player}},
@@ -415,23 +415,23 @@ mod tests {
         let mut path = super::super::path_of(&["args", "amount", "args"]);
         path.push(super::super::Step::Index(1));
         assert!(super::player(&root, &path, &[], 0).is_err());
-        let introduced = vec![((2, json!({}).to_string()), 1)];
+        let introduced = vec![((2, node!({})), 1)];
         let actual = super::player(&root, &path, &introduced, 3)
             .unwrap()
             .unwrap();
         assert_eq!(
-            serde_json::to_value(actual).unwrap(),
-            json!({"kind":"Target","args":{"slot":4,"index":0}})
+            crate::model::value::to_value(actual).unwrap(),
+            node!({"kind":"Target","args":{"slot":4,"index":0}})
         );
         let mut controller = root.clone();
         let target = controller["args"]["players"]["args"].take();
-        controller["args"]["players"]["args"] = json!({"kind":"ControllerOf","args":target});
+        controller["args"]["players"]["args"] = node!({"kind":"ControllerOf","args":target});
         let actual = super::player(&controller, &path, &introduced, 3)
             .unwrap()
             .unwrap();
         assert_eq!(
-            serde_json::to_value(actual).unwrap(),
-            json!({"kind":"ControllerOf","args":{
+            crate::model::value::to_value(actual).unwrap(),
+            node!({"kind":"ControllerOf","args":{
                 "kind":"Target","args":{"slot":4,"index":0}
             }})
         );
@@ -443,11 +443,11 @@ mod tests {
 
     #[test]
     fn recipient_annotations_do_not_duplicate_real_target_introductions() {
-        let target = json!({"$sym":"target", "args":[{}], "at":7});
-        let recipient = json!({"kind":"Players", "args":{"kind":"One", "args":{
+        let target = node!({"$sym":"target", "args":[{}], "at":7});
+        let recipient = node!({"kind":"Players", "args":{"kind":"One", "args":{
             "kind":"Target", "args":{"slot":target, "index":0}
         }}});
-        let root = json!({"recipients":recipient,"amount":{
+        let root = node!({"recipients":recipient,"amount":{
             "$sym":"recipient_value", "args":[recipient,
                 {"$sym":"that_player", "args":[], "at":9}], "at":2
         }});

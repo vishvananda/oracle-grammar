@@ -4,10 +4,10 @@
 //! edited operand prints as edited, and a key that no longer fits the value prints nothing.
 //! Only the spelling of the card's own name comes from the key, since the value has none.
 use crate::grammar::{Class, Grammar, RuleId, Sym};
+use crate::model::value::Value;
 use crate::pattern::Bindings;
 use crate::render::{class_token, word_token};
 use crate::tokens::Token;
-use serde_json::Value;
 
 /// Reads the steps of [`crate::render::Matcher::derivation`], which close each rule after
 /// its children, from the last: a rule first, then its symbols from right to left.

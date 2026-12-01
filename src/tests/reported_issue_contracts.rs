@@ -24,7 +24,7 @@ fn reading(name: &str) -> Value {
 
 fn reading_case(case: &Value) -> Value {
     let name = case["name"].as_str().unwrap();
-    let context = serde_json::from_value(
+    let context = crate::model::value::from_value(
         case.get("context")
             .unwrap_or(&case["characteristics"])
             .clone(),
@@ -119,7 +119,7 @@ fn grouped_mana_keeps_one_effect_and_prints_changed_outputs() {
         let options = &mut abilities[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
             ["change"]["ReplaceManaChoices"];
         assert_eq!(options.as_array().unwrap().len(), count);
-        options[0]["color"] = json!("Blue");
+        options[0]["color"] = node!("Blue");
         let text = printed_types(&abilities, &["Enchantment"]);
         assert!(text.contains("{U}"), "{text}");
         assert!(!text.contains("Plains produce {R}"), "{text}");
@@ -133,7 +133,7 @@ fn linked_tokens_remain_distinct_from_broad_source_creations() {
     let mut broad = Vec::new();
     visit(&abilities, "CreatedWith", &mut linked);
     visit(&abilities, "MadeBy", &mut broad);
-    assert_eq!(linked, [json!({"kind":"Source"})]);
+    assert_eq!(linked, [node!({"kind":"Source"})]);
     assert!(broad.is_empty());
     assert!(abilities.to_string().contains("Token"));
 }
@@ -160,7 +160,7 @@ fn entry_history_preserves_current_word_filters_and_local_receipts() {
     visit(&abilities, "SacrificedAsEntered", &mut historical);
     assert_eq!(
         historical,
-        [json!({"kind":"Source"}), json!({"kind":"Source"})]
+        [node!({"kind":"Source"}), node!({"kind":"Source"})]
     );
     let mut earlier = Vec::new();
     visit(&abilities, "Earlier", &mut earlier);
@@ -189,7 +189,7 @@ fn mimeoplasm_counts_recorded_exile_arrivals_and_esper_moves_the_observation() {
     let body = &abilities[0]["args"]["chapters"][0]["args"]["body"]["instructions"];
     assert_eq!(
         body[1]["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"Observed","args":body[0]["args"]["result"]})
+        node!({"kind":"Observed","args":body[0]["args"]["result"]})
     );
 }
 
@@ -203,7 +203,7 @@ fn the_five_gates_keep_wording_without_a_second_intrinsic_activation() {
         "Gate to the Citadel",
     ] {
         let case = case(name);
-        let face: crate::model::ir::Card = serde_json::from_value(json!({
+        let face: crate::model::ir::Card = crate::model::value::from_value(node!({
             "schema_version":crate::model::ir::SCHEMA_VERSION,
             "name":name,"characteristics":case["characteristics"],
             "abilities":reading(name)

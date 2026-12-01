@@ -1,21 +1,21 @@
 use super::*;
 fn symbol(name: &str) -> Value {
-    json!({"$sym":name,"args":[],"at":10})
+    node!({"$sym":name,"args":[],"at":10})
 }
 fn it() -> Value {
-    json!({"$sym":"member_count_it","args":[symbol("it")],"at":10})
+    node!({"$sym":"member_count_it","args":[symbol("it")],"at":10})
 }
 fn noun(name: &str) -> Value {
     let filter = if name == "Permanent" {
-        json!({"kind":"Any"})
+        node!({"kind":"Any"})
     } else {
-        json!({"kind":"CardType","args":name})
+        node!({"kind":"CardType","args":name})
     };
-    json!({"$sym":"remember_operand","args":[{"$sym":"qualified_object",
+    node!({"$sym":"remember_operand","args":[{"$sym":"qualified_object",
         "args":["Permanent",filter],"at":10}],"at":10})
 }
 fn raw(filter: Value, source: Value) -> Value {
-    json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
+    node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
     "body":{"instructions":[
         {"kind":"Effect","args":{"result":7,"operation":{"kind":"Sacrifice","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},
@@ -40,11 +40,11 @@ fn path() -> Vec<Step> {
         .collect()
 }
 fn before() -> Value {
-    json!({"kind":"Query","args":{"objects":{"kind":"Transition",
+    node!({"kind":"Query","args":{"objects":{"kind":"Transition",
     "args":{"result":7,"phase":"Before"}},"index":0}})
 }
 fn creature() -> Value {
-    json!({"kind":"CardType","args":"Creature"})
+    node!({"kind":"CardType","args":"Creature"})
 }
 #[test]
 fn ordinary_and_matching_nouns_use_actual_nonzero_before_result() {
@@ -58,11 +58,11 @@ fn ordinary_and_matching_nouns_use_actual_nonzero_before_result() {
 #[test]
 fn failed_positive_proof_is_never_disjointness_or_older_reference_fallback() {
     for (selected, named) in [("Artifact", "Creature"), ("Creature", "Artifact")] {
-        let mut value = raw(json!({"kind":"CardType","args":selected}), noun(named));
+        let mut value = raw(node!({"kind":"CardType","args":selected}), noun(named));
         prepare(&mut value).unwrap();
         assert!(reference(&value, &path()).is_err());
     }
-    let both = json!({"kind":"AllOf","args":[creature(),{"kind":"CardType","args":"Artifact"}]});
+    let both = node!({"kind":"AllOf","args":[creature(),{"kind":"CardType","args":"Artifact"}]});
     for source in [noun("Creature"), noun("Artifact")] {
         let mut value = raw(both.clone(), source);
         prepare(&mut value).unwrap();
@@ -88,7 +88,7 @@ fn explicit_actors_and_intervening_instructions_are_untouched() {
     for source in [
         symbol("self"),
         symbol("named_source"),
-        json!({"kind":"Target","args":{"slot":1,"index":0}}),
+        node!({"kind":"Target","args":{"slot":1,"index":0}}),
     ] {
         let mut value = raw(creature(), source);
         let original = value.clone();
@@ -97,7 +97,7 @@ fn explicit_actors_and_intervening_instructions_are_untouched() {
     }
     let mut value = raw(creature(), it());
     value["args"]["body"]["instructions"].as_array_mut().unwrap().insert(1,
-        json!({"kind":"Effect","args":{"result":8,"operation":{"kind":"Draw","args":{
+        node!({"kind":"Effect","args":{"result":8,"operation":{"kind":"Draw","args":{
             "players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":{"kind":"Constant","args":1}}}}}));
     let original = value.clone();
     prepare(&mut value).unwrap();
@@ -107,10 +107,10 @@ fn explicit_actors_and_intervening_instructions_are_untouched() {
 fn fixed_plural_variable_zero_and_multiple_actors_do_not_establish_new_focus() {
     for count in [
         Value::Null,
-        json!({"AsManyAsCan":{"kind":"Constant","args":2}}),
-        json!({"AsManyAsCan":{"kind":"Constant","args":0}}),
-        json!({"AsManyAsCan":{"kind":"AnnouncedX"}}),
-        json!("AnyNumber"),
+        node!({"AsManyAsCan":{"kind":"Constant","args":2}}),
+        node!({"AsManyAsCan":{"kind":"Constant","args":0}}),
+        node!({"AsManyAsCan":{"kind":"AnnouncedX"}}),
+        node!("AnyNumber"),
     ] {
         let mut value = raw(creature(), it());
         value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["choose"] = count;
@@ -120,7 +120,7 @@ fn fixed_plural_variable_zero_and_multiple_actors_do_not_establish_new_focus() {
     }
     let mut value = raw(creature(), it());
     value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"All"});
+        node!({"kind":"All"});
     let original = value.clone();
     prepare(&mut value).unwrap();
     assert_eq!(value, original);
@@ -129,11 +129,11 @@ fn fixed_plural_variable_zero_and_multiple_actors_do_not_establish_new_focus() {
 fn optional_branch_and_holder_bodies_are_not_discovered() {
     let inner = raw(creature(), it())["args"]["body"].clone();
     for instruction in [
-        json!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":inner}}),
-        json!({"kind":"If","args":{"condition":{"kind":"True"},"then":inner,"otherwise":{"instructions":[]}}}),
-        json!({"kind":"Effect","args":{"result":0,"operation":{"kind":"GrantAbility","args":{"body":inner}}}}),
+        node!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":inner}}),
+        node!({"kind":"If","args":{"condition":{"kind":"True"},"then":inner,"otherwise":{"instructions":[]}}}),
+        node!({"kind":"Effect","args":{"result":0,"operation":{"kind":"GrantAbility","args":{"body":inner}}}}),
     ] {
-        let mut value = json!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[instruction]}}});
+        let mut value = node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[instruction]}}});
         let original = value.clone();
         prepare(&mut value).unwrap();
         assert_eq!(value, original);
@@ -146,19 +146,19 @@ fn information_does_not_make_after_cards_or_cross_an_own_program_path() {
     let mut wrong = path();
     wrong.insert(0, Step::Key("foreign".into()));
     assert!(reference(&value, &wrong).is_err());
-    value["args"]["body"]["instructions"][0]["args"]["result"] = json!(4294967296u64);
+    value["args"]["body"]["instructions"][0]["args"]["result"] = node!(4294967296u64);
     assert!(reference(&value, &path()).is_err());
 }
 
 #[test]
 fn full_producer_is_bounded_before_native_clone_and_decode() {
     let mut value = raw(creature(), it());
-    let mut object = json!({"kind":"Source"});
+    let mut object = node!({"kind":"Source"});
     for _ in 0..40 {
-        object = json!({"kind":"AttachedTo","args":object});
+        object = node!({"kind":"AttachedTo","args":object});
     }
     value["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
-        json!({"kind":"One","args":{"kind":"ControllerOf","args":object}});
+        node!({"kind":"One","args":{"kind":"ControllerOf","args":object}});
     prepare(&mut value).unwrap();
     assert!(
         reference(&value, &path())

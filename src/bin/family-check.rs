@@ -3,11 +3,11 @@ use oracle_ir_grammar::corpus;
 use oracle_ir_grammar::engine::{
     CardInputContext, CardNote, Engine, Refusal, canonical_abilities, validate_abilities,
 };
+use oracle_ir_grammar::model::value::{Value, node};
 use oracle_ir_grammar::model::{ir::Characteristics, migrate};
 use oracle_ir_grammar::parse::RuleSet;
 use oracle_ir_grammar::render::FaceMemo;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use std::io::Read;
 
 #[path = "family_check/reuse.rs"]
@@ -279,7 +279,7 @@ fn check_card(
                 && expected.as_ref() == Some(&reading.abilities)
                 && let Some(authored) = &case.expected
             {
-                let types = corpus::print_context(&json!({"characteristics": context}));
+                let types = corpus::print_context(&node!({"characteristics": context}));
                 exact = exact_authored(engine, case, authored, &types, &mut FaceMemo::new())?;
             }
             if !exact {
@@ -409,7 +409,7 @@ fn run() -> Result<(), String> {
     } else {
         println!(
             "{}",
-            json!({"schema":1,"families": reports.iter().map(|(report, _)| report).collect::<Vec<_>>() })
+            node!({"schema":1,"families": reports.iter().map(|(report, _)| report).collect::<Vec<_>>() })
         );
     }
     if passed {
@@ -518,7 +518,7 @@ fn report_family(
     for (case, result) in family.cases.iter().zip(results) {
         match result {
             Ok(n) => readings += n,
-            Err(why) => failures.push(json!({"name":case.name,"why":why})),
+            Err(why) => failures.push(node!({"name":case.name,"why":why})),
         }
     }
     let passed = failures.is_empty();
@@ -527,7 +527,7 @@ fn report_family(
         .iter()
         .filter(|case| case.compositional.unwrap_or(compositional))
         .count();
-    let report = json!({"family":family.family,"cases":family.cases.len(),
+    let report = node!({"family":family.family,"cases":family.cases.len(),
             "passed":family.cases.len()-failures.len(),
             "compositional":compositional_cases == family.cases.len(),
             "compositional_cases":compositional_cases,

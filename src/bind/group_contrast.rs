@@ -1,12 +1,12 @@
 //! A resolving spell is never one of the permanents its `other` names. After an
 //! instruction that changed a group, as in In Oketra's Name, `other creatures`
 //! contrasts with that group; with no such group the spell keeps its fallback.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const AFFECTED: &str = "/args/operation/args/affected/Objects";
 
 fn fallback() -> Value {
-    json!({"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Source"}}})
+    node!({"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Source"}}})
 }
 
 /// The filter of a battlefield group a continuous effect changes.
@@ -15,7 +15,7 @@ fn group(instruction: &Value) -> Option<&Value> {
     (instruction["kind"] == "Effect"
         && instruction["args"]["operation"]["kind"] == "CreateContinuousEffect"
         && zone["kind"] == "Zone"
-        && zone["args"]["scope"] == json!({"Shared":"Battlefield"})
+        && zone["args"]["scope"] == node!({"Shared":"Battlefield"})
         && zone["args"]["kind"] == "Permanent")
         .then(|| &zone["args"]["filter"])
 }
@@ -73,7 +73,7 @@ fn contrast(
 }
 
 fn excluded(prior: &Value) -> Value {
-    json!({"kind":"Not","args":prior})
+    node!({"kind":"Not","args":prior})
 }
 
 /// Bind a spell's `other` after a changed group to that group.
@@ -92,20 +92,20 @@ mod tests {
     use super::*;
 
     fn effect(filter: Value) -> Value {
-        json!({"kind":"Effect","args":{"operation":{"kind":"CreateContinuousEffect","args":{
+        node!({"kind":"Effect","args":{"operation":{"kind":"CreateContinuousEffect","args":{
             "affected":{"Objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
             "kind":"Permanent","filter":filter}}}}}}})
     }
 
     fn spell(kind: &str, first: Value, second: Value) -> Value {
-        json!({"kind":kind,"args":{"body":{"instructions":[effect(first),effect(second)]}}})
+        node!({"kind":kind,"args":{"body":{"instructions":[effect(first),effect(second)]}}})
     }
 
     #[test]
     fn only_a_spell_s_other_after_a_group_names_that_group() {
-        let zombies = json!({"kind":"AllOf","args":[{"kind":"Subtype","args":"Zombie"}]});
-        let creature = json!({"kind":"CardType","args":"Creature"});
-        let others = json!({"kind":"AllOf","args":[creature, fallback()]});
+        let zombies = node!({"kind":"AllOf","args":[{"kind":"Subtype","args":"Zombie"}]});
+        let creature = node!({"kind":"CardType","args":"Creature"});
+        let others = node!({"kind":"AllOf","args":[creature, fallback()]});
         let mut bound = spell("Spell", zombies.clone(), others.clone());
         lower(&mut bound);
         let filter = &bound["args"]["body"]["instructions"][1]

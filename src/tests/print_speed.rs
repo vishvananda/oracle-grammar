@@ -35,7 +35,7 @@ fn guarded_trigger_prints_current_operands_at_resolution() {
     );
     let mut edited = original.clone();
     edited[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]["operation"]
-        ["args"]["amount"]["args"] = serde_json::json!(7);
+        ["args"]["amount"]["args"] = crate::model::value::node!(7);
     let printed = engine.render(name, &edited, &types, 1).unwrap();
     assert_eq!(printed.len(), 1);
     assert!(printed[0].contains("gain 7 life"), "{printed:?}");
@@ -84,19 +84,19 @@ fn print_index_preserves_spliced_list_matches_with_fixed_ends() {
     use crate::grammar::Rule;
     use crate::heads::{Net, Values};
     use crate::model::ir_schema::Ty;
+    use crate::model::value::{Value, node};
     use crate::pattern::{Item, Pattern};
-    use serde_json::{Value, json};
 
-    let first = json!({"kind":"If","args":{}});
-    let last = json!({"kind":"Effect","args":{}});
+    let first = node!({"kind":"If","args":{}});
+    let last = node!({"kind":"Effect","args":{}});
     let pattern = Pattern::Object(vec![(
         "instructions".into(),
         Pattern::List(vec![
             Item::One(Pattern::Value(first.clone())),
             Item::Splice("middle".into(), Ty::Named("Instruction".into())),
             Item::One(Pattern::Object(vec![
-                ("kind".into(), Pattern::Value(json!("Effect"))),
-                ("args".into(), Pattern::Value(json!({}))),
+                ("kind".into(), Pattern::Value(node!("Effect"))),
+                ("args".into(), Pattern::Value(node!({}))),
             ])),
         ]),
     )]);
@@ -109,14 +109,14 @@ fn print_index_preserves_spliced_list_matches_with_fixed_ends() {
     }]);
     let mut values = Values::default();
     for (list, fits) in [
-        (json!([first, last]), true),
-        (json!([first, Value::Null, last]), true),
-        (json!([last, last]), false),
-        (json!([first, first]), false),
-        (json!([first]), false),
+        (node!([first, last]), true),
+        (node!([first, Value::Null, last]), true),
+        (node!([last, last]), false),
+        (node!([first, first]), false),
+        (node!([first]), false),
         (Value::Null, false),
     ] {
-        let (_, reach) = values.id(&net, &json!({"instructions":list}));
+        let (_, reach) = values.id(&net, &node!({"instructions":list}));
         assert_eq!(net.reaches(&reach, 0), fits, "{list}");
     }
 }
@@ -252,8 +252,8 @@ fn guided_unification_matches_unguided_on_parsed_cards() {
                 values.push(v);
             }
             match v {
-                serde_json::Value::Array(items) => stack.extend(items),
-                serde_json::Value::Object(map) => stack.extend(map.values()),
+                crate::model::value::Value::Array(items) => stack.extend(items),
+                crate::model::value::Value::Object(map) => stack.extend(map.values()),
                 _ => {}
             }
         }

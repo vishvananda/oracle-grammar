@@ -1,5 +1,5 @@
+use crate::value::{Value, node};
 use crate::{canonical, ir::*, validate};
-use serde_json::{Value, json};
 
 mod audit;
 mod bindings;
@@ -36,16 +36,16 @@ fn spell(instructions: Vec<Instruction>) -> Ability {
 }
 
 fn normalized(ability: &Ability) -> Vec<Ability> {
-    let mut value = serde_json::to_value(vec![ability]).unwrap();
+    let mut value = crate::value::to_value(vec![ability]).unwrap();
     canonical::abilities(&mut value).unwrap();
-    serde_json::from_value(value).unwrap()
+    crate::value::from_value(value).unwrap()
 }
 
 fn preserved_fixture(mut value: Value) -> Card {
     // These immutable captures use the pre-180 entry representation. Upgrade
     // that representation explicitly rather than relabeling it as current.
-    value["schema_version"] = json!(179);
-    let old = json!({"schema_version":179,"layout":"Card","data":[],"faces":[value]});
+    value["schema_version"] = node!(179);
+    let old = node!({"schema_version":179,"layout":"Card","data":[],"faces":[value]});
     crate::migrate::read_json(&old.to_string())
         .unwrap()
         .faces
@@ -57,8 +57,8 @@ fn unread_definitions_have_distinct_deterministic_ids_and_remain_valid() {
     let first = normalized(&spell(vec![draw(17), draw(42)]));
     let renamed = normalized(&spell(vec![draw(300), draw(2)]));
     assert_eq!(
-        serde_json::to_value(&first).unwrap(),
-        serde_json::to_value(renamed).unwrap()
+        crate::value::to_value(&first).unwrap(),
+        crate::value::to_value(renamed).unwrap()
     );
     validate::validate_ability(&first[0]).unwrap();
     let Ability::Spell { body, .. } = &first[0] else {
@@ -74,8 +74,8 @@ fn unread_definitions_have_distinct_deterministic_ids_and_remain_valid() {
         .collect();
     assert_eq!(ids, vec![u32::MAX, u32::MAX - 1]);
     assert_eq!(
-        serde_json::to_value(normalized(&first[0])).unwrap(),
-        serde_json::to_value(first).unwrap()
+        crate::value::to_value(normalized(&first[0])).unwrap(),
+        crate::value::to_value(first).unwrap()
     );
 }
 
@@ -93,7 +93,7 @@ fn complete_ability_list_validation_rejects_unbound_reads_and_unreduced_forms() 
         },
     }]);
     assert!(validate::abilities(&[bad]).is_err());
-    let named: Ability = serde_json::from_value(json!({"kind":"Named","args":{
+    let named: Ability = crate::value::from_value(node!({"kind":"Named","args":{
         "source_type":"Fixture", "form":"Unreduced", "operands":[]
     }}))
     .unwrap();
@@ -117,7 +117,7 @@ fn used_results_stay_bound_and_referenced_duplicate_definitions_stay_invalid() {
     };
     let first = normalized(&spell(vec![draw(17), draw(42), read.clone()]));
     validate::validate_ability(&first[0]).unwrap();
-    let value = serde_json::to_value(&first).unwrap();
+    let value = crate::value::to_value(&first).unwrap();
     assert_eq!(
         value[0]["args"]["body"]["instructions"][0]["args"]["result"],
         0
@@ -144,13 +144,13 @@ fn all_selected_unsealed_gold_fixtures_validate_before_and_after_normalization()
         let after = canonical::card(&before).unwrap();
         validate::card(&after).unwrap_or_else(|why| panic!("{}: {why}", before.name));
         assert_eq!(
-            serde_json::to_value(canonical::card(&after).unwrap()).unwrap(),
-            serde_json::to_value(&after).unwrap(),
+            crate::value::to_value(canonical::card(&after).unwrap()).unwrap(),
+            crate::value::to_value(&after).unwrap(),
             "{}",
             before.name
         );
         if before.name == "Guile" {
-            let value = serde_json::to_value(after).unwrap();
+            let value = crate::value::to_value(after).unwrap();
             let target = &value["abilities"][1]["args"]["body"]["instructions"][1]["args"]["body"]
                 ["instructions"][0]["args"]["operation"]["args"]["cards"]["args"];
             assert_eq!(target["kind"], "Query");
@@ -198,13 +198,13 @@ fn flattened_typecycling_still_requires_its_exact_search_reveal_move_shuffle_con
 }
 
 fn destination(zone: &str) -> Value {
-    json!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
+    node!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
         "objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":zone}},"index":0}})
 }
 
 #[test]
 fn destination_queries_keep_their_current_zone_checks() {
-    let mut value = json!([{"kind":"Triggered","args":{
+    let mut value = node!([{"kind":"Triggered","args":{
         "event":{"ZoneChange":{"objects":{"kind":"Any"},"from":null,"to":"Graveyard"}},
         "body":{"instructions":[{"kind":"Effect","args":{"result":3,"operation":{"kind":"Move","args":{
             "objects":{"kind":"One","args":destination("Exile")},"destination":"OwnersHand"}}}}]}}}]);
@@ -226,16 +226,16 @@ fn destination_queries_keep_their_current_zone_checks() {
 
 #[test]
 fn delayed_closures_keep_explicit_damage_roles_when_the_event_subject_changes() {
-    let mut value = json!([{"kind":"Triggered","args":{"event":{"Damage":{"subject":"Source"}},"body":{"instructions":[{"kind":"Effect","args":{"result":1,"operation":{"kind":"CreateDelayedTrigger","args":{"event":{"Damage":{"subject":"Recipient"}},"body":{"instructions":[{"kind":"Effect","args":{"result":2,"operation":{"kind":"Destroy","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Source"}},"regeneration":false}}}}]}}}}}]}}}]);
+    let mut value = node!([{"kind":"Triggered","args":{"event":{"Damage":{"subject":"Source"}},"body":{"instructions":[{"kind":"Effect","args":{"result":1,"operation":{"kind":"CreateDelayedTrigger","args":{"event":{"Damage":{"subject":"Recipient"}},"body":{"instructions":[{"kind":"Effect","args":{"result":2,"operation":{"kind":"Destroy","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Source"}},"regeneration":false}}}}]}}}}}]}}}]);
     canonical::abilities(&mut value).unwrap();
     let role = &value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["body"]["instructions"]
         [0]["args"]["operation"]["args"]["objects"]["args"];
-    assert_eq!(role, &json!({"kind":"Damage","args":"Source"}));
+    assert_eq!(role, &node!({"kind":"Damage","args":"Source"}));
 }
 
 #[test]
 fn same_property_any_of_filters_merge_into_property_number_test_any_of() {
-    let mut value = json!([{
+    let mut value = node!([{
         "kind": "Spell",
         "args": {
             "announcement": {"targets": [], "modes": null},
@@ -288,7 +288,7 @@ fn same_property_any_of_filters_merge_into_property_number_test_any_of() {
     assert_eq!(value, once);
 
     // Distinct properties stay as ObjectFilter::AnyOf.
-    let mut mixed = json!([{
+    let mut mixed = node!([{
         "kind": "Static",
         "args": {
             "kind": "Ordinary",
@@ -321,16 +321,16 @@ fn same_property_any_of_filters_merge_into_property_number_test_any_of() {
 #[test]
 fn cast_payment_action_set_is_canonical_but_distinct_actions_stay_distinct() {
     fn action_filter(actions: Value) -> Value {
-        json!([{"kind":"Triggered","args":{
+        node!([{"kind":"Triggered","args":{
             "event":{"Spell":{"event":"Cast","players":{"kind":"One","args":{"kind":"AbilityController"}},
                 "spells":{"kind":"CastPaymentParticipant","args":{"participant":{"kind":"CardType","args":"Creature"},"actions":actions}}}},
             "intervening_if":null,"limits":{"per_turn":null,"total":null},
             "announcement":{"targets":[],"modes":null},"body":{"instructions":[]}
         }}])
     }
-    let mut first = action_filter(json!(["TapForCost", "TapForManaSpent", "SacrificeForCost"]));
-    let mut reordered = action_filter(json!(["SacrificeForCost", "TapForCost", "TapForManaSpent"]));
-    let mut different = action_filter(json!(["TapForCost", "SacrificeForCost"]));
+    let mut first = action_filter(node!(["TapForCost", "TapForManaSpent", "SacrificeForCost"]));
+    let mut reordered = action_filter(node!(["SacrificeForCost", "TapForCost", "TapForManaSpent"]));
+    let mut different = action_filter(node!(["TapForCost", "SacrificeForCost"]));
     canonical::abilities(&mut first).unwrap();
     canonical::abilities(&mut reordered).unwrap();
     canonical::abilities(&mut different).unwrap();

@@ -1,6 +1,6 @@
 //! Count-valued noun agreement keeps the value unchanged in either direction.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 pub(crate) fn guard(name: &str, count: &Value) -> Result<Value, String> {
     if name == "plural_amount" {
@@ -36,20 +36,20 @@ pub(crate) fn unify<'p, 'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn plural_amount_requires_a_proved_multiple_not_an_unknown_quantity() {
         for amount in [2, 3, 19, 1_000] {
-            let value = json!({"kind":"Constant","args":amount});
+            let value = node!({"kind":"Constant","args":amount});
             assert_eq!(guard("plural_amount", &value).unwrap(), value);
         }
         for value in [
-            json!({"kind":"Constant","args":1}),
-            json!({"kind":"Constant","args":0}),
-            json!({"kind":"Constant","args":-1}),
-            json!({"kind":"AnnouncedX"}),
-            json!({"Exactly":{"kind":"Constant","args":3}}),
+            node!({"kind":"Constant","args":1}),
+            node!({"kind":"Constant","args":0}),
+            node!({"kind":"Constant","args":-1}),
+            node!({"kind":"AnnouncedX"}),
+            node!({"Exactly":{"kind":"Constant","args":3}}),
         ] {
             assert!(guard("plural_amount", &value).is_err(), "{value}");
         }

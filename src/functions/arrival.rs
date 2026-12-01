@@ -1,8 +1,8 @@
 //! "That creature is a Nightmare in addition to its other types" after a battlefield move
 //! describes the object as it enters (CR 614.12), unlike a later "becomes" or "gains". The
 //! characteristics join that move's arrival instead of following it as a continuous effect.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 const STATES: &str = "/args/destination/Battlefield/arrival/states";
 
@@ -22,7 +22,7 @@ pub(crate) fn changes(operation: &Value, changes: &Value) -> Result<Value, Strin
     }
     let mut output = operation.clone();
     if let Some(Value::Array(states)) = output.pointer_mut(STATES) {
-        states.push(json!({"Changes": changes}));
+        states.push(node!({"Changes": changes}));
     }
     Ok(output)
 }
@@ -55,19 +55,19 @@ mod tests {
     use super::*;
 
     fn moved(states: Value) -> Value {
-        json!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},
+        node!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},
             "destination":{"Battlefield":{"controller":"Owner","arrival":{"controller":null,
             "tapped":false,"counters":[],"states":states}}},"qualifiers":[]}})
     }
 
     #[test]
     fn entry_characteristics_join_only_a_battlefield_arrival() {
-        let nightmare = json!([{"kind":"CreatureTypes","args":{"mode":"Add",
+        let nightmare = node!([{"kind":"CreatureTypes","args":{"mode":"Add",
             "types":{"Listed":["Nightmare"]}}}]);
-        let entered = changes(&moved(json!([])), &nightmare).unwrap();
-        assert_eq!(entered, moved(json!([{"Changes": nightmare.clone()}])));
+        let entered = changes(&moved(node!([])), &nightmare).unwrap();
+        assert_eq!(entered, moved(node!([{"Changes": nightmare.clone()}])));
         assert!(changes(&entered, &nightmare).is_err());
-        let exiled = json!({"kind":"Move","args":{"destination":{"Exile":{}}}});
+        let exiled = node!({"kind":"Move","args":{"destination":{"Exile":{}}}});
         assert!(changes(&exiled, &nightmare).is_err());
     }
 }

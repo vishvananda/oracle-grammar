@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 // A damage recipient creates this token, then the source's controller
 // goads that fixed creation for the rest of the game.
@@ -14,22 +14,22 @@ pub(super) fn recipient_goad(program: &mut Value, tracing: bool) -> bool {
     if create["kind"] != "Effect"
         || follow_up["kind"] != "Effect"
         || token_creation["kind"] != "CreateTokens"
-        || args["players"] != json!({"kind":"One","args":{"kind":"EventSubject"}})
+        || args["players"] != node!({"kind":"One","args":{"kind":"EventSubject"}})
         || !args["tokens"].as_array().is_some_and(|items| {
             matches!(items.as_slice(), [token]
-                if token["amount"] == json!({"kind":"Constant","args":1})
+                if token["amount"] == node!({"kind":"Constant","args":1})
                     && token["recipe"]["Defined"]["name"] == "FromSubtypes")
         })
         || operation["kind"] != "KeywordEach"
-        || operands["actor"] != json!({"kind":"One","args":{"kind":"AbilityController"}})
-        || operands["action"] != json!({"Goad":{"until":"Indefinite"}})
+        || operands["actor"] != node!({"kind":"One","args":{"kind":"AbilityController"}})
+        || operands["action"] != node!({"Goad":{"until":"Indefinite"}})
         || objects["kind"] != "Created"
         || !super::trace::same(&objects["args"], &create["args"]["result"], tracing)
         || super::walk::lossless::<crate::ir::Operation>(operation, tracing).is_none()
     {
         return false;
     }
-    let effect = json!({"kind":"CreateContinuousEffect","args":{
+    let effect = node!({"kind":"CreateContinuousEffect","args":{
         "source":{"kind":"Source"},"affected":{"Objects":objects},
         "changes":[{"kind":"Rule","args":{"GoadedBy":{"kind":"AbilityController"}}}],
         "duration":"Indefinite","evaluation":"LiveObjects"

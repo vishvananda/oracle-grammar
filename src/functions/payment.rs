@@ -1,6 +1,6 @@
 //! Resolution costs distinguish a newly chosen X from a supplied definition.
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 pub(crate) fn resolve(cost: &Value, definition: Option<&Value>) -> Result<Value, String> {
     super::branch_bounds(cost)?;
@@ -15,7 +15,7 @@ pub(crate) fn resolve(cost: &Value, definition: Option<&Value>) -> Result<Value,
         if let Some(mana) = part.get("Mana") {
             let symbols = mana.as_array().ok_or("payment mana symbols")?;
             if symbols.iter().any(|s| s == "X") {
-                *part = json!({"ManaWithX":{"mana":symbols,"x":definition.cloned().unwrap_or(Value::Null)}});
+                *part = node!({"ManaWithX":{"mana":symbols,"x":definition.cloned().unwrap_or(Value::Null)}});
             }
         }
     }
@@ -42,17 +42,17 @@ pub(crate) fn unify<'p, 'v>(
                 return Vec::new();
             }
             amounts.push(amount);
-            plain.push(json!({"Mana":variable["mana"]}));
+            plain.push(node!({"Mana":variable["mana"]}));
         } else {
             plain.push(part.clone());
         }
     }
     let amount = amounts.pop().flatten();
-    let plain = json!({"parts":plain});
+    let plain = node!({"parts":plain});
     if resolve(&plain, amount.as_ref()).as_ref() != Ok(value) {
         return Vec::new();
     }
-    let amount = amount.unwrap_or_else(|| json!({"kind":"AnnouncedX"}));
+    let amount = amount.unwrap_or_else(|| node!({"kind":"AnnouncedX"}));
     definition
         .unify_made(&amount, &bindings)
         .into_iter()
@@ -70,7 +70,7 @@ pub(crate) fn unify_announced<'p, 'v>(
         return Vec::new();
     };
     definition
-        .unify_made(&json!({"kind":"AnnouncedX"}), &bindings)
+        .unify_made(&node!({"kind":"AnnouncedX"}), &bindings)
         .into_iter()
         .flat_map(|b| cost.unify(value, b))
         .collect()
@@ -82,17 +82,17 @@ mod tests {
 
     #[test]
     fn mixed_payments_keep_non_mana_parts_and_all_symbols() {
-        let cost = json!({"parts":[{"Mana":["X", "X", {"Color":"Blue"}]},{"Life":{"kind":"Constant","args":2}}]});
+        let cost = node!({"parts":[{"Mana":["X", "X", {"Color":"Blue"}]},{"Life":{"kind":"Constant","args":2}}]});
         let chosen = resolve(&cost, None).unwrap();
         assert_eq!(
             chosen["parts"][0],
-            json!({"ManaWithX":{"mana":["X","X",{"Color":"Blue"}],"x":null}})
+            node!({"ManaWithX":{"mana":["X","X",{"Color":"Blue"}],"x":null}})
         );
         assert_eq!(chosen["parts"][1], cost["parts"][1]);
-        let fixed = resolve(&cost, Some(&json!({"kind":"Constant","args":3}))).unwrap();
+        let fixed = resolve(&cost, Some(&node!({"kind":"Constant","args":3}))).unwrap();
         assert_eq!(
             fixed["parts"][0]["ManaWithX"]["x"],
-            json!({"kind":"Constant","args":3})
+            node!({"kind":"Constant","args":3})
         );
     }
 }

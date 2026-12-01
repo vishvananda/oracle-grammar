@@ -108,27 +108,27 @@ fn reordered_alternatives_have_no_common_order() {
 
 #[test]
 fn carried_keys_follow_moved_alternatives() {
-    use serde_json::json;
+    use crate::model::value::node;
     let old = engine();
     let new = with_ability("reuse_settle_case", r#""settle" ".""#, GAIN_TWO);
     let changes = Changes::between(&old.grammar, &new.grammar, Limits::default());
     // A new first alternative moves every other one up, and a sorted key resorts.
-    let mut row = json!({"name": "Example", "key": ["ability.9", "ability.10", "card.0"]});
+    let mut row = node!({"name": "Example", "key": ["ability.9", "ability.10", "card.0"]});
     changes.rekey(&mut row).unwrap();
-    assert_eq!(row["key"], json!(["ability.10", "ability.11", "card.0"]));
-    let mut trail = json!({"key": ["card.0", "ability.10", "@name.0"], "ordered": true});
+    assert_eq!(row["key"], node!(["ability.10", "ability.11", "card.0"]));
+    let mut trail = node!({"key": ["card.0", "ability.10", "@name.0"], "ordered": true});
     changes.rekey(&mut trail).unwrap();
-    assert_eq!(trail["key"], json!(["card.0", "ability.11", "@name.0"]));
+    assert_eq!(trail["key"], node!(["card.0", "ability.11", "@name.0"]));
     // Going back, the first alternative is gone, and so is the rule it named.
     let back = Changes::between(&new.grammar, &old.grammar, Limits::default());
-    let mut removed = json!({"key": ["ability.0"]});
+    let mut removed = node!({"key": ["ability.0"]});
     assert_eq!(
         back.rekey(&mut removed),
         Err("the key names a removed alternative")
     );
-    let mut named = json!({"key": ["reuse_settle_case.0"]});
+    let mut named = node!({"key": ["reuse_settle_case.0"]});
     assert_eq!(back.rekey(&mut named), Err("the key names a changed rule"));
-    let mut elsewhere = json!({"key": [], "first": "ability.3"});
+    let mut elsewhere = node!({"key": [], "first": "ability.3"});
     assert_eq!(
         changes.rekey(&mut elsewhere),
         Err("the row names a changed rule outside its key")

@@ -1,7 +1,7 @@
 //! Only the exact two frozen partitions and flat constant actions project to If.
 use super::operands::{group, retarget, scalar};
 use crate::model::ir::{Instruction, TargetSpec};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 fn note(value: &Value) -> Option<(u32, &Value)> {
     if value["kind"] != "Effect" || value["args"]["operation"]["kind"] != "NoteObjects" {
@@ -56,20 +56,20 @@ fn projected(value: &Value) -> Option<Value> {
     }
     let result = u32::try_from(matching["args"]["objects"]["args"]["result"].as_u64()?).ok()?;
     let mut start = 1;
-    let yes = json!({"kind":"Selected","args":yes_id});
+    let yes = node!({"kind":"Selected","args":yes_id});
     let no = if let Some((id, difference)) = items.get(1).and_then(note) {
         if id == yes_id
             || difference
-                != &json!({"kind":"Difference","args":{"objects":group(result),"excluding":yes}})
+                != &node!({"kind":"Difference","args":{"objects":group(result),"excluding":yes}})
         {
             return None;
         }
         start = 2;
-        Some(json!({"kind":"Selected","args":id}))
+        Some(node!({"kind":"Selected","args":id}))
     } else {
         None
     };
-    let one = json!({"kind":"One","args":scalar(result)});
+    let one = node!({"kind":"One","args":scalar(result)});
     let mut yes_body = Vec::new();
     let mut no_body = Vec::new();
     let mut in_no = false;
@@ -78,7 +78,7 @@ fn projected(value: &Value) -> Option<Value> {
         || no.as_ref().is_some_and(|no| no["args"] == u32::MAX)
         || max_outside_definitions(items);
     for (index, i) in items.iter().enumerate() {
-        let _: Instruction = serde_json::from_value(i.clone()).ok()?;
+        let _: Instruction = crate::model::value::from_value(i).ok()?;
         if i["kind"] != "Effect" {
             return None;
         }
@@ -109,7 +109,7 @@ fn projected(value: &Value) -> Option<Value> {
         return None;
     }
     Some(
-        json!([{"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":scalar(result),"filter":matching["args"]["filter"]}},"then":{"instructions":yes_body},"otherwise":{"instructions":no_body}}}]),
+        node!([{"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":scalar(result),"filter":matching["args"]["filter"]}},"then":{"instructions":yes_body},"otherwise":{"instructions":no_body}}}]),
     )
 }
 pub(super) fn project(value: &Value) -> Option<Value> {
@@ -137,8 +137,8 @@ fn proof_producer(value: &Value) -> Option<Value> {
             return None;
         };
         crate::functions::branch_bounds(spec).ok()?;
-        let spec: TargetSpec = serde_json::from_value(spec.clone()).ok()?;
-        *slot = serde_json::to_value(spec.slot).ok()?;
+        let spec: TargetSpec = crate::model::value::from_value(spec).ok()?;
+        *slot = crate::model::value::to_value(spec.slot).ok()?;
     }
     Some(producer)
 }

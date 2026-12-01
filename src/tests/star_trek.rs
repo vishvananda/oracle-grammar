@@ -83,14 +83,24 @@ fn copy_exception_keeps_creature_subtype_alongside_artifact_type() {
     };
     let exceptions = &reading[0]["args"]["ability"]["args"]["body"]["instructions"][0]["args"]["operation"]
         ["args"]["tokens"][0]["recipe"]["Copy"]["exceptions"];
-    assert!(exceptions.as_array().unwrap().contains(&serde_json::json!({
-        "kind":"AddCreatureTypes",
-        "args":["Illusion"]
-    })));
-    assert!(exceptions.as_array().unwrap().contains(&serde_json::json!({
-        "kind":"AddCardTypes",
-        "args":["Artifact"]
-    })));
+    assert!(
+        exceptions
+            .as_array()
+            .unwrap()
+            .contains(&crate::model::value::node!({
+                "kind":"AddCreatureTypes",
+                "args":["Illusion"]
+            }))
+    );
+    assert!(
+        exceptions
+            .as_array()
+            .unwrap()
+            .contains(&crate::model::value::node!({
+                "kind":"AddCardTypes",
+                "args":["Artifact"]
+            }))
+    );
 }
 
 #[test]
@@ -116,9 +126,9 @@ fn proposed_spell_filter_is_separate_from_card_selection() {
     assert_eq!(play["args"]["cards"]["args"]["filter"]["kind"], "Any");
     assert_eq!(
         play["args"]["terms"]["cast_filter"],
-        serde_json::json!({"kind":"Not", "args":{"kind":"CardType","args":"Creature"}})
+        crate::model::value::node!({"kind":"Not", "args":{"kind":"CardType","args":"Creature"}})
     );
-    play["args"]["action"] = serde_json::json!("PlayLand");
+    play["args"]["action"] = crate::model::value::node!("PlayLand");
     let error = crate::engine::validate_abilities(&landed).unwrap_err();
     assert!(error.contains("land-only play"));
 }
@@ -140,7 +150,7 @@ fn play_origins_share_one_limit_and_compare_as_a_set() {
     let extended = &reading[0]["args"]["changes"][0]["args"]["PlayPermissionWith"];
     assert_eq!(
         extended["terms"]["limit"],
-        serde_json::json!({"EachTurn":1})
+        crate::model::value::node!({"EachTurn":1})
     );
     let location = concat!(
         "/0/args/changes/0/args/PlayPermissionWith",
@@ -148,34 +158,35 @@ fn play_origins_share_one_limit_and_compare_as_a_set() {
     );
     assert_eq!(
         reading.pointer(location).unwrap(),
-        &serde_json::json!(["Graveyard", "Outside"])
+        &crate::model::value::node!(["Graveyard", "Outside"])
     );
 
     let mut reordered = reading.clone();
-    *reordered.pointer_mut(location).unwrap() = serde_json::json!(["Outside", "Graveyard"]);
+    *reordered.pointer_mut(location).unwrap() =
+        crate::model::value::node!(["Outside", "Graveyard"]);
     assert_eq!(
         crate::engine::canonical_abilities(&reordered).unwrap(),
         reading.clone()
     );
     for invalid in [
-        serde_json::json!([]),
-        serde_json::json!(["Graveyard", "Graveyard"]),
-        serde_json::json!(["Graveyard"]),
-        serde_json::json!(["Outside"]),
-        serde_json::json!(["Graveyard", "Outside", "Battlefield"]),
-        serde_json::json!(["Graveyard", "Outside", "Stack"]),
+        crate::model::value::node!([]),
+        crate::model::value::node!(["Graveyard", "Graveyard"]),
+        crate::model::value::node!(["Graveyard"]),
+        crate::model::value::node!(["Outside"]),
+        crate::model::value::node!(["Graveyard", "Outside", "Battlefield"]),
+        crate::model::value::node!(["Graveyard", "Outside", "Stack"]),
     ] {
         *reordered.pointer_mut(location).unwrap() = invalid;
         assert!(crate::engine::validate_abilities(&reordered).is_err());
     }
 
     let mut mixed = reading.clone();
-    *mixed.pointer_mut(location).unwrap() = serde_json::json!(["Exile"]);
+    *mixed.pointer_mut(location).unwrap() = crate::model::value::node!(["Exile"]);
     let cards = concat!(
         "/0/args/changes/0/args/PlayPermissionWith",
         "/permission/PlayPermission/cards/args/0"
     );
     *mixed.pointer_mut(cards).unwrap() =
-        serde_json::json!({"kind":"AnyZone","args":{"kind":"Any"}});
+        crate::model::value::node!({"kind":"AnyZone","args":{"kind":"Any"}});
     assert!(crate::engine::validate_abilities(&mixed).is_err());
 }

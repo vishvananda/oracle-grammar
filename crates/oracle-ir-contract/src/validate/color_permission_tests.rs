@@ -1,9 +1,9 @@
 use super::validate_ability;
+use crate::value::{Value, node};
 use oracle_ir::ir::Ability;
-use serde_json::{Value, json};
 
 fn ability() -> Value {
-    json!({"kind":"Static","args":{
+    node!({"kind":"Static","args":{
         "kind":"Ordinary",
         "affected":{"Players":{"kind":"One","args":{"kind":"AbilityController"}}},
         "changes":[{"kind":"PlayerRule","args":{"PlayPermissionWithCastEffects":{
@@ -20,11 +20,11 @@ fn ability() -> Value {
 fn validate(value: Value) -> bool {
     let node = &value["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"];
     let _: oracle_ir::ir::PlayerRule =
-        serde_json::from_value(node["permission"].clone()).expect("permission");
-    let _: oracle_ir::ir::PlayTerms = serde_json::from_value(node["terms"].clone()).expect("terms");
+        crate::value::from_value(&node["permission"]).expect("permission");
+    let _: oracle_ir::ir::PlayTerms = crate::value::from_value(&node["terms"]).expect("terms");
     let _: Vec<oracle_ir::ir::PermissionCastEffect> =
-        serde_json::from_value(node["effects"].clone()).expect("effects");
-    let ability: Ability = serde_json::from_value(value).expect("ability");
+        crate::value::from_value(&node["effects"]).expect("effects");
+    let ability: Ability = crate::value::from_value(value).expect("ability");
     validate_ability(&ability).is_ok()
 }
 #[test]
@@ -33,18 +33,18 @@ fn color_permission_effects_require_casts_and_bound_effect_operands() {
     assert!(validate(good.clone()));
     let mut bad = good.clone();
     bad["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"]["permission"]["PlayPermission"]
-        ["action"] = json!("PlayLand");
+        ["action"] = node!("PlayLand");
     assert!(!validate(bad));
     let mut bad = good.clone();
-    bad["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"]["effects"] = json!([]);
+    bad["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"]["effects"] = node!([]);
     assert!(!validate(bad));
     let mut bad = good.clone();
     bad["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"]["effects"][1]["EnterBattlefieldWithCounters"]
-        ["counters"] = json!([]);
+        ["counters"] = node!([]);
     assert!(!validate(bad));
     let mut bad = good;
     bad["args"]["changes"][0]["args"]["PlayPermissionWithCastEffects"]["effects"][1]["EnterBattlefieldWithCounters"]
         ["spell"] =
-        json!({"kind":"SameObject","args":{"kind":"Target","args":{"slot":7,"index":0}}});
+        node!({"kind":"SameObject","args":{"kind":"Target","args":{"slot":7,"index":0}}});
     assert!(!validate(bad));
 }

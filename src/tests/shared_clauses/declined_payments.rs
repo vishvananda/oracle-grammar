@@ -35,7 +35,7 @@ fn a_graveyard_exile_payment_uses_an_exact_choice() {
     let movement = &items[0]["args"]["operation"]["args"]["cost"]["parts"][0]["Move"];
     assert_eq!(
         movement["selections"][0]["choose"],
-        json!({"Exactly":{"kind":"Constant","args":1}})
+        node!({"Exactly":{"kind":"Constant","args":1}})
     );
     assert_eq!(items[1]["args"]["condition"]["kind"], "PaymentChosen");
     printed(&reading);

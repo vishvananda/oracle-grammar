@@ -74,8 +74,8 @@ impl Changes<'_> {
     /// indices, as the scoreboard would: sorted unless the key is an ordered trail.
     /// A step through a rule that changed some other way, or any step outside the key,
     /// means the row must be printed again.
-    pub fn rekey(&self, row: &mut serde_json::Value) -> Result<(), &'static str> {
-        use serde_json::Value;
+    pub fn rekey(&self, row: &mut crate::model::value::Value) -> Result<(), &'static str> {
+        use crate::model::value::Value;
         let ordered = row.get("ordered") == Some(&Value::Bool(true));
         let object = row.as_object_mut().ok_or("unreadable row")?;
         for (field, value) in object.iter() {
@@ -115,8 +115,8 @@ impl Changes<'_> {
         Ok(())
     }
 
-    fn names_a_changed_step(&self, value: &serde_json::Value) -> bool {
-        use serde_json::Value;
+    fn names_a_changed_step(&self, value: &crate::model::value::Value) -> bool {
+        use crate::model::value::Value;
         match value {
             Value::String(text) => text.rsplit_once('.').is_some_and(|(name, index)| {
                 !index.is_empty()

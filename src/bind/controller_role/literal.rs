@@ -1,24 +1,24 @@
 //! A literal that-player may refine only the default of an own-object ETB.
 use super::super::{Scope, Step, per_recipient, references, symbol_name};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn seed(root: &Value, scope: &Scope) -> bool {
     root["kind"] == "Triggered"
         && scope.holders == 0
         && root["args"]["event"]
-            == json!({"ZoneChange":{"objects":{
+            == node!({"ZoneChange":{"objects":{
             "kind":"SameObject","args":{"kind":"Source"}},"from":null,"to":"Battlefield"}})
         && root["args"]["intervening_if"].is_null()
-        && root["args"]["limits"] == json!({"per_turn":null,"total":null})
+        && root["args"]["limits"] == node!({"per_turn":null,"total":null})
         && root["args"]["announcement"]["modes"].is_null()
-        && scope.players == vec![json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})]
+        && scope.players == vec![node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})]
 }
 
 pub(super) fn scalar_spec(spec: &Value) -> bool {
     let Some(parts) = spec["filter"]["args"].as_array() else {
         return false;
     };
-    spec["count"]["Exactly"] == json!({"kind":"Constant","args":1})
+    spec["count"]["Exactly"] == node!({"kind":"Constant","args":1})
         && spec["filter"]["kind"] == "AllOf"
         && parts.len() == 2
         && parts
@@ -27,7 +27,7 @@ pub(super) fn scalar_spec(spec: &Value) -> bool {
         && parts.iter().any(|p| {
             symbol_name(p) == Some("indefinite_opponent_controller")
                 && p["args"]
-                    == json!([{"kind":"ControlledBy","args":{"kind":"OpponentsOf",
+                    == node!([{"kind":"ControlledBy","args":{"kind":"OpponentsOf",
                 "args":{"kind":"AbilityController"}}}])
         })
 }
@@ -46,19 +46,19 @@ pub(super) fn reference(
         && co_object(
             root,
             path,
-            &json!(role.object),
+            &node!(role.object),
             introduced,
             scope.target_base,
         )?
     {
-        return Ok(json!({"kind":"ControllerOf","args":role.object}));
+        return Ok(node!({"kind":"ControllerOf","args":role.object}));
     }
     if let Some(owner) = super::super::card_receipt::tested_exile_owner(root, path) {
         return Ok(owner);
     }
     let fallback = per_recipient::reference(root, path, introduced, scope, contexts)?;
     let entry = &root["args"]["event"]["ZoneChange"];
-    if fallback == json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+    if fallback == node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
         && entry["from"].is_null()
         && entry["to"] == "Battlefield"
         && super::proven(&entry["objects"], &mut 131_072, 0)?
@@ -71,7 +71,7 @@ pub(super) fn reference(
     if prior.default_object_player != Some(prior.players.len())
         || role.player_generation != prior.players.len()
         || !role.literal
-        || fallback != json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+        || fallback != node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
         || !root["args"]["announcement"]["modes"].is_null()
     {
         return Ok(fallback);
@@ -80,10 +80,10 @@ pub(super) fn reference(
     let Some(actor) = action(root, path, introduced, scope.target_base)? else {
         return Ok(fallback);
     };
-    if actor != json!(role.object) {
+    if actor != node!(role.object) {
         return Ok(fallback);
     }
-    Ok(json!({"kind":"ControllerOf","args":actor}))
+    Ok(node!({"kind":"ControllerOf","args":actor}))
 }
 
 fn keys(path: &[Step], expected: &[&str]) -> bool {
@@ -201,10 +201,10 @@ fn co_object(
             .is_some_and(|items| items.contains(&member))
     };
     Ok(match set["kind"].as_str() {
-        Some("Union") => members(&set, json!({"kind":"One","args":object})),
+        Some("Union") => members(&set, node!({"kind":"One","args":object})),
         Some("Zone") => {
             let filter = &set["args"]["filter"];
-            filter["kind"] == "AnyOf" && members(filter, json!({"kind":"SameObject","args":object}))
+            filter["kind"] == "AnyOf" && members(filter, node!({"kind":"SameObject","args":object}))
         }
         _ => false,
     })
@@ -230,7 +230,7 @@ fn prefix(item: &Value) -> bool {
     let op = &item["args"]["operation"];
     item["kind"] == "Effect"
         && ((op["kind"] == "Draw"
-            && op["args"]["players"] == json!({"kind":"One","args":{"kind":"AbilityController"}})
+            && op["args"]["players"] == node!({"kind":"One","args":{"kind":"AbilityController"}})
             && constant(&op["args"]["amount"]))
             || (op["kind"] == "SetTapped"
                 && op["args"]["objects"]["kind"] == "One"

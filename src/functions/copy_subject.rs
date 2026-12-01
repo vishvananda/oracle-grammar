@@ -1,6 +1,6 @@
 //! A lexical "other" population excludes the object explicitly being copied.
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
-use serde_json::Value;
 
 /// Legacy literal-other annotations exist only after the full @sem is filled.
 /// Resolve this local lens before reference collection fixes binder paths.
@@ -47,7 +47,7 @@ fn lower(subject: &Value, copied: &Value) -> Result<Value, String> {
         &mut out
     };
     if set["kind"] != "Zone"
-        || set["args"]["scope"] != serde_json::json!({"Shared":"Battlefield"})
+        || set["args"]["scope"] != crate::model::value::node!({"Shared":"Battlefield"})
         || set["args"]["kind"] != "Permanent"
         || set["args"]["filter"]["kind"] != "AllOf"
     {
@@ -88,22 +88,22 @@ pub(crate) fn unify<'p, 'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     fn population(reference: Value) -> Value {
-        json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent",
+        node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent",
             "filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
                 {"kind":"Not","args":{"kind":"SameObject","args":reference}}]}}})
     }
 
     #[test]
     fn copied_target_resolves_each_lexical_other_route_but_not_explicit_exclusions() {
-        let source = json!({"kind":"Source"});
-        let target = json!({"kind":"Target","args":{"slot":3,"index":0}});
+        let source = node!({"kind":"Source"});
+        let target = node!({"kind":"Target","args":{"slot":3,"index":0}});
         let expected = population(target.clone());
         for reference in [
-            json!({"$sym":"pump_other_ref","args":[{"$sym":"it","args":[],"at":1}],"at":1}),
-            json!({"$sym":"target_contrast","args":[{"$sym":"pump_other_ref","args":[{"$sym":"move_after_other","args":[source],"at":1}],"at":1},{"kind":"CardType","args":"Creature"}],"at":1}),
+            node!({"$sym":"pump_other_ref","args":[{"$sym":"it","args":[],"at":1}],"at":1}),
+            node!({"$sym":"target_contrast","args":[{"$sym":"pump_other_ref","args":[{"$sym":"move_after_other","args":[source],"at":1}],"at":1},{"kind":"CardType","args":"Creature"}],"at":1}),
         ] {
             assert_eq!(lower(&population(reference), &target).unwrap(), expected);
         }

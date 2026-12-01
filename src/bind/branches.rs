@@ -1,7 +1,7 @@
 //! Casting choices specialize bound source predicates while retaining branch announcements.
-use super::{Scope, bind_scope, json, slot_uses};
+use super::{Scope, bind_scope, node, slot_uses};
 use crate::functions::Choice;
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     crate::functions::branch_bounds(node)?;
@@ -33,7 +33,7 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     }
     if overload {
         let paid = crate::functions::overload::paid(&spell)?;
-        return Ok(json!({"kind":"CostBranch", "args":{
+        return Ok(node!({"kind":"CostBranch", "args":{
             "keyword":"Overload", "cost":choice, "paid":paid, "unpaid":spell
         }}));
     }
@@ -54,7 +54,7 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
         choice["args"]["unpromised"] = branch(unpaid_body)?;
         Ok(choice)
     } else {
-        Ok(json!({"kind":"CostBranch", "args":{
+        Ok(node!({"kind":"CostBranch", "args":{
             "keyword":kind.keyword(), "cost":choice,
             "paid":branch(paid_body)?, "unpaid":branch(unpaid_body)?
         }}))
@@ -123,14 +123,14 @@ fn condition(
     let gift = kind == Choice::Gift;
     if gift && value["kind"] == "GiftPromised" {
         *changed += 1;
-        return Ok(json!(
+        return Ok(node!(
             value["args"].as_bool().ok_or("gift promise boolean")? == selected
         ));
     }
     if !gift {
         return Ok(if let Some(wanted) = source_tested(value, kind) {
             *changed += 1;
-            json!(wanted == selected)
+            node!(wanted == selected)
         } else {
             value.clone()
         });
@@ -138,9 +138,9 @@ fn condition(
     if value["kind"] == "Not" {
         let inner = condition(&value["args"], selected, kind, changed)?;
         return Ok(if let Some(truth) = inner.as_bool() {
-            json!(!truth)
+            node!(!truth)
         } else {
-            json!({"kind":"Not","args":inner})
+            node!({"kind":"Not","args":inner})
         });
     }
     let all = value["kind"] == "AllOf";
@@ -149,15 +149,15 @@ fn condition(
         for item in value["args"].as_array().ok_or("boolean condition list")? {
             let reduced = condition(item, selected, kind, changed)?;
             match reduced.as_bool() {
-                Some(truth) if truth != all => return Ok(json!(truth)),
+                Some(truth) if truth != all => return Ok(node!(truth)),
                 Some(_) => (),
                 None => remaining.push(reduced),
             }
         }
         return Ok(match remaining.len() {
-            0 => json!(all),
+            0 => node!(all),
             1 => remaining.remove(0),
-            _ => json!({"kind":value["kind"],"args":remaining}),
+            _ => node!({"kind":value["kind"],"args":remaining}),
         });
     }
     Ok(value.clone())
@@ -197,7 +197,7 @@ fn specialize(
             out.push(instruction.clone());
         }
     }
-    Ok(json!({"instructions":out}))
+    Ok(node!({"instructions":out}))
 }
 
 fn retain_targets(ability: &mut Value) -> Result<(), String> {

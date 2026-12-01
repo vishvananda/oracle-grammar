@@ -1,5 +1,5 @@
 //! Contextual raw printing retains note references separately from game meaning.
-use super::{Engine, Score, Value, json};
+use super::{Engine, Score, Value, node};
 use oracle_ir_grammar::engine::CardReading;
 use oracle_ir_grammar::model::ir::Characteristics;
 
@@ -16,11 +16,14 @@ pub(super) fn render(
     }
     let name = face["name"].as_str().unwrap_or_default();
     let context: Characteristics =
-        serde_json::from_value(face["characteristics"].clone()).map_err(|e| e.to_string())?;
+        oracle_ir_grammar::model::value::from_value(&face["characteristics"])
+            .map_err(|e| e.to_string())?;
     let source = face
         .get("_source_context")
         .map(|value| {
-            serde_json::from_value::<oracle_ir_grammar::engine::CardInputContext>(value.clone())
+            oracle_ir_grammar::model::value::from_value::<
+                    oracle_ir_grammar::engine::CardInputContext,
+                >(&value)
                 .map_err(|e| e.to_string())
         })
         .transpose()?;
@@ -32,7 +35,7 @@ pub(super) fn render(
     let first = printed.as_deref() == Some(text);
     let mut exact = first;
     if !first {
-        row["default"] = json!(printed);
+        row["default"] = node!(printed);
         let key = match &source {
             Some(source) => engine.card_key_of_with_source(name, reading, source, text, false)?,
             None => engine.card_key_of(name, reading, &context, text, false)?,
@@ -45,7 +48,7 @@ pub(super) fn render(
             }
             .as_deref()
                 == Some(text);
-            row["key"] = json!(key);
+            row["key"] = node!(key);
         }
         let trail = if exact {
             None
@@ -68,18 +71,18 @@ pub(super) fn render(
                 == Some(text);
             if exact {
                 score.ordered_keys += 1;
-                row["key"] = json!(trail);
-                row["ordered"] = json!(true);
+                row["key"] = node!(trail);
+                row["ordered"] = node!(true);
             }
         }
-        row["first"] = json!(printed);
+        row["first"] = node!(printed);
     }
     score.exact_no_key += u64::from(first);
     score.exact_key += u64::from(exact);
-    row["exact"] = json!(exact);
+    row["exact"] = node!(exact);
     if !exact {
-        row["rendered"] = json!(printed.iter().collect::<Vec<_>>());
-        row["print_frontier"] = json!(engine.print_frontier(name, &reading.abilities, text)?);
+        row["rendered"] = node!(printed.iter().collect::<Vec<_>>());
+        row["print_frontier"] = node!(engine.print_frontier(name, &reading.abilities, text)?);
     }
     Ok(())
 }
@@ -96,11 +99,14 @@ pub(super) fn round_trip(
     }
     let name = face["name"].as_str().unwrap_or_default();
     let context: Characteristics =
-        serde_json::from_value(face["characteristics"].clone()).map_err(|e| e.to_string())?;
+        oracle_ir_grammar::model::value::from_value(&face["characteristics"])
+            .map_err(|e| e.to_string())?;
     let source = face
         .get("_source_context")
         .map(|value| {
-            serde_json::from_value::<oracle_ir_grammar::engine::CardInputContext>(value.clone())
+            oracle_ir_grammar::model::value::from_value::<
+                    oracle_ir_grammar::engine::CardInputContext,
+                >(&value)
                 .map_err(|e| e.to_string())
         })
         .transpose()?;
@@ -123,9 +129,9 @@ pub(super) fn round_trip(
     let same = count - lost.len() as u64;
     score.candidates += count;
     score.candidates_kept += same;
-    row["round_trip"] = json!([count, same]);
+    row["round_trip"] = node!([count, same]);
     if !lost.is_empty() {
-        row["lost"] = json!(lost);
+        row["lost"] = node!(lost);
     }
     Ok(())
 }

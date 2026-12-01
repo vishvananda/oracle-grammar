@@ -1,13 +1,13 @@
 //! The reference context a filter operand establishes. Resolve it after pattern
 //! functions (notably `@where`) have substituted their expressions.
 use super::symbol_name;
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// A closed operand needs no marker. Keep the marker around unresolved pronouns
 /// and X, which a surrounding `@where` can still replace with such a pronoun.
 pub(crate) fn operand(value: &Value) -> Value {
     if needs_context(value) {
-        serde_json::json!({"$sym":"in_filter","args":[value]})
+        crate::model::value::node!({"$sym":"in_filter","args":[value]})
     } else {
         value.clone()
     }
@@ -118,16 +118,16 @@ pub(super) fn strip(value: &mut Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn queries_capture_an_outer_candidate_and_inner_filters_start_fresh() {
         let scalar = Context::Outside.enter(&Value::Null, Some("in_filter"));
         assert_eq!(scalar, Context::Scalar);
-        let query = scalar.enter(&json!({"kind":"CountObjects"}), None);
+        let query = scalar.enter(&node!({"kind":"CountObjects"}), None);
         assert_eq!(query, Context::Scalar);
-        assert_eq!(query.child(&json!({}), "scope"), Context::Scalar);
-        let query = query.child(&json!({}), "filter");
+        assert_eq!(query.child(&node!({}), "scope"), Context::Scalar);
+        let query = query.child(&node!({}), "filter");
         assert_eq!(query, Context::Query);
         assert_eq!(
             query.enter(&Value::Null, Some("in_filter")),
@@ -141,23 +141,23 @@ mod tests {
             Context::Scalar.enter(&Value::Null, Some("holder")),
             Context::Outside
         );
-        let ability = json!({"kind":"Activated","args":{"announcement":{}}});
+        let ability = node!({"kind":"Activated","args":{"announcement":{}}});
         assert_eq!(Context::Query.enter(&ability, None), Context::Outside);
     }
 
     #[test]
     fn stripping_contexts_keeps_the_bound_expression() {
-        let expr = json!({"kind":"ObjectProperty","args":{"object":{"kind":"Candidate"},"property":"Power"}});
-        let mut wrapped = json!({"$sym":"in_filter","at":5,"args":[expr]});
+        let expr = node!({"kind":"ObjectProperty","args":{"object":{"kind":"Candidate"},"property":"Power"}});
+        let mut wrapped = node!({"$sym":"in_filter","at":5,"args":[expr]});
         strip(&mut wrapped);
         assert_eq!(wrapped, expr);
     }
 
     #[test]
     fn closed_operands_are_shared_but_x_waits_for_substitution() {
-        let constant = json!({"kind":"Constant","args":3});
+        let constant = node!({"kind":"Constant","args":3});
         assert_eq!(operand(&constant), constant);
-        let x = json!({"kind":"AnnouncedX"});
+        let x = node!({"kind":"AnnouncedX"});
         assert_eq!(operand(&x)["$sym"], "in_filter");
         assert_eq!(operand(&x)["args"][0], x);
     }

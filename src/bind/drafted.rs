@@ -1,10 +1,10 @@
 //! A draft introduces cards in hand, separately from token creation or its holder.
 use super::{Scope, Step, at_path, qualified, selections, transitions};
 use crate::model::ir::Expr;
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 fn scalar(result: u64) -> Value {
-    json!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":result,"phase":"After","index":0}})
 }
 
 pub(super) fn marker(
@@ -25,7 +25,7 @@ pub(super) fn marker(
     if operation["kind"] != "DraftFromSpellbook" {
         return Err("draft result needs DraftFromSpellbook".into());
     }
-    let count: Expr = serde_json::from_value(operation["args"]["times"].clone())
+    let count: Expr = crate::model::value::from_value(&operation["args"]["times"])
         .map_err(|why| format!("draft count: {why}"))?;
     let single = operation["args"]["actor"]["kind"] == "One" && matches!(count, Expr::Constant(1));
     qualified::drafted(scope, result, single)?;
@@ -84,7 +84,7 @@ pub(super) fn reference(
         return Err("the draft is not the current card group".into());
     }
     current(root, path, result, explicit)?;
-    Ok(json!({"kind":"Transition","args":{"result":result,"phase":"After"}}))
+    Ok(node!({"kind":"Transition","args":{"result":result,"phase":"After"}}))
 }
 
 /// A later search or creation cannot leave the bare reference on an earlier
@@ -150,12 +150,12 @@ mod tests {
         scope.named_object = Some(scalar(7));
         assert!(card(&scope).unwrap().is_err());
         assert!(check_scalar(&Value::Null, &[], "it", &scalar(7), &scope).is_err());
-        assert!(check_scalar(&Value::Null, &[], "self", &json!({"kind":"Source"}), &scope).is_ok());
+        assert!(check_scalar(&Value::Null, &[], "self", &node!({"kind":"Source"}), &scope).is_ok());
     }
 
     #[test]
     fn a_later_search_invalidates_a_stale_draft_reference() {
-        let root = json!({"instructions":[
+        let root = node!({"instructions":[
             {"kind":"Effect","args":{"result":7,"operation":{"kind":"DraftFromSpellbook"}}},
             {"kind":"Effect","args":{"result":8,"operation":{"kind":"Search"}}},
             {"kind":"Effect","args":{"result":9,"operation":{"kind":"Move","args":{"objects":scalar(7)}}}}

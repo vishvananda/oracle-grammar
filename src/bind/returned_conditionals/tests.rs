@@ -9,7 +9,7 @@ fn fixtures() -> Value {
 fn lower_frame(frame: &Value) -> Value {
     let mut frame = frame.clone();
     let ability = &mut frame[0];
-    ability["args"]["body"]["instructions"][2][META] = json!(true);
+    ability["args"]["body"]["instructions"][2][META] = node!(true);
     let mut scope = crate::bind::scope_for(ability, "Example", 0);
     lower(ability, &mut scope).unwrap();
     frame
@@ -45,21 +45,21 @@ fn unmarked_explicit_refs_dynamic_counters_and_unrelated_sources_stay_scalar() {
     lower(&mut unmarked[0], &mut scope).unwrap();
     assert_eq!(unmarked, *old);
     for replacement in [
-        json!({"kind":"AnnouncedX"}),
-        json!({"kind":"Constant","args":1}),
+        node!({"kind":"AnnouncedX"}),
+        node!({"kind":"Constant","args":1}),
     ] {
         let mut input = old.clone();
         let args = &mut input[0]["args"]["body"]["instructions"][2]["args"];
         args["then"]["instructions"][0]["args"]["operation"]["args"]["placements"][0]["amount"] =
             replacement;
         args["then"]["instructions"][0]["args"]["operation"]["args"]["placements"][0]["recipients"]
-            ["args"]["args"] = json!({"kind":"Source"});
+            ["args"]["args"] = node!({"kind":"Source"});
         let output = lower_frame(&input);
         assert_eq!(output, input);
     }
     let mut input = old.clone();
     input[0]["args"]["body"]["instructions"][2]["args"]["then"]["instructions"][0]["args"]["operation"]
-        ["args"]["placements"][0]["recipients"]["args"]["args"]["args"]["index"] = json!(1);
+        ["args"]["placements"][0]["recipients"]["args"]["args"]["args"]["index"] = node!(1);
     assert_eq!(lower_frame(&input), input);
 }
 #[test]
@@ -68,46 +68,46 @@ fn inverse_requires_exact_current_partitions_constant_actions_and_ids() {
     let output = lower_frame(&f["cases"][1]["old_readings"][0]);
     let group = &output[0]["args"]["body"]["instructions"][2];
     let items = group["args"]["instructions"].as_array().unwrap();
-    let projected = inverse::project(&json!(items)).unwrap();
+    let projected = inverse::project(&node!(items)).unwrap();
     assert_eq!(
         projected[0]["args"]["condition"]["args"]["object"],
         operands::scalar(1)
     );
     let mut edited = items.clone();
     edited[2]["args"]["operation"]["args"]["placements"][0]["amount"] =
-        json!({"kind":"Constant","args":3});
-    let projected = inverse::project(&json!(edited)).unwrap();
+        node!({"kind":"Constant","args":3});
+    let projected = inverse::project(&node!(edited)).unwrap();
     assert_eq!(
         projected[0]["args"]["then"]["instructions"][0]["args"]["operation"]["args"]["placements"]
             [0]["amount"]["args"],
         3
     );
     let mut wrong = items.clone();
-    wrong[1]["args"]["operation"]["args"]["objects"]["args"]["excluding"]["args"] = json!(999);
-    assert!(inverse::project(&json!(wrong)).is_none());
+    wrong[1]["args"]["operation"]["args"]["objects"]["args"]["excluding"]["args"] = node!(999);
+    assert!(inverse::project(&node!(wrong)).is_none());
     let mut wrong = items.clone();
     wrong.swap(1, 2);
-    assert!(inverse::project(&json!(wrong)).is_none());
+    assert!(inverse::project(&node!(wrong)).is_none());
     let mut wrong = items.clone();
-    wrong[3]["args"]["operation"]["args"]["objects"] = json!({"kind":"Selected","args":999});
-    assert!(inverse::project(&json!(wrong)).is_none());
+    wrong[3]["args"]["operation"]["args"]["objects"] = node!({"kind":"Selected","args":999});
+    assert!(inverse::project(&node!(wrong)).is_none());
 }
 #[test]
 fn lexical_annotation_does_not_hide_leading_if_or_mark_explicit_targets() {
-    let it = json!({"$sym":"it","args":[],"at":3});
-    let condition = json!({"kind":"ObjectMatches","args":{"object":it,"filter":{"kind":"Subtype","args":"Spirit"}}});
-    let tap = json!({"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":7},"operation":{"kind":"SetTapped","args":{"objects":{"kind":"One","args":it},"tapped":true}}}});
-    let instruction = json!({"kind":"If","args":{"condition":condition,"then":{"instructions":[tap]},"otherwise":{"instructions":[]}}});
-    let wrapped = json!([{"$sym":"leading_if","args":[instruction],"at":0}]);
+    let it = node!({"$sym":"it","args":[],"at":3});
+    let condition = node!({"kind":"ObjectMatches","args":{"object":it,"filter":{"kind":"Subtype","args":"Spirit"}}});
+    let tap = node!({"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":7},"operation":{"kind":"SetTapped","args":{"objects":{"kind":"One","args":it},"tapped":true}}}});
+    let instruction = node!({"kind":"If","args":{"condition":condition,"then":{"instructions":[tap]},"otherwise":{"instructions":[]}}});
+    let wrapped = node!([{"$sym":"leading_if","args":[instruction],"at":0}]);
     let marked = annotate(&wrapped, false).unwrap();
     assert_eq!(marked[0]["$sym"], "leading_if");
     assert_eq!(marked[0]["args"][0]["kind"], "If");
     assert_eq!(marked[0]["args"][0][META], true);
-    let mut trigger = json!({"kind":"Triggered","args":{"intervening_if":null,"body":{"instructions":marked.clone()}}});
+    let mut trigger = node!({"kind":"Triggered","args":{"intervening_if":null,"body":{"instructions":marked.clone()}}});
     assert!(crate::bind::condition_placement(&mut trigger).is_err());
     let mut explicit = wrapped;
     explicit[0]["args"][0]["args"]["condition"]["args"]["object"] =
-        json!({"kind":"Target","args":{"slot":0,"index":0}});
+        node!({"kind":"Target","args":{"slot":0,"index":0}});
     assert_eq!(annotate(&explicit, false).unwrap(), explicit);
 }
 
@@ -136,14 +136,14 @@ fn action_amount_filter_properties_and_explicit_indices_have_separate_boundaries
     let old = &f["cases"][0]["old_readings"][1];
     let mut dynamic = old.clone();
     dynamic[0]["args"]["body"]["instructions"][2]["args"]["then"]["instructions"][0]["args"]["operation"]
-        ["args"]["placements"][0]["amount"] = json!({"kind":"AnnouncedX"});
+        ["args"]["placements"][0]["amount"] = node!({"kind":"AnnouncedX"});
     assert_eq!(lower_frame(&dynamic), dynamic);
     let mut property = old.clone();
-    property[0]["args"]["body"]["instructions"][2]["args"]["condition"] = json!({"kind":"Compare","args":{"left":{"kind":"ObjectProperty","args":{"object":{"kind":"Result","args":{"result":1,"phase":"After","index":0}},"property":"Power","information":"CurrentOrLastKnown"}},"test":{"kind":"Compare","args":{"comparison":"Greater","value":{"kind":"Constant","args":2}}}}});
+    property[0]["args"]["body"]["instructions"][2]["args"]["condition"] = node!({"kind":"Compare","args":{"left":{"kind":"ObjectProperty","args":{"object":{"kind":"Result","args":{"result":1,"phase":"After","index":0}},"property":"Power","information":"CurrentOrLastKnown"}},"test":{"kind":"Compare","args":{"comparison":"Greater","value":{"kind":"Constant","args":2}}}}});
     assert_eq!(lower_frame(&property), property);
     let mut selected = old.clone();
     selected[0]["args"]["body"]["instructions"][2]["args"]["then"]["instructions"][0]["args"]["operation"]
-        ["args"]["placements"][0]["recipients"]["args"] = json!({"kind":"Selected","args":0});
+        ["args"]["placements"][0]["recipients"]["args"] = node!({"kind":"Selected","args":0});
     assert_eq!(lower_frame(&selected), selected);
 }
 
@@ -154,8 +154,8 @@ fn scope_boundaries_do_not_inherit_the_prior_return_into_scalar_branches() {
     let mut input = old.clone();
     let body = &mut input[0]["args"]["body"]["instructions"];
     let mut inner = body[2].clone();
-    inner[META] = json!(true);
-    body[2] = json!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[inner]}}});
+    inner[META] = node!(true);
+    body[2] = node!({"kind":"Optional","args":{"decider":{"kind":"AbilityController"},"body":{"instructions":[inner]}}});
     let expected = old[0]["args"]["body"]["instructions"][2].clone();
     let mut scope = crate::bind::scope_for(&input[0], "Example", 0);
     lower(&mut input[0], &mut scope).unwrap();
@@ -174,7 +174,7 @@ fn synthesized_counter_edit_prints_current_amount_and_cannot_replay_old_a_counte
     let mut edited = original.clone();
     fn edit(v: &mut Value) {
         if v["kind"] == "PutCounters" {
-            v["args"]["placements"][0]["amount"] = json!({"kind":"Constant","args":3});
+            v["args"]["placements"][0]["amount"] = node!({"kind":"Constant","args":3});
         }
         match v {
             Value::Object(o) => {
@@ -220,9 +220,9 @@ fn synthesized_counter_edit_prints_current_amount_and_cannot_replay_old_a_counte
 
 #[test]
 fn deep_annotation_and_inverse_are_bounded_before_cloning() {
-    let mut deep = json!({"kind":"Any"});
+    let mut deep = node!({"kind":"Any"});
     for _ in 0..140 {
-        deep = json!({"kind":"Not","args":deep});
+        deep = node!({"kind":"Not","args":deep});
     }
     assert!(annotate(&deep, false).is_err());
     assert!(inverse::project(&deep).is_none());
@@ -236,29 +236,29 @@ fn inverse_accepts_only_unobserved_canonical_unused_duplicates() {
         .as_array()
         .unwrap()
         .clone();
-    items[2]["args"]["result"] = json!(u32::MAX);
-    items[3]["args"]["result"] = json!(u32::MAX);
-    assert!(inverse::project(&json!(items)).is_some());
+    items[2]["args"]["result"] = node!(u32::MAX);
+    items[3]["args"]["result"] = node!(u32::MAX);
+    assert!(inverse::project(&node!(items)).is_some());
     let mut meaningful = items.clone();
-    meaningful[0]["args"]["operation"]["args"]["objects"]["args"]["filter"] = json!({"kind":"SameObject","args":{"kind":"Result","args":{"result":u32::MAX,"phase":"After","index":0}}});
-    assert!(inverse::project(&json!(meaningful)).is_none());
+    meaningful[0]["args"]["operation"]["args"]["objects"]["args"]["filter"] = node!({"kind":"SameObject","args":{"kind":"Result","args":{"result":u32::MAX,"phase":"After","index":0}}});
+    assert!(inverse::project(&node!(meaningful)).is_none());
     let mut duplicate = items.clone();
-    duplicate[2]["args"]["result"] = json!(17);
-    duplicate[3]["args"]["result"] = json!(17);
-    assert!(inverse::project(&json!(duplicate)).is_none());
+    duplicate[2]["args"]["result"] = node!(17);
+    duplicate[3]["args"]["result"] = node!(17);
+    assert!(inverse::project(&node!(duplicate)).is_none());
     // MAX remains a valid meaningful native Note ID when uniquely defined.
     let mut max_note = output[0]["args"]["body"]["instructions"][2]["args"]["instructions"]
         .as_array()
         .unwrap()
         .clone();
-    max_note[0]["args"]["result"] = json!(u32::MAX);
+    max_note[0]["args"]["result"] = node!(u32::MAX);
     max_note[1]["args"]["operation"]["args"]["objects"]["args"]["excluding"]["args"] =
-        json!(u32::MAX);
+        node!(u32::MAX);
     max_note[2]["args"]["operation"]["args"]["placements"][0]["recipients"]["args"]["args"] =
-        json!(u32::MAX);
-    assert!(inverse::project(&json!(max_note)).is_some());
-    max_note[2]["args"]["result"] = json!(u32::MAX);
-    assert!(inverse::project(&json!(max_note)).is_none());
+        node!(u32::MAX);
+    assert!(inverse::project(&node!(max_note)).is_some());
+    max_note[2]["args"]["result"] = node!(u32::MAX);
+    assert!(inverse::project(&node!(max_note)).is_none());
 }
 
 #[test]
@@ -302,7 +302,7 @@ fn actual_hallowed_original_and_edited_counter_print_before_cli_relink() {
     let mut edited = original;
     fn edit(value: &mut Value) {
         if value["kind"] == "PutCounters" {
-            value["args"]["placements"][0]["amount"] = json!({"kind":"Constant","args":3});
+            value["args"]["placements"][0]["amount"] = node!({"kind":"Constant","args":3});
         }
         match value {
             Value::Object(fields) => fields.values_mut().for_each(edit),
@@ -345,7 +345,7 @@ fn inverse_whole_prefix_accepts_lexical_target_introduction_without_erasing_it()
         assert_eq!(projected[1], items[1]);
         let mut malformed = items.clone();
         malformed[0]["args"]["operation"]["args"]["objects"]["args"]["args"]["slot"]["args"][0]["slot"] =
-            json!({"$sym":"slot","args":[]});
+            node!({"$sym":"slot","args":[]});
         assert!(inverse::project_with_prefix(&malformed, true).is_none());
     }
     assert!(introductions > 0);

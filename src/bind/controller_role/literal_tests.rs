@@ -21,18 +21,18 @@ fn raw() -> (Value, Scope, Vec<Step>) {
     let f = fixtures().remove(0);
     let mut root = f["expected"].as_array().unwrap().last().unwrap().clone();
     let at = "/args/body/instructions/1/args/operation/args/players/args";
-    *root.pointer_mut(at).unwrap() = json!({"$sym":"that_player_literal","args":[],"at":20});
+    *root.pointer_mut(at).unwrap() = node!({"$sym":"that_player_literal","args":[],"at":20});
     let mut spec = root["args"]["announcement"]["targets"][0].clone();
     let filter = &mut spec["filter"]["args"][1];
-    *filter = json!({"$sym":"indefinite_opponent_controller","args":[filter.clone()],"at":10});
+    *filter = node!({"$sym":"indefinite_opponent_controller","args":[filter.clone()],"at":10});
     let mut scope = Scope::default();
     scope
         .players
-        .push(json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}}));
+        .push(node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}}));
     scope.default_object_player = Some(1);
     introduce(
         &mut scope,
-        &json!({"kind":"Target","args":{"slot":0,"index":0}}),
+        &node!({"kind":"Target","args":{"slot":0,"index":0}}),
         &spec,
     )
     .unwrap();
@@ -46,12 +46,12 @@ fn controller_player_literal_authentic_player_local_player_and_nested_scope_keep
     let (root, scope, path) = raw();
     assert_eq!(
         resolve(&root, &scope, &path),
-        json!({"kind":"ControllerOf","args":{"kind":"Target","args":{"slot":0,"index":0}}})
+        node!({"kind":"ControllerOf","args":{"kind":"Target","args":{"slot":0,"index":0}}})
     );
     for player in [
-        json!({"kind":"EventSubject"}),
-        json!({"kind":"Bound","args":7}),
-        json!({"kind":"Target","args":{"slot":2,"index":0}}),
+        node!({"kind":"EventSubject"}),
+        node!({"kind":"Bound","args":7}),
+        node!({"kind":"Target","args":{"slot":2,"index":0}}),
     ] {
         let mut s = scope.clone();
         s.players.push(player.clone());
@@ -76,16 +76,16 @@ fn controller_player_literal_requires_exact_scalar_provenance_and_terminal_direc
             2 => r["args"]["body"]["instructions"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!({"kind":"Effect"})),
+                .push(node!({"kind":"Effect"})),
             3 => {
                 r["args"]["body"]["instructions"][0]["args"]["operation"]["kind"] =
-                    json!("Sacrifice")
+                    node!("Sacrifice")
             }
             4 => {
                 r["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["amount"] =
-                    json!({"kind":"EventAmount"})
+                    node!({"kind":"EventAmount"})
             }
-            _ => r["args"]["announcement"]["modes"] = json!({"selection":"Any"}),
+            _ => r["args"]["announcement"]["modes"] = node!({"selection":"Any"}),
         }
         assert_eq!(
             resolve(&r, &s, &path),
@@ -104,13 +104,13 @@ fn controller_player_literal_seed_is_positive_root_own_etb_only() {
         let mut s = scope.clone();
         match changed {
             0 => s.holders = 1,
-            1 => r["kind"] = json!("CreateTrigger"),
+            1 => r["kind"] = node!("CreateTrigger"),
             2 => {
                 r["args"]["event"]["ZoneChange"]["objects"] =
-                    json!({"kind":"CardType","args":"Creature"})
+                    node!({"kind":"CardType","args":"Creature"})
             }
-            3 => r["args"]["intervening_if"] = json!({"kind":"Constant","args":true}),
-            _ => r["args"]["event"]["ZoneChange"]["to"] = json!("Graveyard"),
+            3 => r["args"]["intervening_if"] = node!({"kind":"Constant","args":true}),
+            _ => r["args"]["event"]["ZoneChange"]["to"] = node!("Graveyard"),
         }
         assert!(!literal::seed(&r, &s));
     }
@@ -119,9 +119,9 @@ fn controller_player_literal_seed_is_positive_root_own_etb_only() {
 #[test]
 fn controller_player_literal_full_producer_bound_precedes_target_clone() {
     let (mut root, scope, path) = raw();
-    let mut deep = json!(null);
+    let mut deep = node!(null);
     for _ in 0..130 {
-        deep = json!({"nested":deep});
+        deep = node!({"nested":deep});
     }
     root["unused"] = deep;
     assert!(

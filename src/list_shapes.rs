@@ -5,9 +5,9 @@
 //! and splice splits against these bounds drops only candidates whose children
 //! could never unify, preserving every derivation and order.
 use crate::grammar::{Rule, RuleId, Sym};
+use crate::model::value::Value;
 use crate::pattern::{Item, Pattern, passes_through};
 use rustc_hash::FxHashMap as HashMap;
-use serde_json::Value;
 use smallvec::SmallVec;
 
 const TAG_NON_OBJ: u16 = 0;

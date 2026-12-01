@@ -2,10 +2,10 @@
 use super::{
     Engine, Parsed, Refusal, bind_surface_cached, canonical_abilities, validate_abilities,
 };
+use crate::model::value::Value;
 use crate::parse::{Counters, ParseMemo, Parser, RuleSet};
 use crate::tokens::{self, Names, Token};
 use serde::Serialize;
-use serde_json::Value;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -383,8 +383,7 @@ fn run(
                         diagnostic.candidate_ir =
                             bounded_ir(value, candidate_bytes_left.min(16 * 1024));
                         if let Some(ir) = &diagnostic.candidate_ir {
-                            candidate_bytes_left -=
-                                serde_json::to_vec(ir).expect("JSON value").len();
+                            candidate_bytes_left -= ir.encoded_len();
                         }
                         diagnostic.candidate_ir_truncated = diagnostic.candidate_ir.is_none();
                         diagnostic.candidate_path = Some("$".into());
@@ -403,29 +402,7 @@ fn run(
     })
 }
 
-/// Copy JSON only when its compact encoding fits the byte bound. This does not
-/// alter the value, prune operands, or substitute a partial reading.
+/// Copy the candidate only if its encoded form fits the diagnostic budget.
 pub fn bounded_ir(value: &Value, max_bytes: usize) -> Option<Value> {
-    struct Bounded {
-        bytes: Vec<u8>,
-        limit: usize,
-    }
-    impl std::io::Write for Bounded {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
-                return Err(std::io::Error::other("diagnostic IR byte limit"));
-            }
-            self.bytes.extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut output = Bounded {
-        bytes: Vec::new(),
-        limit: max_bytes,
-    };
-    serde_json::to_writer(&mut output, value).ok()?;
-    serde_json::from_slice(&output.bytes).ok()
+    (value.encoded_len() <= max_bytes).then(|| value.clone())
 }

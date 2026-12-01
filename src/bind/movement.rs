@@ -1,5 +1,5 @@
 //! Views of the native destination, independent of its arrival modifiers.
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn zone(destination: &Value) -> Option<&'static str> {
     [
@@ -33,5 +33,5 @@ pub(super) fn test_destination(value: Value) -> Value {
         Some("OwnersGraveyard") => MovementDestination::OwnersGraveyard(Default::default()),
         _ => return value,
     };
-    serde_json::to_value(destination).expect("native destination serializes")
+    crate::model::value::to_value(destination).expect("native destination serializes")
 }

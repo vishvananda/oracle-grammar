@@ -1,14 +1,14 @@
 use super::validate_ability;
+use crate::value::node;
 use oracle_ir::ir::Ability;
-use serde_json::json;
 
 #[test]
 fn land_play_cost_is_a_required_action_cost_not_a_spell_or_mana_ability() {
-    let value = json!({"kind":"LandPlayCost","args":{"cost":{"parts":[{"Mana":[{"Generic":1},{"Color":"Blue"}]}]}}});
-    let ability: Ability = serde_json::from_value(value.clone()).unwrap();
+    let value = node!({"kind":"LandPlayCost","args":{"cost":{"parts":[{"Mana":[{"Generic":1},{"Color":"Blue"}]}]}}});
+    let ability: Ability = crate::value::from_value(&value).unwrap();
     assert!(validate_ability(&ability).is_ok());
     let mut empty = value;
-    empty["args"]["cost"]["parts"] = json!([]);
-    let empty: Ability = serde_json::from_value(empty).unwrap();
+    empty["args"]["cost"]["parts"] = node!([]);
+    let empty: Ability = crate::value::from_value(empty).unwrap();
     assert!(validate_ability(&empty).is_err());
 }

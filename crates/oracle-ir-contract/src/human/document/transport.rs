@@ -22,8 +22,8 @@ impl Document {
         self.write()?;
         checked(card)?;
         let ty = Ty::Named("UnifiedCard".into());
-        let before = serde_json::to_value(&self.card).map_err(|e| e.to_string())?;
-        let after = serde_json::to_value(card).map_err(|e| e.to_string())?;
+        let before = crate::value::to_value(&self.card).map_err(|e| e.to_string())?;
+        let after = crate::value::to_value(card).map_err(|e| e.to_string())?;
         map.validate(
             &crate::binding_map::sites(schema(), &ty, &before),
             &crate::binding_map::sites(schema(), &ty, &after),

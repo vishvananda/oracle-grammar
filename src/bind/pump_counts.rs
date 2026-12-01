@@ -1,7 +1,7 @@
 //! Lexical distributive subjects establish the current member only inside a Pump.
 use super::{Step, at_path, symbol_name};
+use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
-use serde_json::{Value, json};
 
 const SUBJECT: &str = "distributive_pump_subject";
 const OTHER: &str = "pump_other_ref";
@@ -27,7 +27,7 @@ pub(super) fn marker(root: &mut Value, path: &[Step], name: &str) -> Result<bool
     if name == OTHER && at(root, path).is_some_and(constant_marker) {
         if eligible(root, path, name)? {
             *at_path(root, path).ok_or("distributive count marker path")? =
-                json!({"kind":"Affected"});
+                node!({"kind":"Affected"});
         }
         return Ok(true);
     }
@@ -36,7 +36,7 @@ pub(super) fn marker(root: &mut Value, path: &[Step], name: &str) -> Result<bool
             return Ok(false);
         }
         *at_path(root, path).ok_or("distributive contextual other path")? =
-            json!({"kind":"Affected"});
+            node!({"kind":"Affected"});
         return Ok(true);
     }
     // A `where X is` definition renames its pronouns; the member is the same.
@@ -47,7 +47,7 @@ pub(super) fn marker(root: &mut Value, path: &[Step], name: &str) -> Result<bool
     {
         return Ok(false);
     }
-    *at_path(root, path).ok_or("distributive count reference path")? = json!({"kind":"Affected"});
+    *at_path(root, path).ok_or("distributive count reference path")? = node!({"kind":"Affected"});
     Ok(true)
 }
 
@@ -385,7 +385,7 @@ mod tests {
     use super::*;
 
     fn marked(name: &str, value: Value) -> Value {
-        json!({"$sym":name,"args":[value]})
+        node!({"$sym":name,"args":[value]})
     }
     fn input(owner: &str, relation: &str, distributive: bool) -> (Value, Vec<Step>) {
         let pronoun = if relation == OTHER {
@@ -393,20 +393,20 @@ mod tests {
         } else {
             "named_object"
         };
-        let reference = marked(relation, json!({"$sym":pronoun,"args":[]}));
+        let reference = marked(relation, node!({"$sym":pronoun,"args":[]}));
         let filter = if relation == OTHER {
-            json!({"kind":"Not","args":{"kind":"SameObject","args":reference}})
+            node!({"kind":"Not","args":{"kind":"SameObject","args":reference}})
         } else {
-            json!({"kind":"SharesNameWith","args":reference})
+            node!({"kind":"SharesNameWith","args":reference})
         };
-        let subject = json!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
+        let subject = node!({"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},
             "kind":"Permanent","filter":{"kind":"CardType","args":"Creature"}}});
         let subject = if distributive {
             marked(SUBJECT, subject)
         } else {
             subject
         };
-        let value = json!({"kind":owner,"args":{"source":{"kind":"GrantingObject"},"affected":{"Objects":subject},"changes":[{"kind":"Pump","args":{"power":{"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},filter]}}}},"toughness":{"kind":"Constant","args":0}}},
+        let value = node!({"kind":owner,"args":{"source":{"kind":"GrantingObject"},"affected":{"Objects":subject},"changes":[{"kind":"Pump","args":{"power":{"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},filter]}}}},"toughness":{"kind":"Constant","args":0}}},
                 {"kind":"GrantKeyword","args":{"kind":"Flying"}}]}});
         let path = vec![
             Step::Key("args".into()),
@@ -442,7 +442,7 @@ mod tests {
                     "named_object"
                 };
                 assert!(marker(&mut root, &path, pronoun).unwrap());
-                assert_eq!(at(&root, &path), Some(&json!({"kind":"Affected"})));
+                assert_eq!(at(&root, &path), Some(&node!({"kind":"Affected"})));
                 assert_eq!(root["args"]["source"], source);
                 assert_eq!(root["args"]["changes"][1], sibling);
             }
@@ -456,7 +456,7 @@ mod tests {
         assert!(!marker(&mut root, &path, "it").unwrap());
         assert_eq!(root, before);
         let (mut root, path) = input("Static", OTHER, true);
-        root["args"]["changes"][0]["kind"] = json!("NotPump");
+        root["args"]["changes"][0]["kind"] = node!("NotPump");
         assert!(!marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("GainLife", OTHER, true);
         assert!(!marker(&mut root, &path, "it").unwrap());
@@ -466,12 +466,12 @@ mod tests {
     fn provenance_and_battlefield_domain_are_required() {
         let (mut root, path) = input("Static", OTHER, true);
         root["args"]["changes"][0]["args"]["power"]["args"]["args"]["scope"] =
-            json!({"Shared":"Exile"});
+            node!({"Shared":"Exile"});
         assert!(!marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("Static", OTHER, true);
         let annotation = &path[..path.len() - 2];
         *at_path(&mut root, annotation).unwrap() =
-            json!({"$sym":"ordinary_reference","args":[{"$sym":"it","args":[]}]});
+            node!({"$sym":"ordinary_reference","args":[{"$sym":"it","args":[]}]});
         assert!(!marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("Static", NAME, true);
         assert!(!marker(&mut root, &path, "it").unwrap());
@@ -480,7 +480,7 @@ mod tests {
     #[test]
     fn subject_filter_and_unrelated_object_properties_are_not_count_relations() {
         let (mut root, _) = input("Static", OTHER, true);
-        root["args"]["affected"]["Objects"]["args"][0]["args"]["filter"] = json!({"kind":"Not","args":{"kind":"SameObject","args":marked(OTHER,json!({"$sym":"it","args":[]}))}});
+        root["args"]["affected"]["Objects"]["args"][0]["args"]["filter"] = node!({"kind":"Not","args":{"kind":"SameObject","args":marked(OTHER,node!({"$sym":"it","args":[]}))}});
         let path = vec![
             Step::Key("args".into()),
             Step::Key("affected".into()),
@@ -496,7 +496,7 @@ mod tests {
         ];
         assert!(!marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("Static", OTHER, true);
-        root["args"]["changes"][0]["args"]["power"]["kind"] = json!("ObjectProperty");
+        root["args"]["changes"][0]["args"]["power"]["kind"] = node!("ObjectProperty");
         assert!(!marker(&mut root, &path, "it").unwrap());
     }
 
@@ -505,7 +505,7 @@ mod tests {
         for distributive in [false, true] {
             let (mut root, mut path) = input("Static", OTHER, distributive);
             for _ in 0..130 {
-                root = json!({"outer":root});
+                root = node!({"outer":root});
                 path.insert(0, Step::Key("outer".into()));
             }
             if distributive {
@@ -524,7 +524,7 @@ mod tests {
                 unify(
                     name,
                     &patterns,
-                    &json!({"kind":"Source"}),
+                    &node!({"kind":"Source"}),
                     Bindings::default()
                 )
                 .len(),
@@ -534,7 +534,7 @@ mod tests {
                 unify(
                     name,
                     &patterns,
-                    &json!({"kind":"Affected"}),
+                    &node!({"kind":"Affected"}),
                     Bindings::default()
                 )
                 .len(),
@@ -545,12 +545,12 @@ mod tests {
                 unify(
                     name,
                     &explicit,
-                    &json!({"kind":"Affected"}),
+                    &node!({"kind":"Affected"}),
                     Bindings::default()
                 )
                 .is_empty()
             );
-            let candidate = json!({"kind":"Candidate"});
+            let candidate = node!({"kind":"Candidate"});
             assert_eq!(
                 unify(name, &patterns, &candidate, Bindings::default()).len(),
                 patterns[0].unify(&candidate, Bindings::default()).len()
@@ -562,10 +562,10 @@ mod tests {
         let (mut root, path) = input("Static", OTHER, true);
         let count = root["args"]["changes"][0]["args"]["power"].take();
         root["args"]["changes"][0]["args"]["power"] =
-            json!({"kind":"Multiply","args":[{"kind":"Constant","args":2},count]});
+            node!({"kind":"Multiply","args":[{"kind":"Constant","args":2},count]});
         let mut path = path;
         drop(path.splice(5..5, [Step::Key("args".into()), Step::Index(1)]));
-        let independent = json!({"kind":"Pump","args":{"power":{"kind":"ObjectProperty",
+        let independent = node!({"kind":"Pump","args":{"power":{"kind":"ObjectProperty",
             "args":{"object":{"kind":"GrantingObject"},"property":"Power","information":"CurrentOrLastKnown"}},
             "toughness":{"kind":"Constant","args":0}}});
         root["args"]["changes"]
@@ -576,7 +576,7 @@ mod tests {
         assert_eq!(root["args"]["changes"][2], independent);
         assert_eq!(
             root["args"]["changes"][0]["args"]["power"]["args"][0],
-            json!({"kind":"Constant","args":2})
+            node!({"kind":"Constant","args":2})
         );
     }
 
@@ -585,7 +585,7 @@ mod tests {
         for inner_distributive in [false, true] {
             let (inner, path) = input("Static", OTHER, inner_distributive);
             let (mut outer, _) = input("Static", OTHER, true);
-            outer["args"]["changes"] = json!([{"kind":"GrantAbility","args":inner}]);
+            outer["args"]["changes"] = node!([{"kind":"GrantAbility","args":inner}]);
             let mut nested = vec![
                 Step::Key("args".into()),
                 Step::Key("changes".into()),
@@ -597,7 +597,7 @@ mod tests {
                 marker(&mut outer, &nested, "it").unwrap(),
                 inner_distributive
             );
-            assert_eq!(outer["args"]["source"], json!({"kind":"GrantingObject"}));
+            assert_eq!(outer["args"]["source"], node!({"kind":"GrantingObject"}));
         }
     }
 
@@ -611,7 +611,7 @@ mod tests {
             } else {
                 inner
             };
-            root["args"]["changes"][0]["args"]["power"] = json!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+            root["args"]["changes"][0]["args"]["power"] = node!({"kind":"CountObjects","args":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
                 {"kind":"Property","args":{"property":"Power","test":{"kind":"Compare","args":{"comparison":"Greater","value":inner}}}}]}}}});
             let mut nested = path[..5].to_vec();
             nested.extend([
@@ -632,7 +632,7 @@ mod tests {
             assert_eq!(root, before);
         }
         let (mut root, path) = input("Static", OTHER, true);
-        let candidate = json!({"kind":"Property","args":{"property":"Power","test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"ObjectProperty","args":{"object":{"kind":"Candidate"},"property":"Power","information":"CurrentOrLastKnown"}}}}}});
+        let candidate = node!({"kind":"Property","args":{"property":"Power","test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"ObjectProperty","args":{"object":{"kind":"Candidate"},"property":"Power","information":"CurrentOrLastKnown"}}}}}});
         root["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"]
             .as_array_mut()
             .unwrap()
@@ -648,11 +648,11 @@ mod tests {
     fn cross_domain_subjects_and_explicit_name_operands_are_not_rebound() {
         let (mut root, path) = input("Static", OTHER, true);
         root["args"]["affected"]["Objects"]["args"][0]["args"]["filter"]["args"] =
-            json!("Artifact");
+            node!("Artifact");
         assert!(!marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("Static", NAME, true);
         let annotation = &path[..path.len() - 2];
-        *at_path(&mut root, annotation).unwrap() = json!({"kind":"GrantingObject"});
+        *at_path(&mut root, annotation).unwrap() = node!({"kind":"GrantingObject"});
         let before = root.clone();
         assert!(!marker(&mut root, &path, "named_object").unwrap());
         assert_eq!(root, before);
@@ -663,12 +663,12 @@ mod tests {
         for distributive in [false, true] {
             let (mut root, path) = input("Static", relation, distributive);
             let annotation = &path[..path.len() - 2];
-            *at_path(&mut root, &path).unwrap() = json!({"kind":"Source"});
+            *at_path(&mut root, &path).unwrap() = node!({"kind":"Source"});
             assert!(marker(&mut root, annotation, relation).unwrap());
             let expected = if distributive {
-                json!({"kind":"Affected"})
+                node!({"kind":"Affected"})
             } else {
-                marked(relation, json!({"kind":"Source"}))
+                marked(relation, node!({"kind":"Source"}))
             };
             assert_eq!(at(&root, annotation), Some(&expected));
         }
@@ -677,7 +677,7 @@ mod tests {
     #[test]
     fn constant_source_fallback_survives_leaving_scope_and_collection() {
         let relation = OTHER;
-        let mut root = json!({"args":marked(relation,json!({"kind":"Source"}))});
+        let mut root = node!({"args":marked(relation,node!({"kind":"Source"}))});
         let mut found = Vec::new();
         super::super::references::collect(
             &root,
@@ -697,21 +697,21 @@ mod tests {
                 .unwrap()
         );
         super::super::filters::strip(&mut root["args"]);
-        assert_eq!(root["args"], json!({"kind":"Source"}));
+        assert_eq!(root["args"], node!({"kind":"Source"}));
     }
 
     #[test]
     fn inverse_constant_source_is_exact_and_preserves_ordinary_candidates() {
         let relation = OTHER;
         for literal in [
-            Pattern::Value(json!({"kind":"Source"})),
-            Pattern::Object(vec![("kind".into(), Pattern::Value(json!("Source")))]),
+            Pattern::Value(node!({"kind":"Source"})),
+            Pattern::Object(vec![("kind".into(), Pattern::Value(node!("Source")))]),
         ] {
             assert_eq!(
                 unify(
                     relation,
                     std::slice::from_ref(&literal),
-                    &json!({"kind":"Source"}),
+                    &node!({"kind":"Source"}),
                     Bindings::default()
                 )
                 .len(),
@@ -721,19 +721,19 @@ mod tests {
                 unify(
                     relation,
                     &[literal],
-                    &json!({"kind":"Affected"}),
+                    &node!({"kind":"Affected"}),
                     Bindings::default()
                 )
                 .len(),
                 1
             );
         }
-        let wrong = [Pattern::Value(json!({"kind":"GrantingObject"}))];
+        let wrong = [Pattern::Value(node!({"kind":"GrantingObject"}))];
         assert!(
             unify(
                 relation,
                 &wrong,
-                &json!({"kind":"Affected"}),
+                &node!({"kind":"Affected"}),
                 Bindings::default()
             )
             .is_empty()
@@ -754,10 +754,10 @@ mod tests {
     fn counted_subtype_requires_positive_creature_and_same_subject_subtype() {
         for name in ["Sliver", "Goblin"] {
             let (mut root, path) = input("Static", OTHER, true);
-            root["args"]["affected"]["Objects"]["args"][0]["args"]["filter"] = json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+            root["args"]["affected"]["Objects"]["args"][0]["args"]["filter"] = node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
                     {"kind":"Subtype","args":name}]});
             root["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"][0] =
-                json!({"kind":"Subtype","args":"Sliver"});
+                node!({"kind":"Subtype","args":"Sliver"});
             assert_eq!(marker(&mut root, &path, "it").unwrap(), name == "Sliver");
         }
     }
@@ -765,11 +765,11 @@ mod tests {
     fn learned_nested_all_proves_domain_without_crossing_boolean_negation() {
         let (mut root, path) = input("Static", OTHER, true);
         root["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"][0] =
-            json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"}]});
+            node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"}]});
         assert!(marker(&mut root, &path, "it").unwrap());
         let (mut root, path) = input("Static", OTHER, true);
         root["args"]["changes"][0]["args"]["power"]["args"]["args"]["filter"]["args"][0] =
-            json!({"kind":"Not","args":{"kind":"CardType","args":"Creature"}});
+            node!({"kind":"Not","args":{"kind":"CardType","args":"Creature"}});
         assert!(!marker(&mut root, &path, "it").unwrap());
     }
 }

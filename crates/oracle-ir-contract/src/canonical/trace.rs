@@ -12,9 +12,9 @@ pub(super) fn number(v: &Value) -> Option<u64> {
 }
 pub(super) fn set_number(v: &mut Value, n: u64) {
     if v.get(ORIGINS).is_some() {
-        v[ID] = json!(n);
+        v[ID] = node!(n);
     } else {
-        *v = json!(n);
+        *v = node!(n);
     }
 }
 pub(super) fn with_number(v: &Value, n: u64) -> Value {
@@ -26,7 +26,7 @@ pub(super) fn plain(v: &Value) -> Value {
     if v.get(ORIGINS).is_some()
         && let Some(id) = number(v)
     {
-        return json!(id);
+        return node!(id);
     }
     match v {
         Value::Array(items) => items.iter().map(plain).collect(),
@@ -41,29 +41,17 @@ pub(super) fn same(a: &Value, b: &Value, tracing: bool) -> bool {
         a == b
     }
 }
-pub(super) fn key(v: &Value, tracing: bool) -> String {
-    // Object insertion order is spelling metadata. Keep arrays positional:
-    // only the owning commutative site chooses to sort its members.
-    fn sorted(value: &Value) -> Value {
-        match value {
-            Value::Object(fields) => {
-                let mut keys: Vec<_> = fields.keys().collect();
-                keys.sort_unstable();
-                Value::Object(
-                    keys.into_iter()
-                        .map(|key| (key.clone(), sorted(&fields[key])))
-                        .collect(),
-                )
-            }
-            Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
-            scalar => scalar.clone(),
-        }
-    }
+pub(super) fn compare(a: &Value, b: &Value, tracing: bool) -> std::cmp::Ordering {
     if tracing {
-        sorted(&plain(v)).to_string()
+        plain(a).canonical_cmp(&plain(b))
     } else {
-        sorted(v).to_string()
+        a.canonical_cmp(b)
     }
+}
+
+#[cfg(test)]
+pub(super) fn key(value: &Value, tracing: bool) -> Value {
+    if tracing { plain(value) } else { value.clone() }
 }
 /// Equal semantic subtrees that coalesce retain origins from both inputs.
 pub(super) fn merge(keep: &mut Value, other: &Value) {
@@ -73,7 +61,7 @@ pub(super) fn merge(keep: &mut Value, other: &Value) {
         origins.sort_by_key(|v| v.as_u64().unwrap_or_default());
         origins.dedup();
         let id = number(keep).unwrap();
-        *keep = json!({(ID):id,(ORIGINS):origins});
+        *keep = node!({(ID):id,(ORIGINS):origins});
         return;
     }
     match (keep, other) {
@@ -103,8 +91,8 @@ pub struct MappedCard {
 impl MappedCard {
     pub fn from_json(input: &str) -> Result<Self, String> {
         let value = crate::json_input::wrapped_value(input)?;
-        let mapped: Self = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-        if serde_json::to_value(&mapped).map_err(|e| e.to_string())? != value {
+        let mapped: Self = crate::value::from_value(&value).map_err(|e| e.to_string())?;
+        if crate::value::to_value(&mapped).map_err(|e| e.to_string())? != value {
             return Err("unknown or missing mapped-card fields".into());
         }
         crate::validate::unified(&mapped.card)?;
@@ -153,9 +141,9 @@ fn normalize_tree(value: &mut Value, tracing: bool) -> Result<(), String> {
     failure.map_or(Ok(()), Err)
 }
 pub(super) fn unified(card: &UnifiedCard) -> Result<UnifiedCard, String> {
-    let mut value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+    let mut value = crate::value::to_value(card).map_err(|e| e.to_string())?;
     normalize_tree(&mut value, false)?;
-    serde_json::from_value(value).map_err(|e| e.to_string())
+    crate::value::from_value(value).map_err(|e| e.to_string())
 }
 pub(super) fn mapped(card: &UnifiedCard) -> Result<MappedCard, String> {
     crate::validate::unified(card)?;
@@ -163,13 +151,13 @@ pub(super) fn mapped(card: &UnifiedCard) -> Result<MappedCard, String> {
         crate::validate::card(face)?;
     }
     let ty = Ty::Named("UnifiedCard".into());
-    let mut value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+    let mut value = crate::value::to_value(card).map_err(|e| e.to_string())?;
     let before = crate::binding_map::sites(super::schema()?, &ty, &value);
     let source: Vec<_> = before.keys().cloned().collect();
     for (i, path) in source.iter().enumerate() {
         let leaf = value.pointer_mut(path).ok_or("missing source ID site")?;
         let id = leaf.as_u64().ok_or("source ID is not numeric")?;
-        *leaf = json!({(ID):id,(ORIGINS):[i]});
+        *leaf = node!({(ID):id,(ORIGINS):[i]});
     }
     normalize_tree(&mut value, true)?;
     let after = crate::binding_map::sites(super::schema()?, &ty, &value);
@@ -193,12 +181,12 @@ pub(super) fn mapped(card: &UnifiedCard) -> Result<MappedCard, String> {
         return Err("canonical rewrite produced ID sites without origins".into());
     }
     let value = plain(&value);
-    let expected = serde_json::to_value(unified(card)?).map_err(|e| e.to_string())?;
+    let expected = crate::value::to_value(unified(card)?).map_err(|e| e.to_string())?;
     if value != expected {
         return Err("origin tracing changed canonical output".into());
     }
     map.validate(&before, &after)?;
-    let card: UnifiedCard = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    let card: UnifiedCard = crate::value::from_value(value).map_err(|e| e.to_string())?;
     crate::validate::unified(&card)?;
     for face in &card.faces {
         crate::validate::card(face)?;
@@ -224,12 +212,12 @@ pub(super) fn movement_groups(value: &mut Value) -> Result<(), String> {
         }
         let result = (|| -> Result<(), String> {
             let mut typed: crate::ir::Operation =
-                serde_json::from_value(plain(v)).map_err(|e| e.to_string())?;
+                crate::value::from_value(plain(v)).map_err(|e| e.to_string())?;
             let Some(map) = crate::movement::prepare_group(&mut typed, true) else {
                 return Ok(());
             };
             let before = crate::binding_map::sites(schema, &operation, v);
-            let mut after = serde_json::to_value(typed).map_err(|e| e.to_string())?;
+            let mut after = crate::value::to_value(typed).map_err(|e| e.to_string())?;
             let mut seen = HashSet::new();
             for path in before.keys() {
                 let (from, to) = map

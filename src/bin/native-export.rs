@@ -29,7 +29,7 @@ fn run() -> Result<(), String> {
         return Err(usage().into());
     };
     let bytes = std::fs::read(input).map_err(|e| e.to_string())?;
-    let records: Vec<serde_json::Value> =
+    let records: Vec<oracle_ir_grammar::model::value::Value> =
         serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let (engine, faces) = match options {
         [flag, path] if flag == "--custom-vocabulary" => {

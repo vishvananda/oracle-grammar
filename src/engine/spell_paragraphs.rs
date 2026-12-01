@@ -1,5 +1,5 @@
 //! Adjacent ordinary spell paragraphs share a binding frame.
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const MAX_SPLIT_INSTRUCTIONS: usize = 16;
 
@@ -44,12 +44,12 @@ pub(super) fn merge(items: Vec<Value>) -> Vec<Value> {
                     previous["args"]["label"] = item["args"]["label"].clone();
                 }
                 if item["args"]["reminder"] == true {
-                    previous["args"]["reminder"] = json!(true);
+                    previous["args"]["reminder"] = node!(true);
                 }
                 &mut previous["args"]["ability"]
             } else if item["kind"] == "WithPresentation" {
                 let ability = std::mem::take(previous);
-                *previous = json!({
+                *previous = node!({
                     "kind": "WithPresentation",
                     "args": {"ability": ability, "label": item["args"]["label"],
                              "reminder": item["args"]["reminder"]},
@@ -184,8 +184,8 @@ fn split_paragraph(
     let spell = &ability["args"]["ability"];
     let mut first = spell.clone();
     let mut second = spell.clone();
-    first["args"]["body"]["instructions"] = json!(prefix);
-    second["args"]["body"]["instructions"] = json!(suffix);
+    first["args"]["body"]["instructions"] = node!(prefix);
+    second["args"]["body"]["instructions"] = node!(suffix);
     let (labelled, other) = if label_first {
         (&mut first, &mut second)
     } else {
@@ -194,11 +194,11 @@ fn split_paragraph(
     let mut wrapper = ability.clone();
     wrapper["args"]["ability"] = std::mem::take(labelled);
     if placement == ReminderPlacement::OtherParagraph {
-        wrapper["args"]["reminder"] = json!(false);
+        wrapper["args"]["reminder"] = node!(false);
     }
     *labelled = wrapper;
     if placement != ReminderPlacement::WithLabel {
-        *other = json!({"kind":"WithPresentation","args":{"ability":std::mem::take(other),"label":null,"reminder":true}});
+        *other = node!({"kind":"WithPresentation","args":{"ability":std::mem::take(other),"label":null,"reminder":true}});
     }
     [first, second]
 }
@@ -268,7 +268,7 @@ fn independent_kicker_tail(body: &[Value]) -> bool {
             subjects["kind"] == "Zone"
                 && subjects["args"]["scope"]["Shared"] == "Battlefield"
                 && subjects["args"]["kind"] == "Permanent"
-                && subjects["args"]["filter"] == json!({"kind":"CardType","args":"Creature"})
+                && subjects["args"]["filter"] == node!({"kind":"CardType","args":"Creature"})
                 && args["evaluation"] == "Snapshot"
                 && args["duration"] == "EndOfTurn"
                 && args["changes"].as_array().is_some_and(|c| {
@@ -329,15 +329,15 @@ pub(super) fn detached_entry(items: &[Value]) -> bool {
                 .is_some()
             && objects["kind"] == "One"
             && target["kind"] == "Target"
-            && domain["kind"]["Object"]["zones"] == json!(["Graveyard"])
-            && domain["count"] == json!({"Exactly":{"kind":"Constant","args":1}})
+            && domain["kind"]["Object"]["zones"] == node!(["Graveyard"])
+            && domain["count"] == node!({"Exactly":{"kind":"Constant","args":1}})
             && next["kind"] == "Replacement"
             && args["active"] == "SourceEntering"
             && qualifier["kind"] == "SameObject"
             && reference["$sym"] == "qualified_object"
-            && reference["args"][1] == json!({"kind":"CardType","args":"Creature"})
+            && reference["args"][1] == node!({"kind":"CardType","args":"Creature"})
             && branch["kind"] == "If"
-            && branch["args"]["otherwise"]["instructions"] == json!([])
+            && branch["args"]["otherwise"]["instructions"] == node!([])
             && follow.as_array().is_some_and(|actions| {
                 matches!(actions.as_slice(), [effect] if effect["kind"] == "Effect"
                     && effect["args"]["operation"]["kind"] == "ModifyEvent"
@@ -376,7 +376,7 @@ fn written_kicker_suffix(ability: &Value) -> Option<[Value; 2]> {
             .as_array_mut()?
             .pop();
     }
-    let suffix = json!({"kind":"Spell","args":{
+    let suffix = node!({"kind":"Spell","args":{
         "announcement":{"targets":[],"modes":null},
         "body":{"instructions":[last]}
     }});

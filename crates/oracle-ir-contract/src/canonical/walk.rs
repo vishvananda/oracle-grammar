@@ -1,7 +1,7 @@
 //! A bounded schema walk for capture-use proofs and origin-preserving edits.
 use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
+use crate::value::Value;
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
 use std::collections::HashMap;
 
 pub(super) trait Visit {
@@ -263,6 +263,6 @@ pub(super) fn lossless<T: DeserializeOwned + Serialize>(value: &Value, tracing: 
     } else {
         value.clone()
     };
-    let typed: T = serde_json::from_value(plain.clone()).ok()?;
-    (serde_json::to_value(&typed).ok()? == plain).then_some(typed)
+    let typed: T = crate::value::from_value(&plain).ok()?;
+    (crate::value::to_value(&typed).ok()? == plain).then_some(typed)
 }

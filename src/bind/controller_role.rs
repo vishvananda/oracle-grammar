@@ -1,7 +1,7 @@
 //! Lexically introduced controller roles are separate from ordinary player focus.
 use super::{Scope, Step, per_recipient, references, symbol_name};
 use crate::model::ir::{ObjectRef, PlayerRef};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 mod literal;
 
@@ -33,7 +33,7 @@ pub(super) struct Role {
 
 pub(super) fn preserve_same_object_owner(scope: &mut Scope, object: &ObjectRef) {
     if let Some(role) = &mut scope.controller_role
-        && json!(&role.object) == json!(object)
+        && node!(&role.object) == node!(object)
         && role.player_generation + 1 == scope.players.len()
     {
         role.player_generation = scope.players.len();
@@ -43,15 +43,15 @@ pub(super) fn preserve_same_object_owner(scope: &mut Scope, object: &ObjectRef) 
 pub(super) fn introduce(scope: &mut Scope, reference: &Value, spec: &Value) -> Result<(), String> {
     let domain = &spec["kind"]["Object"];
     if domain["kind"] != "Permanent"
-        || domain["zones"] != json!(["Battlefield"])
+        || domain["zones"] != node!(["Battlefield"])
         || !["Exactly", "UpTo"]
             .iter()
-            .any(|tag| spec["count"][tag] == json!({"kind":"Constant","args":1}))
+            .any(|tag| spec["count"][tag] == node!({"kind":"Constant","args":1}))
         || !proven(&spec["filter"], &mut 131_072, 0)?
     {
         return Ok(());
     }
-    let object = serde_json::from_value(reference.clone())
+    let object = crate::model::value::from_value(reference)
         .map_err(|why| format!("indefinite controller object: {why}"))?;
     scope.controller_role = Some(Role {
         object,
@@ -70,7 +70,7 @@ pub(super) fn proven(filter: &Value, work: &mut usize, depth: usize) -> Result<b
     *work -= 1;
     if symbol_name(filter) == Some("indefinite_opponent_controller") {
         return Ok(filter["args"][0]
-            == json!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}));
+            == node!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}));
     }
     if filter["kind"] == "AllOf"
         && let Some(parts) = filter["args"].as_array()
@@ -94,16 +94,16 @@ pub(super) fn reference(
     // Per-recipient/loop references own their lexical region before ordinary
     // antecedents are considered, just as they do for “that player”.
     if let Some(player) = per_recipient::player(root, path, introduced, scope.target_base)? {
-        return Ok(json!(player));
+        return Ok(node!(player));
     }
     let prior = contexts.before(path, scope);
     if let Some(player) = loop_player(root, path, prior, contexts)? {
-        return Ok(json!(player));
+        return Ok(node!(player));
     }
     if let Some(role) = &prior.controller_role
         && role.player_generation == prior.players.len()
     {
-        return Ok(json!(PlayerRef::ControllerOf(Box::new(
+        return Ok(node!(PlayerRef::ControllerOf(Box::new(
             role.object.clone()
         ))));
     }
@@ -131,7 +131,7 @@ fn loop_player(
             && matches!(path.get(index), Some(Step::Key(key)) if key == "args")
             && matches!(path.get(index + 1), Some(Step::Key(key)) if key == "body")
         {
-            let binding = serde_json::from_value(node["args"]["binding"].clone())
+            let binding = crate::model::value::from_value(&node["args"]["binding"])
                 .map_err(|why| format!("controller loop binding: {why}"))?;
             player = Some(PlayerRef::Bound(binding));
             if let Some(current) = scope.player()
@@ -143,7 +143,7 @@ fn loop_player(
                 && contexts.target_actor(&path[..index + 2], slot).is_some()
             {
                 player = Some(
-                    serde_json::from_value(current)
+                    crate::model::value::from_value(current)
                         .map_err(|why| format!("local loop player: {why}"))?,
                 );
             }
@@ -162,14 +162,14 @@ mod tests {
     use super::*;
 
     fn spec() -> Value {
-        json!({"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},"count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
+        node!({"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},"count":{"Exactly":{"kind":"Constant","args":1}},"filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},
                 {"$sym":"indefinite_opponent_controller","args":[
                     {"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}
                 ],"at":3}]}})
     }
 
     fn object(slot: u64) -> Value {
-        json!({"kind":"Target","args":{"slot":slot,"index":0}})
+        node!({"kind":"Target","args":{"slot":slot,"index":0}})
     }
 
     fn resolve(scope: &Scope) -> Result<Value, String> {
@@ -184,17 +184,17 @@ mod tests {
 
     #[test]
     fn role_uses_actual_scalar_target_without_replacing_ordinary_event_player() {
-        let player = json!({"kind":"EventSubject"});
+        let player = node!({"kind":"EventSubject"});
         let mut scope = Scope::default();
         scope.players.push(player.clone());
         introduce(&mut scope, &object(7), &spec()).unwrap();
         assert_eq!(scope.player(), Some(player));
         assert_eq!(
             resolve(&scope).unwrap(),
-            json!({"kind":"ControllerOf","args":object(7)})
+            node!({"kind":"ControllerOf","args":object(7)})
         );
-        scope.players.push(json!({"kind":"Bound","args":2}));
-        assert_eq!(resolve(&scope).unwrap(), json!({"kind":"Bound","args":2}));
+        scope.players.push(node!({"kind":"Bound","args":2}));
+        assert_eq!(resolve(&scope).unwrap(), node!({"kind":"Bound","args":2}));
     }
 
     #[test]
@@ -202,11 +202,11 @@ mod tests {
         let original = spec();
         let filter = original["filter"].clone();
         let mut proposals = vec![original.clone(); 5];
-        proposals[0]["count"] = json!({"UpTo":{"kind":"Constant","args":2}});
-        proposals[1]["kind"]["Object"]["zones"] = json!(["Graveyard"]);
-        proposals[2]["filter"] = json!({"kind":"Not","args":filter});
-        proposals[3]["filter"] = json!({"kind":"AnyOf","args":[filter]});
-        proposals[4]["filter"] = json!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}});
+        proposals[0]["count"] = node!({"UpTo":{"kind":"Constant","args":2}});
+        proposals[1]["kind"]["Object"]["zones"] = node!(["Graveyard"]);
+        proposals[2]["filter"] = node!({"kind":"Not","args":filter});
+        proposals[3]["filter"] = node!({"kind":"AnyOf","args":[filter]});
+        proposals[4]["filter"] = node!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}});
         for proposal in proposals {
             let mut scope = Scope::default();
             introduce(&mut scope, &object(7), &proposal).unwrap();
@@ -222,11 +222,11 @@ mod tests {
         contexts.remember(&target_path, &scope, 5);
         introduce(&mut scope, &object(5), &spec()).unwrap();
         let path = [Step::Key("target".into()), Step::Key("filter".into())];
-        let root = json!({"target":{"filter":null}});
+        let root = node!({"target":{"filter":null}});
         assert!(reference(&root, &path, &[], &scope, &contexts).is_err());
         assert_eq!(
             resolve(&scope).unwrap(),
-            json!({"kind":"ControllerOf","args":object(5)})
+            node!({"kind":"ControllerOf","args":object(5)})
         );
     }
 
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn provenance_stays_transparent_until_target_identity_helpers_have_finished() {
-        let mut root = json!({"target":{"$sym":"target","at":1,"args":[spec()]}});
+        let mut root = node!({"target":{"$sym":"target","at":1,"args":[spec()]}});
         let pending = root["target"].clone();
         let mut found = Vec::new();
         super::super::references::collect(
@@ -266,7 +266,7 @@ mod tests {
         assert_eq!(root["target"], pending, "target identity remains immutable");
         assert_eq!(
             references::bound_reference(&root["target"], &introduced, 8).unwrap(),
-            json!(8)
+            node!(8)
         );
         let mut filter = root["target"]["args"][0]["filter"].clone();
         super::super::filters::strip(&mut filter);
@@ -281,14 +281,14 @@ mod tests {
     #[test]
     fn optional_scalar_target_proves_a_role_but_optional_group_does_not() {
         let mut optional = spec();
-        optional["count"] = json!({"UpTo":{"kind":"Constant","args":1}});
+        optional["count"] = node!({"UpTo":{"kind":"Constant","args":1}});
         let mut scope = Scope::default();
         introduce(&mut scope, &object(7), &optional).unwrap();
         assert_eq!(
             resolve(&scope).unwrap(),
-            json!({"kind":"ControllerOf","args":object(7)})
+            node!({"kind":"ControllerOf","args":object(7)})
         );
-        optional["count"] = json!({"UpTo":{"kind":"Constant","args":2}});
+        optional["count"] = node!({"UpTo":{"kind":"Constant","args":2}});
         let mut scope = Scope::default();
         introduce(&mut scope, &object(7), &optional).unwrap();
         assert!(scope.controller_role.is_none());
@@ -298,7 +298,7 @@ mod tests {
     fn actual_loop_body_overrides_outer_role_but_header_retains_it() {
         let mut scope = Scope::default();
         introduce(&mut scope, &object(7), &spec()).unwrap();
-        let root = json!({"kind":"ForEachPlayer","args":{
+        let root = node!({"kind":"ForEachPlayer","args":{
             "binding":0, "players":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}, "body":null
         }});
         let context = references::Contexts::default();
@@ -306,11 +306,11 @@ mod tests {
         let header = [Step::Key("args".into()), Step::Key("players".into())];
         assert_eq!(
             reference(&root, &body, &[], &scope, &context).unwrap(),
-            json!({"kind":"Bound","args":0})
+            node!({"kind":"Bound","args":0})
         );
         assert_eq!(
             reference(&root, &header, &[], &scope, &context).unwrap(),
-            json!({"kind":"ControllerOf","args":object(7)})
+            node!({"kind":"ControllerOf","args":object(7)})
         );
     }
 
@@ -318,21 +318,21 @@ mod tests {
     fn all_player_loop_keeps_older_opponent_role_and_opponent_loop_prefers_only_local_new_player() {
         let mut scope = Scope::default();
         introduce(&mut scope, &object(7), &spec()).unwrap();
-        let mut root = json!({"kind":"ForEachPlayer","args":{
+        let mut root = node!({"kind":"ForEachPlayer","args":{
             "binding":0, "players":{"kind":"All"}, "body":{"new_target":null}
         }});
         let body = [Step::Key("args".into()), Step::Key("body".into())];
         let mut contexts = references::Contexts::default();
         assert_eq!(
             reference(&root, &body, &[], &scope, &contexts).unwrap(),
-            json!({"kind":"ControllerOf","args":object(7)})
+            node!({"kind":"ControllerOf","args":object(7)})
         );
-        root["args"]["players"] = json!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
+        root["args"]["players"] = node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}});
         contexts.remember(&[Step::Key("outside".into())], &scope, 8);
         scope.players.push(object(8));
         assert_eq!(
             reference(&root, &body, &[], &scope, &contexts).unwrap(),
-            json!({"kind":"Bound","args":0})
+            node!({"kind":"Bound","args":0})
         );
         let local = [
             Step::Key("args".into()),
@@ -356,13 +356,13 @@ mod tests {
         let player = Ty::Named("PlayerRef".into());
         let pattern = elaborate(&syntax, &player, &schema).unwrap();
         for value in [
-            json!({"kind":"AbilityController"}),
-            json!({"kind":"Bound","args":2}),
-            json!({"kind":"ControllerOf","args":object(7)}),
+            node!({"kind":"AbilityController"}),
+            node!({"kind":"Bound","args":2}),
+            node!({"kind":"ControllerOf","args":object(7)}),
         ] {
             assert!(!pattern.unify(&value, Bindings::new()).is_empty());
         }
-        for value in [json!({"kind":"Source"}), json!(0), Value::Null] {
+        for value in [node!({"kind":"Source"}), node!(0), Value::Null] {
             assert!(pattern.unify(&value, Bindings::new()).is_empty());
         }
         for ty in ["ObjectRef", "ObjectFilter", "Expr", "Operation"] {

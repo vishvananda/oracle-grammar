@@ -11,22 +11,22 @@ fn a_word_vote_is_counted_and_won_by_its_words() {
     let body = &reading[0]["args"]["body"]["instructions"];
     assert_eq!(
         body[0]["args"]["starting_with"],
-        json!({"kind":"AbilityController"})
+        node!({"kind":"AbilityController"})
     );
     let mut votes = Vec::new();
     visit(&reading, "Vote", &mut votes);
-    assert_eq!(votes[0]["ballot"], json!({"Words":["Death","Torture"]}));
+    assert_eq!(votes[0]["ballot"], node!({"Words":["Death","Torture"]}));
     let mut won = Vec::new();
     visit(&reading, "MostVotes", &mut won);
     assert_eq!(
         won,
         [
-            json!({"option":{"Word":"Death"},"tied":false}),
-            json!({"option":{"Word":"Torture"},"tied":true})
+            node!({"option":{"Word":"Death"},"tied":false}),
+            node!({"option":{"Word":"Torture"},"tied":true})
         ]
     );
     let mut counted = Vec::new();
     visit(&reading, "Votes", &mut counted);
-    assert_eq!(counted, [json!({"Word":"Torture"})]);
+    assert_eq!(counted, [node!({"Word":"Torture"})]);
     assert_eq!(printed_types(&reading, &["Sorcery"]), text);
 }

@@ -2,9 +2,9 @@
 //! more often than it reads, so a join here is constant time, and the tree can say what
 //! the text means by filling the same patterns the parser fills, with no search.
 use crate::grammar::{Grammar, RuleId};
+use crate::model::value::Value;
 use crate::pattern::Bindings;
 use crate::rtoken::RToken;
-use serde_json::Value;
 use std::borrow::Cow;
 use std::rc::Rc;
 use std::sync::Arc;

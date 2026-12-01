@@ -7,7 +7,7 @@
 //! `InSet`, an open count bounded by the total divided) reduce to one form.
 use crate::ir::Card;
 use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -100,8 +100,8 @@ fn frozen_schema() -> Result<Schema, String> {
 #[test]
 fn frozen_runtime_schema_matches_the_source_contract() {
     assert_eq!(
-        serde_json::to_value(frozen_schema().unwrap()).unwrap(),
-        serde_json::to_value(Schema::of_ir().unwrap()).unwrap()
+        crate::value::to_value(frozen_schema().unwrap()).unwrap(),
+        crate::value::to_value(Schema::of_ir().unwrap()).unwrap()
     );
 }
 
@@ -559,7 +559,7 @@ impl Walker {
                     if let (Some(slot), Some(scope)) =
                         (trace::number(&value["slot"]), self.scopes.last_mut())
                     {
-                        if value["count"] == json!({"UpTo":{"kind":"Constant","args":1}}) {
+                        if value["count"] == node!({"UpTo":{"kind":"Constant","args":1}}) {
                             scope.optional_targets.insert(slot);
                         } else {
                             scope.optional_targets.remove(&slot);
@@ -599,7 +599,7 @@ impl Walker {
             && self.reference_reductions
             && self.object_batch_counts.last() == Some(&true)
         {
-            *value = json!({"kind":"CountObjects","args":{"kind":"EventGroup"}});
+            *value = node!({"kind":"CountObjects","args":{"kind":"EventGroup"}});
         }
         let schema = self.schema;
         if name == "EventSpec" && !self.keep_order {
@@ -629,7 +629,7 @@ impl Walker {
             && variant == "Source"
             && value.as_object().is_some_and(|fields| fields.len() == 1)
         {
-            *value = serde_json::json!({"kind": "EventSubject"});
+            *value = crate::value::node!({"kind": "EventSubject"});
             return;
         }
         if references
@@ -638,7 +638,7 @@ impl Walker {
             && value.as_object().is_some_and(|fields| fields.len() == 1)
             && self.names_source(subject)
         {
-            *value = serde_json::json!({"kind": "Source"});
+            *value = crate::value::node!({"kind": "Source"});
             return;
         }
         let content = if adjacent {
@@ -660,7 +660,7 @@ impl Walker {
                         drop_identity(items);
                     }
                     if !self.keep_order {
-                        items.sort_by_cached_key(|v| trace::key(v, self.tracing));
+                        items.sort_by(|a, b| trace::compare(a, b, self.tracing));
                     }
                 }
                 if let Some(only) = single(content) {
@@ -763,7 +763,7 @@ impl Walker {
                 ("EventSpec", "AnyOf") if !self.keep_order => {
                     if let Some(Value::Array(events)) = value.get_mut("AnyOf") {
                         events::join_fixed_face_up(events, self.tracing);
-                        events.sort_by_cached_key(|v| trace::key(v, self.tracing));
+                        events.sort_by(|a, b| trace::compare(a, b, self.tracing));
                     }
                 }
                 ("ObjectRef", "Damage") => {
@@ -773,9 +773,9 @@ impl Walker {
                             == value.get("args")
                     {
                         *value = if self.names_source(subject) {
-                            serde_json::json!({"kind": "Source"})
+                            crate::value::node!({"kind": "Source"})
                         } else {
-                            serde_json::json!({"kind": "EventSubject"})
+                            crate::value::node!({"kind": "EventSubject"})
                         };
                     }
                 }
@@ -784,7 +784,7 @@ impl Walker {
                         && subject == Subject::Entering
                         && value["args"]["kind"] == "Source"
                     {
-                        *value = serde_json::json!({"kind": "AbilityController"});
+                        *value = crate::value::node!({"kind": "AbilityController"});
                     }
                 }
                 ("Recipients", "Union") => self.merge_permanent_groups(value),
@@ -812,7 +812,7 @@ impl Walker {
             .iter()
             .map(|item| (item["kind"] == "Objects").then_some(&item["args"]));
         if let Some(zone) = sets::battlefield_union(objects, slots, self.keep_order, self.tracing) {
-            *value = json!({"kind":"Objects","args":zone});
+            *value = node!({"kind":"Objects","args":zone});
         }
     }
 
@@ -1222,7 +1222,7 @@ fn content_of(value: &mut Value) -> &mut Value {
 fn one_object_set(value: &mut Value) {
     if value["args"]["kind"] == "One" {
         let object = value["args"]["args"].take();
-        *value = serde_json::json!({"kind": "SameObject", "args": object});
+        *value = crate::value::node!({"kind": "SameObject", "args": object});
     }
 }
 
@@ -1251,7 +1251,7 @@ fn drop_permanent_types(filter: &mut Value) {
             })
     };
     if names_all(filter) {
-        *filter = serde_json::json!({"kind": "Any"});
+        *filter = crate::value::node!({"kind": "Any"});
         return;
     }
     if filter["kind"] != "AllOf" {
@@ -1278,7 +1278,7 @@ fn narrow_zone_scope(zone: &mut Value) {
     let scope = zone["scope"].clone();
     if same_zone(&zone["filter"], &scope) {
         zone["scope"] = zone["filter"]["args"].clone();
-        zone["filter"] = serde_json::json!({"kind": "Any"});
+        zone["filter"] = crate::value::node!({"kind": "Any"});
         return;
     }
     if zone["filter"]["kind"] != "AllOf" {
@@ -1300,7 +1300,7 @@ fn narrow_zone_scope(zone: &mut Value) {
 /// Divided among any number of targets: at most one target per point.
 fn bound_divided_count(spec: &mut Value) {
     if spec["count"] == "AnyNumber" && !spec["distribute"].is_null() {
-        spec["count"] = serde_json::json!({"UpTo": spec["distribute"].clone()});
+        spec["count"] = crate::value::node!({"UpTo": spec["distribute"].clone()});
     }
 }
 
@@ -1389,21 +1389,23 @@ fn walk_reference_form(
 }
 
 /// The canonical form of serialized abilities, in place.
-pub fn abilities(value: &mut Value) -> Result<(), String> {
-    normalize(value, false)
+pub fn abilities(value: &mut impl crate::value::Input) -> Result<(), String> {
+    value.edit_semantic(|value| normalize(value, false))
 }
 
 /// Meaning comparison explicitly removes presentation before canonicalizing.
 /// Ordinary `abilities` and `reduced` preserve it for exact round trips.
-pub fn semantic_abilities(value: &mut Value) -> Result<(), String> {
-    crate::presentation::erase_abilities(value)?;
-    abilities(value)
+pub fn semantic_abilities(value: &mut impl crate::value::Input) -> Result<(), String> {
+    value.edit_semantic(|value| {
+        crate::presentation::erase_abilities(value)?;
+        normalize(value, false)
+    })
 }
 
 /// The same reductions with ids and list order left as lowered: the order is
 /// what a printer reads the card's wording back from.
-pub fn reduced(value: &mut Value) -> Result<(), String> {
-    normalize(value, true)
+pub fn reduced(value: &mut impl crate::value::Input) -> Result<(), String> {
+    value.edit_semantic(|value| normalize(value, true))
 }
 
 /// At most four additional print views of current operands, retaining IDs/order.
@@ -1436,10 +1438,10 @@ pub fn event_subject_names_source(event: &Value) -> bool {
 }
 
 pub fn card(card: &Card) -> Result<Card, String> {
-    let mut value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+    let mut value = crate::value::to_value(card).map_err(|e| e.to_string())?;
     let abilities = value.get_mut("abilities").ok_or("card has no abilities")?;
     self::abilities(abilities)?;
-    serde_json::from_value(value).map_err(|e| e.to_string())
+    crate::value::from_value(value).map_err(|e| e.to_string())
 }
 
 /// Full-face meaning comparison, with the card context that derives intrinsic
@@ -1451,16 +1453,16 @@ pub fn semantic_card(card: &Card) -> Result<Card, String> {
     compared.abilities = crate::intrinsic::nonintrinsic_printed_abilities(card)
         .cloned()
         .collect();
-    let mut abilities = serde_json::to_value(&compared.abilities).map_err(|e| e.to_string())?;
+    let mut abilities = crate::value::to_value(&compared.abilities).map_err(|e| e.to_string())?;
     semantic_abilities(&mut abilities)?;
-    compared.abilities = serde_json::from_value(abilities).map_err(|e| e.to_string())?;
+    compared.abilities = crate::value::from_value(abilities).map_err(|e| e.to_string())?;
     Ok(compared)
 }
 
 /// Only shared, permanent battlefield queries imply the permanent type domain.
 fn battlefield_filter(value: &Value) -> Option<&Value> {
     (value["kind"] == "Zone"
-        && value["args"]["scope"] == json!({"Shared":"Battlefield"})
+        && value["args"]["scope"] == node!({"Shared":"Battlefield"})
         && value["args"]["kind"] == "Permanent")
         .then(|| &value["args"]["filter"])
 }

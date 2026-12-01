@@ -1,8 +1,8 @@
 //! Single-threaded buffer interface for the compiled grammar prototype.
 use oracle_ir_grammar::engine::{Engine, canonical_abilities};
 use oracle_ir_grammar::model::ir::SCHEMA_VERSION;
+use oracle_ir_grammar::model::value::{Value, node};
 use serde::Deserialize;
-use serde_json::{Value, json};
 use std::cell::RefCell;
 
 const TABLE: &[u8] = include_bytes!(env!("ORACLE_SLICE_PATH"));
@@ -55,7 +55,7 @@ pub extern "C" fn init() -> usize {
             *slot = Some(load_table()?);
         }
         let rules = slot.as_ref().map_or(0, Engine::rule_count);
-        Ok(json!({"rules": rules, "schema": SCHEMA_VERSION}))
+        Ok(node!({"rules": rules, "schema": SCHEMA_VERSION}))
     }))
 }
 
@@ -72,15 +72,15 @@ pub extern "C" fn run() -> usize {
                 .map_err(|error| format!("{error:?}"))
         };
         match request.command {
-            Command::Parse { text } => Ok(json!({"readings": parse(&text)?.readings})),
+            Command::Parse { text } => Ok(node!({"readings": parse(&text)?.readings})),
             Command::Print { reading } => {
                 let text = engine.render(&request.name, &reading, &request.types, 1)?;
                 let text = text.into_iter().next();
-                Ok(json!({"text": text}))
+                Ok(node!({"text": text}))
             }
             Command::Verify { text, reading } => {
                 let wanted = canonical_abilities(&reading)?;
-                Ok(json!({"verified": parse(&text)?.readings.contains(&wanted)}))
+                Ok(node!({"verified": parse(&text)?.readings.contains(&wanted)}))
             }
         }
     }))
@@ -98,7 +98,7 @@ fn load_table() -> Result<Engine, String> {
 }
 
 fn response(result: Result<Value, String>) -> usize {
-    let value = result.unwrap_or_else(|error| json!({"error": error}));
+    let value = result.unwrap_or_else(|error| node!({"error": error}));
     OUTPUT.with_borrow_mut(|buffer| {
         buffer.clear();
         if serde_json::to_writer(&mut *buffer, &value).is_err() {

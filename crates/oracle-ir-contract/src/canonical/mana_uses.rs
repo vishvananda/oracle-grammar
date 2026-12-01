@@ -1,6 +1,6 @@
 //! Alternatives of the same casting predicate form one disjunction of filters.
 use super::{flatten, single, trace};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 pub(super) fn casting_alternatives(value: &mut Value, keep_order: bool, tracing: bool) {
     let Some(fields) = value.as_object().filter(|f| f.len() == 1) else {
@@ -22,9 +22,9 @@ pub(super) fn casting_alternatives(value: &mut Value, keep_order: bool, tracing:
     let mut filters: Vec<Value> = arms.iter().map(|arm| arm["CastSpell"].clone()).collect();
     flatten(&mut filters, "AnyOf");
     if !keep_order {
-        filters.sort_by_cached_key(|v| trace::key(v, tracing));
+        filters.sort_by(|a, b| trace::compare(a, b, tracing));
     }
     let filters = Value::Array(filters);
-    let filter = single(&filters).unwrap_or_else(|| json!({"kind":"AnyOf","args":filters}));
-    *value = json!({"CastSpell":filter});
+    let filter = single(&filters).unwrap_or_else(|| node!({"kind":"AnyOf","args":filters}));
+    *value = node!({"CastSpell":filter});
 }

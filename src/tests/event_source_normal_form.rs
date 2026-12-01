@@ -8,8 +8,8 @@ const OTHER_EVENT: &str =
     "Whenever a creature is dealt damage, put a +1/+1 counter on this creature.";
 
 fn context() -> Characteristics {
-    serde_json::from_value(
-        json!({"supertypes":[],"card_types":["Creature"],"subtypes":[],
+    crate::model::value::from_value(
+        node!({"supertypes":[],"card_types":["Creature"],"subtypes":[],
         "mana_cost":[],"color_indicator":[],"power_toughness":null,"loyalty":null,"defense":null}),
     )
     .unwrap()
@@ -33,7 +33,7 @@ fn an_event_subject_proved_to_be_the_source_keeps_both_print_paths() {
     let reading = read(ORIGINAL);
     let object = &reading.abilities[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
         ["placements"][0]["recipients"]["args"]["args"];
-    assert_eq!(object, &json!({"kind":"Source"}));
+    assert_eq!(object, &node!({"kind":"Source"}));
     let trail = engine()
         .card_key_of(NAME, &reading, &context(), ORIGINAL, true)
         .unwrap()
@@ -75,7 +75,7 @@ fn editing_the_event_does_not_redirect_counters_to_another_creature() {
     }
     let mut counterfactual = edited.abilities.clone();
     counterfactual[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["placements"]
-        [0]["recipients"]["args"]["args"] = json!({"kind":"EventSubject"});
+        [0]["recipients"]["args"]["args"] = node!({"kind":"EventSubject"});
     validate_abilities(&counterfactual).unwrap();
     assert_ne!(
         canonical_abilities(&counterfactual).unwrap(),

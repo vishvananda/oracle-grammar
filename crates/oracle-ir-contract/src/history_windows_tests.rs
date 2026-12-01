@@ -20,18 +20,18 @@ fn history(window: HistoryWindow) -> Operand {
 fn named_last_turn_keeps_the_actor_and_survives_both_codecs() {
     let value = history(HistoryWindow::LastTurnOf(PlayerRef::AbilityController));
     validate::operand(&value).unwrap();
-    let json = serde_json::to_value(&value).unwrap();
-    let decoded: Operand = serde_json::from_value(json.clone()).unwrap();
+    let json = crate::value::to_value(&value).unwrap();
+    let decoded: Operand = crate::value::from_value(&json).unwrap();
     validate::operand(&decoded).unwrap();
-    assert_eq!(serde_json::to_value(decoded).unwrap(), json);
+    assert_eq!(crate::value::to_value(decoded).unwrap(), json);
     let bytes = bincode::encode_to_vec(&value, bincode::config::standard()).unwrap();
     let (decoded, used): (Operand, usize) =
         bincode::decode_from_slice(&bytes, bincode::config::standard()).unwrap();
     assert_eq!(used, bytes.len());
-    assert_eq!(serde_json::to_value(decoded).unwrap(), json);
+    assert_eq!(crate::value::to_value(decoded).unwrap(), json);
     assert_ne!(
         json,
-        serde_json::to_value(history(HistoryWindow::LastTurn)).unwrap()
+        crate::value::to_value(history(HistoryWindow::LastTurn)).unwrap()
     );
 }
 
@@ -76,7 +76,7 @@ fn the_new_window_preserves_existing_wire_tags_and_storage_bound() {
 
 #[test]
 fn schema_190_migrates_identically_but_cannot_smuggle_in_the_new_variant() {
-    let packet: serde_json::Value =
+    let packet: crate::value::Value =
         serde_json::from_str(include_str!("fixtures/extraction-190.json")).unwrap();
     let source = &packet["records"][0]["card"];
     let mapped = migrate::mapped_read_json(&source.to_string()).unwrap();

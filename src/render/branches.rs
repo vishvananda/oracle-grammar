@@ -114,10 +114,10 @@ mod tests {
     use super::*;
     use crate::derivation::{Kid, Rope};
     use crate::grammar::Rule;
+    use crate::model::value::node;
     use crate::render::Renderer;
     use crate::style::Model;
     use crate::tokens::Token;
-    use serde_json::json;
     use std::rc::Rc;
 
     fn grammar() -> Grammar {
@@ -136,7 +136,7 @@ mod tests {
                 sem: if name.ends_with("alias") {
                     None
                 } else {
-                    Some(Pattern::Value(json!(null)))
+                    Some(Pattern::Value(node!(null)))
                 },
                 ty: Some(Ty::Named(ty.into())),
                 prefer: vec![],
@@ -227,7 +227,7 @@ mod tests {
     }
     #[test]
     fn actual_full_phoenix_native_prints_and_reparses_without_spelling_key() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        let fixture: crate::model::value::Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/additional-graveyard-trigger-native.json"
         ))
         .unwrap();
@@ -246,7 +246,7 @@ mod tests {
         let name = c["name"].as_str().unwrap();
         let got = engine.parse(name, c["text"].as_str().unwrap()).unwrap();
         assert!(got.readings.contains(&expected));
-        let types: Vec<String> = serde_json::from_value(c["types"].clone()).unwrap();
+        let types: Vec<String> = crate::model::value::from_value(&c["types"]).unwrap();
         let printed = engine
             .print_keyed(name, &expected, &types, &[])
             .unwrap()

@@ -1,12 +1,12 @@
 //! Bounded, scoped additions to the standard grammar vocabulary.
 use crate::grammar::{Alternative, Grammar, Rule, RuleId, Sym, fingerprint};
+use crate::model::value::{Value, node};
 use crate::model::{
     ir_schema::Ty,
     mtg_types::{CustomSubtype, SubType, SubtypeDomain},
 };
 use crate::pattern::Pattern;
 use serde::Deserialize;
-use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -184,7 +184,7 @@ impl CustomVocabulary {
                 &["counter_name"],
                 name,
                 "CounterKind",
-                json!({"Named": {"Custom": name}}),
+                node!({"Named": {"Custom": name}}),
             )?;
             source.push_str(&format!("{name:?}\n"));
         }
@@ -201,7 +201,7 @@ impl CustomVocabulary {
 fn add_subtype(grammar: &mut Grammar, entry: &SubtypeEntry) -> Result<(), String> {
     let singular = &entry.identity.name;
     let creature = entry.identity.domain == SubtypeDomain::Creature;
-    let value = json!({"kind": "Subtype", "args": SubType::Custom(entry.identity.clone())});
+    let value = node!({"kind": "Subtype", "args": SubType::Custom(entry.identity.clone())});
     let hubs: &[_] = if creature {
         &["subtype", "creature_subtype"]
     } else {
@@ -237,7 +237,7 @@ fn add_subtype(grammar: &mut Grammar, entry: &SubtypeEntry) -> Result<(), String
         &["subtype_negated"],
         &format!("non-{singular}"),
         "ObjectFilter",
-        json!({"kind": "Not", "args": value}),
+        node!({"kind": "Not", "args": value}),
     )
 }
 

@@ -1,7 +1,7 @@
 //! Audit the same enumerated texts while sharing an already verified default print.
 use super::{Engine, canonical_abilities};
+use crate::model::value::Value;
 use crate::render::FaceMemo;
-use serde_json::Value;
 
 type RoundTrip = (u64, Vec<String>);
 

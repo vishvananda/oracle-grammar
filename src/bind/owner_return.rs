@@ -1,7 +1,7 @@
 //! An explicit owner possessive introduces that owner for following player words.
 use super::{Scope, Step, at_path, symbol_name};
 use crate::model::ir::{ObjectRef, PlayerRef};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn remember(
     node: &Value,
@@ -29,14 +29,14 @@ pub(super) fn remember(
     for (target, slot) in introductions {
         if let Some(relative) = target.strip_prefix(operand.as_slice()) {
             let value = at_path(&mut plain, relative).ok_or("owner return target projection")?;
-            *value = json!(scope.target_base + slot);
+            *value = node!(scope.target_base + slot);
         }
     }
     match scalar(&plain, 0)? {
         Some(object) => {
             scope
                 .players
-                .push(json!(PlayerRef::OwnerOf(Box::new(object.clone()))));
+                .push(node!(PlayerRef::OwnerOf(Box::new(object.clone()))));
             super::controller_role::preserve_same_object_owner(scope, &object);
             scope.ambiguous_owner = None;
         }
@@ -58,7 +58,7 @@ fn scalar(objects: &Value, depth: usize) -> Result<Option<ObjectRef>, String> {
         None => {}
     }
     match objects["kind"].as_str() {
-        Some("One") => serde_json::from_value(objects["args"].clone())
+        Some("One") => crate::model::value::from_value(&objects["args"])
             .map(Some)
             .map_err(|why| format!("owner return object: {why}")),
         Some("InZone") => scalar(&objects["args"]["objects"], depth + 1),
@@ -83,7 +83,7 @@ mod tests {
         assert_eq!(parsed.readings.len(), 1);
         assert_eq!(
             parsed.readings[0][0]["args"]["body"]["instructions"][1]["args"]["operation"]["args"]["players"],
-            json!({"kind":"One","args":{"kind":"OwnerOf","args":{
+            node!({"kind":"One","args":{"kind":"OwnerOf","args":{
                 "kind":"Target","args":{"slot":0,"index":0}}}})
         );
     }
@@ -91,14 +91,14 @@ mod tests {
     #[test]
     fn plural_owners_do_not_select_a_player_but_a_later_target_can() {
         let mut scope = Scope::default();
-        scope.players.push(json!({"kind":"AbilityController"}));
-        let operation = json!({"kind":"Move","args":{"objects":{"kind":"Targets","args":0},
+        scope.players.push(node!({"kind":"AbilityController"}));
+        let operation = node!({"kind":"Move","args":{"objects":{"kind":"Targets","args":0},
             "destination":{"OwnersHand":{"counters":[],"states":[]}},"qualifiers":[]}});
-        remember(&json!({"args":[operation]}), &mut scope, &[], &[]).unwrap();
+        remember(&node!({"args":[operation]}), &mut scope, &[], &[]).unwrap();
         assert!(scope.player().is_none());
         scope
             .players
-            .push(json!({"kind":"Target","args":{"slot":1,"index":0}}));
+            .push(node!({"kind":"Target","args":{"slot":1,"index":0}}));
         assert_eq!(scope.player(), scope.players.last().cloned());
     }
 
@@ -110,11 +110,11 @@ mod tests {
         let items = &parsed.readings[0][0]["args"]["body"]["instructions"];
         assert_eq!(
             items[1]["args"]["operation"]["args"]["players"],
-            json!({"kind":"One","args":{"kind":"AbilityController"}})
+            node!({"kind":"One","args":{"kind":"AbilityController"}})
         );
         assert_eq!(
             items[2]["args"]["operation"]["args"]["players"],
-            json!({"kind":"One","args":{"kind":"ControllerOf","args":{
+            node!({"kind":"One","args":{"kind":"ControllerOf","args":{
                 "kind":"Target","args":{"slot":0,"index":0}}}})
         );
     }

@@ -1,5 +1,5 @@
 //! One vocabulary for card code, block labels and toolbox discovery.
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 pub fn action_name(wire: &str) -> &str {
     match wire {
         "Draw" => "DrawCards",
@@ -134,7 +134,7 @@ pub fn reference_wire<'a>(ty: &str, name: &'a str) -> &'a str {
     }
 }
 pub fn references() -> Value {
-    json!({"PlayerRef":{"EventSubject":"EventPlayer"},"ObjectRef":{"EventSubject":"EventObject","AbilityHolder":"AbilityHolder","GrantingObject":"GrantingObject"}})
+    node!({"PlayerRef":{"EventSubject":"EventPlayer"},"ObjectRef":{"EventSubject":"EventObject","AbilityHolder":"AbilityHolder","GrantingObject":"GrantingObject"}})
 }
 pub fn label(name: &str) -> String {
     let mut out = String::new();
@@ -152,7 +152,7 @@ pub fn action(wire: &str) -> Value {
         category,
         "Sequence & batches" | "Iteration & repetition" | "Local selections" | "Results & receipts"
     );
-    json!({"name":action_name(wire),"label":label(action_name(wire)),"category":category,"control":control})
+    node!({"name":action_name(wire),"label":label(action_name(wire)),"category":category,"control":control})
 }
 /// Specific keyword starters use the same topic names as ordinary actions.
 pub fn keyword_action(wire: &str, each: bool) -> Value {
@@ -200,7 +200,7 @@ pub fn keyword_action(wire: &str, each: bool) -> Value {
     } else {
         label(wire)
     };
-    json!({"name":wire,"label":label,"category":category})
+    node!({"name":wire,"label":label,"category":category})
 }
 /// Instruction discovery shares the action families without conflating their
 /// execution boundaries. Labels describe a constructor, not a wire rename.
@@ -219,7 +219,7 @@ pub fn instruction(wire: &str) -> Value {
         ),
         _ => (wire, "Instructions"),
     };
-    json!({"name":wire,"label":label,"category":category})
+    node!({"name":wire,"label":label,"category":category})
 }
 pub fn field(owner: &str, name: &str) -> String {
     match (owner, name) {

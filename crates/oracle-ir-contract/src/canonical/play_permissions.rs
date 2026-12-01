@@ -1,7 +1,7 @@
 //! A permission to play a set of cards includes both spells and lands.
 use super::{trace, walk::lossless};
 use crate::ir::Operation;
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 fn permission(change: &Value) -> Option<&Value> {
     (change["kind"] == "PlayerRule")
@@ -24,9 +24,9 @@ pub(super) fn join(effect: &mut Value, tracing: bool) {
     if !matches!(
         pair,
         (Some("PlayLand"), Some("CastSpell")) | (Some("CastSpell"), Some("PlayLand"))
-    ) || land["origins"] != json!(["Exile"])
-        || spell["origins"] != json!(["Exile"])
-        || land["filter"] != json!({"kind":"Any"})
+    ) || land["origins"] != node!(["Exile"])
+        || spell["origins"] != node!(["Exile"])
+        || land["filter"] != node!({"kind":"Any"})
         || spell["filter"] != land["filter"]
         || land["cards"]["kind"] != "Transition"
         || land["cards"]["args"]["phase"] != "After"
@@ -37,7 +37,7 @@ pub(super) fn join(effect: &mut Value, tracing: bool) {
     }
     let mut play = first.clone();
     let joined = &mut play["args"]["PlayPermission"];
-    joined["action"] = json!("Either");
+    joined["action"] = node!("Either");
     trace::merge(&mut joined["cards"], &spell["cards"]);
-    effect["args"]["changes"] = json!([play]);
+    effect["args"]["changes"] = node!([play]);
 }

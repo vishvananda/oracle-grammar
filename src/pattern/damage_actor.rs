@@ -1,7 +1,7 @@
 //! A private inverse view carries leading-amount context to the literal stat.
 //! It retains the actual Granter operand; ordinary pronoun eligibility is unchanged.
 use super::{Bindings, Pattern};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 const VIEW: &str = "leading_damage_actor_stat_view";
 
@@ -13,7 +13,7 @@ fn bare_granter(value: &Value) -> bool {
     value.as_object().is_some_and(|v| v.len() == 2)
         && value["kind"] == "ObjectProperty"
         && value["args"].as_object().is_some_and(|v| v.len() == 3)
-        && value["args"]["object"] == json!({"kind":"GrantingObject"})
+        && value["args"]["object"] == node!({"kind":"GrantingObject"})
         && matches!(
             value["args"]["property"].as_str(),
             Some("Power" | "Toughness")
@@ -36,7 +36,7 @@ pub(super) fn leading<'p, 'v>(
     {
         // The declared Expr hole has exactly one binding for this constant-size
         // view. No candidate truncation or arbitrary expression walk is needed.
-        let marked = json!({"$sym":VIEW,"args":[value]});
+        let marked = node!({"$sym":VIEW,"args":[value]});
         found.extend(inner.unify_made(&marked, &bindings));
     }
     found
@@ -113,12 +113,12 @@ mod tests {
     use crate::model::ir_schema::Ty;
 
     fn property(stat: &str) -> Value {
-        json!({"kind":"ObjectProperty","args":{"object":{"kind":"GrantingObject"},
+        node!({"kind":"ObjectProperty","args":{"object":{"kind":"GrantingObject"},
             "property":stat,"information":"CurrentOrLastKnown"}})
     }
     fn pattern() -> Pattern {
         Pattern::Object(vec![
-            ("kind".into(), Pattern::Value(json!("ObjectProperty"))),
+            ("kind".into(), Pattern::Value(node!("ObjectProperty"))),
             (
                 "args".into(),
                 Pattern::Object(vec![
@@ -150,8 +150,8 @@ mod tests {
             assert_eq!(view["args"][0], value);
             let found = literal(&literal_pattern, view, Bindings::new());
             assert_eq!(found.len(), 1);
-            assert_eq!(found[0].get("stat"), Some(&json!(stat)));
-            assert_eq!(found[0].get("timing"), Some(&json!("CurrentOrLastKnown")));
+            assert_eq!(found[0].get("stat"), Some(&node!(stat)));
+            assert_eq!(found[0].get("timing"), Some(&node!("CurrentOrLastKnown")));
         }
     }
 
@@ -163,19 +163,19 @@ mod tests {
         {
             parts[0].1 = Pattern::Symbol("named_object".into(), vec![]);
         }
-        let marked = json!({"$sym":VIEW,"args":[property("Power")]});
+        let marked = node!({"$sym":VIEW,"args":[property("Power")]});
         assert!(literal(&[explicit], &marked, Bindings::new()).is_empty());
         for field in ["property", "information"] {
             let mut actual = property("Power");
-            actual["args"][field] = json!("foreign");
-            let marked = json!({"$sym":VIEW,"args":[actual]});
+            actual["args"][field] = node!("foreign");
+            let marked = node!({"$sym":VIEW,"args":[actual]});
             assert!(literal(&[pattern()], &marked, Bindings::new()).is_empty());
         }
         let mut fixed = pattern();
         if let Pattern::Object(fields) = &mut fixed
             && let Pattern::Object(parts) = &mut fields[1].1
         {
-            parts[1].1 = Pattern::Value(json!("Toughness"));
+            parts[1].1 = Pattern::Value(node!("Toughness"));
         }
         assert!(literal(&[fixed], &marked, Bindings::new()).is_empty());
     }
@@ -184,10 +184,10 @@ mod tests {
     fn composites_and_foreign_metadata_are_never_actor_stat_views() {
         let hole = [Pattern::Hole("value".into(), Ty::Named("Expr".into()))];
         let composite =
-            json!({"kind":"Add","args":[property("Power"),{"kind":"Constant","args":1}]});
+            node!({"kind":"Add","args":[property("Power"),{"kind":"Constant","args":1}]});
         let found = leading(&hole, &composite, Bindings::new());
         assert_eq!(found[0].get("value"), Some(&composite));
-        let foreign = json!({"$sym":"foreign","args":[property("Power")]});
+        let foreign = node!({"$sym":"foreign","args":[property("Power")]});
         assert!(literal(&[pattern()], &foreign, Bindings::new()).is_empty());
     }
     #[test]

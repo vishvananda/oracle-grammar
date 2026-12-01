@@ -4,7 +4,7 @@ use super::{
     walk::{Visit, Walker},
 };
 use crate::ir_schema::{Schema, Ty};
-use serde_json::{Value, json};
+use crate::value::{Value, node};
 
 // Context lifting is optional; exhaustion retains the explicit branches.
 const MAX_LIFT_WORK: usize = 8192;
@@ -51,7 +51,7 @@ impl Visit for Lift<'_> {
             && value.as_object().is_some_and(|fields| fields.len() == 1)
             && value["kind"] == "Source"
         {
-            *value = json!({"kind":"EventSubject"});
+            *value = node!({"kind":"EventSubject"});
         }
         self.closures -= usize::from(closure(value, ty));
         self.events -= usize::from(
@@ -133,17 +133,17 @@ fn departure_return(ability: &mut Value, zone: &str) -> bool {
     let destination = if optional { "Library" } else { "OwnersHand" };
     if operation["kind"] != "Move"
         || operation["args"]["destination"].get(destination).is_none()
-        || operation["args"]["qualifiers"] != json!([])
+        || operation["args"]["qualifiers"] != node!([])
     {
         return false;
     }
     let objects = &mut operation["args"]["objects"];
-    let direct = json!({"kind":"One","args":{"kind":"EventDestination"}});
+    let direct = node!({"kind":"One","args":{"kind":"EventDestination"}});
     if *objects == direct {
         return true;
     }
     if *objects
-        != json!({"kind":"One","args":{"kind":"Query","args":{
+        != node!({"kind":"One","args":{"kind":"Query","args":{
             "objects":{"kind":"InZone","args":{"objects":direct,"zone":zone}},"index":0
         }}})
     {
@@ -259,7 +259,7 @@ pub(super) fn merge(items: &mut Vec<Value>, schema: &Schema, tracing: bool) {
             }
             let mut events = trigger_events(last);
             events.extend(trigger_events(&item));
-            last["args"]["event"] = json!({ "AnyOf": events });
+            last["args"]["event"] = node!({ "AnyOf": events });
         } else {
             merged.push(item);
         }
@@ -267,7 +267,7 @@ pub(super) fn merge(items: &mut Vec<Value>, schema: &Schema, tracing: bool) {
     for item in merged.iter_mut().filter(|item| item["kind"] == "Triggered") {
         if let Some(Value::Array(events)) = item["args"]["event"].get_mut("AnyOf") {
             super::events::join_fixed_face_up(events, tracing);
-            events.sort_by_key(|event| trace::key(event, tracing));
+            events.sort_by(|a, b| trace::compare(a, b, tracing));
         }
     }
     *items = merged;
@@ -282,7 +282,7 @@ pub(super) fn single(value: &mut Value, tracing: bool) {
         return;
     };
     let events = [first, second].map(|event| {
-        json!({
+        node!({
             "kind":"Triggered", "args":{"event":event}
         })
     });

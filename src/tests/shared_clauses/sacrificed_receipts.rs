@@ -16,7 +16,7 @@ fn family(name: &str) -> Value {
 fn properties(value: &mut Value, edit: &mut dyn FnMut(&mut Value)) {
     match value {
         Value::Object(fields) => {
-            if fields.get("kind") == Some(&json!("ObjectProperty")) {
+            if fields.get("kind") == Some(&node!("ObjectProperty")) {
                 edit(value);
                 return;
             }
@@ -37,7 +37,7 @@ fn reflexive_and_paid_receipts_print_an_edited_property() {
         let mut frame = family(name);
         properties(&mut frame, &mut |property| {
             assert_eq!(property["args"]["property"], from, "{name}");
-            property["args"]["property"] = json!(to);
+            property["args"]["property"] = node!(to);
         });
         let text = printed(&frame);
         assert!(text.contains(&to.to_lowercase()), "{text}");
@@ -50,13 +50,13 @@ fn a_paid_receipt_keeps_its_resolution_payment_and_reflexive_its_transition() {
     visit(&family("Flinging Hunter"), "Query", &mut reflexive);
     assert_eq!(
         reflexive[0]["objects"],
-        json!({"kind":"Transition","args":{"result":0,"phase":"Before"}})
+        node!({"kind":"Transition","args":{"result":0,"phase":"Before"}})
     );
     let mut paid = Vec::new();
     visit(&family("Scrap Diviner"), "Query", &mut paid);
     assert_eq!(
         paid[0]["objects"]["args"]["payment"],
-        json!({"Resolution":0})
+        node!({"Resolution":0})
     );
 }
 

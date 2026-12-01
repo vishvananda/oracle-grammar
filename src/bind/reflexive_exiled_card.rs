@@ -3,16 +3,16 @@
 //! card." The reflexive trigger's "the exiled card" is the one card its performed
 //! action exiled, that move's receipt, not every card exiled with the source. Binding
 //! names the receipt; the surface restores the linked spelling for the printer.
+use crate::model::value::{Value, node};
 use crate::traverse::{Visit, rewrite};
-use serde_json::{Value, json};
 
 fn linked() -> Value {
-    json!({"kind":"Query","args":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Exile"},
+    node!({"kind":"Query","args":{"objects":{"kind":"Zone","args":{"scope":{"Shared":"Exile"},
         "kind":"Card","filter":{"kind":"ExiledWith","args":{"kind":"Source"}}}},"index":0}})
 }
 
 fn receipt(moved: u64) -> Value {
-    json!({"kind":"Result","args":{"result":moved,"phase":"After","index":0}})
+    node!({"kind":"Result","args":{"result":moved,"phase":"After","index":0}})
 }
 
 fn effect(instruction: &Value, result: u64) -> Option<&Value> {
@@ -38,14 +38,14 @@ fn exiles_one(before: &[Value], moved: u64) -> bool {
     else {
         return false;
     };
-    let one = json!({"kind":"Constant","args":1});
+    let one = node!({"kind":"Constant","args":1});
     before
         .iter()
         .find_map(|i| effect(i, chosen))
         .is_some_and(|choice| {
             let count = &choice["args"]["count"];
             choice["kind"] == "ChooseObjects"
-                && (count == &json!({"AsManyAsCan": one}) || count == &json!({"Exactly": one}))
+                && (count == &node!({"AsManyAsCan": one}) || count == &node!({"Exactly": one}))
         })
 }
 
@@ -100,8 +100,8 @@ mod tests {
     use super::*;
 
     fn reflexive(reference: Value) -> Value {
-        let one = json!({"kind":"Constant","args":1});
-        json!({"kind":"Triggered","args":{"body":{"instructions":[
+        let one = node!({"kind":"Constant","args":1});
+        node!({"kind":"Triggered","args":{"body":{"instructions":[
             {"kind":"Effect","args":{"result":0,"operation":{"kind":"ChooseObjects","args":{
                 "count":{"AsManyAsCan":one}}}}},
             {"kind":"Effect","args":{"result":1,"operation":{"kind":"Move","args":{
@@ -126,7 +126,7 @@ mod tests {
     fn a_many_card_exile_keeps_the_linked_cards() {
         let mut ability = reflexive(linked());
         ability["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["count"] =
-            json!({"AsManyAsCan":{"kind":"Constant","args":2}});
+            node!({"AsManyAsCan":{"kind":"Constant","args":2}});
         assert!(!lower(&mut ability));
     }
 }

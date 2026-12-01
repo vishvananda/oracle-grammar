@@ -1,8 +1,8 @@
 //! Entry X and independent ability definitions are distinct lexical values.
 use super::{ability_kind, events, holder, payments};
 use crate::model::ir::EventSpec;
+use crate::model::value::{Value, node};
 use crate::traverse::{Boundary, Visit, boundary, rewrite};
-use serde_json::{Value, json};
 
 pub(super) fn entry(mut ability: &Value) -> bool {
     while matches!(ability_kind(ability), Some("Scoped" | "WithPresentation")) {
@@ -90,7 +90,7 @@ pub(super) fn activation(ability: &Value) -> bool {
     if crate::functions::branch_bounds(event).is_err() {
         return false;
     }
-    serde_json::from_value::<EventSpec>(event.clone())
+    crate::model::value::from_value::<EventSpec>(&event)
         .is_ok_and(|event| crate::model::semantics::event_bindings(&event).activation_x)
 }
 
@@ -138,7 +138,7 @@ fn cast_spell_counter_amount(ability: &mut Value) {
         && recipients["args"]["args"]["kind"] == "Source"
         && crate::functions::is_x(&placement["amount"])
     {
-        placement["amount"] = json!({"kind":"ObjectProperty","args":{
+        placement["amount"] = node!({"kind":"ObjectProperty","args":{
             "object":{"kind":"EventSubject"}, "property":"SpellX", "information":"CurrentOrLastKnown"
         }});
     }
@@ -156,8 +156,8 @@ pub(super) fn subject_x_surface(ability: &Value) -> Option<Value> {
     if ability_kind(ability) != Some("Triggered") || !entry(ability) {
         return None;
     }
-    let subject_x = json!({"kind": "CastX", "args": {"kind": "EventSubject"}});
-    let source_x = json!({"kind": "CastX", "args": {"kind": "Source"}});
+    let subject_x = node!({"kind": "CastX", "args": {"kind": "EventSubject"}});
+    let source_x = node!({"kind": "CastX", "args": {"kind": "Source"}});
     let mut view = ability.clone();
     let mut changed = false;
     for part in ["announcement", "body"] {
@@ -222,8 +222,8 @@ struct Context {
 fn number(origin: Origin) -> Option<Value> {
     match origin {
         Origin::Unbound => None,
-        Origin::Cast => Some(json!({"kind":"CastX", "args":{"kind":"Source"}})),
-        Origin::Gained => Some(json!({"kind":"Constant", "args":0})),
+        Origin::Cast => Some(node!({"kind":"CastX", "args":{"kind":"Source"}})),
+        Origin::Gained => Some(node!({"kind":"Constant", "args":0})),
     }
 }
 
@@ -262,11 +262,11 @@ fn walk(value: &mut Value, mut context: Context, inverse: bool) -> Result<(), St
     }
     if context.activation_x {
         if !inverse && crate::functions::is_x(value) {
-            *value = json!({"kind":"EventActivationX"});
+            *value = node!({"kind":"EventActivationX"});
             return Ok(());
         }
-        if inverse && *value == json!({"kind":"EventActivationX"}) {
-            *value = json!({"kind":"AnnouncedX"});
+        if inverse && *value == node!({"kind":"EventActivationX"}) {
+            *value = node!({"kind":"AnnouncedX"});
             return Ok(());
         }
     }
@@ -281,9 +281,9 @@ fn walk(value: &mut Value, mut context: Context, inverse: bool) -> Result<(), St
     }
     if inverse
         && matches!(context.origin, Origin::Cast)
-        && *value == json!({"kind":"CastX", "args":{"kind":"Source"}})
+        && *value == node!({"kind":"CastX", "args":{"kind":"Source"}})
     {
-        *value = json!({"kind":"AnnouncedX"});
+        *value = node!({"kind":"AnnouncedX"});
         return Ok(());
     }
     // Announced-cost readings spend an inherited value. Chosen payment costs
@@ -298,24 +298,24 @@ fn walk(value: &mut Value, mut context: Context, inverse: bool) -> Result<(), St
                 .iter()
                 .map(|symbol| {
                     if symbol == "X" {
-                        json!({"Generic":0})
+                        node!({"Generic":0})
                     } else {
                         symbol.clone()
                     }
                 })
                 .collect();
-            json!({"Mana":mana})
+            node!({"Mana":mana})
         } else {
-            json!({"ManaWithX":{"mana":mana,"x":number}})
+            node!({"ManaWithX":{"mana":mana,"x":number}})
         };
         return Ok(());
     }
     if inverse
         && let Some(part) = value.get("ManaWithX")
         && matches!(context.origin, Origin::Cast)
-        && part["x"] == json!({"kind":"CastX", "args":{"kind":"Source"}})
+        && part["x"] == node!({"kind":"CastX", "args":{"kind":"Source"}})
     {
-        *value = json!({"Mana":part["mana"]});
+        *value = node!({"Mana":part["mana"]});
         return Ok(());
     }
     let grant = matches!(ability_kind(value), Some("GrantAbility"));
@@ -357,11 +357,11 @@ mod cycling_tests {
     use super::*;
 
     fn cycling() -> Value {
-        json!({"Discard":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
+        node!({"Discard":{"players":{"kind":"One","args":{"kind":"AbilityController"}},
             "cards":{"kind":"Any"},"source_only":true,"kind":"Cycling","grouping":"Card"}})
     }
     fn trigger(event: Value) -> Value {
-        json!({"kind":"Triggered","args":{"event":event,
+        node!({"kind":"Triggered","args":{"event":event,
             "announcement":{"targets":[{"count":{"UpTo":{"kind":"AnnouncedX"}}}]},
             "body":{"amount":{"kind":"AnnouncedX"},"local":{"kind":"BoundValue","args":7},
                 "holder":{"kind":"Source"},"creator":{"kind":"GrantingObject"}}}})
@@ -371,21 +371,21 @@ mod cycling_tests {
     fn typed_cycling_event_owns_announcement_filter_and_body_values() {
         let mut value = trigger(cycling());
         value["args"]["announcement"]["filter"] =
-            json!({"kind":"ManaValue","args":{"value":{"kind":"AnnouncedX"}}});
+            node!({"kind":"ManaValue","args":{"value":{"kind":"AnnouncedX"}}});
         let original = value.clone();
         assert!(activation(&value));
         bind(&mut value).unwrap();
         assert_eq!(
             value["args"]["announcement"]["targets"][0]["count"]["UpTo"],
-            json!({"kind":"EventActivationX"})
+            node!({"kind":"EventActivationX"})
         );
         assert_eq!(
             value["args"]["announcement"]["filter"]["args"]["value"],
-            json!({"kind":"EventActivationX"})
+            node!({"kind":"EventActivationX"})
         );
         assert_eq!(
             value["args"]["body"]["amount"],
-            json!({"kind":"EventActivationX"})
+            node!({"kind":"EventActivationX"})
         );
         assert_eq!(
             value["args"]["body"]["local"],
@@ -406,20 +406,20 @@ mod cycling_tests {
     #[test]
     fn ordinary_discard_and_mixed_event_alternatives_do_not_own_activation_x() {
         let mut discard = cycling();
-        discard["Discard"]["kind"] = json!("Any");
-        for event in [discard.clone(), json!({"AnyOf":[cycling(),discard]})] {
+        discard["Discard"]["kind"] = node!("Any");
+        for event in [discard.clone(), node!({"AnyOf":[cycling(),discard]})] {
             let mut value = trigger(event);
             let old = value.clone();
             assert!(!activation(&value));
             bind(&mut value).unwrap();
             assert_eq!(value, old);
         }
-        let mut value = trigger(json!({"FirstEachTurn":cycling()}));
+        let mut value = trigger(node!({"FirstEachTurn":cycling()}));
         assert!(activation(&value));
         bind(&mut value).unwrap();
         assert_eq!(
             value["args"]["body"]["amount"],
-            json!({"kind":"EventActivationX"})
+            node!({"kind":"EventActivationX"})
         );
     }
 
@@ -436,46 +436,46 @@ mod cycling_tests {
             "CreateReplacement",
         ] {
             let mut value = trigger(cycling());
-            value["args"]["body"]["child"] = json!({"kind":kind,"args":{
+            value["args"]["body"]["child"] = node!({"kind":kind,"args":{
                 "cost":{"parts":[{"Mana":["X"]}]},"amount":{"kind":"AnnouncedX"}
             }});
             bind(&mut value).unwrap();
             assert_eq!(
                 value["args"]["body"]["amount"],
-                json!({"kind":"EventActivationX"})
+                node!({"kind":"EventActivationX"})
             );
             assert_eq!(
                 value["args"]["body"]["child"]["args"]["amount"],
-                json!({"kind":"AnnouncedX"}),
+                node!({"kind":"AnnouncedX"}),
                 "{kind}"
             );
             assert_eq!(
                 value["args"]["body"]["child"]["args"]["cost"]["parts"],
-                json!([{"Mana":["X"]}])
+                node!([{"Mana":["X"]}])
             );
         }
     }
 
     #[test]
     fn gained_cycling_trigger_establishes_its_own_event_but_token_abilities_do_not_inherit_it() {
-        let mut gained = json!({"kind":"GrantAbility","args":trigger(cycling())});
+        let mut gained = node!({"kind":"GrantAbility","args":trigger(cycling())});
         bind(&mut gained).unwrap();
         assert_eq!(
             gained["args"]["args"]["body"]["amount"],
-            json!({"kind":"EventActivationX"})
+            node!({"kind":"EventActivationX"})
         );
         let mut value = trigger(cycling());
-        value["args"]["body"]["token"] = json!({"Defined":{"power_toughness":[{"kind":"AnnouncedX"},{"kind":"AnnouncedX"}],
+        value["args"]["body"]["token"] = node!({"Defined":{"power_toughness":[{"kind":"AnnouncedX"},{"kind":"AnnouncedX"}],
             "abilities":[{"kind":"Activated","args":{"cost":{"parts":[{"Mana":["X"]}]},"amount":{"kind":"AnnouncedX"}}}]}});
         bind(&mut value).unwrap();
         let defined = &value["args"]["body"]["token"]["Defined"];
         assert_eq!(
             defined["power_toughness"],
-            json!([{"kind":"EventActivationX"},{"kind":"EventActivationX"}])
+            node!([{"kind":"EventActivationX"},{"kind":"EventActivationX"}])
         );
         assert_eq!(
             defined["abilities"][0]["args"]["amount"],
-            json!({"kind":"AnnouncedX"})
+            node!({"kind":"AnnouncedX"})
         );
     }
 
@@ -483,11 +483,11 @@ mod cycling_tests {
     fn activation_proof_and_owned_transform_are_bounded() {
         let mut event = cycling();
         for _ in 0..130 {
-            event = json!({"FirstEachTurn":event});
+            event = node!({"FirstEachTurn":event});
         }
         assert!(!activation(&trigger(event)));
         let mut value = trigger(cycling());
-        value["args"]["body"]["oversized"] = json!(vec![0; 16_384]);
+        value["args"]["body"]["oversized"] = node!(vec![0; 16_384]);
         assert!(bind(&mut value).is_err());
     }
 

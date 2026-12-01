@@ -1,9 +1,9 @@
 //! Printed Station boxes are source inputs, separate from unconditional characteristics.
 use super::{CardNote, CardReading, Characteristics, Engine, PrintedPowerToughness};
+use crate::model::value::{Value, node};
 use crate::parse::{Parser, RuleSet};
 use crate::tokens::{self, Names};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -152,7 +152,7 @@ impl Engine {
 
 pub(super) fn station_stage(ability: &Value) -> bool {
     ability["kind"] == "CounterStages"
-        && ability["args"]["counter"] == json!({"Named":"ChargeCounter"})
+        && ability["args"]["counter"] == node!({"Named":"ChargeCounter"})
 }
 
 pub(super) fn materialize(
@@ -237,14 +237,14 @@ pub(super) fn materialize(
                 declared.is_some_and(|b| row["minimum"].as_u64() == Some(u64::from(b.minimum)));
             if contextual && selected {
                 let b = declared.unwrap();
-                row["power_toughness"] = json!([b.power, b.toughness]);
-                row["animates"] = json!(true);
+                row["power_toughness"] = node!([b.power, b.toughness]);
+                row["animates"] = node!(true);
             } else if sole_stage {
                 let (power, toughness) = context
                     .and_then(|c| c.printed_power_toughness.values())
                     .ok_or("Station animation requires numeric printed P/T")?;
-                row["power_toughness"] = json!([power, toughness]);
-                row["animates"] = json!(true);
+                row["power_toughness"] = node!([power, toughness]);
+                row["animates"] = node!(true);
             }
             if !row["animates"].as_bool().unwrap_or(false) {
                 continue;
@@ -257,7 +257,7 @@ pub(super) fn materialize(
                 .printed_power_toughness
                 .values()
                 .ok_or("Station animation requires numeric printed P/T")?;
-            if row["power_toughness"] != json!([power, toughness])
+            if row["power_toughness"] != node!([power, toughness])
                 || declared.is_some() && !selected
             {
                 return Err("Station stage disagrees with current printed box".into());
@@ -290,7 +290,7 @@ pub(super) fn checked_surfaces(
     mut surfaces: Vec<Value>,
 ) -> Result<Vec<Value>, String> {
     if requires_context(&reading.abilities) {
-        let mut check = json!({"abilities":reading.abilities,"station":false});
+        let mut check = node!({"abilities":reading.abilities,"station":false});
         materialize(&mut check, context)?;
     }
     for note in &reading.notes {
@@ -306,7 +306,7 @@ pub(super) fn checked_surfaces(
         let s = &a["args"]["stages"][stage];
         if !station_stage(a)
             || s["animates"] != true
-            || s["power_toughness"] != json!([p, t])
+            || s["power_toughness"] != node!([p, t])
             || c.station_animation
                 .as_ref()
                 .is_some_and(|b| s["minimum"] != b.minimum || (b.power, b.toughness) != (p, t))
@@ -322,7 +322,7 @@ pub(super) fn checked_surfaces(
     {
         let mut explicit = surfaces.clone();
         for surface in &mut explicit {
-            surface["station_explicit"] = json!(true);
+            surface["station_explicit"] = node!(true);
         }
         surfaces.extend(explicit);
     }
@@ -336,9 +336,9 @@ pub(super) fn checked_surfaces(
             })
         });
         contextual.retain_mut(|surface| {
-            surface["station"] = json!(true);
+            surface["station"] = node!(true);
             if reminded {
-                surface["station_declaration"] = json!({"minimum":context.and_then(|c|c.station_animation.as_ref()).map(|b|b.minimum)});
+                surface["station_declaration"] = node!({"minimum":context.and_then(|c|c.station_animation.as_ref()).map(|b|b.minimum)});
             }
             reading.notes.iter().all(|note| {
                 let CardNote::StationPowerToughness { ability, stage } = *note else {
@@ -373,7 +373,7 @@ fn omit_station_box(surface: &mut Value, written_row: &Value) -> Option<()> {
         return None;
     }
     row["power_toughness"] = Value::Null;
-    row["animates"] = json!(false);
+    row["animates"] = node!(false);
     Some(())
 }
 

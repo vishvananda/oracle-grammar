@@ -16,7 +16,7 @@ fn that_player_is_the_one_attacked() {
     ] {
         let reading = compositional(text);
         let filter = reading[0]["args"]["announcement"]["targets"][0]["filter"].to_string();
-        let named = json!({"kind": "One", "args": {"kind": player}}).to_string();
+        let named = node!({"kind": "One", "args": {"kind": player}}).to_string();
         assert!(filter.contains(&named), "{text}: {filter}");
         assert_eq!(printed(&reading), text);
     }

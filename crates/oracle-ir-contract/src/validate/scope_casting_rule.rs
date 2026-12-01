@@ -44,8 +44,8 @@ impl<'a> Scope<'a> {
                             ..
                         }
                     ) || !matches!(leave_stack, Some(Destination::Exile))
-                        || serde_json::to_value(require).unwrap()
-                            != serde_json::to_value(expected).unwrap()
+                        || crate::value::to_value(require).unwrap()
+                            != crate::value::to_value(expected).unwrap()
                     {
                         return Err(format!(
                             "{keyword} requires graveyard permission, an instant/sorcery result, and its exile replacement"

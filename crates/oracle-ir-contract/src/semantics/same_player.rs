@@ -3,7 +3,8 @@ use super::*;
 /// Structural equality of typed references, without imposing Eq on the entire
 /// recursive query/expression language. This compares data, never source text.
 pub fn same_player(a: &PlayerRef, b: &PlayerRef) -> bool {
-    serde_json::to_value(a).expect("typed player") == serde_json::to_value(b).expect("typed player")
+    crate::value::to_value(a).expect("typed player")
+        == crate::value::to_value(b).expect("typed player")
 }
 
 pub fn shuffle_closes(library: &PlayerRef, players: &PlayerSet) -> bool {

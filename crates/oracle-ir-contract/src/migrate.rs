@@ -1,8 +1,8 @@
 //! Explicit upgrades for persisted normalized JSON. Source grammar flags are
 //! decoded only at this input boundary; current validated IR is fully typed.
 use crate::movement::legacy::{EntrySpec, EntryState};
+use crate::value::{Value, node};
 use crate::{ir::*, validate};
-use serde_json::{Value, json};
 mod api_names;
 mod coin_payloads;
 mod entry_payloads;
@@ -12,6 +12,7 @@ mod movement_payloads;
 mod number_tests;
 pub(crate) mod schema;
 mod typed;
+pub(crate) use typed::mapped_read_value;
 pub use typed::{MappedMigration, abilities_from_194, mapped_read_json};
 
 pub fn input_sites(
@@ -49,8 +50,8 @@ pub fn read_json(input: &str) -> Result<UnifiedCard, String> {
 }
 
 fn checked(value: Value) -> Result<UnifiedCard, String> {
-    let card: UnifiedCard = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-    if serde_json::to_value(&card).map_err(|e| e.to_string())? != value {
+    let card: UnifiedCard = crate::value::from_value(&value).map_err(|e| e.to_string())?;
+    if crate::value::to_value(&card).map_err(|e| e.to_string())? != value {
         return Err("unknown or missing IR fields during migration".into());
     }
     validate::unified(&card)?;

@@ -1,44 +1,44 @@
 //! A future trigger's subject is distinct from the creator's matched event.
+use crate::value::{Value, node};
 use crate::{canonical, ir::Ability, validate};
-use serde_json::{Value, json};
 
 fn spell_event() -> Value {
-    json!({"Spell":{"event":"Cast","players":{"kind":"One","args":{"kind":"AbilityController"}},"spells":{"kind":"Any"}}})
+    node!({"Spell":{"event":"Cast","players":{"kind":"One","args":{"kind":"AbilityController"}},"spells":{"kind":"Any"}}})
 }
 
 fn self_event() -> Value {
-    json!({"Object":{"event":"Attacks","objects":{"kind":"SameObject","args":{"kind":"Source"}}}})
+    node!({"Object":{"event":"Attacks","objects":{"kind":"SameObject","args":{"kind":"Source"}}}})
 }
 
 fn damage_event(subject: &str) -> Value {
-    json!({"Damage":{"source_kind":"Permanent","sources":{"kind":"Any"},
+    node!({"Damage":{"source_kind":"Permanent","sources":{"kind":"Any"},
         "recipients":{"Objects":{"kind":"Any"}},"kind":"Any",
         "grouping":"SourceRecipient","subject":subject}})
 }
 
 fn effect(result: u32, operation: Value) -> Value {
-    json!({"kind":"Effect","args":{"result":result,"operation":operation}})
+    node!({"kind":"Effect","args":{"result":result,"operation":operation}})
 }
 
 fn created(event: Value, instructions: Vec<Value>) -> Value {
-    json!({"kind":"CreateTrigger","args":{"event":event,"duration":"EndOfTurn",
+    node!({"kind":"CreateTrigger","args":{"event":event,"duration":"EndOfTurn",
         "announcement":{"targets":[],"modes":null},"once":true,"intervening_if":null,
         "body":{"instructions":instructions}}})
 }
 
 fn ability(event: Value, operation: Value) -> Value {
-    json!([{"kind":"Triggered","args":{"event":event,"limits":{"per_turn":null,"total":null},
+    node!([{"kind":"Triggered","args":{"event":event,"limits":{"per_turn":null,"total":null},
         "intervening_if":null,"announcement":{"targets":[],"modes":null},
         "body":{"instructions":[effect(2,operation)]}}}])
 }
 
 fn copy(object: Value) -> Value {
-    json!({"kind":"CopyOnStack","args":{"actor":{"kind":"One","args":{"kind":"AbilityController"}},
+    node!({"kind":"CopyOnStack","args":{"actor":{"kind":"One","args":{"kind":"AbilityController"}},
         "object":object,"times":{"kind":"Constant","args":1},"targets":"May","exceptions":[],"card":null}})
 }
 
 fn valid(value: &Value) -> bool {
-    let abilities: Vec<Ability> = serde_json::from_value(value.clone()).unwrap();
+    let abilities: Vec<Ability> = crate::value::from_value(value).unwrap();
     validate::abilities(&abilities).is_ok()
 }
 
@@ -48,14 +48,14 @@ fn future_spell_subject_is_not_the_creating_sources_own_subject() {
         self_event(),
         created(
             spell_event(),
-            vec![effect(0, copy(json!({"kind":"EventSubject"})))],
+            vec![effect(0, copy(node!({"kind":"EventSubject"})))],
         ),
     );
     assert!(valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
     let object = value.pointer("/0/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/object").unwrap();
-    assert_eq!(object, &json!({"kind":"EventSubject"}));
+    assert_eq!(object, &node!({"kind":"EventSubject"}));
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn a_new_event_never_repairs_an_invalid_creator_damage_role_read() {
         damage_event("Source"),
         created(
             spell_event(),
-            vec![effect(0, copy(json!({"kind":"Damage","args":"Source"})))],
+            vec![effect(0, copy(node!({"kind":"Damage","args":"Source"})))],
         ),
     );
     assert!(!valid(&value));
@@ -74,7 +74,7 @@ fn a_new_event_never_repairs_an_invalid_creator_damage_role_read() {
 
 #[test]
 fn the_new_damage_subject_uses_its_own_role() {
-    let reveal = json!({"kind":"Reveal","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Recipient"}}}});
+    let reveal = node!({"kind":"Reveal","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Recipient"}}}});
     let mut value = ability(
         damage_event("Source"),
         created(damage_event("Recipient"), vec![effect(0, reveal)]),
@@ -83,21 +83,21 @@ fn the_new_damage_subject_uses_its_own_role() {
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
     let object = value.pointer("/0/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/objects/args").unwrap();
-    assert_eq!(object, &json!({"kind":"EventSubject"}));
+    assert_eq!(object, &node!({"kind":"EventSubject"}));
 }
 
 #[test]
 fn nested_created_events_restore_the_enclosing_reference_frame() {
     let inner = created(
         spell_event(),
-        vec![effect(0, copy(json!({"kind":"EventSubject"})))],
+        vec![effect(0, copy(node!({"kind":"EventSubject"})))],
     );
     let mut value = ability(self_event(), created(self_event(), vec![effect(1, inner)]));
     assert!(valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
     let object = value.pointer("/0/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/object").unwrap();
-    assert_eq!(object, &json!({"kind":"EventSubject"}));
+    assert_eq!(object, &node!({"kind":"EventSubject"}));
     let once = value.clone();
     canonical::abilities(&mut value).unwrap();
     assert_eq!(value, once);
@@ -109,25 +109,25 @@ fn a_following_instruction_uses_the_creator_event_again() {
         damage_event("Source"),
         created(
             spell_event(),
-            vec![effect(0, copy(json!({"kind":"EventSubject"})))],
+            vec![effect(0, copy(node!({"kind":"EventSubject"})))],
         ),
     );
     value[0]["args"]["body"]["instructions"].as_array_mut().unwrap().push(effect(3,
-        json!({"kind":"Reveal","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Source"}}}})));
+        node!({"kind":"Reveal","args":{"objects":{"kind":"One","args":{"kind":"Damage","args":"Source"}}}})));
     assert!(valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
     assert_eq!(
         value.pointer("/0/args/body/instructions/1/args/operation/args/objects/args"),
-        Some(&json!({"kind":"EventSubject"}))
+        Some(&node!({"kind":"EventSubject"}))
     );
 }
 
 #[test]
 fn a_future_spell_does_not_inherit_the_creators_move_destination() {
-    let event = json!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},
+    let event = node!({"ZoneChange":{"objects":{"kind":"SameObject","args":{"kind":"Source"}},
         "from":"Battlefield","to":"Exile"}});
-    let object = json!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
+    let object = node!({"kind":"Query","args":{"objects":{"kind":"InZone","args":{
         "objects":{"kind":"One","args":{"kind":"EventDestination"}},"zone":"Exile"}},"index":0}});
     let mut value = ability(
         event,
@@ -135,7 +135,7 @@ fn a_future_spell_does_not_inherit_the_creators_move_destination() {
             spell_event(),
             vec![effect(
                 0,
-                json!({"kind":"Reveal","args":{"objects":{"kind":"One","args":object}}}),
+                node!({"kind":"Reveal","args":{"objects":{"kind":"One","args":object}}}),
             )],
         ),
     );
@@ -147,7 +147,7 @@ fn a_future_spell_does_not_inherit_the_creators_move_destination() {
 #[test]
 fn sibling_created_triggers_have_independent_target_definitions() {
     fn targeted(kind: &str, slot: u16) -> Value {
-        let target = serde_json::to_value(
+        let target = crate::value::to_value(
             crate::targets::TargetSelector::creature().into_spec(crate::ir::TargetSlot(slot)),
         )
         .unwrap();
@@ -155,13 +155,13 @@ fn sibling_created_triggers_have_independent_target_definitions() {
             spell_event(),
             vec![effect(
                 0,
-                json!({"kind":"Reveal","args":{"objects":{"kind":"Targets","args":slot}}}),
+                node!({"kind":"Reveal","args":{"objects":{"kind":"Targets","args":slot}}}),
             )],
         );
         if kind == "ReflexiveTrigger" {
-            op = json!({"kind":"ReflexiveTrigger","args":{"performed":null,"condition":null,"announcement":{"targets":[target],"modes":null},"body":op["args"]["body"]}});
+            op = node!({"kind":"ReflexiveTrigger","args":{"performed":null,"condition":null,"announcement":{"targets":[target],"modes":null},"body":op["args"]["body"]}});
         } else {
-            op["args"]["announcement"]["targets"] = json!([target]);
+            op["args"]["announcement"]["targets"] = node!([target]);
         }
         op
     }
@@ -182,14 +182,14 @@ fn sibling_created_triggers_have_independent_target_definitions() {
 }
 
 fn return_entry(operation: Value) -> Value {
-    json!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},
+    node!({"kind":"Move","args":{"objects":{"kind":"One","args":{"kind":"Source"}},
     "destination":{"Exile":{"visibility":"FaceUp","arrival":{"counters":[],"states":[{"ExiledForWith":{
         "until":"EndOfTurn","objects":{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"Any"}}},
         "body":{"instructions":[effect(0,operation)]}
     }}]}}},"qualifiers":[]}})
 }
 fn reveal(object: Value) -> Value {
-    json!({"kind":"Reveal","args":{"objects":{"kind":"One","args":object}}})
+    node!({"kind":"Reveal","args":{"objects":{"kind":"One","args":object}}})
 }
 fn returned_body(value: &Value) -> &Value {
     &value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["destination"]["Exile"]
@@ -200,11 +200,11 @@ fn returned_body(value: &Value) -> &Value {
 fn a_return_trigger_keeps_its_subject_instead_of_becoming_the_creating_source() {
     let mut value = ability(
         self_event(),
-        return_entry(reveal(json!({"kind":"EventSubject"}))),
+        return_entry(reveal(node!({"kind":"EventSubject"}))),
     );
     value[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["destination"]["Exile"]
         ["arrival"]["states"][0]["ExiledForWith"]["objects"] =
-        json!({"kind":"One","args":{"kind":"EventSubject"}});
+        node!({"kind":"One","args":{"kind":"EventSubject"}});
     assert!(valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
@@ -224,8 +224,8 @@ fn a_return_trigger_keeps_its_subject_instead_of_becoming_the_creating_source() 
 
 #[test]
 fn a_return_trigger_has_an_event_even_when_a_spell_created_it() {
-    let mut value = json!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
-        "body":{"instructions":[effect(2,return_entry(reveal(json!({"kind":"EventSubject"}))))]}}}]);
+    let mut value = node!([{"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},
+        "body":{"instructions":[effect(2,return_entry(reveal(node!({"kind":"EventSubject"}))))]}}}]);
     assert!(valid(&value));
     canonical::abilities(&mut value).unwrap();
     assert!(valid(&value));
@@ -239,7 +239,7 @@ fn a_return_trigger_has_an_event_even_when_a_spell_created_it() {
 fn a_return_trigger_cannot_inherit_its_creators_damage_event() {
     let value = ability(
         damage_event("Recipient"),
-        return_entry(reveal(json!({"kind":"Damage","args":"Recipient"}))),
+        return_entry(reveal(node!({"kind":"Damage","args":"Recipient"}))),
     );
     assert!(!valid(&value));
 }
@@ -248,9 +248,9 @@ fn a_return_trigger_cannot_inherit_its_creators_damage_event() {
 fn a_typed_return_trigger_keeps_its_results_private() {
     let mut value = ability(
         self_event(),
-        return_entry(json!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":4}}})),
+        return_entry(node!({"kind":"BindValue","args":{"value":{"kind":"Constant","args":4}}})),
     );
     assert!(valid(&value));
-    value[0]["args"]["body"]["instructions"].as_array_mut().unwrap().push(effect(3,json!({"kind":"Draw","args":{"players":{"kind":"All"},"amount":{"kind":"BoundValue","args":0}}})));
+    value[0]["args"]["body"]["instructions"].as_array_mut().unwrap().push(effect(3,node!({"kind":"Draw","args":{"players":{"kind":"All"},"amount":{"kind":"BoundValue","args":0}}})));
     assert!(!valid(&value));
 }

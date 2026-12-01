@@ -11,7 +11,7 @@ use crate::functions::{
     unify_zone, with_token_abilities, zone_card_members,
 };
 use crate::model::ir_schema::{Fields, Schema, Ty, TypeDef};
-use serde_json::{Map, Value};
+use crate::model::value::{Map, Value, node};
 use std::borrow::Cow;
 
 mod constraints;
@@ -533,7 +533,7 @@ fn fill_list(pieces: &[Item], bindings: &Bindings, at: usize) -> Result<Value, S
 /// Apply a semantic symbol to its already evaluated operands.
 pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result<Value, String> {
     if let Some(value) = crate::semantic_values::structural_symbol(
-        &mut crate::semantic_values::WireValues,
+        &mut crate::semantic_values::OwnedValues,
         name,
         &mut args,
     )? {
@@ -698,7 +698,7 @@ pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result
         }
         _ => {}
     }
-    Ok(serde_json::json!({"$sym": name, "args": args, "at": at}))
+    Ok(node!({"$sym": name, "args": args, "at": at}))
 }
 
 /// These symbols carry lexical positions into the binder without evaluating
@@ -880,8 +880,8 @@ impl Pattern {
                 return crate::functions::support::unify(args, value, bindings);
             }
             "single_player" => {
-                return args[0]
-                    .unify_made(&serde_json::json!({"kind":"One","args":value}), &bindings);
+                let one = node!({"kind":"One","args":value});
+                return args[0].unify_made(&one, &bindings);
             }
             "return_ref" => return reference_symbols::return_ref(args, value, bindings),
             "selection" => return reference_symbols::selection(args, value, bindings),
@@ -1388,11 +1388,11 @@ fn unify_items_guided<'p, 'v>(
 #[cfg(test)]
 mod passes_through_tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn a_transparent_symbol_matches_what_its_argument_matches() {
-        let inner = Pattern::Value(json!({"kind": "Sacrifice", "args": 1}));
+        let inner = Pattern::Value(node!({"kind": "Sacrifice", "args": 1}));
         for name in [
             "sacrificed_result",
             "created_result",
@@ -1401,8 +1401,8 @@ mod passes_through_tests {
         ] {
             assert!(passes_through(name));
             let symbol = Pattern::Symbol(name.into(), vec![inner.clone()]);
-            let same = json!({"kind": "Sacrifice", "args": 1});
-            let other = json!({"kind": "Sacrifice", "args": 2});
+            let same = node!({"kind": "Sacrifice", "args": 1});
+            let other = node!({"kind": "Sacrifice", "args": 2});
             assert!(!symbol.unify(&same, Bindings::new()).is_empty());
             assert!(symbol.unify(&other, Bindings::new()).is_empty());
         }
@@ -1413,21 +1413,21 @@ mod passes_through_tests {
 #[cfg(test)]
 mod reflexive_mode_tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn reflexive_inverse_accepts_only_one_scoped_mode() {
-        let mode = json!({"announcement":{"targets":[],"modes":null},"body":{"instructions":[]},"weight":1});
+        let mode = node!({"announcement":{"targets":[],"modes":null},"body":{"instructions":[]},"weight":1});
         let pattern = Pattern::Symbol("reflexive".into(), vec![Pattern::Value(mode.clone())]);
-        let wrapped = json!({"$sym":"scope","args":[mode.clone()],"at":0});
+        let wrapped = node!({"$sym":"scope","args":[mode.clone()],"at":0});
         assert_eq!(pattern.unify(&mode, Bindings::new()).len(), 1);
         assert_eq!(pattern.unify(&wrapped, Bindings::new()).len(), 1);
         for value in [
-            json!({"$sym":"scope","args":[]}),
-            json!({"$sym":"scope","args":[mode.clone(),mode.clone()]}),
-            json!({"$sym":"holder","args":[mode.clone()]}),
-            json!({"$sym":"scope","args":[{"kind":"Spell","args":{"announcement":{},"body":{}}}]}),
-            json!({"$sym":"scope","args":[{"announcement":{},"weight":1}]}),
+            node!({"$sym":"scope","args":[]}),
+            node!({"$sym":"scope","args":[mode.clone(),mode.clone()]}),
+            node!({"$sym":"holder","args":[mode.clone()]}),
+            node!({"$sym":"scope","args":[{"kind":"Spell","args":{"announcement":{},"body":{}}}]}),
+            node!({"$sym":"scope","args":[{"announcement":{},"weight":1}]}),
         ] {
             assert!(pattern.unify(&value, Bindings::new()).is_empty());
         }

@@ -3,11 +3,11 @@ use super::{Engine, bind_card, canonical_abilities};
 use crate::bind;
 use crate::derivation::Node;
 use crate::grammar::Sym;
-use crate::model::canonical;
+use crate::model::value::Value;
+use crate::model::{canonical, value::Input};
 use crate::render::{Blame, FaceMemo, Matcher, Renderer, Work};
 use crate::replay::Replay;
 use crate::tokens::{self, Names};
-use serde_json::Value;
 use std::rc::Rc;
 
 mod guarded;
@@ -223,7 +223,7 @@ impl Engine {
     pub fn render(
         &self,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         cap: usize,
     ) -> Result<Vec<String>, String> {
@@ -234,11 +234,13 @@ impl Engine {
     pub fn render_keyed(
         &self,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         cap: usize,
         key: &[String],
     ) -> Result<Vec<String>, String> {
+        let semantic = abilities.semantic();
+        let abilities = semantic.as_ref();
         self.verified(name, abilities, types, (cap, cap), key, None)
     }
 
@@ -247,7 +249,7 @@ impl Engine {
     pub fn print_keyed(
         &self,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         key: &[String],
     ) -> Result<Option<String>, String> {
@@ -260,10 +262,12 @@ impl Engine {
         &self,
         memo: &mut FaceMemo,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         key: &[String],
     ) -> Result<Option<String>, String> {
+        let semantic = abilities.semantic();
+        let abilities = semantic.as_ref();
         let mut texts = self.verified(name, abilities, types, (8, 1), key, Some(memo))?;
         // A schema's canonical operand order can change which equivalent
         // spellings crowd the beam. Keep the common search cheap, then use
@@ -280,7 +284,7 @@ impl Engine {
     pub fn print_keyed_narrow(
         &self,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         key: &[String],
     ) -> Result<Option<String>, String> {
@@ -293,10 +297,12 @@ impl Engine {
         &self,
         memo: &mut FaceMemo,
         name: &str,
-        abilities: &Value,
+        abilities: &impl Input,
         types: &[String],
         key: &[String],
     ) -> Result<Option<String>, String> {
+        let semantic = abilities.semantic();
+        let abilities = semantic.as_ref();
         super::validate_abilities(abilities)?;
         let texts = self.verified_whole(
             name,
@@ -939,7 +945,7 @@ impl Engine {
                 }
             })
             .collect();
-        Ok(Some(serde_json::json!({
+        Ok(Some(crate::model::value::node!({
             "at": at,
             "before": window(at.saturating_sub(8), at),
             "after": window(at, (at + 4).min(target.len())),
@@ -947,7 +953,14 @@ impl Engine {
         })))
     }
 
-    pub fn renders_to(&self, name: &str, abilities: &Value, text: &str) -> Result<bool, String> {
+    pub fn renders_to(
+        &self,
+        name: &str,
+        abilities: &impl Input,
+        text: &str,
+    ) -> Result<bool, String> {
+        let semantic = abilities.semantic();
+        let abilities = semantic.as_ref();
         super::validate_abilities(abilities)?;
         let names = Names::of(name);
         let target = self.tokenize_oracle(text, &names)?;

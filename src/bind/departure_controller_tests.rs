@@ -1,16 +1,16 @@
 use super::*;
 use crate::engine::{Engine, canonical_abilities};
 fn cue() -> Value {
-    json!({"$sym":"indefinite_opponent_controller","args":[{"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}],"at":3})
+    node!({"$sym":"indefinite_opponent_controller","args":[{"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}],"at":3})
 }
 fn filter() -> Value {
-    json!({"kind":"AllOf","args":[{"kind":"CardType","args":"Artifact"},cue()]})
+    node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Artifact"},cue()]})
 }
 fn annotated() -> Value {
     annotate(&native(&filter()), &filter(), 2).unwrap()
 }
 fn ability(event: Value) -> Value {
-    json!({"kind":"Triggered","args":{"event":event,"limits":{"per_turn":null,"total":null},"announcement":{"targets":[],"modes":null},"body":{"instructions":[]}}})
+    node!({"kind":"Triggered","args":{"event":event,"limits":{"per_turn":null,"total":null},"announcement":{"targets":[],"modes":null},"body":{"instructions":[]}}})
 }
 fn engine() -> &'static Engine {
     crate::test_support::engine()
@@ -99,12 +99,12 @@ fn exact_native_event_is_kept_and_original_evidence_is_not_duplicated() {
     assert_eq!(a["args"]["event"], event);
     assert!(!a.to_string().contains("departure_controller_event"));
     let mut wrong = event;
-    wrong["ZoneChange"]["to"] = json!("Hand");
+    wrong["ZoneChange"]["to"] = node!("Hand");
     assert!(annotate(&wrong, &raw, 0).is_err());
 }
 #[test]
 fn evidence_does_not_duplicate_a_symbolic_target_introduction() {
-    let raw = json!({"kind":"AllOf","args":[cue(),{"kind":"SameObject","args":{"$sym":"target","args":[{}],"at":9}}]});
+    let raw = node!({"kind":"AllOf","args":[cue(),{"kind":"SameObject","args":{"$sym":"target","args":[{}],"at":9}}]});
     let annotation = annotate(&native(&raw), &raw, 0).unwrap();
     assert_eq!(
         annotation
@@ -117,12 +117,12 @@ fn evidence_does_not_duplicate_a_symbolic_target_introduction() {
 #[test]
 fn real_owners_negative_alternative_and_nested_predicates_never_introduce_controller() {
     for raw in [
-        json!({"kind":"AllOf","args":[cue(),synthetic_owner()]}),
-        json!({"kind":"AllOf","args":[cue(),{"kind":"Not","args":{"kind":"OwnedBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}}]}),
-        json!({"kind":"Not","args":cue()}),
-        json!({"kind":"AnyOf","args":[cue(),{"kind":"Any"}]}),
-        json!({"kind":"SameObject","args":cue()}),
-        json!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}),
+        node!({"kind":"AllOf","args":[cue(),synthetic_owner()]}),
+        node!({"kind":"AllOf","args":[cue(),{"kind":"Not","args":{"kind":"OwnedBy","args":{"kind":"One","args":{"kind":"AbilityController"}}}}]}),
+        node!({"kind":"Not","args":cue()}),
+        node!({"kind":"AnyOf","args":[cue(),{"kind":"Any"}]}),
+        node!({"kind":"SameObject","args":cue()}),
+        node!({"kind":"ControlledBy","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}}),
     ] {
         assert!(!proven(&raw).unwrap());
         assert_eq!(annotate(&native(&raw), &raw, 0).unwrap(), native(&raw));
@@ -131,16 +131,16 @@ fn real_owners_negative_alternative_and_nested_predicates_never_introduce_contro
 #[test]
 fn every_either_arm_must_prove_and_all_annotations_are_stripped() {
     for (other, expected) in [(annotated(), true), (native(&filter()), false)] {
-        let mut a = ability(json!({"AnyOf":[annotated(),other]}));
+        let mut a = ability(node!({"AnyOf":[annotated(),other]}));
         assert_eq!(prepare(&mut a).unwrap(), expected);
         assert!(!a.to_string().contains("departure_controller_event"));
     }
     for wrapper in ["FirstEachTurn", "FirstForObjectEachTurn", "FirstEachGame"] {
-        let mut event = json!({});
+        let mut event = node!({});
         event[wrapper] = annotated();
         assert!(prepare(&mut ability(event)).unwrap());
     }
-    let mut batch = ability(json!({"Batch":{"event":annotated(),"per":"All"}}));
+    let mut batch = ability(node!({"Batch":{"event":annotated(),"per":"All"}}));
     assert!(!prepare(&mut batch).unwrap());
     assert!(!batch.to_string().contains("departure_controller_event"));
 }
@@ -152,9 +152,9 @@ fn initial_controller_seed_does_not_override_later_player_or_another_holder() {
     seed(&mut scope, fact);
     assert_eq!(
         scope.players.last().unwrap(),
-        &json!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+        &node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
     );
-    let target = json!({"kind":"Target","args":{"slot":2,"index":0}});
+    let target = node!({"kind":"Target","args":{"slot":2,"index":0}});
     scope.players.push(target.clone());
     seed(&mut scope, fact);
     assert_eq!(scope.players.last(), Some(&target));
@@ -163,21 +163,21 @@ fn initial_controller_seed_does_not_override_later_player_or_another_holder() {
     seed(&mut independent, false);
     assert_eq!(
         independent.players.last().unwrap(),
-        &json!({"kind":"OwnerOf","args":{"kind":"EventSubject"}})
+        &node!({"kind":"OwnerOf","args":{"kind":"EventSubject"}})
     );
 }
 #[test]
 fn malformed_arity_and_bounded_work_fail_closed() {
     let mut bad = cue();
-    bad["args"].as_array_mut().unwrap().push(json!({}));
+    bad["args"].as_array_mut().unwrap().push(node!({}));
     assert!(annotate(&native(&bad), &bad, 0).is_err());
     let mut event = annotated();
-    event["args"].as_array_mut().unwrap().push(json!({}));
+    event["args"].as_array_mut().unwrap().push(node!({}));
     assert!(prepare(&mut ability(event)).is_err());
     let mut deep = filter();
     for _ in 0..130 {
-        deep = json!({"kind":"AllOf","args":[deep]});
+        deep = node!({"kind":"AllOf","args":[deep]});
     }
     assert!(proven(&deep).is_err());
-    assert!(annotate(&json!("x".repeat(1_048_577)), &filter(), 0).is_err());
+    assert!(annotate(&node!("x".repeat(1_048_577)), &filter(), 0).is_err());
 }

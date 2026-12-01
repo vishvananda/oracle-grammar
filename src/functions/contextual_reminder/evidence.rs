@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 pub(super) fn unscoped(value: &Value) -> &Value {
     if value["$sym"] == "scope" {
@@ -53,13 +53,13 @@ pub(super) fn visit_nodes<'a>(
 pub(super) fn cycling_claim(value: &Value) -> Option<Value> {
     let (cost, search) = cycling_operands(value)?;
     (!search.is_null()).then(|| {
-        json!({"kind":"List","args":[{"kind":"Cost","args":cost},{"kind":"Filter","args":search}]})
+        node!({"kind":"List","args":[{"kind":"Cost","args":cost},{"kind":"Filter","args":search}]})
     })
 }
 
 fn cycling_operands(value: &Value) -> Option<(&Value, &Value)> {
     let scope = &value["args"];
-    if value["kind"] != "Scoped" || scope["zones"] != json!(["Hand"]) {
+    if value["kind"] != "Scoped" || scope["zones"] != node!(["Hand"]) {
         return None;
     }
     let activation = unscoped(&scope["ability"]);
@@ -90,7 +90,7 @@ pub(super) fn cycling_pair_claim(line: &Value, last: &Value) -> Vec<Value> {
     [[first_filter, last_filter], [last_filter, first_filter]]
         .into_iter()
         .map(|filters| {
-            json!({"kind":"List","args":[
+            node!({"kind":"List","args":[
                 {"kind":"Cost","args":first_cost},
                 {"kind":"Filter","args":{"kind":"AnyOf","args":filters}}
             ]})
@@ -116,7 +116,7 @@ pub(super) fn cycling_grant_claim(ability: &Value) -> Option<Value> {
         return None;
     }
     let (cost, search) = cycling_operands(&change["args"])?;
-    search.is_null().then(|| json!({"kind":"Cost","args":cost}))
+    search.is_null().then(|| node!({"kind":"Cost","args":cost}))
 }
 
 pub(super) fn cost_symbols(ability: &Value) -> Vec<Value> {
@@ -166,7 +166,7 @@ pub(super) fn equip_payment_claim(ability: &Value) -> Option<Value> {
         return None;
     }
     let cost = args.get("cost")?;
-    Some(json!({"kind":"Cost","args":cost}))
+    Some(node!({"kind":"Cost","args":cost}))
 }
 
 pub(super) fn unearth_grant_claim(ability: &Value) -> Option<Value> {
@@ -193,7 +193,7 @@ pub(super) fn unearth_grant_claim(ability: &Value) -> Option<Value> {
         && granted["kind"] == "Mechanic"
         && granted["args"]["mechanic"] == "Unearth"
         && granted["args"]["cost"].is_object())
-    .then(|| json!({"kind":"Cost","args":granted["args"]["cost"]}))
+    .then(|| node!({"kind":"Cost","args":granted["args"]["cost"]}))
 }
 
 pub(super) fn ward_grant_claims(ability: &Value) -> Vec<Value> {
@@ -222,7 +222,7 @@ pub(super) fn ward_grant_claims(ability: &Value) -> Vec<Value> {
                 .into_iter()
                 .take(if attached { 2 } else { 1 })
             {
-                let claim = json!({"kind":"List","args":[{"kind":"Text","args":subject},{"kind":"Cost","args":grant["args"]}]});
+                let claim = node!({"kind":"List","args":[{"kind":"Text","args":subject},{"kind":"Cost","args":grant["args"]}]});
                 if !claims.contains(&claim) {
                     claims.push(claim);
                 }
@@ -253,7 +253,7 @@ pub(super) fn awaken_claim(ability: &Value) -> Option<Value> {
     }
     let amount = op["args"]["action"]["Awaken"].get("amount")?;
     Some(
-        json!({"kind":"List","args":[{"kind":"Cost","args":args["cost"]},{"kind":"Number","args":amount}]}),
+        node!({"kind":"List","args":[{"kind":"Cost","args":args["cost"]},{"kind":"Number","args":amount}]}),
     )
 }
 
@@ -393,7 +393,7 @@ pub(super) fn flashback_at_mana_cost(value: &Value) -> bool {
     flashback_permission(value).is_some_and(|permission| {
         permission["player"]["kind"] == "OwnerOf"
             && permission["player"]["args"]["kind"] == "Source"
-            && permission["cost"]["parts"] == json!([{"ManaCostOf":{"kind":"Source"}}])
+            && permission["cost"]["parts"] == node!([{"ManaCostOf":{"kind":"Source"}}])
     })
 }
 
@@ -813,7 +813,7 @@ fn battlefield_return(operation: &Value, frame: &Value, permanent: bool) -> bool
     };
     if let Some(target) = target_spec(object, &frame["announcement"]) {
         let domain = &target["kind"]["Object"];
-        return domain["kind"] == "Permanent" && domain["zones"] == json!(["Battlefield"]);
+        return domain["kind"] == "Permanent" && domain["zones"] == node!(["Battlefield"]);
     }
     if object["kind"] == "Source" {
         return permanent;
@@ -1019,7 +1019,7 @@ fn permanent_spell_filter(filter: &Value, depth: usize, remaining: &mut usize) -
 pub(super) fn connive_subject(value: &Value) -> Option<&str> {
     let args = &value["args"];
     if value["kind"] == "KeywordEach" && args["action"] == "Connive" {
-        return (args["actor"] == json!({"kind":"One", "args":{"kind":"AbilityController"}}))
+        return (args["actor"] == node!({"kind":"One", "args":{"kind":"AbilityController"}}))
             .then_some("Group");
     }
     if value["kind"] != "Keyword" {
@@ -1119,7 +1119,7 @@ mod connive_subject_tests {
     use super::*;
 
     fn action(object: Value) -> Value {
-        json!({"kind":"Keyword","args":{
+        node!({"kind":"Keyword","args":{
             "actor":{"kind":"One","args":{"kind":"ControllerOf","args":object}},
             "action":{"Connive":{"object":object,"amount":null}}
         }})
@@ -1127,21 +1127,21 @@ mod connive_subject_tests {
 
     #[test]
     fn connive_subject_requires_actor_and_holder_scope() {
-        let source = action(json!({"kind":"Source"}));
-        let target = action(json!({"kind":"Target","args":{"slot":0,"index":0}}));
+        let source = action(node!({"kind":"Source"}));
+        let target = action(node!({"kind":"Target","args":{"slot":0,"index":0}}));
         assert_eq!(unique_connive_subject(&source), Some("ConniveSelf"));
         assert_eq!(unique_connive_subject(&target), Some("ConniveOther"));
         let mut wrong_actor = target.clone();
-        wrong_actor["args"]["actor"] = json!({"kind":"One","args":{"kind":"AbilityController"}});
+        wrong_actor["args"]["actor"] = node!({"kind":"One","args":{"kind":"AbilityController"}});
         assert_eq!(unique_connive_subject(&wrong_actor), None);
-        let nested = json!({"kind":"Triggered","args":{"body":{"instructions":[
+        let nested = node!({"kind":"Triggered","args":{"body":{"instructions":[
             source,
-            {"kind":"GrantAbility","args":{"kind":"Triggered","args":{"body":{"instructions":[action(json!({"kind":"Source"}))]}}}}
+            {"kind":"GrantAbility","args":{"kind":"Triggered","args":{"body":{"instructions":[action(node!({"kind":"Source"}))]}}}}
         ]}}});
         assert_eq!(unique_connive_subject(&nested), None);
-        let mut deep = action(json!({"kind":"Source"}));
+        let mut deep = action(node!({"kind":"Source"}));
         for _ in 0..81 {
-            deep = json!([deep]);
+            deep = node!([deep]);
         }
         assert_eq!(unique_connive_subject(&deep), None);
     }

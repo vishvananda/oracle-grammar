@@ -2,7 +2,7 @@
 //! with the holder. Ordinary event/pronoun focus does not establish that contrast.
 use super::{Scope, Step, at_path, symbol_name};
 use crate::model::ir::{DamageSubject, ObjectDomain, ObjectRef};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 
 // Shared through Arc in Referent: snapshots never clone this filter payload.
@@ -13,7 +13,7 @@ pub(super) struct Target {
 }
 
 pub(super) fn target(reference: &Value, spec: &Value) -> Option<Target> {
-    let domain: ObjectDomain = serde_json::from_value(spec["kind"]["Object"].clone()).ok()?;
+    let domain: ObjectDomain = crate::model::value::from_value(&spec["kind"]["Object"]).ok()?;
     if domain != ObjectDomain::permanent() {
         return None;
     }
@@ -22,7 +22,7 @@ pub(super) fn target(reference: &Value, spec: &Value) -> Option<Target> {
         count["kind"] == "Constant" && count["args"] == 1
     });
     Some(Target {
-        reference: serde_json::from_value(reference.clone()).ok()?,
+        reference: crate::model::value::from_value(reference).ok()?,
         filter: spec["filter"].clone(),
         single,
     })
@@ -64,24 +64,24 @@ fn card_types(filter: &Value, types: &mut BTreeSet<String>) {
     let subtype = |name: &Value| {
         let of = |ok: bool, ty: &str| ok.then(|| ty.to_string());
         of(
-            serde_json::from_value::<CreatureType>(name.clone()).is_ok(),
+            crate::model::value::from_value::<CreatureType>(&name).is_ok(),
             "Creature",
         )
         .or_else(|| {
             of(
-                serde_json::from_value::<ArtifactType>(name.clone()).is_ok(),
+                crate::model::value::from_value::<ArtifactType>(&name).is_ok(),
                 "Artifact",
             )
         })
         .or_else(|| {
             of(
-                serde_json::from_value::<EnchantmentType>(name.clone()).is_ok(),
+                crate::model::value::from_value::<EnchantmentType>(&name).is_ok(),
                 "Enchantment",
             )
         })
         .or_else(|| {
             of(
-                serde_json::from_value::<LandType>(name.clone()).is_ok(),
+                crate::model::value::from_value::<LandType>(&name).is_ok(),
                 "Land",
             )
         })
@@ -177,8 +177,8 @@ fn paid_return(
         || branch["kind"] != "If"
         || test["kind"] != "ObjectMatches"
         || !(checked["kind"] == "Source" || symbol_name(checked) == Some("self"))
-        || test["args"]["filter"] != json!({"kind":"State","args":"Kicked"})
-        || branch["args"]["otherwise"]["instructions"] != json!([])
+        || test["args"]["filter"] != node!({"kind":"State","args":"Kicked"})
+        || branch["args"]["otherwise"]["instructions"] != node!([])
         || !matches!(
             branch["args"]["then"]["instructions"]
                 .as_array()?
@@ -200,7 +200,11 @@ fn paid_return(
     let earlier =
         super::references::bound_reference(reference, introduced, scope.target_base).ok()?;
     let matches = |target: &Target| {
-        target.single && serde_json::to_value(&target.reference).ok().as_ref() == Some(&earlier)
+        target.single
+            && crate::model::value::to_value(&target.reference)
+                .ok()
+                .as_ref()
+                == Some(&earlier)
     };
     scope
         .references
@@ -266,7 +270,7 @@ fn entering_control_count(root: &Value, path: &[Step], domain: &Value) -> bool {
     }
     let arrival = &event["ZoneChange"];
     let controlled =
-        json!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
+        node!({"kind":"ControlledBy","args":{"kind":"One","args":{"kind":"AbilityController"}}});
     let objects = if arrival["to"] == "Battlefield" {
         &arrival["objects"]
     } else {
@@ -288,9 +292,9 @@ pub(super) fn control_count(root: &mut Value, path: &[Step], marker: &str) -> Re
     }
     let domain = at_path(root, path).ok_or("counted other path")?["args"][0].clone();
     let reference = if entering_control_count(root, path, &domain) {
-        json!({"kind":"EventSubject"})
+        node!({"kind":"EventSubject"})
     } else {
-        json!({"kind":"Source"})
+        node!({"kind":"Source"})
     };
     *at_path(root, path).ok_or("counted other path")? = reference;
     Ok(true)
@@ -316,7 +320,7 @@ pub(super) fn resolve_marker(
 pub(super) fn resolve(scope: &Scope, domain: &Value) -> Result<Value, String> {
     // An explicitly acted-on holder supersedes an earlier target contrast.
     // Event focus is deliberately absent from this test.
-    if scope.object() == Some(json!({"kind":"Source"})) {
+    if scope.object() == Some(node!({"kind":"Source"})) {
         return Ok(holder_contrast(scope, domain));
     }
     let mut eligible = scope.references.iter().filter_map(|entry| {
@@ -335,7 +339,7 @@ pub(super) fn resolve(scope: &Scope, domain: &Value) -> Result<Value, String> {
     if !target.single || eligible.next().is_some() {
         return Err("other needs one compatible prior target, not a target group".into());
     }
-    serde_json::to_value(&target.reference).map_err(|error| error.to_string())
+    crate::model::value::to_value(&target.reference).map_err(|error| error.to_string())
 }
 
 /// A directly preceding target of the same kind establishes an explicit contrast.
@@ -346,7 +350,7 @@ fn another_target(scope: &Scope, domain: &Value) -> Result<Value, String> {
     if let Some(reference) = scope.object() {
         if reference["kind"] == "Target" {
             let typed: ObjectRef =
-                serde_json::from_value(reference.clone()).map_err(|error| error.to_string())?;
+                crate::model::value::from_value(&reference).map_err(|error| error.to_string())?;
             let ObjectRef::Target { slot, index } = typed else {
                 return Err("another target needs a target reference".into());
             };
@@ -372,9 +376,9 @@ fn another_target(scope: &Scope, domain: &Value) -> Result<Value, String> {
         // EventSubject. A proof for one role never licenses its sibling.
         if scope
             .other_source_damage
-            .is_some_and(|role| reference == json!({"kind":"Damage","args":role}))
+            .is_some_and(|role| reference == node!({"kind":"Damage","args":role}))
         {
-            return Ok(json!({"kind":"EventSubject"}));
+            return Ok(node!({"kind":"EventSubject"}));
         }
         if scope.other_source_event
             && matches!(
@@ -400,7 +404,7 @@ pub(super) fn source_event(event: &Value) -> bool {
     if event["Batch"]["per"] == "Subject" {
         return source_event(&event["Batch"]["event"]);
     }
-    let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
+    let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
     if let Some(objects) = super::events::object_event(event) {
         return objects == &source;
     }
@@ -416,7 +420,7 @@ pub(super) fn source_damage(event: &Value) -> Option<DamageSubject> {
     if let Some(inner) = super::events::inner(event) {
         return source_damage(inner);
     }
-    let source = json!({"kind":"SameObject","args":{"kind":"Source"}});
+    let source = node!({"kind":"SameObject","args":{"kind":"Source"}});
     match event["Damage"]["subject"].as_str() {
         Some("Source") if event["Damage"]["sources"] == source => Some(DamageSubject::Source),
         Some("Recipient") if event["Damage"]["recipients"]["Objects"] == source => {
@@ -428,11 +432,11 @@ pub(super) fn source_damage(event: &Value) -> Option<DamageSubject> {
 
 fn source(scope: &Scope) -> Value {
     // Preserve the existing holder spelling's proven source-departure role.
-    json!({"kind":if scope.leaving {"EventSubject"} else {"Source"}})
+    node!({"kind":if scope.leaving {"EventSubject"} else {"Source"}})
 }
 
 fn creature() -> Value {
-    json!({"kind":"CardType","args":"Creature"})
+    node!({"kind":"CardType","args":"Creature"})
 }
 
 /// A noncreature attachment is never among "other creatures". An Aura's
@@ -441,7 +445,7 @@ fn creature() -> Value {
 fn holder_contrast(scope: &Scope, domain: &Value) -> Value {
     if implies(domain, &creature()) {
         if scope.attached_holder {
-            return json!({"kind":"AttachedTo","args":{"kind":"Source"}});
+            return node!({"kind":"AttachedTo","args":{"kind":"Source"}});
         }
         if let Some(counterpart) = damaged_counterpart(scope) {
             return counterpart;
@@ -452,7 +456,7 @@ fn holder_contrast(scope: &Scope, domain: &Value) -> Value {
 
 /// The creature a noncreature attachment's damage event names besides its subject.
 fn damaged_counterpart(scope: &Scope) -> Option<Value> {
-    let recipient = json!({"kind":"Damage","args":"Recipient"});
+    let recipient = node!({"kind":"Damage","args":"Recipient"});
     (scope.attached_trigger && scope.others.contains(&recipient)).then_some(recipient)
 }
 
@@ -546,36 +550,36 @@ mod tests {
     use super::*;
 
     fn creature() -> Value {
-        json!({"kind":"CardType","args":"Creature"})
+        node!({"kind":"CardType","args":"Creature"})
     }
 
     fn specification(count: Value, filter: Value) -> Value {
-        json!({"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
+        node!({"kind":{"Object":{"kind":"Permanent","zones":["Battlefield"]}},
             "count":count,"filter":filter})
     }
 
     fn with_target(scope: &mut Scope, slot: usize, count: Value, filter: Value) {
-        let reference = json!({"kind":"Target","args":{"slot":slot,"index":0}});
+        let reference = node!({"kind":"Target","args":{"slot":slot,"index":0}});
         super::super::qualified::target(scope, reference, &specification(count, filter)).unwrap();
     }
 
     #[test]
     fn another_target_keeps_subtype_and_union_targets_without_domain_proof() {
         for filter in [
-            json!({"kind":"Subtype","args":"Dinosaur"}),
-            json!({"kind":"AnyOf","args":[creature(),
+            node!({"kind":"Subtype","args":"Dinosaur"}),
+            node!({"kind":"AnyOf","args":[creature(),
                 {"kind":"CardType","args":"Artifact"}]}),
         ] {
             let mut scope = Scope::default();
             with_target(
                 &mut scope,
                 0,
-                json!({"Exactly":{"kind":"Constant","args":1}}),
+                node!({"Exactly":{"kind":"Constant","args":1}}),
                 filter,
             );
             scope
                 .objects
-                .push(json!({"kind":"Target","args":{"slot":0,"index":0}}));
+                .push(node!({"kind":"Target","args":{"slot":0,"index":0}}));
             assert_eq!(
                 another_target(&scope, &creature()).unwrap()["kind"],
                 "Target"
@@ -590,15 +594,15 @@ mod tests {
         with_target(
             &mut scope,
             0,
-            json!({"Exactly":{"kind":"Constant","args":2}}),
+            node!({"Exactly":{"kind":"Constant","args":2}}),
             creature(),
         );
         scope
             .objects
-            .push(json!({"kind":"Target","args":{"slot":0,"index":0}}));
+            .push(node!({"kind":"Target","args":{"slot":0,"index":0}}));
         assert!(another_target(&scope, &creature()).is_err());
         let mut scope = Scope::default();
-        scope.objects.push(json!({"kind":"EventSubject"}));
+        scope.objects.push(node!({"kind":"EventSubject"}));
         assert_eq!(
             another_target(&scope, &creature()).unwrap()["kind"],
             "Source"
@@ -617,14 +621,14 @@ mod tests {
             other_source_damage: Some(DamageSubject::Source),
             ..Scope::default()
         };
-        scope.objects.push(json!({"kind":"Damage","args":"Source"}));
+        scope.objects.push(node!({"kind":"Damage","args":"Source"}));
         assert_eq!(
             another_target(&scope, &creature()).unwrap()["kind"],
             "EventSubject"
         );
         scope
             .objects
-            .push(json!({"kind":"Damage","args":"Recipient"}));
+            .push(node!({"kind":"Damage","args":"Recipient"}));
         assert_eq!(
             another_target(&scope, &creature()).unwrap()["kind"],
             "Source"
@@ -638,32 +642,32 @@ mod tests {
 
     #[test]
     fn source_event_proof_requires_every_alternative_and_the_distinguished_role() {
-        let objects = json!({"kind":"SameObject","args":{"kind":"Source"}});
-        let own = json!({"Object":{"event":"Attacks","objects":objects}});
-        assert!(source_event(&json!({"AnyOf":[own.clone(),own.clone()]})));
+        let objects = node!({"kind":"SameObject","args":{"kind":"Source"}});
+        let own = node!({"Object":{"event":"Attacks","objects":objects}});
+        assert!(source_event(&node!({"AnyOf":[own.clone(),own.clone()]})));
         assert!(!source_event(
-            &json!({"AnyOf":[own,{"Object":{"event":"Attacks","objects":creature()}}]})
+            &node!({"AnyOf":[own,{"Object":{"event":"Attacks","objects":creature()}}]})
         ));
-        assert!(!source_event(&json!({"AnyOf":[]})));
-        let damage = json!({"Damage":{"subject":"Source","sources":objects,
+        assert!(!source_event(&node!({"AnyOf":[]})));
+        let damage = node!({"Damage":{"subject":"Source","sources":objects,
             "recipients":{"Objects":creature()}}});
         assert!(source_event(&damage));
         assert_eq!(source_damage(&damage), Some(DamageSubject::Source));
         let mut recipient = damage;
-        recipient["Damage"]["subject"] = json!("Recipient");
+        recipient["Damage"]["subject"] = node!("Recipient");
         assert!(!source_event(&recipient));
         assert_eq!(source_damage(&recipient), None);
-        assert!(source_event(&json!({"Batch":{"per":"Subject","event":{
+        assert!(source_event(&node!({"Batch":{"per":"Subject","event":{
             "Counters":{"objects":objects}}}})));
     }
 
     #[test]
     fn noun_metadata_does_not_collect_its_filter_references_twice() {
         for marker in ["other_reference", "another_target_reference"] {
-            let source = json!({"$sym":"self","args":[],"at":20});
-            let filter = json!({"kind":"AllOf","args":[creature(),
+            let source = node!({"$sym":"self","args":[],"at":20});
+            let filter = node!({"kind":"AllOf","args":[creature(),
             {"kind":"MadeBy","args":source}]});
-            let value = json!({"kind":"AllOf","args":[
+            let value = node!({"kind":"AllOf","args":[
                 {"kind":"Not","args":{"kind":"SameObject","args":{"$sym":marker,"args":[filter],"at":10}}}, filter
             ]});
             let mut found = Vec::new();
@@ -682,10 +686,10 @@ mod tests {
     #[test]
     fn event_focus_is_not_an_other_contrast() {
         let mut scope = Scope::default();
-        scope.objects.push(json!({"kind":"EventSubject"}));
+        scope.objects.push(node!({"kind":"EventSubject"}));
         assert_eq!(
             resolve(&scope, &creature()).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
 
@@ -695,14 +699,14 @@ mod tests {
         with_target(
             &mut scope,
             0,
-            json!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
             creature(),
         );
         assert_eq!(resolve(&scope, &creature()).unwrap()["kind"], "Target");
         with_target(
             &mut scope,
             1,
-            json!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
             creature(),
         );
         assert!(resolve(&scope, &creature()).is_err());
@@ -710,7 +714,7 @@ mod tests {
         with_target(
             &mut group,
             0,
-            json!({"Exactly":{"kind":"Constant","args":2}}),
+            node!({"Exactly":{"kind":"Constant","args":2}}),
             creature(),
         );
         assert!(resolve(&group, &creature()).is_err());
@@ -722,19 +726,19 @@ mod tests {
         with_target(
             &mut scope,
             0,
-            json!({"Exactly":{"kind":"Constant","args":1}}),
-            json!({"kind":"CardType","args":"Land"}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"kind":"CardType","args":"Land"}),
         );
         assert_eq!(
             resolve(&scope, &creature()).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
 
     #[test]
     fn disjunctions_do_not_prove_a_noun_or_capture_an_outer_target() {
         assert!(!compatible(
-            &json!({"kind":"AnyOf","args":[creature(),
+            &node!({"kind":"AnyOf","args":[creature(),
             {"kind":"CardType","args":"Artifact"}]}),
             &creature()
         ));
@@ -742,13 +746,13 @@ mod tests {
         with_target(
             &mut scope,
             0,
-            json!({"Exactly":{"kind":"Constant","args":1}}),
+            node!({"Exactly":{"kind":"Constant","args":1}}),
             creature(),
         );
         scope.target_base = 1;
         assert_eq!(
             resolve(&scope, &creature()).unwrap(),
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
     }
 }

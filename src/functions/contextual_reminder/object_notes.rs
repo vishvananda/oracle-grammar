@@ -1,5 +1,5 @@
 use super::evidence::{effects, in_resolution, step_operation, target_spec, unscoped};
-use serde_json::Value;
+use crate::model::value::Value;
 
 pub(super) fn mentions(ability: &Value, mut visit: impl FnMut(&'static str) -> bool) -> bool {
     let args = &ability["args"];

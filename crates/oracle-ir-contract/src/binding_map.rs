@@ -1,8 +1,8 @@
 //! Explicit transport of typed ID sites across a structural rewrite. Numeric
 //! labels alone cannot identify a binding across independent or shadowed scopes.
 use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
+use crate::value::Value;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -139,7 +139,7 @@ pub fn sites(schema: &Schema, ty: &Ty, value: &Value) -> BTreeMap<String, Bindin
 impl SiteMap {
     /// A complete no-change map, useful as the starting point of a migration.
     pub fn identity(card: &crate::ir::UnifiedCard) -> Result<Self, String> {
-        let value = serde_json::to_value(card).map_err(|e| e.to_string())?;
+        let value = crate::value::to_value(card).map_err(|e| e.to_string())?;
         Ok(Self {
             sites: sites(
                 crate::canonical::schema()?,

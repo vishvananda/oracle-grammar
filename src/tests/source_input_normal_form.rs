@@ -9,8 +9,8 @@ const OTHER_COST: &str =
     "{2}, {T}, Sacrifice another creature: This artifact deals 2 damage to any target.";
 
 fn context() -> Characteristics {
-    serde_json::from_value(
-        json!({"supertypes":[],"card_types":["Artifact"],"subtypes":[],
+    crate::model::value::from_value(
+        node!({"supertypes":[],"card_types":["Artifact"],"subtypes":[],
         "mana_cost":[],"color_indicator":[],"power_toughness":null,"loyalty":null,"defense":null}),
     )
     .unwrap()
@@ -34,7 +34,7 @@ fn a_proved_source_cost_returns_one_meaning_and_keeps_exact_and_default_printing
     let reading = read(ORIGINAL);
     assert_eq!(
         reading.abilities[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"],
-        json!({"kind":"Source"})
+        node!({"kind":"Source"})
     );
     let trail = engine()
         .card_key_of(NAME, &reading, &context(), ORIGINAL, true)
@@ -83,7 +83,7 @@ fn editing_the_cost_does_not_retarget_the_source_to_the_sacrificed_creature() {
         .position(|part| part.get("Sacrifice").is_some())
         .unwrap();
     let mut chosen = edited.abilities.clone();
-    chosen[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"] = json!({"kind":"Query","args":{
+    chosen[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"] = node!({"kind":"Query","args":{
         "objects":{"kind":"CostObjects","args":{"payment":"Activation","component":[component],"view":"Inputs","phase":"Before"}},"index":0}});
     validate_abilities(&chosen).unwrap();
     assert_ne!(

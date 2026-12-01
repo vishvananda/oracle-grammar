@@ -55,7 +55,7 @@ fn repeated_observed_x_is_captured_once_and_preserves_card_receipts() {
                 "ReorderLibrary"
             ]
         );
-        let bound = json!({"kind":"BoundValue","args":body[0]["args"]["result"]});
+        let bound = node!({"kind":"BoundValue","args":body[0]["args"]["result"]});
         assert_eq!(
             body[1]["args"]["operation"]["args"]["objects"]["args"]["count"],
             bound
@@ -66,16 +66,16 @@ fn repeated_observed_x_is_captured_once_and_preserves_card_receipts() {
         );
         assert_eq!(
             body[2]["args"]["operation"]["args"]["objects"]["args"]["objects"],
-            json!({"kind":"Observed","args":body[1]["args"]["result"]})
+            node!({"kind":"Observed","args":body[1]["args"]["result"]})
         );
         assert_eq!(
             body[3]["args"]["operation"]["args"]["objects"],
-            json!({"kind":"Selected","args":body[2]["args"]["result"]})
+            node!({"kind":"Selected","args":body[2]["args"]["result"]})
         );
         let rest = &body[4]["args"]["operation"]["args"]["objects"]["args"]["objects"]["args"];
         assert_eq!(
             rest["objects"],
-            json!({"kind":"Observed","args":body[1]["args"]["result"]})
+            node!({"kind":"Observed","args":body[1]["args"]["result"]})
         );
         assert_eq!(
             rest["excluding"]["args"][0]["args"]["result"],
@@ -83,7 +83,7 @@ fn repeated_observed_x_is_captured_once_and_preserves_card_receipts() {
         );
         printed_types(&reading, &["Sorcery"]);
         reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["value"]["args"]
-            ["args"]["scope"]["Players"]["zone"] = json!("Graveyard");
+            ["args"]["scope"]["Players"]["zone"] = node!("Graveyard");
         let edited = printed_types(&reading, &["Sorcery"]);
         assert!(edited.contains("graveyard"), "{edited}");
     }
@@ -97,7 +97,7 @@ fn observed_shared_property_is_captured_before_looking_and_cannot_move() {
     let body = &reading[0]["args"]["body"];
     assert_eq!(
         body["instructions"][0]["args"]["operation"]["args"]["value"],
-        json!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}})
+        node!({"kind":"ObjectProperty","args":{"object":{"kind":"Source"},"property":"Power","information":"CurrentOrLastKnown"}})
     );
     printed_types(&reading, &["Creature"]);
     let holes = [
@@ -117,7 +117,7 @@ fn look_value_is_shared_with_a_battlefield_selection_filter() {
     let text = "Whenever this creature attacks, look at the top X cards of your library, where X is its power. You may put a permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.";
     let reading = compositional(text);
     let instructions = &reading[0]["args"]["body"]["instructions"];
-    let bound = json!({"kind":"BoundValue","args":instructions[0]["args"]["result"]});
+    let bound = node!({"kind":"BoundValue","args":instructions[0]["args"]["result"]});
     assert_eq!(
         instructions[1]["args"]["operation"]["args"]["objects"]["args"]["count"],
         bound
@@ -127,7 +127,7 @@ fn look_value_is_shared_with_a_battlefield_selection_filter() {
     assert_eq!(quantities, vec![instructions[0]["args"]["result"].clone()]);
     assert_eq!(
         instructions[3]["args"]["operation"]["args"]["destination"]["Battlefield"]["controller"],
-        json!({"Player":{"kind":"AbilityController"}})
+        node!({"Player":{"kind":"AbilityController"}})
     );
     printed_types(&reading, &["Creature"]);
 }
@@ -141,7 +141,7 @@ fn look_value_stays_captured_through_reordering_and_a_later_comparison() {
     assert_eq!(instructions[5]["kind"], "If");
     assert_eq!(
         instructions[5]["args"]["condition"]["args"]["left"],
-        json!({"kind":"BoundValue","args":instructions[0]["args"]["result"]})
+        node!({"kind":"BoundValue","args":instructions[0]["args"]["result"]})
     );
     assert_eq!(
         instructions[5]["args"]["condition"]["args"]["test"]["args"]["value"]["kind"],
@@ -157,16 +157,16 @@ fn look_cast_filters_keep_the_casting_event_and_the_library_remainder() {
     let body = &reading[0]["args"]["body"]["instructions"];
     assert_eq!(
         body[0]["args"]["operation"]["args"]["value"]["args"]["object"],
-        json!({"kind":"EventSubject"})
+        node!({"kind":"EventSubject"})
     );
     assert_eq!(body[2]["args"]["operation"]["kind"], "PlayWith");
     assert_eq!(
         body[2]["args"]["operation"]["args"]["cards"]["args"]["filter"]["args"]["test"]["args"]["value"],
-        json!({"kind":"BoundValue","args":body[0]["args"]["result"]})
+        node!({"kind":"BoundValue","args":body[0]["args"]["result"]})
     );
     assert_eq!(
         body[3]["args"]["operation"]["args"]["objects"],
-        json!({"kind":"InZone","args":{"objects":{"kind":"Observed","args":body[1]["args"]["result"]},"zone":"Library"}})
+        node!({"kind":"InZone","args":{"objects":{"kind":"Observed","args":body[1]["args"]["result"]},"zone":"Library"}})
     );
     printed_types(&reading, &["Creature"]);
 }
@@ -212,11 +212,11 @@ fn look_exile_cast_preserves_the_exile_receipt_after_reordering() {
     visit(&body[5], "Result", &mut results);
     assert_eq!(
         results,
-        vec![json!({"result":body[3]["args"]["result"],"phase":"After","index":0})]
+        vec![node!({"result":body[3]["args"]["result"],"phase":"After","index":0})]
     );
     printed_types(&reading, &["Creature"]);
     reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["value"]["args"]["property"] =
-        json!("Toughness");
+        node!("Toughness");
     assert!(printed_types(&reading, &["Creature"]).contains("toughness"));
 }
 
@@ -229,11 +229,11 @@ fn backup_look_quantity_is_captured_separately_in_each_holder() {
         assert_eq!(body[0]["args"]["operation"]["kind"], "BindValue");
         assert_eq!(
             body[0]["args"]["operation"]["args"]["value"]["args"]["object"],
-            json!({"kind":"Source"})
+            node!({"kind":"Source"})
         );
         assert_eq!(
             body[1]["args"]["operation"]["args"]["objects"]["args"]["count"],
-            json!({"kind":"BoundValue","args":body[0]["args"]["result"]})
+            node!({"kind":"BoundValue","args":body[0]["args"]["result"]})
         );
     }
     printed_types(&reading, &["Creature"]);

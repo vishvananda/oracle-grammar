@@ -1,5 +1,5 @@
 //! The explicit X definition belongs to the whole look/selection sequence.
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// Unsupported repeated look definitions must refuse capture, never fall back
 /// to reevaluating a definition in an arbitrary later scope.
@@ -68,21 +68,21 @@ pub(super) fn shared(body: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::model::value::node;
 
     #[test]
     fn unsupported_later_x_owners_refuse_instead_of_reevaluating_the_definition() {
-        let look = json!({"kind":"Effect","args":{"result":0,"operation":{
+        let look = node!({"kind":"Effect","args":{"result":0,"operation":{
             "kind":"LookAt","args":{"objects":{"kind":"Take","args":{
                 "count":{"kind":"AnnouncedX"}}}}}}});
-        let x = json!({"kind":"AnnouncedX"});
+        let x = node!({"kind":"AnnouncedX"});
         for later in [
-            json!({"kind":"Optional","args":{"body":{"instructions":[x]}}}),
-            json!({"kind":"Effect","args":{"operation":{"kind":"GrantAbility","args":x}}}),
-            json!({"kind":"ForEachPlayer","args":{"body":{"instructions":[x]}}}),
+            node!({"kind":"Optional","args":{"body":{"instructions":[x]}}}),
+            node!({"kind":"Effect","args":{"operation":{"kind":"GrantAbility","args":x}}}),
+            node!({"kind":"ForEachPlayer","args":{"body":{"instructions":[x]}}}),
         ] {
-            let body = json!({"instructions":[look,later]});
-            let amount = json!({"kind":"Constant","args":3});
+            let body = node!({"instructions":[look,later]});
+            let amount = node!({"kind":"Constant","args":3});
             assert!(repeated(&body));
             assert!(!shared(&body));
             assert!(super::super::required(&body, &amount).unwrap());

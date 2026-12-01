@@ -29,7 +29,7 @@ fn predicate(
                 regions,
             )?);
         }
-        return Ok(json!({"kind":"AnyOf","args":tests}));
+        return Ok(node!({"kind":"AnyOf","args":tests}));
     }
     if value["kind"] == "Aggregate" && value["args"]["aggregation"] == "AnyOf" {
         regions.push(moved(
@@ -37,11 +37,11 @@ fn predicate(
             format!("{to}/args/objects"),
         ));
         return Ok(
-            json!({"kind":"AnyProperty","args":{"comparison":comparison,"objects":value["args"]["objects"],"property":value["args"]["property"]}}),
+            node!({"kind":"AnyProperty","args":{"comparison":comparison,"objects":value["args"]["objects"],"property":value["args"]["property"]}}),
         );
     }
     regions.push(moved(from.into(), format!("{to}/args/value")));
-    Ok(json!({"kind":"Compare","args":{"comparison":comparison,"value":value}}))
+    Ok(node!({"kind":"Compare","args":{"comparison":comparison,"value":value}}))
 }
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     let mut regions = Vec::new();
@@ -93,13 +93,13 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
                 &format!("{path}/args"),
                 &mut regions,
             )?;
-            value["kind"] = json!("NumberTest");
+            value["kind"] = node!("NumberTest");
             value["args"] = test;
         }
         "ActivationRule::XIs" => {
             let old = value["XIs"].take();
             value["XIs"] = predicate(
-                json!("Equal"),
+                node!("Equal"),
                 old,
                 &format!("{path}/XIs"),
                 &format!("{path}/XIs"),
@@ -107,9 +107,8 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             )?;
         }
         "Operation::Counter" => {
-            let destination: Destination =
-                serde_json::from_value(value["args"]["destination"].clone())
-                    .map_err(|e| e.to_string())?;
+            let destination: Destination = crate::value::from_value(&value["args"]["destination"])
+                .map_err(|e| e.to_string())?;
             let target: MovementDestination = destination.into();
             // The legacy address has an Expr or PlayerRef only in these variants.
             let from = format!("{path}/args/destination");
@@ -126,7 +125,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             };
             regions.push(moved(format!("{from}{old}"), format!("{from}{new}")));
             value["args"]["destination"] =
-                serde_json::to_value(target).map_err(|e| e.to_string())?;
+                crate::value::to_value(target).map_err(|e| e.to_string())?;
             value["args"]["destination_when"] = Value::Null;
         }
         "Operation::CounterWith" => {
@@ -137,7 +136,7 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
             let filter = args
                 .remove("when")
                 .ok_or("counter missing destination condition")?;
-            args.insert("objects".into(), json!({"kind":"One","args":object}));
+            args.insert("objects".into(), node!({"kind":"One","args":object}));
             args.insert("destination_when".into(), filter);
             regions.push(moved(
                 format!("{path}/args/object"),
@@ -147,11 +146,11 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
                 format!("{path}/args/when"),
                 format!("{path}/args/destination_when"),
             ));
-            value["kind"] = json!("Counter");
+            value["kind"] = node!("Counter");
         }
-        "Instruction::Times" => value["kind"] = json!("RepeatableWithLimit"),
-        "Condition::All" | "ObjectFilter::All" => value["kind"] = json!("AllOf"),
-        "Condition::Either" | "ObjectFilter::Either" => value["kind"] = json!("AnyOf"),
+        "Instruction::Times" => value["kind"] = node!("RepeatableWithLimit"),
+        "Condition::All" | "ObjectFilter::All" => value["kind"] = node!("AllOf"),
+        "Condition::Either" | "ObjectFilter::Either" => value["kind"] = node!("AnyOf"),
         "EventSpec::Either" => {
             let args = value.as_object_mut().unwrap().remove("Either").unwrap();
             value["AnyOf"] = args;

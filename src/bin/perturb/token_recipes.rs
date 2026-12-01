@@ -1,7 +1,7 @@
 //! Intrinsic token descriptions have words of their own. Rules-defined tokens
 //! keep a fixed recipe, but their printed number is still a mutation site.
 use super::{COLORS, SUBTYPES, next_of};
-use serde_json::{Value, json};
+use oracle_ir_grammar::model::value::{Value, node};
 
 pub(super) fn rules_defined(value: &Value) -> bool {
     value["words"] == "Rules" && value.get("recipe").is_some()
@@ -26,7 +26,7 @@ pub(super) fn changed(value: &Value, family: &str) -> Option<Value> {
             let chosen = definition["chosen_color"] == true;
             let colors = definition["colors"].as_array_mut()?;
             if colors.is_empty() && !chosen {
-                colors.push(json!("White"));
+                colors.push(node!("White"));
             } else if !swap_list(colors, &COLORS) {
                 return None;
             }
@@ -44,12 +44,12 @@ pub(super) fn changed(value: &Value, family: &str) -> Option<Value> {
                 if types.iter().any(|kind| kind == "Enchantment") {
                     types.remove(at);
                 } else {
-                    types[at] = json!("Enchantment");
+                    types[at] = node!("Enchantment");
                 }
             } else if let Some(at) = types.iter().position(|kind| kind == "Enchantment") {
-                types[at] = json!("Artifact");
+                types[at] = node!("Artifact");
             } else if types.iter().any(|kind| kind == "Creature") {
-                types.insert(0, json!("Artifact"));
+                types.insert(0, node!("Artifact"));
             } else {
                 return None;
             }
@@ -65,7 +65,7 @@ fn swap_list(items: &mut [Value], choices: &[&str]) -> bool {
             continue;
         };
         if !items.iter().any(|item| item == next) {
-            items[at] = json!(next);
+            items[at] = node!(next);
             return true;
         }
     }
@@ -78,7 +78,7 @@ mod tests {
     use crate::{changed as change_site, renumbered, replaced, swaps};
 
     fn token(words: &str) -> Value {
-        json!({"amount":{"kind":"Constant","args":1},"words":words,
+        node!({"amount":{"kind":"Constant","args":1},"words":words,
             "recipe":{"Defined":{"colors":["Green"],"card_types":["Creature"],
                 "subtypes":["Elf"],"power_toughness":[{"kind":"Constant","args":2},{"kind":"Constant","args":3}],
                 "abilities":[{"kind":"Spell","args":{"body":{"instructions":[{"kind":"Effect","args":{"operation":{"kind":"Draw","args":{"amount":{"kind":"Constant","args":4}}}}}]}}}]}}})
@@ -91,23 +91,23 @@ mod tests {
         swaps(&original, &mut sites);
         assert_eq!(
             sites,
-            vec![("number".into(), json!({"kind":"Constant","args":1}))]
+            vec![("number".into(), node!({"kind":"Constant","args":1}))]
         );
         let mut edited = original.clone();
         assert!(!renumbered(
             &mut edited,
-            &json!({"kind":"Constant","args":4}),
-            &json!({"kind":"Constant","args":5})
+            &node!({"kind":"Constant","args":4}),
+            &node!({"kind":"Constant","args":5})
         ));
         assert_eq!(edited, original);
         assert!(renumbered(
             &mut edited,
             &sites[0].1,
-            &json!({"kind":"Constant","args":2})
+            &node!({"kind":"Constant","args":2})
         ));
         assert_eq!(edited["recipe"], original["recipe"]);
         assert_eq!(
-            replaced(&original, &json!("Green"), &json!("Blue")),
+            replaced(&original, &node!("Green"), &node!("Blue")),
             original
         );
     }
@@ -130,7 +130,7 @@ mod tests {
                 new["recipe"]["Defined"]["card_types"]
                     .as_array()
                     .unwrap()
-                    .contains(&json!("Creature"))
+                    .contains(&node!("Creature"))
             );
         }
         for count in [2, 3, 4] {

@@ -1,6 +1,6 @@
 //! Result addresses follow the same reading order as their operand references.
 use super::{Scope, Step};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 
 /// Before any earlier action, "cards discarded this way" can name the current
 /// discard batch. Keep this proof inside its direct first effect and event frame.
@@ -16,7 +16,7 @@ fn discard_event_amount(root: &Value, scope: &Scope, path: &[Step]) -> Result<Va
     if root["kind"] != "Triggered"
         || event["grouping"] != "Player"
         || event["kind"] != "Any"
-        || event["cards"] != json!({"kind":"Any"})
+        || event["cards"] != node!({"kind":"Any"})
         || root["args"]["body"]["instructions"][0]["kind"] != "Effect"
         || scope.results.lexical_issued() != 1
         || !direct_effect
@@ -25,7 +25,7 @@ fn discard_event_amount(root: &Value, scope: &Scope, path: &[Step]) -> Result<Va
             "this count requires the current unfiltered discard batch's first effect".into(),
         );
     }
-    Ok(json!({"kind":"EventAmount"}))
+    Ok(node!({"kind":"EventAmount"}))
 }
 
 /// An earlier lexical instruction supersedes an event count. Generated value
@@ -56,22 +56,22 @@ pub(super) fn quantity(
     if many
         && draw_result(
             root,
-            &serde_json::to_value(result).map_err(|e| e.to_string())?,
+            &crate::model::value::to_value(result).map_err(|e| e.to_string())?,
             true,
         )
     {
         return Err("that many after drawing requires a captured requested amount".into());
     }
-    let result = serde_json::to_value(result).map_err(|e| e.to_string())?;
+    let result = crate::model::value::to_value(result).map_err(|e| e.to_string())?;
     Ok(if many || linked_return_count(root, path) {
-        json!({"kind":"CountObjects","args":{
+        node!({"kind":"CountObjects","args":{
             "kind":"Transition","args":{"result":result,"phase":"Before"}
         }})
     } else if produced_by(root, &result, true, &rolled) {
         // "Roll a die. If the result is 3 or less, you lose that much life."
-        json!({"kind":"DieResult","args":result})
+        node!({"kind":"DieResult","args":result})
     } else {
-        json!({"kind":"Performed","args":result})
+        node!({"kind":"Performed","args":result})
     })
 }
 
@@ -167,7 +167,7 @@ fn die_roll(scope: &Scope) -> Result<Value, String> {
     scope
         .results
         .roll()
-        .map(|result| json!(result))
+        .map(|result| node!(result))
         .ok_or_else(|| "no die roll for the result".into())
 }
 
@@ -273,7 +273,7 @@ fn unresolved_mana_quantity(root: &Value, path: &[Step]) -> bool {
         && ((wrapped && mana_source["kind"] == "Candidate") || tested_event_mana)
         && mana["args"]["aggregation"] == "Count"
         && sacrifice["kind"] == "Sacrifice"
-        && sacrifice["args"]["players"] == json!({"kind":"One","args":{"kind":"AbilityController"}})
+        && sacrifice["args"]["players"] == node!({"kind":"One","args":{"kind":"AbilityController"}})
         && sacrifice["args"]["objects"]["kind"] == "One"
         && (sacrifice["args"]["objects"]["args"]["kind"] == "Source"
             || super::symbol_name(&sacrifice["args"]["objects"]["args"]) == Some("named_source"))
@@ -284,7 +284,7 @@ fn unresolved_mana_quantity(root: &Value, path: &[Step]) -> bool {
 pub(super) fn result(name: &str, node: &Value, scope: &mut Scope) -> Result<Value, String> {
     Ok(match name {
         "next" => {
-            json!(scope.results.allocate()?)
+            node!(scope.results.allocate()?)
         }
         // A result later instructions keep naming, however many follow it.
         "mark" | "choice_mark" => {
@@ -295,18 +295,18 @@ pub(super) fn result(name: &str, node: &Value, scope: &mut Scope) -> Result<Valu
             }
             let result = scope.results.allocate()?;
             scope.marked = Some(result);
-            json!(result)
+            node!(result)
         }
-        "marked" => json!(scope.marked.ok_or("nothing was chosen earlier")?),
+        "marked" => node!(scope.marked.ok_or("nothing was chosen earlier")?),
         // A result counted back from the one being written.
         "back" => {
             let back = node["args"][0].as_u64().ok_or("how far back")?;
-            json!(scope.results.back(back)?)
+            node!(scope.results.back(back)?)
         }
         // The instruction before the one this mention sits in.
-        "prior" => json!(scope.results.back(2)?),
+        "prior" => node!(scope.results.back(2)?),
         // The instruction just finished, from a sibling that makes no result.
-        "last_result" => json!(scope.results.back(1)?),
+        "last_result" => node!(scope.results.back(1)?),
         "die_roll" => die_roll(scope)?,
         _ => return Err(format!("unknown result symbol {name}")),
     })
@@ -342,7 +342,7 @@ mod tests {
     use super::*;
 
     fn branch() -> Value {
-        json!({"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":{"kind":"EventSubject"},"filter":{"kind":"Condition","args":{"kind":"Compare","args":{"left":{"kind":"ManaSpent","args":{"object":{"kind":"Candidate"},"filter":{"colors":null,"snow":false},"aggregation":"Count"}},"test":{"kind":"Compare","args":{"comparison":"GreaterOrEqual","value":{"kind":"Constant","args":8}}}}}}}},"then":{"instructions":[
+        node!({"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":{"kind":"EventSubject"},"filter":{"kind":"Condition","args":{"kind":"Compare","args":{"left":{"kind":"ManaSpent","args":{"object":{"kind":"Candidate"},"filter":{"colors":null,"snow":false},"aggregation":"Count"}},"test":{"kind":"Compare","args":{"comparison":"GreaterOrEqual","value":{"kind":"Constant","args":8}}}}}}}},"then":{"instructions":[
                 {"kind":"Effect","args":{"result":0,"operation":{"$sym":"sacrificed_result","args":[{"kind":"Sacrifice","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}}],"at":20}}},
                 {"kind":"Effect","args":{"result":1,"operation":{"kind":"DealDamage","args":{"source":{"$sym":"member_count_it","args":[{"kind":"Source"}],"at":24},"recipients":{"kind":"Players","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}},"amount":{"$sym":"that_much","args":[],"at":27},"preventable":true}}}}
             ]},"otherwise":{"instructions":[]}}})
@@ -376,7 +376,7 @@ mod tests {
         let value = branch();
         assert!(unresolved_mana_quantity(&value, &amount_path()));
         assert!(quantity(&value, &Scope::default(), "that_much", &amount_path()).is_err());
-        let mut nested = json!({"kind":"If","args":{"then":{"instructions":[value]}}});
+        let mut nested = node!({"kind":"If","args":{"then":{"instructions":[value]}}});
         let mut path = vec![
             Step::Key("args".into()),
             Step::Key("then".into()),
@@ -386,7 +386,7 @@ mod tests {
         path.extend(amount_path());
         assert!(unresolved_mana_quantity(&nested, &path));
         nested["args"]["then"]["instructions"][0]["args"]["then"]["instructions"][0]["args"]["operation"] =
-            json!({"kind":"Draw"});
+            node!({"kind":"Draw"});
         assert!(!unresolved_mana_quantity(&nested, &path));
     }
 
@@ -394,11 +394,11 @@ mod tests {
     fn unrelated_conditions_plural_counts_and_nested_callbacks_keep_old_routes() {
         let mut value = branch();
         value["args"]["condition"]["args"]["filter"]["args"]["args"]["left"]["kind"] =
-            json!("Constant");
+            node!("Constant");
         assert!(!unresolved_mana_quantity(&value, &amount_path()));
         let mut value = branch();
         value["args"]["then"]["instructions"][0]["args"]["operation"]["args"][0]["args"]["choose"] =
-            json!({"AnyNumber":null});
+            node!({"AnyNumber":null});
         assert!(!unresolved_mana_quantity(&value, &amount_path()));
         let value = branch();
         let mut scope = Scope::default();

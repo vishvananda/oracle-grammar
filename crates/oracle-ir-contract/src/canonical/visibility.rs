@@ -1,6 +1,6 @@
 //! Result receipts which the validator exports from immediate control flow.
 use crate::ir::{Instruction, Operation, Program};
-use serde_json::Value;
+use crate::value::Value;
 use std::collections::HashSet;
 
 pub(super) fn exports(value: &Value, choices: bool) -> HashSet<u64> {
@@ -48,7 +48,7 @@ fn collect(body: &Program, choices: bool, path: &str, out: &mut Vec<(u64, String
 
 pub fn export_sites(value: &Value, choices: bool) -> Vec<(u64, String)> {
     let mut out = Vec::new();
-    if let Ok(body) = serde_json::from_value::<Program>(super::trace::plain(value)) {
+    if let Ok(body) = crate::value::from_value::<Program>(super::trace::plain(value)) {
         collect(&body, choices, "", &mut out);
     }
     out
@@ -106,7 +106,7 @@ pub fn branch_sites(value: &Value) -> Vec<(u64, String)> {
         }
     }
     let mut out = Vec::new();
-    if let Ok(body) = serde_json::from_value::<Program>(super::trace::plain(value)) {
+    if let Ok(body) = crate::value::from_value::<Program>(super::trace::plain(value)) {
         branch(&body, "", &mut out);
     }
     out

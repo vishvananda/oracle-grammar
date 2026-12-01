@@ -1,6 +1,6 @@
 //! Public Engine checks distinguish actual target contrasts from preserved fallback roles.
 use crate::engine::{Engine, canonical_abilities};
-use serde_json::{Value, json};
+use crate::model::value::{Value, node};
 fn engine() -> &'static Engine {
     crate::test_support::engine()
 }
@@ -100,7 +100,7 @@ fn target_contrast_owned_receipt_spans_work_without_mined_rules() {
         let (text, expected) = if name == "Hotel of Fears" {
             (
                 original.split('\n').next().unwrap(),
-                json!([c["expected"][0]]),
+                node!([c["expected"][0]]),
             )
         } else {
             (original, c["expected"].clone())
@@ -155,9 +155,9 @@ fn target_contrast_original_and_edited_receipt_print_current_operands() {
         );
     }
     let c = &d["originals"][0];
-    let mut expected = json!([c["expected"][0]]);
+    let mut expected = node!([c["expected"][0]]);
     expected[0]["args"]["body"]["instructions"][2]["args"]["operation"]["args"]["duration"] =
-        json!({"UntilEndOfNextTurn":{"kind":"AbilityController"}});
+        node!({"UntilEndOfNextTurn":{"kind":"AbilityController"}});
     let text = "At the beginning of your upkeep, exile the top card of your library. You lose life equal to its mana value. You may play that card until the end of your next turn.";
     printing("Receipt Example", text, &expected, &["Artifact".into()]);
 }

@@ -163,7 +163,7 @@ pub fn counter_kind(operand: &Operand) -> Option<crate::counter::CounterKind> {
             _ => None,
         },
         Operand::Vocabulary { family, form } if family == "CounterType" => {
-            let value = serde_json::from_value(serde_json::Value::String(form.clone())).ok()?;
+            let value = crate::value::from_value(crate::value::Value::String(form.clone())).ok()?;
             Some(crate::counter::lower(&value))
         }
         _ => None,

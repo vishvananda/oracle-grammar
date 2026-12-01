@@ -21,7 +21,7 @@ fn copied_abilities_doors_and_activation_reductions_keep_original_meanings_and_p
             "{name}"
         );
         assert!(parsed.contains(&wanted), "{name}");
-        let types: Vec<String> = serde_json::from_value(case["types"].clone()).unwrap();
+        let types: Vec<String> = crate::model::value::from_value(&case["types"]).unwrap();
         let operands = &case["expected"];
         let printed = engine()
             .print_keyed(name, operands, &types, &[])
@@ -67,9 +67,9 @@ fn copied_token_quantities_print_the_current_count_and_independent_ability() {
     let mut reading = one(text);
     let token = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["tokens"]
         [0];
-    assert_eq!(token["amount"], json!({"kind":"Constant","args":1}));
-    token["amount"]["args"] = json!(3);
-    token["recipe"]["Copy"]["exceptions"][0]["args"][0]["args"] = json!({"kind":"Flying"});
+    assert_eq!(token["amount"], node!({"kind":"Constant","args":1}));
+    token["amount"]["args"] = node!(3);
+    token["recipe"]["Copy"]["exceptions"][0]["args"][0]["args"] = node!({"kind":"Flying"});
     let printed = printed_types(&reading, &["Sorcery"]);
     assert!(
         printed.contains("three tokens") || printed.contains("3 tokens"),
@@ -94,7 +94,7 @@ fn copied_token_holder_and_named_creator_remain_distinct() {
         assert_eq!(movement.len(), 1);
         assert_eq!(
             movement[0]["objects"],
-            json!({"kind":"One","args":{"kind":expected}})
+            node!({"kind":"One","args":{"kind":expected}})
         );
         printed_types(&reading, &["Sorcery"]);
     }
@@ -109,7 +109,7 @@ fn entry_copy_keeps_its_existing_holder() {
     assert_eq!(sacrifice.len(), 1);
     assert_eq!(
         sacrifice[0]["objects"],
-        json!({"kind":"One","args":{"kind":"Source"}})
+        node!({"kind":"One","args":{"kind":"Source"}})
     );
     printed_types(&reading, &["Creature"]);
 }
@@ -122,16 +122,16 @@ fn exiled_card_copy_uses_the_current_activation_component() {
         [0]["recipe"]["Copy"]["object"];
     assert_eq!(
         object["args"]["objects"],
-        json!({"kind":"CostObjects","args":{
+        node!({"kind":"CostObjects","args":{
             "payment":"Activation","component":[2],"view":"Performed","phase":"After"
         }})
     );
     reading[0]["args"]["cost"]["parts"]
         .as_array_mut()
         .unwrap()
-        .insert(0, json!({"Life":{"kind":"Constant","args":1}}));
+        .insert(0, node!({"Life":{"kind":"Constant","args":1}}));
     reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["tokens"][0]["recipe"]
-        ["Copy"]["object"]["args"]["objects"]["args"]["component"] = json!([3]);
+        ["Copy"]["object"]["args"]["objects"]["args"]["component"] = node!([3]);
     printed_types(&reading, &["Artifact"]);
     let plural = "{2}, Exile two creature cards from your graveyard: Create a token that's a copy of the exiled card, except it's an artifact in addition to its other types.";
     assert!(engine().parse("Context example", plural).is_err());
@@ -146,7 +146,7 @@ fn seek_filter_spell_reference_binds_before_the_move_receipt() {
     assert_eq!(properties.len(), 1);
     assert_eq!(
         properties[0]["object"],
-        json!({"kind":"Target","args":{"slot":0,"index":0}})
+        node!({"kind":"Target","args":{"slot":0,"index":0}})
     );
     printed_types(&reading, &["Instant"]);
 }
@@ -161,11 +161,11 @@ fn door_action_after_observable_prefix_and_variable_reduction_keep_current_opera
     assert_eq!(actions.len(), 1);
     assert_eq!(
         actions[0]["actor"],
-        json!({"kind":"One","args":{"kind":"AbilityController"}})
+        node!({"kind":"One","args":{"kind":"AbilityController"}})
     );
     assert_eq!(
         actions[0]["action"]["LockOrUnlockDoor"]["object"],
-        json!({"kind":"Target","args":{"slot":0,"index":0}})
+        node!({"kind":"Target","args":{"slot":0,"index":0}})
     );
     printed_types(&reading, &["Sorcery"]);
 
@@ -176,10 +176,10 @@ fn door_action_after_observable_prefix_and_variable_reduction_keep_current_opera
     let mut products = Vec::new();
     visit(modifiers, "Multiply", &mut products);
     assert_eq!(products.len(), 1);
-    assert_eq!(products[0][0], json!({"kind":"Constant","args":3}));
+    assert_eq!(products[0][0], node!({"kind":"Constant","args":3}));
     crate::traverse::rewrite(modifiers, &mut |node| {
         if node["kind"] == "Multiply" {
-            node["args"][0] = json!({"kind":"Constant","args":5});
+            node["args"][0] = node!({"kind":"Constant","args":5});
         }
         crate::traverse::Visit::Children
     });
@@ -201,10 +201,10 @@ fn a_continuing_grant_reads_only_its_own_completed_spell_copy() {
     for (tail, value) in [
         (
             "/1/args/operation/args/subject/One/args/phase",
-            json!("Before"),
+            node!("Before"),
         ),
-        ("/1/args/operation/args/subject/One/args/index", json!(1)),
-        ("/0/args/operation/args/times/args", json!(2)),
+        ("/1/args/operation/args/subject/One/args/index", node!(1)),
+        ("/0/args/operation/args/times/args", node!(2)),
     ] {
         let mut unsupported = reading.clone();
         *unsupported.pointer_mut(&format!("{body}{tail}")).unwrap() = value;
@@ -229,7 +229,7 @@ fn a_continuing_grant_reads_only_its_own_completed_spell_copy() {
 
     let mut edited = reading;
     let keyword = "/1/args/operation/args/changes/0/args/changes/0/args/kind";
-    *edited.pointer_mut(&format!("{body}{keyword}")).unwrap() = json!("Flying");
+    *edited.pointer_mut(&format!("{body}{keyword}")).unwrap() = node!("Flying");
     let printed = engine()
         .print_keyed("Context example", &edited, &["Instant".into()], &[])
         .unwrap()

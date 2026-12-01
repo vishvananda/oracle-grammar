@@ -23,7 +23,7 @@ fn mixed_mode_uses_each_case_override_and_reports_actual_coverage() {
     let engine = fixture_engine();
     let off_seeded = engine.rule_set(|name| name.starts_with("m_") || name.starts_with("t_"));
     let off_none = RuleSet::default();
-    let mut family: Family = serde_json::from_value(json!({
+    let mut family: Family = crate::model::value::from_value(node!({
         "family":"mixed",
         "cases":[
             {"name":"Example", "text":"Reusablemodephrase."},
@@ -50,7 +50,7 @@ fn mixed_mode_uses_each_case_override_and_reports_actual_coverage() {
         .remove(0);
     family.cases[1].expected = Some(expected);
     assert!(check_case(&engine, &off_seeded, &off_none, &family.cases[1], true).is_ok());
-    family.cases[1].expected = Some(json!([]));
+    family.cases[1].expected = Some(node!([]));
     assert!(check_case(&engine, &off_seeded, &off_none, &family.cases[1], true).is_err());
     family.cases[1].expected = None;
     family.cases[1].compositional = None;

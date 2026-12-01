@@ -1,6 +1,6 @@
 //! A bounded print path for an ordinary trigger with separate guarded sentences.
 use super::{Engine, FaceMemo, Names, Renderer, Sym, canonical_abilities, tokens};
-use serde_json::Value;
+use crate::model::value::Value;
 
 /// The clauses in this form can each be rendered from one instruction. The
 /// trigger's first clause needs the postposed-condition production because a
