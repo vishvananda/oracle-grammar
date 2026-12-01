@@ -611,6 +611,7 @@ impl<'a> Scope<'a> {
             match part {
                 CostPart::Primitive { name, operands } => self.primitive(name, operands)?,
                 CostPart::LifeEqualToOwnManaValue
+                | CostPart::EnergyEqualToOwnManaValue
                 | CostPart::ManaAnyNumberOfTimes(_)
                 | CostPart::RevealChoice(_)
                 | CostPart::EnergyOneOrMore

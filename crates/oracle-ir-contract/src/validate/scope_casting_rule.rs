@@ -323,6 +323,7 @@ impl<'a> Scope<'a> {
     pub(super) fn operation_dispatch_1(&self, operation: &Operation) -> Result {
         match operation {
             Operation::GiveControl { .. }
+            | Operation::AssignOwner { .. }
             | Operation::AnyPlayerMayPay { .. }
             | Operation::EachPlayer {
                 players: _,

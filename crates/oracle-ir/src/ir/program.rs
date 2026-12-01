@@ -1281,6 +1281,11 @@ pub enum Operation {
         object: ObjectRef,
         player: PlayerRef,
     },
+    /// Assign ownership of this in-game card incarnation to the specified player.
+    AssignOwner {
+        object: ObjectRef,
+        owner: PlayerRef,
+    },
 }
 
 #[derive(

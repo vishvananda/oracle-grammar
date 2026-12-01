@@ -393,6 +393,10 @@ impl<'a> Scope<'a> {
                 self.players(players)?;
                 self.objects(objects)
             }
+            Operation::AssignOwner { object, owner } => {
+                self.object(object)?;
+                self.player(owner)
+            }
             Operation::AnyPlayerMayPay { players, .. } => self.players(players),
             Operation::EachPlayer { players, action } => {
                 self.players(players)?;

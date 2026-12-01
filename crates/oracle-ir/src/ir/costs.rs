@@ -610,6 +610,8 @@ pub enum CostPart {
         resource: PrintedResource,
         amount: Expr,
     },
+    /// Energy equal to the mana value of the spell being announced.
+    EnergyEqualToOwnManaValue,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

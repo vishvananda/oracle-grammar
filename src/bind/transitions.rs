@@ -98,7 +98,7 @@ pub(super) fn reference(
             .any(|step| matches!(step, Step::Key(key) if key == "instructions")))
         && !new_event_scope(root, path)
     {
-        if moving_object(root, path) {
+        if moving_object(root, path) && !aura_receipt_input(root, path) {
             reference = frame.returning_aura(reference)?;
         }
         // "Each creature you control other than this creature" excludes the ability's
@@ -387,6 +387,17 @@ fn moving_object(root: &Value, path: &[Step]) -> bool {
             && matches!(path.get(depth), Some(Step::Key(key)) if key == "args")
             && matches!(path.get(depth + 1), Some(Step::Key(key)) if key == "objects")
     })
+}
+
+/// An explicit receipt already resolves the movement's destination. The
+/// Aura inside that receipt identifies its original battlefield incarnation.
+fn aura_receipt_input(root: &Value, path: &[Step]) -> bool {
+    let [parent @ .., Step::Key(args), Step::Key(field)] = path else {
+        return false;
+    };
+    args == "args"
+        && field == "aura"
+        && get(root, parent).is_some_and(|value| value["kind"] == "AuraAfterEnchantedLeft")
 }
 
 pub(super) fn announcement(root: &Value, path: &[Step]) -> bool {
