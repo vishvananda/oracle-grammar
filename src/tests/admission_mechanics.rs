@@ -27,6 +27,93 @@ fn roundtrip(name: &str, text: &str, kind: CardType) -> Value {
     reading.abilities.clone()
 }
 
+fn counter_payment_reward(abilities: &Value) -> (&Value, Value) {
+    let trigger = &abilities[1];
+    assert_eq!(trigger["kind"], "Triggered");
+    let instructions = trigger["args"]["body"]["instructions"].as_array().unwrap();
+    let [payment, branch] = instructions.as_slice() else {
+        panic!("expected one optional payment and its reward: {trigger}");
+    };
+    let receipt = &payment["args"]["result"];
+    let operation = &payment["args"]["operation"];
+    assert_eq!(operation["kind"], "PayCost");
+    assert_eq!(operation["args"]["optional"], true);
+    let parts = operation["args"]["cost"]["parts"].as_array().unwrap();
+    let [part] = parts.as_slice() else {
+        panic!("expected a single removal component: {operation}");
+    };
+    let removal = &part["RemoveCounters"]["removals"][0];
+    assert_eq!(removal["amount"], node!({"Count":"AnyNumber"}));
+    assert_eq!(removal["kind"], node!({"PowerToughness":[1,1]}));
+    assert_eq!(removal["recipients"]["args"]["args"]["kind"], "Source");
+    assert_eq!(branch["kind"], "If");
+    assert_eq!(
+        branch["args"]["condition"],
+        node!({"kind":"PaymentChosen","args":receipt})
+    );
+    assert_eq!(branch["args"]["otherwise"]["instructions"], node!([]));
+    let reward = &branch["args"]["then"]["instructions"][0]["args"]["operation"];
+    let count = node!({"kind":"PaidCountersRemoved","args":{
+        "payment":{"Resolution":receipt},"component":[0]
+    }});
+    (reward, count)
+}
+
+#[test]
+fn upkeep_counter_placement_uses_the_quantity_actually_paid() {
+    let name = "Counter Renewal";
+    let text = "This creature enters with three +1/+1 counters on it.\nAt the beginning of your upkeep, you may remove any number of +1/+1 counters from this creature. If you do, put that many +1/+1 counters on this creature.";
+    let mut abilities = roundtrip(name, text, CardType::Creature);
+    let (reward, count) = counter_payment_reward(&abilities);
+    assert_eq!(reward["kind"], "PutCounters");
+    assert_eq!(reward["args"]["placements"][0]["amount"], count);
+
+    let operation = &mut abilities[1]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"]
+        [0]["args"]["operation"];
+    operation["args"]["placements"][0]["kind"] = node!({"Named":"ChargeCounter"});
+    let reading = crate::engine::CardReading {
+        abilities,
+        notes: Vec::new(),
+    };
+    let mut context = empty_card_characteristics();
+    context.card_types = vec![CardType::Creature];
+    let printed = engine()
+        .print_card_keyed(name, &reading, &context, &[])
+        .unwrap()
+        .unwrap();
+    assert!(
+        printed.contains("put that many charge counters on"),
+        "{printed}"
+    );
+}
+
+#[test]
+fn upkeep_token_creation_uses_the_quantity_actually_paid() {
+    let prefix = "This artifact enters with three +1/+1 counters on it.\nAt the beginning of your upkeep, you may remove any number of +1/+1 counters from this artifact. If you do, create that many 1/1 colorless Insect artifact creature tokens";
+    for (tail, abilities) in [
+        (".", 0),
+        (" with flying.", 1),
+        (" with flying and \"This token can't be enchanted.\"", 2),
+        (
+            ". They each have flying and \"This token can't be enchanted.\"",
+            2,
+        ),
+    ] {
+        let text = format!("{prefix}{tail}");
+        let reading = roundtrip("Counter Foundry", &text, CardType::Artifact);
+        let (reward, count) = counter_payment_reward(&reading);
+        assert_eq!(reward["kind"], "CreateTokens");
+        let token = &reward["args"]["tokens"][0];
+        assert_eq!(token["amount"], count);
+        assert_eq!(
+            token["recipe"]["Defined"]["abilities"]
+                .as_array()
+                .map(Vec::len),
+            Some(abilities)
+        );
+    }
+}
+
 #[test]
 fn cleave_pump_omits_each_printed_bracket_in_the_paid_branch() {
     for (target, grant) in [

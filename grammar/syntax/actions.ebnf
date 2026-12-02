@@ -8198,6 +8198,18 @@ clause_counter_operation_choice ::= put_counters_direct "or" counter_choice_remo
 /* @sem Operation::RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($object_ref)), kind:$counter_kind, amount:Count(Exactly(Constant(1)))}]} */
 counter_choice_remove_one ::= "remove" "a" counter_kind "counter" "from" object_ref
 
+/* The single removal component supplies the quantity only on successful payment. */
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_remove_any_counters]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:$paid_removed_counters_reward}]}, otherwise:Program{}}]} */
+paid_removed_counters_program ::= "you" "may" cost_remove_any_counters "." "if" "you" "do" "," paid_removed_counters_reward
+
+paid_removed_counters_reward ::= paid_removed_counters_placement | paid_removed_counters_tokens
+
+/* @sem Expr::PaidCountersRemoved{payment:Resolution(@marked), component:[0]} */
+paid_removed_counter_count ::= "that" "many"
+
+/* @sem Operation::PutCounters{placements:[CounterPlacement{recipients:Objects($affected), kind:$counter_kind, amount:$paid_removed_counter_count}]} */
+paid_removed_counters_placement ::= "put" paid_removed_counter_count counter_kind "counters" "on" affected "."
+
 /* The receipt count is scoped to this sole counter-removal cost component. */
 /* @sem Cost::Cost{parts:[RemoveCounters{removals:[_{player:AbilityController, recipients:Objects($affected), kind:$counter_kind, amount:AmongThem(AnyNumber)}]}]} */
 resolution_remove_any_counters ::= "remove" "any" "number" "of" counter_kind "counters" "from" "among" affected

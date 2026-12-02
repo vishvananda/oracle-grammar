@@ -1908,9 +1908,19 @@ token_cannot_be_enchanted ::= "this" "token" "can't" "be" "enchanted" "."
 /* @sem TokenRecipe::@token_abilities($token_recipe_plain, $token_abilities) */
 token_recipe_each_have ::= token_recipe_plain "." "they" "each" "have" token_abilities
 
-/* The count is explicitly tied to this removal payment's first component. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_remove_any_counters]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:PaidCountersRemoved{payment:Resolution(@marked), component:[0]}, words:CreatingEffect, recipe:$token_recipe_each_have}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}]} */
-paid_removed_counters_tokens ::= "you" "may" cost_remove_any_counters "." "if" "you" "do" "," "create" "that" "many" token_recipe_each_have
+/* @sem Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$paid_removed_counter_count, words:CreatingEffect, recipe:$paid_removed_counters_token_recipe}], entry:BattlefieldArrival{}} */
+paid_removed_counters_tokens ::= "create" paid_removed_counter_count paid_removed_counters_token_recipe
+
+paid_removed_counters_token_recipe ::= paid_removed_counters_token_sentence | token_recipe_each_have | token_recipe_final_quote | paid_removed_counters_inline_quote
+
+/* @sem $token_recipe */
+paid_removed_counters_token_sentence ::= token_recipe "."
+
+/* @sem TokenRecipe::@token_abilities($token_recipe_base, $paid_removed_counters_inline_abilities) */
+paid_removed_counters_inline_quote ::= token_recipe_base "with" paid_removed_counters_inline_abilities
+
+/* @sem Ability::[$token_ability, $token_quoted] */
+paid_removed_counters_inline_abilities ::= token_ability "and" token_quoted
 
 /* The subject creates a tapped token attacking the explicitly named player. */
 /* @sem Operation::@created_result(Operation::CreateTokens{players:@subject, tokens:[$token_group_tapped], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{player:EventOtherPlayer}]}}) */
