@@ -55,6 +55,23 @@ class FaceReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 faces.tag_for({**self.spec, 'revision': revision}, self.meta)
 
+    def test_standard_scope_keeps_undercity_without_its_reminder_reverse(self):
+        path = self.root/'source.gz'
+        front = {'name': 'Undercity', 'type_line': 'Dungeon — Undercity'}
+        reverse = {'name': 'The Initiative', 'type_line': 'Card'}
+        record = {'name': 'Undercity // The Initiative', 'oracle_id': 'dungeon',
+                  'layout': 'double_faced_token', 'card_faces': [front, reverse]}
+        with gzip.open(path, 'wt') as stream:
+            stream.write(json.dumps(record)+'\n')
+            stream.write(json.dumps({'oracle_id': 'excluded'})+'\n')
+        source = {**self.source, 'sha256': releases.digest(path)}
+        self.assertEqual(faces.records(path, source)[0], record)
+        source['population'] = {'kind': 'exclude_oracle_ids', 'policy': 'Standard rules faces',
+                                'omit_initiative_reminder': True, 'excluded_oracle_ids': ['excluded']}
+        self.assertEqual(faces.records(path, source), [{**record, 'card_faces': [front]}])
+        with self.assertRaisesRegex(ValueError, 'unexpected source layout'):
+            faces.standard_faces({**record, 'card_faces': [reverse, front]})
+
     def test_original_compressed_bytes_and_subset_are_verified(self):
         path = self.root/'source.gz'
         values = [{'oracle_id': 'one', 'oracle_text': 'Original words.'}, {'oracle_id': 'two'}]

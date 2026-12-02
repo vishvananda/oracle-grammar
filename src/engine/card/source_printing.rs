@@ -1,5 +1,5 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardInputContext, CardNote, CardReading, Engine, LayoutReminder};
+use super::{CardInputContext, CardNote, CardReading, Engine, LayoutReminder, dungeon};
 use crate::engine::Enumerated;
 use crate::engine::ability_joins::has_joined_events;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
@@ -13,6 +13,9 @@ impl Engine {
         cap: usize,
         key: &[String],
     ) -> Result<Enumerated, String> {
+        if dungeon::is_dungeon(&context.characteristics) {
+            return self.enumerate_card(name, reading, &context.characteristics, cap, key);
+        }
         if cap == 0 || cap > 4096 {
             return Err("card print candidate limit".into());
         }
@@ -38,6 +41,9 @@ impl Engine {
         context: &CardInputContext,
         key: &[String],
     ) -> Result<Option<String>, String> {
+        if dungeon::is_dungeon(&context.characteristics) {
+            return self.print_card_keyed(name, reading, &context.characteristics, key);
+        }
         let wanted = reading.canonical()?;
         if name.len() > 4096 {
             return Err("card name byte limit".into());
@@ -112,6 +118,9 @@ impl Engine {
         text: &str,
         ordered: bool,
     ) -> Result<Option<Vec<String>>, String> {
+        if dungeon::is_dungeon(&context.characteristics) {
+            return self.card_key_of(name, reading, &context.characteristics, text, ordered);
+        }
         if name.len() > 4096 || text.len() > 65_536 {
             return Err("card text byte limit".into());
         }
@@ -147,6 +156,9 @@ impl Engine {
         context: &CardInputContext,
         trail: &[String],
     ) -> Result<Option<String>, String> {
+        if dungeon::is_dungeon(&context.characteristics) {
+            return self.print_card_trail(name, reading, &context.characteristics, trail);
+        }
         if name.len() > 4096 {
             return Err("card name byte limit".into());
         }

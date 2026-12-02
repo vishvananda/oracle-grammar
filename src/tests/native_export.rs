@@ -1208,3 +1208,117 @@ fn meld_reminder_requires_the_other_printed_component() {
     face.source["all_parts"][2]["name"] = node!("Different partner");
     assert_eq!(outcome(engine, face)["stage"], "source_context");
 }
+
+#[test]
+fn standard_dungeons_preserve_all_rooms_links_and_entry_rules() {
+    let records: Vec<Value> =
+        serde_json::from_str(include_str!("../../tests/fixtures/dungeons.json")).unwrap();
+    let faces = scryfall(&records).unwrap();
+    assert_eq!(faces.len(), 4);
+    let engine = crate::test_support::engine();
+    for (face, room_count) in faces.iter().zip([9, 9, 7, 5]) {
+        let row = outcome(engine, face);
+        assert_eq!(row["status"], "unique", "{}: {row}", face.name);
+        let card: ir::Card = crate::model::value::from_value(&row["readings"][0]["card"]).unwrap();
+        let rooms: Vec<_> = card
+            .abilities
+            .iter()
+            .filter_map(|ability| match ability {
+                ir::Ability::DungeonRoom {
+                    name,
+                    body,
+                    leads_to,
+                } => Some((name, body, leads_to)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(rooms.len(), room_count, "{}", face.name);
+        for ((name, body, leads_to), line) in rooms
+            .iter()
+            .zip(face.text.lines().filter(|line| line.contains(" — ")))
+        {
+            assert_eq!(name.as_str(), line.split_once(" — ").unwrap().0);
+            assert!(matches!(body.as_ref(), ir::Ability::Spell { .. }));
+            let expected = line
+                .split_once(" (Leads to: ")
+                .map(|(_, suffix)| suffix.strip_suffix(')').unwrap().split(", ").collect())
+                .unwrap_or_else(Vec::<&str>::new);
+            assert_eq!(*leads_to, &expected, "{name}");
+        }
+        if face.name == "Undercity" {
+            assert!(matches!(
+                card.abilities.first(),
+                Some(ir::Ability::Unique(ir::UniqueAbility::VentureOnlyByName))
+            ));
+        } else {
+            assert_eq!(card.abilities.len(), room_count);
+        }
+        let context: crate::engine::CardInputContext =
+            crate::model::value::from_value(&row["context"]).unwrap();
+        let reading = CardReading {
+            abilities: row["readings"][0]["card"]["abilities"].clone(),
+            notes: Vec::new(),
+        };
+        let text = engine
+            .print_card_keyed_with_source(&face.name, &reading, &context, &[])
+            .unwrap()
+            .unwrap_or_else(|| panic!("could not print {}", face.name));
+        let reparsed = engine
+            .parse_card_with_source(&face.name, &text, &context)
+            .unwrap();
+        assert_eq!(reparsed.readings.as_slice(), std::slice::from_ref(&reading));
+        let key = engine
+            .card_key_of_with_source(&face.name, &reading, &context, &face.text, true)
+            .unwrap()
+            .unwrap_or_else(|| {
+                panic!(
+                    "could not match exact words for {}. Printed {text}",
+                    face.name
+                )
+            });
+        assert_eq!(
+            engine
+                .print_card_trail_with_source(&face.name, &reading, &context, &key)
+                .unwrap(),
+            Some(face.text.clone())
+        );
+    }
+}
+
+#[test]
+fn dungeon_rejects_incomplete_paths_and_room_effects() {
+    let engine = crate::test_support::engine();
+    let mut context = crate::engine::empty_card_characteristics();
+    context.card_types.push(CardType::Dungeon);
+    let input = "Entrance — Draw a card. (Leads to: End)\nEnd — Scry 1.";
+    let reading = engine
+        .parse_card("Example", input, &context)
+        .unwrap()
+        .readings
+        .remove(0);
+    for invalid in [
+        input.replace("to: End", "to: Other"),
+        input.replace("to: End", "to: Entrance"),
+        input.replace("to: End", "to: End, End"),
+        input.replace(" (Leads to: End)", ""),
+        input.replace("Scry 1.", "Scry 1. An unknown instruction."),
+    ] {
+        assert!(
+            engine.parse_card("Example", &invalid, &context).is_err(),
+            "{invalid}"
+        );
+    }
+    let mut edited = reading;
+    edited.abilities[0]["args"]["name"] = node!("New Entrance");
+    edited.abilities[1]["args"]["body"]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]
+        ["amount"] = node!({"kind":"Constant","args":2});
+    let expected = input
+        .replace("Entrance", "New Entrance")
+        .replace("Scry 1", "Scry 2");
+    assert_eq!(
+        engine
+            .print_card_keyed("Example", &edited, &context, &[])
+            .unwrap(),
+        Some(expected)
+    );
+}

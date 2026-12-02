@@ -213,6 +213,10 @@ input stage and its exact record-name ignore list. MTGish sources raw tokens,
 dungeons and other supplemental objects separately. Named exclusions include
 playtest, acorn, and promotional cards. The release includes Chaos Orb and
 Falling Star because their sole upstream exclusion is their physical action.
+It also includes the four standard Dungeon faces. The population sets
+`omit_initiative_reminder` to export Undercity at its original face index
+without its reminder reverse. Baldur's Gate Wilderness remains excluded as a
+special draft event dungeon whose Oracle record omits room paths.
 Set type and parser success do not decide membership. The emitted list records
 the reason and original Oracle ID for each exclusion. [Upstream input stage](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/preprocess_scryfall) · [Upstream named exclusions](https://github.com/vishvananda/mtgish/blob/e8faef56112ef0c979f6174acadcfe3e21505dd6/grammars/ignore.json5)
 

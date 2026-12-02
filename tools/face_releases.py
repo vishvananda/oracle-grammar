@@ -102,17 +102,34 @@ def records(source, spec):
         raise ValueError('source must contain a nonempty Oracle record array')
     scope = spec['population']
     field = releases.population_id_field(scope)
-    if field is None:
-        return values
-    selected_ids = set(scope[field])
-    if not selected_ids.issubset(r.get('oracle_id') for r in values):
-        raise ValueError('population lists missing source records')
-    if scope['kind'] == 'oracle_ids':
-        return [r for r in values if r.get('oracle_id') in selected_ids]
-    remaining = [r for r in values if r.get('oracle_id') not in selected_ids]
-    if not remaining:
-        raise ValueError('population excludes every source record')
-    return remaining
+    selected = values
+    if field is not None:
+        ids = set(scope[field])
+        if not ids.issubset(r.get('oracle_id') for r in values):
+            raise ValueError('population lists missing source records')
+        inclusive = scope['kind'] == 'oracle_ids'
+        selected = [r for r in values if (r.get('oracle_id') in ids) == inclusive]
+        if not selected:
+            raise ValueError('population excludes every source record')
+    if scope.get('omit_initiative_reminder', False):
+        return [standard_faces(record) for record in selected]
+    return selected
+
+
+def standard_faces(record):
+    """Keep the Undercity face at its provider index; its reverse is a reminder aid."""
+    if record.get('name') == 'Undercity // The Initiative':
+        faces = record.get('card_faces', [])
+        if (record.get('layout') != 'double_faced_token'
+                or not isinstance(faces, list) or len(faces) != 2
+                or not all(isinstance(face, dict) for face in faces)
+                or faces[0].get('name') != 'Undercity'
+                or faces[0].get('type_line') != 'Dungeon — Undercity'
+                or faces[1].get('name') != 'The Initiative'
+                or faces[1].get('type_line') != 'Card'):
+            raise ValueError('unexpected source layout for Undercity // The Initiative')
+        return {**record, 'card_faces': faces[:1]}
+    return record
 
 
 def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter=None):

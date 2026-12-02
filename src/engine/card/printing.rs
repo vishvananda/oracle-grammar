@@ -1,5 +1,5 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardReading, Characteristics, Engine};
+use super::{CardReading, Characteristics, Engine, dungeon};
 use crate::engine::Enumerated;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
 use crate::model::value::Value;
@@ -18,6 +18,16 @@ impl Engine {
         }
         if name.len() > 4096 {
             return Err("card name byte limit".into());
+        }
+        if dungeon::is_dungeon(context) {
+            let texts = self
+                .print_dungeon(name, reading, context, key, false)?
+                .into_iter()
+                .collect();
+            return Ok(Enumerated {
+                texts,
+                ..Enumerated::default()
+            });
         }
         let types = self.card_context(context)?;
         if reading.notes.is_empty() {
@@ -40,6 +50,9 @@ impl Engine {
         context: &Characteristics,
         key: &[String],
     ) -> Result<Option<String>, String> {
+        if dungeon::is_dungeon(context) {
+            return self.print_dungeon(name, reading, context, key, false);
+        }
         let wanted = reading.canonical()?;
         if name.len() > 4096 {
             return Err("card name byte limit".into());
@@ -95,6 +108,9 @@ impl Engine {
         if name.len() > 4096 || text.len() > 65_536 {
             return Err("card text byte limit".into());
         }
+        if dungeon::is_dungeon(context) {
+            return self.dungeon_key_of(name, reading, context, text, ordered);
+        }
         reading.canonical()?;
         let types = self.card_context(context)?;
         let (root, surfaces) = if reading.notes.is_empty() {
@@ -124,6 +140,9 @@ impl Engine {
     ) -> Result<Option<String>, String> {
         if name.len() > 4096 {
             return Err("card name byte limit".into());
+        }
+        if dungeon::is_dungeon(context) {
+            return self.print_dungeon(name, reading, context, trail, true);
         }
         if trail.is_empty() {
             return self.print_card_keyed(name, reading, context, &[]);

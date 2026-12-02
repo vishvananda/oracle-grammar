@@ -64,8 +64,14 @@ def read_ignores(path):
 
 def exclusion(card, ignored_names):
     name, layout, types = (card[key] for key in ('name', 'layout', 'type_line'))
-    if types == 'Dungeon':
-        return 'supplemental_dungeon', None
+    if name == "Baldur's Gate Wilderness" and types == 'Dungeon':
+        return 'special_event_dungeon', None
+    if types == 'Dungeon' or (
+        name == 'Undercity // The Initiative'
+        and layout == 'double_faced_token'
+        and types == 'Dungeon — Undercity // Card'
+    ):
+        return None, None
     if layout in SUPPLEMENTAL_LAYOUTS or name in FLIP_TOKENS:
         return 'excluded_layout', None
     if layout in SINGLE_LAYOUTS and types == 'Card':
@@ -117,8 +123,9 @@ def classify(source, ignores, snapshot, expected_sha256):
                 row['upstream_name'] = matched_name
             ignored.append(row)
     population = {'kind': 'oracle_ids', 'oracle_ids': sorted(included),
+                  'omit_initiative_reminder': True,
                   'policy': f'Original Scryfall Oracle records after the reviewed MTGish exclusions at '
-                            f'{UPSTREAM}, with physical-action-only exclusions removed.'}
+                            f'{UPSTREAM}, with dexterity and standard dungeon exceptions.'}
     return {'format_version': 1, 'mtgish_revision': UPSTREAM,
             'mtgish_ignore_sha256': IGNORE_SHA256,
             'source': {'snapshot_id': snapshot, 'sha256': expected_sha256},

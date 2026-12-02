@@ -11,6 +11,7 @@ use crate::parse::{Counters, Parser, RuleSet};
 use crate::tokens::Names;
 use serde::{Deserialize, Serialize};
 
+mod dungeon;
 mod land_mana;
 mod printed_stats;
 mod printing;
@@ -241,6 +242,20 @@ impl Engine {
     }
 
     fn parse_card_impl(
+        &self,
+        name: &str,
+        text: &str,
+        context: &Characteristics,
+        source: Option<&CardInputContext>,
+        off: &RuleSet,
+    ) -> Result<ParsedCard, Refusal> {
+        if dungeon::is_dungeon(context) {
+            return self.parse_dungeon(name, text, context, off);
+        }
+        self.parse_card_surface(name, text, context, source, off)
+    }
+
+    fn parse_card_surface(
         &self,
         name: &str,
         text: &str,

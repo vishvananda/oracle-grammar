@@ -478,6 +478,14 @@ when available. Pin the artifact URL, SHA-256, schema version and producer
 revision. A tag alone is insufficient artifact identity. Keep downloaded corpora
 and build products out of Git.
 
+The standard face export includes the four rules-defined Dungeon faces. Their
+ordered rooms preserve the printed paths and use the same phrase grammar for
+the room programs. `DungeonRoom` supplies the implicit room-entry trigger. The
+Undercity record exports its Dungeon face at its original index and omits its
+Initiative reminder reverse. The original source asset retains both faces.
+Baldur's Gate Wilderness stays out of the standard population because it was
+created for a special draft event and its Oracle record lacks room paths.
+
 Corpus audits use an explicit allowed population and immutable input hashes.
 Failures in that population may inform rule authoring and per-card diagnostics.
 Reuse the smallest semantically complete phrase that covers the written form.

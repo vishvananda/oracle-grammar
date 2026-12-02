@@ -57,6 +57,7 @@ const SYNTAX_MODULES: &[(&str, &str, Option<&str>)] = &[
     syntax_module!("card_names", "syntax/card_names.ebnf"),
     syntax_module!("card_specific", "syntax/card_specific.ebnf"),
     syntax_module!("physical_actions", "syntax/physical_actions.ebnf"),
+    syntax_module!("dungeon_actions", "syntax/dungeon_actions.ebnf"),
     syntax_module!("actions", "syntax/actions.ebnf"),
     syntax_module!("mana", "syntax/mana.ebnf"),
     syntax_module!("exchange", "syntax/exchange.ebnf"),

@@ -1,0 +1,30 @@
+/* Keep the play instruction in this resolution and use only cards actually exiled. */
+/* @sem Instruction::[Effect{result:@mark, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:Either, cards:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, count:AnyNumber, cost:Normal}}] */
+instructions_top_exile_immediate_play ::= exile_top_cards_of_your_library "." "you" "may" "play" "them"
+
+/* Both follow-ups use the draw receipt. Only a card still in hand can be cast. */
+/* @sem Instruction::[Effect{result:@mark, operation:Draw{players:One(AbilityController), amount:$card_count_many}}, Effect{result:@next, operation:Reveal{objects:InZone{objects:Transition{result:@marked, phase:After}, zone:Hand}}}, Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:InZone{objects:Transition{result:@marked, phase:After}, zone:Hand}, count:UpTo(Constant(1)), terms:_{cost:Free}}}] */
+instructions_draw_reveal_cast_one ::= "draw" card_count_many "and" "reveal" "them" "." "you" "may" "cast" "one" "of" "them" "without" "paying" "its" "mana" "cost"
+
+/* @sem ObjectFilter::AnyOf([$noun, $noun_2, $noun_3]) */
+sacrifice_three_alternatives ::= noun "," noun "," "or" noun
+
+/* @sem CostPart::Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$sacrifice_three_alternatives}, choose:Exactly(Constant(1))} */
+resolving_sacrifice_three_alternatives ::= "sacrifice" "a" sacrifice_three_alternatives
+
+/* @sem Vec<ObjectFilter>::[$noun, $noun_2, $noun_3] */
+sacrifice_three_categories ::= "a" noun "," "an" noun "," "and" "a" noun
+
+/* Choose distinct permanents before sacrificing, and do as much as possible. */
+/* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $discard_base)}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:ControlledBy(One(AbilityController))}, count:AsManyAsCan(@length($sacrifice_three_categories)), constraints:[OneForEach($sacrifice_three_categories)]}}, Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:Selected(@prior)}}] */
+instructions_discard_sacrifice_categories ::= discard_base "and" "sacrifice" sacrifice_three_categories
+
+/* @sem MovementDestination::Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $number_words]], states:[]}} */
+observed_battlefield_counters ::= "onto" "the" "battlefield" "with" number_words counter_kind "counters" "on" "it"
+
+/* The grant applies only to the object that actually reached the battlefield. */
+/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:$a_card}, count:AsManyAsCan(Constant(1)), constraints:[CanMoveTo{destination:$observed_battlefield_counters}]}}, Effect{result:@mark, operation:Move{objects:Selected(@prior), destination:$observed_battlefield_counters, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(InZone{objects:Transition{result:@marked, phase:After}, zone:Battlefield}), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}] */
+instructions_reveal_put_counters_grant ::= reveal_top "." "put" a_card "from" "among" "them" observed_battlefield_counters "." "it" "gains" keyword_name duration "." "then" "shuffle"
+
+/* @sem Ability::Unique(VentureOnlyByName) */
+dungeon_named_venture_only ::= "you" "can't" "enter" "this" "dungeon" "unless" "you" '"' "↓" "venture" "into" "Undercity" "." '"'

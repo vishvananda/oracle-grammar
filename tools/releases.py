@@ -319,6 +319,8 @@ def population_id_field(scope):
         raise ValueError('explicit population policy required')
     if not isinstance(scope.get('require_unique', False), bool):
         raise ValueError('require_unique must be a boolean')
+    if not isinstance(scope.get('omit_initiative_reminder', False), bool):
+        raise ValueError('omit_initiative_reminder must be a boolean')
     kind = scope.get('kind')
     if kind == 'all':
         return None
