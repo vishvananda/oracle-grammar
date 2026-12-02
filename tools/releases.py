@@ -61,7 +61,7 @@ def model_identity(root):
     return {'schema_version': pin['schema_version'], 'packages': versions}
 
 
-def metadata(root=ROOT, clean=True):
+def producer_identity(root, clean=True):
     if clean and run('git', 'status', '--porcelain', cwd=root):
         raise ValueError('release requires a clean checkout, including untracked files')
     commit = run('git', 'rev-parse', 'HEAD', cwd=root)
@@ -72,7 +72,11 @@ def metadata(root=ROOT, clean=True):
     inputs = {str(p.relative_to(root)): digest(p) for p in sorted((root/'grammar').rglob('*')) if p.is_file()}
     return {'grammar': {'crate': 'oracle-ir-grammar', 'version': version, 'commit': commit,
                         'inputs_sha256': hashlib.sha256(json_bytes(inputs)).hexdigest()},
-            'grammar_inputs': inputs, 'model': model,
+            'grammar_inputs': inputs, 'model': model}
+
+
+def metadata(root=ROOT, clean=True):
+    return {**producer_identity(root, clean),
             'toolchain': {'rustc': run('rustc', '-V', cwd=root),
                           'cargo': run('cargo', '-V', cwd=root)}}
 
@@ -351,6 +355,13 @@ def gzip_rows(path, rows):
                 zipped.write(json_bytes(row))
 
 
+def face_source_identity(spec):
+    return {
+        'source_oracle': {k: spec[k] for k in ('provider', 'snapshot_id', 'sha256', 'url', 'encoding') if k in spec},
+        'population': {**spec['population'], 'sha256': hashlib.sha256(json_bytes(spec['population'])).hexdigest()},
+    }
+
+
 def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *, features=FACE_FEATURES):
     if revision < 1:
         raise ValueError('export revision must be positive')
@@ -400,8 +411,7 @@ def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *
     (out/'coverage.json').write_bytes(json_bytes(coverage))
     tag = f"faces-oracle-{spec['snapshot_id']}-s{meta['model']['schema_version']}-g{meta['grammar']['version']}-r{revision}"
     finish(out, {'format_version': 1, 'kind': 'oracle-grammar-native-faces', 'tag': tag, **meta,
-                 'source_oracle': {k: spec[k] for k in ('provider', 'snapshot_id', 'sha256', 'url', 'encoding') if k in spec},
-                 'population': {**spec['population'], 'sha256': hashlib.sha256(json_bytes(spec['population'])).hexdigest()},
+                 **face_source_identity(spec),
                  'exporter': {'commit': exporter_commit or meta['grammar']['commit'], 'revision': revision},
                  'options': {'source_format': 'scryfall-oracle-json', 'features': features,
                              'parser_limits': 'crate defaults', 'all_readings': True}, 'counts': coverage})
@@ -478,17 +488,77 @@ def publish_crates(out, root=ROOT):
             raise ValueError(f'published registry checksum differs: {asset}')
 
 
+def github_release(tag, repository):
+    slug(tag)
+    if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository):
+        raise ValueError('invalid GitHub repository')
+    probe = subprocess.run(['gh', 'release', 'view', tag, '--repo', repository,
+                            '--json', 'tagName,isDraft,isPrerelease'], capture_output=True, text=True)
+    if probe.stderr.strip() == 'release not found' and probe.returncode == 1:
+        return None
+    if probe.returncode:
+        raise ValueError(probe.stderr.strip() or f'could not look up GitHub release {tag}')
+    release = json.loads(probe.stdout)
+    if release['tagName'] != tag or release['isDraft'] or release['isPrerelease']:
+        raise ValueError(f'{tag} is not a final release; inspect it before retrying')
+    return release
+
+
+def github_release_manifest(tag, repository):
+    with tempfile.TemporaryDirectory() as directory:
+        subprocess.run(['gh', 'release', 'download', tag, '--repo', repository,
+                        '--dir', directory], check=True)
+        return verify(directory)
+
+
+def check_github_tag(tag, repository, commit):
+    # Resolve the actual tag, including annotated tags, rather than target_commitish.
+    endpoint = f'repos/{repository}/commits/refs%2Ftags%2F{tag}'
+    if run('gh', 'api', endpoint, '--jq', '.sha') != commit:
+        raise ValueError(f'GitHub tag {tag} points to a different commit')
+
+
+def publication_complete(tag, repository, root):
+    from face_releases import specification, tag_for
+
+    meta = producer_identity(root)
+    if tag != 'grammar-v'+meta['grammar']['version']:
+        raise ValueError('code tag must match grammar package version')
+    spec = specification(grammar_tag=tag, root=root, meta=meta)
+    face_tag = tag_for(spec, meta)
+    if not github_release(tag, repository) or not github_release(face_tag, repository):
+        return False
+    commit = meta['grammar']['commit']
+    code, faces = (github_release_manifest(t, repository) for t in (tag, face_tag))
+    face_identity = {**face_source_identity(spec['source']),
+                     'exporter': {'commit': commit, 'revision': spec['revision']}}
+    for manifest, wanted_tag, expected in (
+        (code, tag, {'kind': 'oracle-grammar-code'}),
+        (faces, face_tag, {'kind': 'oracle-grammar-native-faces', **face_identity}),
+    ):
+        if any(manifest.get(k) != v for k, v in {**meta, 'tag': wanted_tag, **expected}.items()):
+            raise ValueError(f'published bundle {wanted_tag} differs from the tagged release inputs')
+        check_github_tag(wanted_tag, repository, commit)
+    source = spec['source']
+    source_asset = 'oracle-source.jsonl.gz' if source.get('encoding') == 'jsonl-gzip' else 'oracle-source.json'
+    if faces['assets'][source_asset]['sha256'] != source['sha256']:
+        raise ValueError(f'published Oracle source checksum differs: {face_tag}')
+    for package, version in meta['model']['packages'].items():
+        if registry_checksum(package, version) != code['assets'][f'{package}-{version}.crate']['sha256']:
+            raise ValueError(f'published registry checksum differs: {package} {version}')
+    return True
+
+
 def github(out, repository, draft=True):
     manifest = verify(out)
     tag, commit = manifest['tag'], manifest['grammar']['commit']
     target = manifest.get('exporter', {}).get('commit', commit)
-    if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository):
-        raise ValueError('invalid GitHub repository')
-    # Refuse existing releases rather than overwrite assets. Complete or delete
-    # an interrupted draft deliberately after checking its uploaded checksums.
-    probe = subprocess.run(['gh', 'release', 'view', tag, '--repo', repository], capture_output=True)
-    if probe.returncode == 0:
-        raise ValueError('release already exists; inspect its assets before retrying')
+    if github_release(tag, repository):
+        check_github_tag(tag, repository, target)
+        if github_release_manifest(tag, repository) != manifest:
+            raise ValueError(f'published bundle {tag} differs from the prepared release')
+        print(f'{tag} is already published and verified')
+        return
     notes = f"{manifest['kind']} from {commit}. See manifest.json for versions, source scope and checksums."
     subprocess.run(['gh', 'release', 'create', tag, '--repo', repository, '--target', target,
                     '--draft', '--title', tag, '--notes', notes,
@@ -545,6 +615,9 @@ def main():
                    help='exact clean producer checkout for the prepared release')
     p = subs.add_parser('github'); p.add_argument('directory'); p.add_argument('--repo', required=True)
     p.add_argument('--publish', action='store_true', help='publish after verifying uploaded draft assets')
+    p = subs.add_parser('publication-status')
+    p.add_argument('--tag', required=True); p.add_argument('--repo', required=True)
+    p.add_argument('--root', type=Path, required=True, help='exact tagged producer checkout')
     args = parser.parse_args()
     if args.command == 'code':
         code(args.out, args.tag, reuse_results=args.reuse_family_results, record_results=args.record_family_results)
@@ -563,6 +636,8 @@ def main():
     elif args.command == 'verify': verify(args.directory)
     elif args.command == 'publish-crates': publish_crates(args.directory, args.root.resolve())
     elif args.command == 'github': github(args.directory, args.repo, not args.publish)
+    elif args.command == 'publication-status':
+        print('published' if publication_complete(args.tag, args.repo, args.root.resolve()) else 'pending')
 
 
 if __name__ == '__main__':

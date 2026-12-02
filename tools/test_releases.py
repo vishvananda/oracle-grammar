@@ -8,7 +8,7 @@ import tempfile
 import tarfile
 import io
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import releases
 
@@ -235,6 +235,48 @@ class ReleaseTests(unittest.TestCase):
             releases.unchanged(self.meta)
             with self.assertRaisesRegex(ValueError, 'checkout changed'):
                 releases.unchanged({**self.meta, 'grammar': {'commit': 'b'*40}})
+
+    def test_publication_preflight_needs_both_bundles_and_the_registry_bytes(self):
+        tag, repository = 'grammar-v0.1.0', 'owner/repo'
+        face_tag, commit = 'faces-oracle-sha256-test-s190-g0.1.0-r1', 'a'*40
+        meta = {**self.meta, 'model': {**self.meta['model'], 'packages': {'oracle-ir-grammar': '0.1.0'}}}
+        source = {'format_version': 1, **self.spec, 'url': 'https://example.invalid/oracle.json'}
+        pins = self.root/'releases'
+        pins.mkdir()
+        (pins/'oracle-source.json').write_text(json.dumps({
+            'format_version': 1, 'revision': 1, 'source': source,
+        }))
+        code = {**meta, 'tag': tag, 'kind': 'oracle-grammar-code',
+                'assets': {'oracle-ir-grammar-0.1.0.crate': {'sha256': 'b'*64}}}
+        faces = {**meta, 'tag': face_tag, 'kind': 'oracle-grammar-native-faces',
+                 **releases.face_source_identity(source),
+                 'assets': {'oracle-source.json': {'sha256': source['sha256']}},
+                 'exporter': {'revision': 1, 'commit': commit}}
+        with patch.object(releases, 'producer_identity', return_value=meta), \
+             patch.object(releases, 'github_release', side_effect=[True, None, True, True, True, True]), \
+             patch.object(releases, 'github_release_manifest', side_effect=[code, faces, code, faces]) as manifest, \
+             patch.object(releases, 'check_github_tag') as check_tag, \
+             patch.object(releases, 'registry_checksum', side_effect=['b'*64, 'c'*64]):
+            self.assertFalse(releases.publication_complete(tag, repository, self.root))
+            manifest.assert_not_called()
+            self.assertTrue(releases.publication_complete(tag, repository, self.root))
+            self.assertEqual(check_tag.call_args_list, [call(tag, repository, commit),
+                                                       call(face_tag, repository, commit)])
+            with self.assertRaisesRegex(ValueError, 'registry checksum differs'):
+                releases.publication_complete(tag, repository, self.root)
+
+    def test_existing_github_release_must_match_before_reuse(self):
+        out = self.bundle('out', [self.row(0)])
+        manifest = releases.verify(out)
+        with patch.object(releases, 'github_release', return_value=True), \
+             patch.object(releases, 'check_github_tag') as check_tag, \
+             patch.object(releases, 'github_release_manifest', side_effect=[manifest, {}]), \
+             patch.object(releases.subprocess, 'run') as upload:
+            releases.github(out, 'owner/repo', draft=False)
+            check_tag.assert_called_once_with(manifest['tag'], 'owner/repo', 'a'*40)
+            with self.assertRaisesRegex(ValueError, 'differs from the prepared release'):
+                releases.github(out, 'owner/repo', draft=False)
+            upload.assert_not_called()
 
     def crate(self, name, *, source=b'pub struct Card;', commit=b'old', lock=b'old', manifest=b'name = "model"', normalized=None):
         path = self.root/name

@@ -97,6 +97,10 @@ locks retain the real checksums of reused dependencies. Already published gramma
 versions must match their exact release checksum.
 GitHub uploads go to a draft, are downloaded and verified, then published.
 An interrupted existing GitHub draft requires inspection rather than replacement.
+When the code and companion faces are already published, the release workflow
+verifies both tags, bundle checksums, and registry archives before skipping the
+build. A retry can reuse an existing final release whose bundle matches the
+prepared assets.
 
 After initial local registration, CI uses the scoped, update-only repository
 secret `CRATES_IO_PUBLISH_TOKEN`. If that secret is absent, configure each crate's
