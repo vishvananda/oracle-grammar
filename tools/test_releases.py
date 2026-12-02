@@ -252,11 +252,15 @@ class ReleaseTests(unittest.TestCase):
                  **releases.face_source_identity(source),
                  'assets': {'oracle-source.json': {'sha256': source['sha256']}},
                  'exporter': {'revision': 1, 'commit': commit}}
+        published = {'isDraft': False, 'isPrerelease': False}
+        draft = {**published, 'isDraft': True}
+        lookups = [published, None, published, draft, published, published, published, published]
         with patch.object(releases, 'producer_identity', return_value=meta), \
-             patch.object(releases, 'github_release', side_effect=[True, None, True, True, True, True]), \
+             patch.object(releases, 'github_release', side_effect=lookups), \
              patch.object(releases, 'github_release_manifest', side_effect=[code, faces, code, faces]) as manifest, \
              patch.object(releases, 'check_github_tag') as check_tag, \
              patch.object(releases, 'registry_checksum', side_effect=['b'*64, 'c'*64]):
+            self.assertFalse(releases.publication_complete(tag, repository, self.root))
             self.assertFalse(releases.publication_complete(tag, repository, self.root))
             manifest.assert_not_called()
             self.assertTrue(releases.publication_complete(tag, repository, self.root))
@@ -268,13 +272,17 @@ class ReleaseTests(unittest.TestCase):
     def test_existing_github_release_must_match_before_reuse(self):
         out = self.bundle('out', [self.row(0)])
         manifest = releases.verify(out)
-        with patch.object(releases, 'github_release', return_value=True), \
+        published = {'isDraft': False, 'isPrerelease': False}
+        draft = {**published, 'isDraft': True}
+        with patch.object(releases, 'github_release', side_effect=[published, published, draft]), \
              patch.object(releases, 'check_github_tag') as check_tag, \
              patch.object(releases, 'github_release_manifest', side_effect=[manifest, {}]), \
              patch.object(releases.subprocess, 'run') as upload:
             releases.github(out, 'owner/repo', draft=False)
             check_tag.assert_called_once_with(manifest['tag'], 'owner/repo', 'a'*40)
             with self.assertRaisesRegex(ValueError, 'differs from the prepared release'):
+                releases.github(out, 'owner/repo', draft=False)
+            with self.assertRaisesRegex(ValueError, 'not a final release'):
                 releases.github(out, 'owner/repo', draft=False)
             upload.assert_not_called()
 

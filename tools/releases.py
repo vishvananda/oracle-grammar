@@ -499,9 +499,13 @@ def github_release(tag, repository):
     if probe.returncode:
         raise ValueError(probe.stderr.strip() or f'could not look up GitHub release {tag}')
     release = json.loads(probe.stdout)
-    if release['tagName'] != tag or release['isDraft'] or release['isPrerelease']:
-        raise ValueError(f'{tag} is not a final release; inspect it before retrying')
+    if release['tagName'] != tag:
+        raise ValueError(f'GitHub returned a different release for {tag}')
     return release
+
+
+def is_final_release(release):
+    return release is not None and not (release['isDraft'] or release['isPrerelease'])
 
 
 def github_release_manifest(tag, repository):
@@ -526,7 +530,7 @@ def publication_complete(tag, repository, root):
         raise ValueError('code tag must match grammar package version')
     spec = specification(grammar_tag=tag, root=root, meta=meta)
     face_tag = tag_for(spec, meta)
-    if not github_release(tag, repository) or not github_release(face_tag, repository):
+    if not all(is_final_release(github_release(t, repository)) for t in (tag, face_tag)):
         return False
     commit = meta['grammar']['commit']
     code, faces = (github_release_manifest(t, repository) for t in (tag, face_tag))
@@ -553,7 +557,10 @@ def github(out, repository, draft=True):
     manifest = verify(out)
     tag, commit = manifest['tag'], manifest['grammar']['commit']
     target = manifest.get('exporter', {}).get('commit', commit)
-    if github_release(tag, repository):
+    existing = github_release(tag, repository)
+    if existing:
+        if not is_final_release(existing):
+            raise ValueError(f'{tag} is not a final release; inspect it before retrying')
         check_github_tag(tag, repository, target)
         if github_release_manifest(tag, repository) != manifest:
             raise ValueError(f'published bundle {tag} differs from the prepared release')
