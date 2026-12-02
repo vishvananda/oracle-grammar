@@ -1851,6 +1851,193 @@
       "exact": true,
       "default": true,
       "compositional": false
+    },
+    {
+      "name": "Generic Land Marker",
+      "text": "{2}, {T}: Put an ice counter on target non-Island land. That land is an Island for as long as it has an ice counter on it. Activate only during your upkeep.",
+      "types": [
+        "Artifact"
+      ],
+      "expected": [
+        {
+          "kind": "Activated",
+          "args": {
+            "origin": "Ordinary",
+            "cost": {
+              "parts": [
+                {
+                  "Mana": [
+                    {
+                      "Generic": 2
+                    }
+                  ]
+                },
+                "TapSymbol"
+              ]
+            },
+            "limits": {
+              "once": false,
+              "once_each_turn": false,
+              "sorcery": false,
+              "condition": {
+                "kind": "PlayerState",
+                "args": {
+                  "player": {
+                    "kind": "AbilityController"
+                  },
+                  "state": "InTheirUpkeep"
+                }
+              },
+              "activators": null,
+              "keyword": null,
+              "modifiers": []
+            },
+            "announcement": {
+              "targets": [
+                {
+                  "slot": 0,
+                  "kind": {
+                    "Object": {
+                      "kind": "Permanent",
+                      "zones": [
+                        "Battlefield"
+                      ]
+                    }
+                  },
+                  "count": {
+                    "Exactly": {
+                      "kind": "Constant",
+                      "args": 1
+                    }
+                  },
+                  "filter": {
+                    "kind": "AllOf",
+                    "args": [
+                      {
+                        "kind": "Not",
+                        "args": {
+                          "kind": "Subtype",
+                          "args": "Island"
+                        }
+                      },
+                      {
+                        "kind": "CardType",
+                        "args": "Land"
+                      }
+                    ]
+                  },
+                  "players": null,
+                  "distribute": null,
+                  "constraints": [],
+                  "chooser": null
+                }
+              ],
+              "modes": null
+            },
+            "body": {
+              "instructions": [
+                {
+                  "kind": "Effect",
+                  "args": {
+                    "result": 0,
+                    "operation": {
+                      "kind": "PutCounters",
+                      "args": {
+                        "placements": [
+                          {
+                            "recipients": {
+                              "kind": "Objects",
+                              "args": {
+                                "kind": "One",
+                                "args": {
+                                  "kind": "Target",
+                                  "args": {
+                                    "slot": 0,
+                                    "index": 0
+                                  }
+                                }
+                              }
+                            },
+                            "kind": {
+                              "Named": "IceCounter"
+                            },
+                            "amount": {
+                              "kind": "Constant",
+                              "args": 1
+                            },
+                            "selection": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "Effect",
+                  "args": {
+                    "result": 1,
+                    "operation": {
+                      "kind": "CreateContinuousEffect",
+                      "args": {
+                        "source": {
+                          "kind": "Source"
+                        },
+                        "affected": {
+                          "Objects": {
+                            "kind": "One",
+                            "args": {
+                              "kind": "Target",
+                              "args": {
+                                "slot": 0,
+                                "index": 0
+                              }
+                            }
+                          }
+                        },
+                        "changes": [
+                          {
+                            "kind": "SetLandType",
+                            "args": {
+                              "kind": "Vocabulary",
+                              "args": {
+                                "family": "LandType",
+                                "form": "Island"
+                              }
+                            }
+                          }
+                        ],
+                        "duration": {
+                          "WhileMatches": {
+                            "object": {
+                              "kind": "Affected"
+                            },
+                            "filter": {
+                              "kind": "Counters",
+                              "args": {
+                                "kind": {
+                                  "Named": "IceCounter"
+                                },
+                                "comparison": "Greater",
+                                "value": {
+                                  "kind": "Constant",
+                                  "args": 0
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "evaluation": "Snapshot"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "exact": true,
+      "default": true
     }
   ]
 }
