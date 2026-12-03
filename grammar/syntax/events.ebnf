@@ -3111,8 +3111,11 @@ targeting_activated_ability ::= "an" "activated" "ability"
 /* @sem EventSpec::Activated{players:One(AbilityController), abilities:OnStack(Keyword(Ninjutsu))} */
 event_activation_ninjutsu ::= "you" "activate" "a" "ninjutsu" "ability"
 
-/* @sem EventSpec::Activated{players:One(AbilityController), abilities:AllOf([AbilityOf(AnyOf([$noun, $noun_2])), Not(OnStack(Mana))])} */
-event_activation_nonmana_owned_pair ::= "you" "activate" "an" "ability" "of" "an" noun "or" noun "that" "isn't" "a" "mana" "ability"
+/* @sem EventSpec::Activated{players:One(AbilityController), abilities:AllOf([AbilityOf($battlefield_ability_source_pair), Not(OnStack(Mana))])} */
+event_activation_nonmana_owned_pair ::= "you" "activate" "an" "ability" "of" battlefield_ability_source_pair "that" "isn't" "a" "mana" "ability"
+
+/* @sem @and(ObjectFilter::AnyOf([$noun, $noun_2]), ObjectFilter::InZone(Shared(Battlefield))) */
+battlefield_ability_source_pair ::= "an" noun "or" noun
 
 /* These phrases identify the stack object that the following copy refers to. */
 activation_copy_filter ::= activation_copy_nonmana | activation_copy_exhaust_nonmana
@@ -6622,8 +6625,8 @@ turn_optional_any_resource_draw ::= "at" turn_event "," optional_any_resource_dr
 activation_nonmana_unqualified ::= "an" "ability" "that" "isn't" "a" "mana" "ability"
 
 /* @prefer always */
-/* @sem ObjectFilter::AllOf([AbilityOf($filter_phrase), Not(OnStack(Mana))]) */
-activation_nonmana_of_filter ::= "an" "ability" "of" "a" filter_phrase "that" "isn't" "a" "mana" "ability"
+/* @sem ObjectFilter::AllOf([AbilityOf($battlefield_ability_source), Not(OnStack(Mana))]) */
+activation_nonmana_of_filter ::= "an" "ability" "of" "a" battlefield_ability_source "that" "isn't" "a" "mana" "ability"
 
 /* The threshold refers to the triggering subject, not the ability source. */
 /* @sem Ability::Triggered{event:$event_clause, intervening_if:$event_subject_other_control_threshold, limits:TriggerLimits{}, announcement:@announcement, body:$optional_have_program} */
@@ -6888,8 +6891,8 @@ triggered_graveyard_cards_perpetual ::= event_clause "," graveyard_cards_perpetu
 /* @sem Ability::Triggered{event:$turn_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$operation}, $resolution_if_otherwise]}} */
 turn_operation_resolution_branch ::= "at" turn_event "," operation "." resolution_if_otherwise
 
-/* @sem ObjectFilter::AllOf([AbilityOf($filter_phrase), Not(OnStack(Mana))]) */
-activation_nonmana_of_vowel_filter ::= "an" "ability" "of" "an" filter_phrase "that" "isn't" "a" "mana" "ability"
+/* @sem ObjectFilter::AllOf([AbilityOf($battlefield_ability_source), Not(OnStack(Mana))]) */
+activation_nonmana_of_vowel_filter ::= "an" "ability" "of" "an" battlefield_ability_source "that" "isn't" "a" "mana" "ability"
 
 /* The entrant's own power and toughness are compared, independently of its
    controller and other characteristics. */
@@ -7280,8 +7283,8 @@ cast_spell_odd_mana ::= "a" "spell" "with" "an" "odd" "mana" "value"
 cast_spell_even_mana ::= "a" "spell" "with" "an" "even" "mana" "value"
 
 /* The activated ability's holder is restricted to the battlefield. */
-/* @sem EventSpec::Activated{players:$event_player, abilities:AbilityOf(@and($filter_phrase, ObjectFilter::InZone(Shared(Battlefield))))} */
-battlefield_ability_activation_clause ::= "whenever" event_player "activates" "an" "ability" "of" "an" filter_phrase "on" "the" "battlefield"
+/* @sem EventSpec::Activated{players:$event_player, abilities:AbilityOf($battlefield_ability_source)} */
+battlefield_ability_activation_clause ::= "whenever" event_player "activates" "an" "ability" "of" "an" battlefield_ability_source "on" "the" "battlefield"
 
 /* The stack object is the ability, independently of its activating player. */
 /* @sem Condition::ObjectMatches{object:EventStackObject, filter:Not(OnStack(Mana))} */
@@ -7824,8 +7827,12 @@ triggered_game_begins_program ::= event_game_begins "," "you" "may" program "."
 event_cast_colored_instant_or_sorcery ::= "you" "cast" "a" adjective_color "instant" "or" "sorcery" "spell"
 
 /* @prefer always */
-/* @sem ObjectFilter::AbilityOf($filter_phrase) */
-activated_ability_of_filter ::= "an" "ability" "of" ("a" | "an") filter_phrase
+/* @sem ObjectFilter::AbilityOf($battlefield_ability_source) */
+activated_ability_of_filter ::= "an" "ability" "of" ("a" | "an") battlefield_ability_source
+
+/* A bare permanent type in an activation refers to its holder before costs. */
+/* @sem @and($filter_phrase, ObjectFilter::InZone(Shared(Battlefield))) */
+battlefield_ability_source ::= filter_phrase
 
 /* @sem ObjectFilter::Any */
 activated_ability_unqualified ::= "an" "ability"
@@ -8026,8 +8033,8 @@ triggered_attack_batch_divided_damage ::= "whenever" event_attack_with "," attac
 event_attacks_or_opponent_spell_target ::= event_object "attacks" "or" "becomes" "the" "target" "of" "a" "spell" "an" "opponent" "controls"
 
 /* A nonmana activation whose payment includes a sacrifice, paired directly with copy-ability. */
-/* @sem EventSpec::PaysToActivate{players:One(AbilityController), abilities:AllOf([AbilityOf(AnyOf([$noun, $noun_2])), Not(OnStack(Mana))]), payment:Sacrifice} */
-event_clause_sacrifice_activation_pair ::= "whenever" "you" "activate" "an" "ability" "of" "an" noun "or" noun "that" "isn't" "a" "mana" "ability" "," "if" "one" "or" "more" "permanents" "were" "sacrificed" "to" "activate" "it"
+/* @sem EventSpec::PaysToActivate{players:One(AbilityController), abilities:AllOf([AbilityOf($battlefield_ability_source_pair), Not(OnStack(Mana))]), payment:Sacrifice} */
+event_clause_sacrifice_activation_pair ::= "whenever" "you" "activate" "an" "ability" "of" battlefield_ability_source_pair "that" "isn't" "a" "mana" "ability" "," "if" "one" "or" "more" "permanents" "were" "sacrificed" "to" "activate" "it"
 
 /* @sem Ability::Triggered{event:$event_clause_sacrifice_activation_pair, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$optional_copy_event_ability}]}} */
 triggered_sacrifice_activation_copy_ability ::= event_clause_sacrifice_activation_pair "," optional_copy_event_ability "."

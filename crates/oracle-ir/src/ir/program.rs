@@ -560,6 +560,10 @@ pub enum Operation {
         actor: PlayerSet,
         object: ObjectRef,
         targets: NewTargets,
+        /// Trigger abilities suppressed for target changes emitted here.
+        /// Match the would-be trigger, independently of the retargeted object
+        /// and even if the retargeting ability's source is no longer present.
+        suppress_triggers: Option<Box<ObjectFilter>>,
     },
     /// Each clashing player reveals; `won` runs if `actor` won, else `lost`
     /// (CR 701.30). Inside these, `PlayerRef::ClashOpponent` is the opponent.

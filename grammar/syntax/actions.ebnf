@@ -24837,8 +24837,15 @@ instructions_exile_return_exiled_type_check_h3 ::= "exile" target_object "," "th
 
 /* Reveal-and-retarget resolution where ties leave targets unchanged. */
 /* @prefer always */
-/* @sem Instruction::[Effect{result:@next, operation:$operation}, If{condition:Compare{left:CountObjects(Matching{objects:Earlier{what:Revealed}, filter:Extreme{among:Earlier{what:Revealed}, property:ManaValue, highest:true}}), test:NumberTest::Compare{comparison:Equal, value:Constant(1)}}, then:Program{instructions:[Optional{decider:OneOf(Matching{binding:0, condition:HadExtreme{player:Bound(0), what:Revealed, highest:true}}), body:Program{instructions:[Effect{result:@next, operation:Retarget{actor:One(OneOf(Matching{binding:0, condition:HadExtreme{player:Bound(0), what:Revealed, highest:true}})), object:EventStackObject, targets:Must}}]}}]}, otherwise:Program{}}] */
-instructions_reveal_greatest_retarget_h3 ::= operation "." "the" "player" "who" "reveals" "the" "card" "with" "the" "greatest" "mana" "value" "may" "change" "the" "target" "or" "targets" "." "if" "two" "or" "more" "cards" "are" "tied" "for" "greatest" "," "the" "target" "or" "targets" "remain" "unchanged" "." "changing" "targets" "this" "way" "doesn't" "trigger" "abilities" "of" "permanents" "named" self_named
+/* @sem Instruction::[Effect{result:@next, operation:$operation}, If{condition:Compare{left:CountObjects(Matching{objects:Earlier{what:Revealed}, filter:Extreme{among:Earlier{what:Revealed}, property:ManaValue, highest:true}}), test:NumberTest::Compare{comparison:Equal, value:Constant(1)}}, then:Program{instructions:[Optional{decider:OneOf(Matching{binding:0, condition:HadExtreme{player:Bound(0), what:Revealed, highest:true}}), body:Program{instructions:[Effect{result:@next, operation:Retarget{actor:One(OneOf(Matching{binding:0, condition:HadExtreme{player:Bound(0), what:Revealed, highest:true}})), object:EventStackObject, targets:Must, suppress_triggers:$retarget_trigger_suppression}}]}}]}, otherwise:Program{}}] */
+instructions_reveal_greatest_retarget_h3 ::= operation "." "the" "player" "who" "reveals" "the" "card" "with" "the" "greatest" "mana" "value" "may" "change" "the" "target" "or" "targets" "." "if" "two" "or" "more" "cards" "are" "tied" "for" "greatest" "," "the" "target" "or" "targets" "remain" "unchanged" "." retarget_trigger_suppression
+
+/* This event-local exclusion filters the would-be triggers by their
+   sources. The stack object receiving targets is a separate operand. */
+/* @sem ObjectFilter::AbilityOf(@and($retarget_suppressed_name, ObjectFilter::InZone(Shared(Battlefield)))) */
+retarget_trigger_suppression ::= "changing" "targets" "this" "way" "doesn't" "trigger" "abilities" "of" "permanents" retarget_suppressed_name
+
+retarget_suppressed_name ::= modifier_source_name | modifier_referenced_name
 
 /* @sem $instructions_chosen_pair_conditional_counters_damage_paragraph */
 instructions_chosen_pair_conditional_counters_damage_spell ::= instructions_chosen_pair_conditional_counters_damage_paragraph "."

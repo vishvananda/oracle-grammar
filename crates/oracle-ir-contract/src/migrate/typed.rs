@@ -234,6 +234,9 @@ impl Walker<'_> {
                         let owner = format!("{name}::{variant}");
                         let at = args_path(path, *adjacent, &variant);
                         self.fields(fields, args, &at)?;
+                        if self.version < 236 && owner == "Operation::Retarget" {
+                            args["suppress_triggers"] = Value::Null;
+                        }
                         if self.version < 201 && owner == "Operation::SeparatePiles" {
                             args["visibility"] = Value::Null;
                         }

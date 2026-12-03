@@ -706,7 +706,7 @@ reading. No reference update or AST schema change was needed for this fix.
 
 ### U0087: Preserve explicit zone, turn-window, event-subject, and self-exclusion constraints.
 - Faces (7): Boltbender, Corpse Appraiser, Ever-Watching Threshold, Molten Lavamancer, Nicol Bolas, Dragon-God, Psychic Battle, Seshiro the Anointed Avatar
-- Evidence: Harsh Mentor triggers on abilities 'on the battlefield' (InZone(Battlefield)); Corpse Appraiser checks 'put into exile this way' (InZone(Exile)); Seshiro the Anointed Avatar excludes 'the battlefield or the stack' (adding Not(InZone(Stack))); Molten Lavamancer triggers 'during your turn' (Filtered(PlayerIsActive(AbilityController))); Ever-Watching Threshold tests 'if they attacked' (Attack.by: One(EventSubject)); Psychic Battle triggers on any player choosing targets without an unprinted Psychic Battle exclusion; Boltbender ('other spells or abilities'), Nicol Bolas, Dragon-God ('all other planeswalkers'), and Archfiend of Ifnir / Curator of Mysteries / Horror of the Broken Lands ('cycle or discard another card') require self-exclusion.
+- Evidence: Harsh Mentor triggers on abilities 'on the battlefield' (InZone(Battlefield)); Corpse Appraiser checks 'put into exile this way' (InZone(Exile)); Seshiro the Anointed Avatar excludes 'the battlefield or the stack' (adding Not(InZone(Stack))); Molten Lavamancer triggers 'during your turn' (Filtered(PlayerIsActive(AbilityController))); Ever-Watching Threshold tests 'if they attacked' (Attack.by: One(EventSubject)); Psychic Battle places no restriction on the object receiving targets (U0248 records the separate retarget suppression); Boltbender ('other spells or abilities'), Nicol Bolas, Dragon-God ('all other planeswalkers'), and Archfiend of Ifnir / Curator of Mysteries / Horror of the Broken Lands ('cycle or discard another card') require self-exclusion.
 
 ### U0088: Restore omitted controller, zone, non-self, and target-kind filter predicates
 - Faces (13): Ancient Lumberknot, Bedrock Tortoise, Chef's Kiss, Emissary of Grudges, From the Catacombs, Harsh Mentor, Holy Frazzle-Cannon, Noble Banneret, Orzhov Advokist, Penregon Besieged, Tapestry Warden, The Muckslinger Gang, This Is How It Ends
@@ -1147,3 +1147,28 @@ target and restores its noted counters. Flickerform records the enchanted
 creature before exiling the group. Only the other cards still in exile from
 that move can return attached to the creature's actual battlefield arrival.
 [Comprehensive Rules 400.7, 603.7c, and 614.6](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+
+### U0248 — Psychic Battle suppresses triggers from its own target changes
+
+The trigger still matches ordinary target choices. The retarget operation carries
+a filter on the abilities to suppress when it changes targets. The filter uses
+the named battlefield sources of those would-be triggers, so it also works after
+the source of the resolving retarget ability leaves play.
+[Issue #40](https://github.com/vishvananda/oracle-grammar/issues/40)
+
+### U0249 — Permanent abilities retain their activation-time battlefield scope
+
+The source filter uses the permanent's zone before costs are paid. Cycling,
+channel, and graveyard activations fall outside this domain. A battlefield
+activation can qualify even when its cost sacrifices the source.
+[Comprehensive Rules 109.2 and 602.2](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+· [Immolation Shaman ruling](https://magic.wizards.com/en/news/feature/ravnica-allegiance-release-notes-2019-01-16)
+
+### U0250 — Off-battlefield ownership predicates require cards
+
+The ownership clause includes card-backed spells in the absence of an explicit
+stack exclusion. The separate controlled-spells clause can include cardless
+spell copies. For example, a creature card cast by Bob and owned by Alice can
+receive Arcane Adaptation's chosen type from Alice's ownership clause.
+[Comprehensive Rules 108.2 and 112.1–2](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt)
+· [Issue #42](https://github.com/vishvananda/oracle-grammar/issues/42)

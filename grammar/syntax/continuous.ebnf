@@ -936,9 +936,9 @@ cross_spells_any ::= "spells" "you" "control"
 cross_spells_filtered ::= card_filter "spells" "you" "control"
 
 cross_owned_cards ::= cross_owned_any | cross_owned_filtered
-/* @sem ObjectSet::AnyZone(@and(ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::Not(InZone(Shared(Battlefield))))) */
+/* @sem ObjectSet::AnyZone(@and(ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::IsCard, ObjectFilter::Not(InZone(Shared(Battlefield))))) */
 cross_owned_any ::= "cards" "you" "own" "that" "aren't" "on" "the" "battlefield"
-/* @sem ObjectSet::AnyZone(@and($card_filter, ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::Not(InZone(Shared(Battlefield))))) */
+/* @sem ObjectSet::AnyZone(@and($card_filter, ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::IsCard, ObjectFilter::Not(InZone(Shared(Battlefield))))) */
 cross_owned_filtered ::= card_filter "cards" "you" "own" "that" "aren't" "on" "the" "battlefield"
 
 cross_characteristics ::= cross_characteristic_types | change_grant
@@ -2125,7 +2125,9 @@ static_activation_cost_less ::= "activated" "abilities" "of" activation_owner "c
 static_activation_cost_less_floor ::= "activated" "abilities" "of" activation_owner "cost" generic_reduction_symbols "less" "to" "activate" "." "this" "effect" "can't" "reduce" "the" "mana" "in" "that" "cost" "to" "less" "than" "one" "mana" "."
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(All), changes:[PlayerRule(ActivationCost{abilities:AbilityOf($activation_owner), change:Increase($kicker_operand_generic)})]}) */
 static_activation_cost_more ::= "activated" "abilities" "of" activation_owner "cost" kicker_operand_generic "more" "to" "activate" "."
-activation_owner ::= prevent_by_group | event_referenced_subject | activation_owner_named | activation_owner_graveyard_cards | activation_owner_zone_cards
+activation_owner ::= activation_battlefield_group | event_referenced_subject | activation_owner_named | activation_owner_graveyard_cards | activation_owner_zone_cards
+/* @sem @and($filter_plural, ObjectFilter::InZone(Shared(Battlefield))) */
+activation_battlefield_group ::= filter_plural
 /* @sem ObjectFilter::Chosen(CardName) */
 activation_owner_named ::= "sources" "with" "the" "chosen" "name"
 
@@ -10739,7 +10741,7 @@ copy_named_source_leading_duration ::= duration "," self_ref_named "becomes" "a"
 /* @sem Ability::[Static{kind:Ordinary, affected:Objects($cross_battlefield_subject), changes:$cross_have_traits}, Static{kind:Ordinary, affected:Objects($cross_spells), changes:$cross_have_traits}, Static{kind:Ordinary, affected:Objects($cross_owned_outside_battlefield_stack), changes:$cross_have_traits}] */
 line_cross_zone_have_traits ::= cross_battlefield_subject "," cross_spells "," "and" cross_owned_outside_battlefield_stack cross_have_traits "."
 
-/* @sem ObjectSet::AnyZone(@and($card_filter, ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::Not(InZone(Shared(Battlefield))), ObjectFilter::Not(InZone(Shared(Stack))))) */
+/* @sem ObjectSet::AnyZone(@and($card_filter, ObjectFilter::OwnedBy(One(AbilityController)), ObjectFilter::IsCard, ObjectFilter::Not(InZone(Shared(Battlefield))), ObjectFilter::Not(InZone(Shared(Stack))))) */
 cross_owned_outside_battlefield_stack ::= card_filter "cards" "you" "own" "in" "any" "zone" "other" "than" "the" "battlefield" "or" "the" "stack"
 
 /* @sem $cross_traits */

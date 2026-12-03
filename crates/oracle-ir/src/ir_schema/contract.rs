@@ -145,18 +145,22 @@ fn schema_195_preserves_published_ordinals_and_reviews_existing_payload_changes(
             *field = "origins".into();
             *old_type = Ty::Named("CardPlayOrigins".into());
         } else if name == "Operation" {
-            // Schema 201 adds a default-empty presentation operand at the end.
-            let (_, Fields::Named(fields)) = before
-                .iter_mut()
-                .find(|(variant, _)| variant == "SeparatePiles")
-                .unwrap()
-            else {
-                panic!("published SeparatePiles fields");
-            };
-            fields.push((
-                "visibility".into(),
-                Ty::Option(Box::new(Ty::Named("PileOrientations".into()))),
-            ));
+            // Schema 201 adds visibility. Schema 236 adds retarget suppression.
+            // Both append optional operands without moving the old fields.
+            for (variant, field, operand) in [
+                ("SeparatePiles", "visibility", "PileOrientations"),
+                ("Retarget", "suppress_triggers", "ObjectFilter"),
+            ] {
+                let (_, Fields::Named(fields)) =
+                    before.iter_mut().find(|(name, _)| name == variant).unwrap()
+                else {
+                    panic!("published {variant} fields");
+                };
+                fields.push((
+                    field.into(),
+                    Ty::Option(Box::new(Ty::Named(operand.into()))),
+                ));
+            }
         }
         assert_eq!(
             serde_json::to_value(&after[..before.len()]).unwrap(),

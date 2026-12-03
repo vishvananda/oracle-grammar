@@ -416,6 +416,7 @@ impl<'a> Scope<'a> {
                 actor: _,
                 object: _,
                 targets: _,
+                suppress_triggers: _,
             }
             | Operation::AbandonScheme { actor: _ }
             | Operation::Together(_)

@@ -600,10 +600,14 @@ impl<'a> Scope<'a> {
                 actor,
                 object,
                 targets,
+                suppress_triggers,
             } => {
                 self.players(actor)?;
                 self.object(object)?;
-                self.new_targets(targets)
+                self.new_targets(targets)?;
+                suppress_triggers
+                    .iter()
+                    .try_for_each(|filter| self.filter(filter))
             }
             Operation::AbandonScheme { actor } => self.players(actor),
             Operation::Together(operations) => {

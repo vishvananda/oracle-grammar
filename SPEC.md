@@ -100,6 +100,20 @@ The semantic contract is a typed, versioned model. Closed vocabularies use enums
 or validated semantic IDs. Numeric operands retain their domain and structure.
 Serialized inputs must pass schema and semantic validation before acceptance.
 
+In activation events and activation-cost rules, an ability source is checked
+before costs are paid. A bare permanent type supplies a battlefield check. An
+ability can qualify even if paying its cost moves its source.
+
+An ownership clause for cards outside the battlefield includes card-backed
+spells owned by that player unless the wording excludes the stack. It uses
+`IsCard` and the written zone exclusions. A separate clause for spells the
+player controls includes qualifying spell copies.
+
+A retarget operation can suppress matching trigger abilities for the target
+changes it produces. The suppression travels with those changes and uses the
+would-be trigger's source. It is independent of both the retargeted stack
+object and the retargeting ability's source.
+
 The parser constructs intermediate values in a bounded arena. Rule results share
 child handles and reuse interned text and field names. Literal-only rules share
 precompiled values across parses. Contextual operators, binding, canonicalization

@@ -513,7 +513,8 @@ pub enum ObjectFilter {
     TargetsAny(Box<Recipients>),
     /// What a spell or ability on the stack is.
     OnStack(StackTrait),
-    /// An ability whose source matches.
+    /// An ability whose source matches. For activation events and cost rules,
+    /// use the source at the start of activation, before paying its costs.
     AbilityOf(Box<ObjectFilter>),
     /// Includes defined abilities even while their functioning zone is inactive.
     HasActivatedAbility(ActivationFilter),
@@ -526,6 +527,8 @@ pub enum ObjectFilter {
     AttackingDefender(Box<AttackDefenders>),
     /// Has the value of this kind chosen by this ability or as this object entered.
     Chosen(ValueKind),
+    /// A card, including a card on the stack. Tokens, abilities, and
+    /// cardless spell copies do not match.
     IsCard,
     Any,
     AllOf(Vec<ObjectFilter>),
