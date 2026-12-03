@@ -509,8 +509,11 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
         } else {
             None
         };
-        let controller =
-            name == "qualified_object" && qualified::controller_operand(root, &item.path);
+        let noun_use = if name == "qualified_object" {
+            qualified::NounUse::at(root, &item.path)
+        } else {
+            qualified::NounUse::Ordinary
+        };
         let node = at_path(root, &item.path).ok_or("binder path")?;
         let replacement = if let Some(entered) = entered {
             entered
@@ -543,14 +546,14 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                             node,
                             prior.before(&item.path, scope),
                             announced,
-                            controller,
+                            noun_use,
                         )
                     },
                     Ok,
                 )?,
                 "noun_conjunction" => explicit_attachment::noun_conjunction(node),
                 "source_type" => node["args"][0].clone(),
-                "equipped_operand" if scope.aura_source => {
+                "remember_operand" if scope.aura_source && node["equipped"] == true => {
                     return Err("an Aura's host is enchanted, not equipped or fortified".into());
                 }
                 "counter_reference" | "counter_reference_single"
@@ -564,8 +567,7 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 "damage_relative_object" => {
                     damage_relative::bind(root, scope, &item, &introduced, &prior)?
                 }
-                "remember_object" | "remember_operand" | "equipped_operand"
-                | "enchanted_operand" => objects::remember(
+                "remember_object" | "remember_operand" | "enchanted_operand" => objects::remember(
                     node,
                     scope,
                     name == "remember_object" || acted,

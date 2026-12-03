@@ -547,6 +547,11 @@ pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result
         return shared.fill(subject, arms);
     }
     match (name, args.as_slice()) {
+        ("equipped_operand", [reference]) => {
+            return Ok(
+                node!({"$sym":"remember_operand","args":[reference],"at":at,"equipped":true}),
+            );
+        }
         ("noun_conjunction", [filters]) => {
             return Ok(node!({"kind":"AnyOf","args":filters,"$sym":name,"at":at}));
         }

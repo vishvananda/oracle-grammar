@@ -213,19 +213,39 @@ pub(super) fn known_scalar(
         .any(|entry| entry.reference == *reference && matches(entry, kind, filter))
 }
 
-pub(super) fn controller_operand(root: &mut Value, path: &[super::Step]) -> bool {
-    let Some((super::Step::Key(field), parent)) = path.split_last() else {
-        return false;
-    };
-    field == "args"
-        && super::at_path(root, parent).is_some_and(|operand| operand["kind"] == "ControllerOf")
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum NounUse {
+    #[default]
+    Ordinary,
+    Controller,
+    ExplicitAntecedent,
+}
+
+impl NounUse {
+    pub(super) fn at(root: &mut Value, path: &[super::Step]) -> Self {
+        use super::Step::{Index, Key};
+        if matches!(path, [Key(args), Key(cost), Key(parts), Index(_), Key(part), ..]
+            if args == "args" && cost == "cost" && parts == "parts" && part == "Sacrifice")
+            || matches!(path, [.., Key(action), Key(prepare), Key(object)]
+                if action == "action" && prepare == "Prepare" && object == "object")
+        {
+            return Self::ExplicitAntecedent;
+        }
+        if let Some((Key(field), parent)) = path.split_last()
+            && field == "args"
+            && super::at_path(root, parent).is_some_and(|operand| operand["kind"] == "ControllerOf")
+        {
+            return Self::Controller;
+        }
+        Self::Ordinary
+    }
 }
 
 pub(super) fn resolve(
     node: &Value,
     scope: &Scope,
     announced: bool,
-    controller: bool,
+    noun_use: NounUse,
 ) -> Result<Value, String> {
     let args = node["args"]
         .as_array()
@@ -235,7 +255,7 @@ pub(super) fn resolve(
     // noun may recover one earlier compatible introduction across an unrelated
     // action; numeric proximity alone never breaks a genuine ambiguity.
     if scope.created_result.is_none() && args[1]["kind"] != "Subtype" {
-        return preceding_typed(scope, &kind, &args[1], announced, controller);
+        return preceding_typed(scope, &kind, &args[1], announced, noun_use);
     }
     scope
         .references
@@ -262,14 +282,17 @@ fn preceding_typed(
     kind: &ObjectKind,
     filter: &Value,
     announced: bool,
-    controller: bool,
+    noun_use: NounUse,
 ) -> Result<Value, String> {
     let eligible = |entry: &&Referent| {
         (!announced || entry.reference["kind"] != "Result") && matches(entry, kind, filter)
     };
-    let legacy = scope
-        .preceding()
-        .filter(|reference| reference["kind"] != "Source" || scope.objects.len() > 1);
+    let legacy = scope.preceding().filter(|reference| {
+        noun_use == NounUse::Ordinary
+            || reference["kind"] != "Source"
+            || scope.objects.len() > 1
+            || scope.pronoun.as_ref() == Some(reference)
+    });
     if filter["kind"] == "Any" && kind != &ObjectKind::Spell
         || scope
             .references
@@ -286,7 +309,7 @@ fn preceding_typed(
         }
         unique = Some(&entry.reference);
     }
-    let described_focus = controller
+    let described_focus = noun_use == NounUse::Controller
         && scope
             .references
             .iter()
