@@ -213,9 +213,8 @@ pub(super) fn known_scalar(
         .any(|entry| entry.reference == *reference && matches(entry, kind, filter))
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum NounUse {
-    #[default]
     Ordinary,
     Controller,
     ExplicitAntecedent,
@@ -226,8 +225,10 @@ impl NounUse {
         use super::Step::{Index, Key};
         if matches!(path, [Key(args), Key(cost), Key(parts), Index(_), Key(part), ..]
             if args == "args" && cost == "cost" && parts == "parts" && part == "Sacrifice")
-            || matches!(path, [.., Key(action), Key(prepare), Key(object)]
-                if action == "action" && prepare == "Prepare" && object == "object")
+            || path.windows(3).any(|part| {
+                matches!(part, [Key(action), Key(prepare), Key(object)]
+                    if action == "action" && prepare == "Prepare" && object == "object")
+            })
         {
             return Self::ExplicitAntecedent;
         }
