@@ -1598,9 +1598,17 @@ instead_phase_move ::= object_phases_out "." NEWLINE? "if" condition "," instead
 event_counter_duplication ::= "put" event_counter_designation "counters" "on" affected
 
 /* A separate payment decision is made by each member of the player set. */
-/* @sem Instruction::[ForEachPlayer{players:$players_each, binding:0, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:Bound(0), cost:$resolving_sacrifice_choice_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:@apply(PlayerSet::One(Bound(0)), $verbs_third)}, otherwise:Program{}}]}}] */
+/* @sem Instruction::[ForEachPlayer{players:$players_each, binding:0, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:Bound(0), cost:$stated_sacrifice_choice_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:@apply(PlayerSet::One(Bound(0)), $verbs_third)}, otherwise:Program{}}]}}] */
 /* @prefer always */
-clause_each_unless_sacrifice_choice ::= players_each verbs_third "unless" "they" resolving_sacrifice_choice_cost "of" "their" "choice"
+clause_each_unless_sacrifice_choice ::= players_each verbs_third "unless" "they" stated_sacrifice_choice_cost
+
+stated_sacrifice_choice_cost ::= explicit_sacrifice_choice_cost | implicit_three_way_sacrifice_choice_cost
+
+/* @sem Cost::Cost{parts:[$resolving_sacrifice_three_alternatives]} */
+implicit_three_way_sacrifice_choice_cost ::= resolving_sacrifice_three_alternatives
+
+/* @sem $resolving_sacrifice_choice_cost */
+explicit_sacrifice_choice_cost ::= resolving_sacrifice_choice_cost "of" "their" "choice"
 
 /* The bound player's return choice and the owner's destination are independent. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:Bound(0), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, ObjectFilter::ControlledBy(One(Bound(0))))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]} */

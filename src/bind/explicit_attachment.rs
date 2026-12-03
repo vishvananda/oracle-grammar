@@ -114,3 +114,22 @@ pub(super) fn uncaptured_damage_source(ability: &Value, attachment: Attachment) 
             })
     })
 }
+
+/// "And" on a single Aura host requires both nouns. In population contexts,
+/// the same noun list still names the union.
+pub(super) fn enchant_hosts(ability: &mut Value) {
+    if ability["kind"] == "Enchant"
+        && let Some(filter) = ability.pointer_mut("/args/hosts/Permanents")
+    {
+        crate::traverse::rewrite(filter, &mut |part| {
+            if symbol_name(part) == Some("noun_conjunction") {
+                *part = node!({"kind":"AllOf","args":part["args"].take()});
+            }
+            crate::traverse::Visit::Children
+        });
+    }
+}
+
+pub(super) fn noun_conjunction(noun: &Value) -> Value {
+    node!({"kind":"AnyOf","args":noun["args"]})
+}

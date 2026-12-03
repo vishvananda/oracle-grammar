@@ -213,7 +213,20 @@ pub(super) fn known_scalar(
         .any(|entry| entry.reference == *reference && matches(entry, kind, filter))
 }
 
-pub(super) fn resolve(node: &Value, scope: &Scope, announced: bool) -> Result<Value, String> {
+pub(super) fn controller_operand(root: &mut Value, path: &[super::Step]) -> bool {
+    let Some((super::Step::Key(field), parent)) = path.split_last() else {
+        return false;
+    };
+    field == "args"
+        && super::at_path(root, parent).is_some_and(|operand| operand["kind"] == "ControllerOf")
+}
+
+pub(super) fn resolve(
+    node: &Value,
+    scope: &Scope,
+    announced: bool,
+    controller: bool,
+) -> Result<Value, String> {
     let args = node["args"]
         .as_array()
         .ok_or("qualified reference operands")?;
@@ -222,7 +235,7 @@ pub(super) fn resolve(node: &Value, scope: &Scope, announced: bool) -> Result<Va
     // noun may recover one earlier compatible introduction across an unrelated
     // action; numeric proximity alone never breaks a genuine ambiguity.
     if scope.created_result.is_none() && args[1]["kind"] != "Subtype" {
-        return preceding_typed(scope, &kind, &args[1], announced);
+        return preceding_typed(scope, &kind, &args[1], announced, controller);
     }
     scope
         .references
@@ -249,11 +262,14 @@ fn preceding_typed(
     kind: &ObjectKind,
     filter: &Value,
     announced: bool,
+    controller: bool,
 ) -> Result<Value, String> {
     let eligible = |entry: &&Referent| {
         (!announced || entry.reference["kind"] != "Result") && matches(entry, kind, filter)
     };
-    let legacy = scope.preceding();
+    let legacy = scope
+        .preceding()
+        .filter(|reference| reference["kind"] != "Source" || scope.objects.len() > 1);
     if filter["kind"] == "Any" && kind != &ObjectKind::Spell
         || scope
             .references
@@ -270,9 +286,18 @@ fn preceding_typed(
         }
         unique = Some(&entry.reference);
     }
+    let described_focus = controller
+        && scope
+            .references
+            .iter()
+            .any(|entry| Some(&entry.reference) == legacy.as_ref() && !entry.types.is_empty());
     unique
         .cloned()
-        .or_else(|| (kind != &ObjectKind::Spell).then_some(legacy).flatten())
+        .or_else(|| {
+            (kind != &ObjectKind::Spell && !described_focus)
+                .then_some(legacy)
+                .flatten()
+        })
         .ok_or("no preceding object".into())
 }
 

@@ -118,6 +118,7 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     let mut scope = scope_for(&inner, &outer.card_name, holders);
     super::departure_controller::seed(&mut scope, departure_controller);
     scope.binding_floor = outer.binding_floor;
+    scope.aura_source = outer.aura_source && holders == outer.holders;
     bind_scope(&mut inner, &mut scope)?;
     Ok(inner)
 }

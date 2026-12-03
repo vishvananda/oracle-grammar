@@ -547,6 +547,9 @@ pub(crate) fn fill_symbol(name: &str, mut args: Vec<Value>, at: usize) -> Result
         return shared.fill(subject, arms);
     }
     match (name, args.as_slice()) {
+        ("noun_conjunction", [filters]) => {
+            return Ok(node!({"kind":"AnyOf","args":filters,"$sym":name,"at":at}));
+        }
         _ if crate::functions::ability_labels::is_symbol(name) => {
             return crate::functions::ability_labels::fill(name, &args);
         }
@@ -910,6 +913,10 @@ impl Pattern {
             "last_exiled" | "last_exiled_creature" => {
                 return reference_symbols::last_exiled(args, value, bindings);
             }
+            "noun_conjunction" if matches!(value["kind"].as_str(), Some("AnyOf" | "AllOf")) => {
+                return unify_argument(args.first(), &value["args"], bindings, ctx);
+            }
+            "source_type" => return unify_argument(args.first(), value, bindings, ctx),
             "qualified_members" => {
                 return reference_symbols::qualified_members(args, value, bindings);
             }
@@ -1181,6 +1188,7 @@ fn transparent_symbol(name: &str) -> bool {
             | "remember_operand"
             | "owner_return"
             | "enchanted_operand"
+            | "equipped_operand"
             | "enchanted_creature_operand"
             | "counter_choice"
             | "manifest_result"

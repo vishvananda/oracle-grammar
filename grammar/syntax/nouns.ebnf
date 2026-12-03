@@ -163,7 +163,7 @@ enchanted_creature_ref ::= "enchanted" "creature"
 enchanted_other_ref ::= "enchanted" attached_other_noun
 
 /* @prefer value(AttachedTo) */
-/* @sem ObjectRef::@remember_operand(ObjectRef::AttachedTo(Source)) */
+/* @sem ObjectRef::@equipped_operand(ObjectRef::AttachedTo(Source)) */
 equipped_ref ::= ("equipped" | "fortified") attached_noun
 
 /* @sem () */
@@ -476,7 +476,7 @@ modifier_creature_stat_exact ::= "with" creature_stat creature_stat_number
 
 filter_head ::= noun | noun_either | noun_and | noun_list
 
-/* @sem ObjectFilter::AnyOf(@unordered([$noun, $noun_2])) */
+/* @sem ObjectFilter::@noun_conjunction(@unordered([$noun, $noun_2])) */
 noun_and ::= noun "and" noun
 
 /* @sem ObjectFilter::AnyOf(@unordered([$noun, $noun_2])) */
@@ -1003,8 +1003,21 @@ its_controller ::= its_controller_pronoun | its_controller_named | its_controlle
 /* @sem PlayerRef::ControllerOf(@damage_relative_object) */
 its_controller_pronoun ::= "its" "controller"
 
-/* @sem PlayerRef::ControllerOf(@named_object) */
-its_controller_named ::= "that" ("creature's" | "permanent's" | "artifact's" | "enchantment's" | "land's") "controller"
+/* Each possessive qualifies the antecedent it names. */
+/* @sem PlayerRef::ControllerOf($permanent_possessive) */
+its_controller_named ::= permanent_possessive "controller"
+
+permanent_possessive ::= creature_possessive | any_permanent_possessive | artifact_possessive | enchantment_possessive | land_possessive
+/* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Creature)) */
+creature_possessive ::= "that" "creature's"
+/* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::Any) */
+any_permanent_possessive ::= "that" "permanent's"
+/* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Artifact)) */
+artifact_possessive ::= "that" "artifact's"
+/* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Enchantment)) */
+enchantment_possessive ::= "that" "enchantment's"
+/* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Land)) */
+land_possessive ::= "that" "land's"
 
 /* @sem PlayerRef::ControllerOf($spell_possessive) */
 its_controller_spell ::= spell_possessive "controller"

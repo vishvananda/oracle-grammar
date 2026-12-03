@@ -20,6 +20,27 @@ pub(crate) fn checked_call(
     if name == "unordered" {
         return unordered_call(args, ty, schema);
     }
+    if name == "source_type" {
+        if args.len() != 2 || *ty != Ty::Named("ObjectRef".into()) {
+            return Err("@source_type takes an object and a card type".into());
+        }
+        return Ok(Some(Pattern::Symbol(
+            name.into(),
+            vec![
+                elaborate(&args[0], ty, schema)?,
+                elaborate(&args[1], &Ty::Named("CardType".into()), schema)?,
+            ],
+        )));
+    }
+    if name == "noun_conjunction" {
+        if args.len() != 1 || *ty != Ty::Named("ObjectFilter".into()) {
+            return Err("@noun_conjunction takes a list of object filters".into());
+        }
+        return Ok(Some(Pattern::Symbol(
+            name.into(),
+            vec![elaborate(&args[0], &Ty::Vec(Box::new(ty.clone())), schema)?],
+        )));
+    }
     if let Some(pattern) = guarded_operand_call(name, args, ty, schema)? {
         return Ok(Some(pattern));
     }
@@ -37,7 +58,8 @@ pub(crate) fn checked_call(
     }
     let arity = match name {
         "holder" | "in_filter" | "continuous_parts" | "remember_object" | "zone_members"
-        | "remember_operand" | "enchanted_operand" | "resolution" | "leading_if" => Some(1),
+        | "remember_operand" | "equipped_operand" | "enchanted_operand" | "resolution"
+        | "leading_if" => Some(1),
         "keyword_abilities" | "keyword_changes" | "announced_x" | "entering_controller" => Some(1),
         "named_source" | "named_object" | "current_it" | "current_named_object" | "next_slot" => {
             Some(0)
@@ -190,7 +212,9 @@ pub(crate) fn checked_call(
     if operation_marker(name) && *ty != Ty::Named("Operation".into()) {
         return Err(format!("@{name} marks an Operation"));
     }
-    if name == "remember_operand" && *ty != Ty::Named("ObjectRef".into()) {
+    if matches!(name, "remember_operand" | "equipped_operand")
+        && *ty != Ty::Named("ObjectRef".into())
+    {
         return Err(format!("@{name} marks an ObjectRef, not {ty:?}"));
     }
     if name == "either_event" && *ty != Ty::Named("EventSpec".into()) {

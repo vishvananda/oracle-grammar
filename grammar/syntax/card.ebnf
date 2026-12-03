@@ -489,8 +489,27 @@ destroying_sentence ::= clause | clause_closed
 instructions_unregenerable_more ::= instructions_unregenerable sequencer instructions
 
 /* The type and subtype replacements last until the controller pays to end them. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[LosesAbility(Term{family:CheckHasable, form:ThisAbility}), SetCardTypes([Enchantment]), SetEnchantmentTypes([Aura]), GrantAbility(Enchant{hosts:Permanents($filter_phrase)})], duration:UntilPaid{player:AbilityController, cost:$cost}, evaluation:Snapshot}}, Effect{result:@next, operation:$operation}] */
-instructions_aura_until_paid ::= affected "loses" "this" "ability" "and" "becomes" "an" "Aura" "enchantment" "with" "enchant" filter_phrase "." operation "." "you" "may" "pay" cost "to" "end" "this" "effect"
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($aura_conversion_subject)), changes:[LosesAbility(Term{family:CheckHasable, form:ThisAbility}), SetCardTypes([Enchantment]), SetEnchantmentTypes([Aura]), GrantAbility(Enchant{hosts:Permanents($filter_phrase)})], duration:UntilPaid{player:AbilityController, cost:$cost}, evaluation:Snapshot}}, Effect{result:@next, operation:$operation}] */
+instructions_aura_until_paid ::= aura_conversion_subject "loses" "this" "ability" "and" "becomes" "an" "Aura" "enchantment" "with" "enchant" filter_phrase "." operation "." "you" "may" "pay" cost "to" "end" "this" "effect"
+
+aura_conversion_subject ::= aura_conversion_creature | aura_conversion_artifact | aura_conversion_enchantment | aura_conversion_land | aura_conversion_permanent | aura_conversion_named_self
+
+/* @prefer type(Creature) */
+/* @sem ObjectSet::One(@source_type(ObjectRef::@self, CardType::Creature)) */
+aura_conversion_creature ::= self_creature
+/* @prefer type(Artifact) */
+/* @sem ObjectSet::One(@source_type(ObjectRef::@self, CardType::Artifact)) */
+aura_conversion_artifact ::= self_artifact
+/* @prefer type(Enchantment) */
+/* @sem ObjectSet::One(@source_type(ObjectRef::@self, CardType::Enchantment)) */
+aura_conversion_enchantment ::= self_enchantment
+/* @prefer type(Land) */
+/* @sem ObjectSet::One(@source_type(ObjectRef::@self, CardType::Land)) */
+aura_conversion_land ::= self_land
+/* @sem ObjectSet::One(ObjectRef::@self) */
+aura_conversion_permanent ::= self_permanent
+/* @sem ObjectSet::One($self_ref_named) */
+aura_conversion_named_self ::= self_ref_named
 
 /* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::Draw{players:Union([One(PlayerRef::AbilityController), One($player_ref)]), amount:$card_count}}] */
 clause_you_and_target ::= "you" "and" player_ref "each" "draw" card_count

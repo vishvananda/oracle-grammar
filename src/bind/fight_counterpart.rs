@@ -66,7 +66,7 @@ pub(super) fn reference(
     let Some(prior) = contexts.target_actor(&actor_path, usize::from(slot.0)) else {
         return Ok(None);
     };
-    let earlier = qualified::resolve(node, prior, false)?;
+    let earlier = qualified::resolve(node, prior, false, false)?;
     // The existing noun-domain proof must establish one earlier creature.
     // A source/event fallback alone does not justify a changed antecedent.
     if !qualified::known_scalar(prior, &earlier, &ObjectKind::Permanent, &node["args"][1]) {

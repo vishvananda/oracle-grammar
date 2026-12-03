@@ -265,6 +265,8 @@ pub(super) fn collect(
                 | "paid_sacrifice_definition"
                 | "return_ref"
                 | "enchanted_operand"
+                | "equipped_operand"
+                | "source_type"
                 | "last_exiled"
                 | "last_exiled_creature"
                 | "remember_operand"

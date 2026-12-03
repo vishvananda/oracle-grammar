@@ -222,16 +222,28 @@ prevent_all_by_sources ::= "prevent" "all" prevent_damage "that" "would" "be" "d
 prevent_all_target_deals ::= "prevent" "all" "damage" target_object "would" "deal" this_duration
 
 /* Something later in this resolution or turn. */
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:@captured_targets($instructions)}}}] */
-clause_delayed_end_step ::= "at" "the" "beginning" "of" "the" "next" "end" "step" "," instructions
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:$next_delayed_step, players:All}, start:Immediately, body:Program{instructions:@captured_targets($instructions)}}}] */
+clause_delayed_end_step ::= next_delayed_step "," instructions
 
 /* A fresh target in a leading time clause is announced when the later trigger
    fires. References to earlier objects remain captures from the creator. */
-/* @sem Instruction::[Effect{result:@next, operation:@scope(Operation::CreateTrigger{event:Turn{point:EndStepBegins, players:All}, duration:Indefinite, announcement:@announcement, body:Program{instructions:@announced_targets($instructions)}, once:true})}] */
-clause_delayed_end_step_announced ::= "at" "the" "beginning" "of" "the" "next" "end" "step" "," instructions
+/* @sem Instruction::[Effect{result:@next, operation:@scope(Operation::CreateTrigger{event:Turn{point:$next_delayed_step, players:All}, duration:Indefinite, announcement:@announcement, body:Program{instructions:@announced_targets($instructions)}, once:true})}] */
+clause_delayed_end_step_announced ::= next_delayed_step "," instructions
 
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:$may_body}}}] */
-clause_delayed_end_step_after ::= may_body "at" "the" "beginning" "of" "the" "next" "end" "step"
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:$next_delayed_step, players:All}, start:Immediately, body:Program{instructions:$may_body}}}] */
+clause_delayed_end_step_after ::= may_body next_delayed_step
+
+/* These boundaries are the first occurrence after the ability resolves. */
+/* @sem $scheduled_step_point */
+next_delayed_step ::= "at" "the" "beginning" "of" "the" "next" scheduled_step_point
+
+scheduled_step_point ::= scheduled_end_step | scheduled_draw_step | scheduled_end_of_combat_step
+/* @sem TurnPoint::EndStepBegins */
+scheduled_end_step ::= "end" "step"
+/* @sem TurnPoint::DrawStepBegins */
+scheduled_draw_step ::= "draw" "step"
+/* @sem TurnPoint::CombatEnds */
+scheduled_end_of_combat_step ::= "end" "of" "combat" "step"
 
 /* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:UpkeepBegins, players:All}, start:NextTurn, body:Program{instructions:$may_body}}}] */
 clause_delayed_upkeep_after ::= may_body "at" "the" "beginning" "of" "the" "next" "turn's" "upkeep"

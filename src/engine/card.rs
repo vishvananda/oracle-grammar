@@ -190,6 +190,36 @@ impl CardReading {
     }
 }
 
+/// Check spelling claims carried by the type-changing ability before the
+/// binder resolves its self operand and discards the surface annotation.
+fn check_source_types(abilities: &mut Value, types: &[CardType]) -> Result<(), String> {
+    let mut failure = None;
+    crate::traverse::rewrite(abilities, &mut |value| {
+        use crate::traverse::{Boundary, Visit, boundary};
+        if boundary(value) == Boundary::Holder {
+            return Visit::Skip;
+        }
+        if value["$sym"] == "source_type" {
+            let kind = crate::model::value::from_value::<CardType>(&value["args"][1]);
+            if !types.is_empty()
+                && !kind.is_ok_and(|kind| {
+                    types.iter().any(|printed| {
+                        std::mem::discriminant(printed) == std::mem::discriminant(&kind)
+                    })
+                })
+            {
+                failure = Some(format!(
+                    "the source does not have printed type {}",
+                    value["args"][1]
+                ));
+            }
+            *value = value["args"][0].take();
+        }
+        Visit::Children
+    });
+    failure.map_or(Ok(()), Err)
+}
+
 fn bind_source_abilities(
     value: &mut Value,
     name: &str,
@@ -198,6 +228,7 @@ fn bind_source_abilities(
     permanent_source: bool,
 ) -> Result<Vec<CardNote>, Refusal> {
     let notes = station::materialize(value, source).map_err(Refusal::Binding)?;
+    check_source_types(&mut value["abilities"], &context.card_types).map_err(Refusal::Binding)?;
     value["abilities"] = bind_card_with_source(&value["abilities"], name, permanent_source)
         .map_err(Refusal::Binding)?;
     crate::bind::validate_source_payments(&value["abilities"], context.mana_cost.as_deref())

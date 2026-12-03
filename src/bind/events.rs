@@ -243,7 +243,12 @@ fn event_referents(event: &Value, scope: &mut Scope, surfaced: bool) {
     let subject = node!({"kind":"EventSubject"});
     let spell = super::spell_focus::facts(event);
     // Chapters, state checks and ordinary turn events introduce no new object.
-    if has_object(event) {
+    let source_led_attack = event["Batch"]["per"] == "Whole"
+        && event["Batch"]["including"]["kind"] == "Source"
+        && event["Batch"]["event"].get("Attack").is_some();
+    if source_led_attack {
+        scope.objects.push(node!({"kind":"Source"}));
+    } else if has_object(event) {
         scope.objects.push(subject.clone());
         scope.defending_attacker = Some(crate::model::ir::ObjectRef::EventSubject);
     }
@@ -478,6 +483,7 @@ pub(super) fn bind_nested(node: &mut Value, parent: &mut Scope) -> Result<Value,
     };
     super::departure_controller::seed(&mut nested, departure_controller);
     nested.binding_floor = parent.binding_floor;
+    nested.aura_source = parent.aura_source;
     if created {
         nested.target_base = parent.target_floor;
         nested.results = parent.results.clone();

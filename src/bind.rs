@@ -153,6 +153,7 @@ struct Scope {
     default_object_player: Option<usize>,
     /// The direct top-level ability owns this card-reference guard; never inherited.
     root_card_scope: bool,
+    aura_source: bool,
     /// Whether the event carries a number for `that much`.
     event_quantity: Option<events::Quantity>,
     event: events::Frame,
@@ -235,6 +236,7 @@ impl Scope {
             controller_role: self.controller_role.clone(),
             default_object_player: None,
             root_card_scope: false,
+            aura_source: self.aura_source,
             event_quantity: self.event_quantity,
             event: self.event.clone(),
             other_source_event: self.other_source_event,
@@ -331,6 +333,7 @@ pub(crate) fn bind_held_ability_with_source(
     let paid_self_exile = paid_self_exile::prepare(ability)?;
     let mut scope = scope_for(ability, card_name, 0);
     scope.root_card_scope = true;
+    scope.aura_source = matches!(attachment, Attachment::Aura | Attachment::OtherAura);
     scope.attached_holder = attachment == Attachment::Aura && ability["kind"] == "Static";
     scope.attached_trigger = matches!(attachment, Attachment::Aura | Attachment::Equipment)
         && ability["kind"] == "Triggered";
@@ -460,6 +463,7 @@ fn result_reference(
 }
 
 fn prepare_scope_references(root: &mut Value, scope: &Scope) -> Result<(), String> {
+    explicit_attachment::enchant_hosts(root);
     observed::inline(root)?;
     search_move::prepare(root)?;
     attached_counter_other::prepare(root)?;
@@ -505,6 +509,8 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
         } else {
             None
         };
+        let controller =
+            name == "qualified_object" && qualified::controller_operand(root, &item.path);
         let node = at_path(root, &item.path).ok_or("binder path")?;
         let replacement = if let Some(entered) = entered {
             entered
@@ -532,9 +538,21 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 }
                 "return_ref" => scope.event.return_card(node["args"][0].clone())?,
                 "qualified_object" => counterpart.map_or_else(
-                    || qualified::resolve(node, prior.before(&item.path, scope), announced),
+                    || {
+                        qualified::resolve(
+                            node,
+                            prior.before(&item.path, scope),
+                            announced,
+                            controller,
+                        )
+                    },
                     Ok,
                 )?,
+                "noun_conjunction" => explicit_attachment::noun_conjunction(node),
+                "source_type" => node["args"][0].clone(),
+                "equipped_operand" if scope.aura_source => {
+                    return Err("an Aura's host is enchanted, not equipped or fortified".into());
+                }
                 "counter_reference" | "counter_reference_single"
                     if item.filter == filters::Context::Outside =>
                 {
@@ -546,7 +564,8 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 "damage_relative_object" => {
                     damage_relative::bind(root, scope, &item, &introduced, &prior)?
                 }
-                "remember_object" | "remember_operand" | "enchanted_operand" => objects::remember(
+                "remember_object" | "remember_operand" | "equipped_operand"
+                | "enchanted_operand" => objects::remember(
                     node,
                     scope,
                     name == "remember_object" || acted,

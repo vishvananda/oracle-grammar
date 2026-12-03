@@ -56,13 +56,22 @@ fn unique_proven_noun_recovers_across_unrelated_focus_and_deduplicates() {
     remember(&mut scope, 2, creature());
     remember(&mut scope, 3, node!({"kind":"Subtype","args":"Equipment"}));
     scope.named_object = Some(target_ref(3));
-    assert_eq!(resolve(&node(), &scope, false).unwrap(), target_ref(2));
+    assert_eq!(
+        resolve(&node(), &scope, false, false).unwrap(),
+        target_ref(2)
+    );
     remember(&mut scope, 2, creature());
-    assert_eq!(resolve(&node(), &scope, false).unwrap(), target_ref(2));
+    assert_eq!(
+        resolve(&node(), &scope, false, false).unwrap(),
+        target_ref(2)
+    );
     remember(&mut scope, 4, creature());
-    assert!(resolve(&node(), &scope, false).is_err());
+    assert!(resolve(&node(), &scope, false, false).is_err());
     scope.named_object = Some(target_ref(4));
-    assert_eq!(resolve(&node(), &scope, false).unwrap(), target_ref(4));
+    assert_eq!(
+        resolve(&node(), &scope, false, false).unwrap(),
+        target_ref(4)
+    );
 }
 
 #[test]
@@ -78,14 +87,14 @@ fn unknown_group_and_announced_receipts_do_not_prove_single_noun() {
     );
     scope.references.push(group.clone());
     assert_eq!(
-        resolve(&node(), &scope, false).unwrap(),
+        resolve(&node(), &scope, false, false).unwrap(),
         node!({"kind":"Source"})
     );
     group.reference = node!({"kind":"Result","args":{"result":7,"phase":"After","index":0}});
     group.single = true;
     scope.references.push(group);
     assert_eq!(
-        resolve(&node(), &scope, true).unwrap(),
+        resolve(&node(), &scope, true, false).unwrap(),
         node!({"kind":"Source"})
     );
 }
