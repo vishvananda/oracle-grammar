@@ -501,23 +501,14 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
         if bind_marker(root, scope, &item.path, &name, &introduced)? {
             continue;
         }
-        let announced = name == "qualified_object" && transitions::announcement(root, &item.path);
         let created = scope.created_result.map(|(result, _)| result);
         let entered = optional_entered_card::reference(root, &item.path, &name, created)?;
-        let counterpart = if name == "qualified_object" && entered.is_none() {
-            fight_counterpart::reference(root, &item.path, &introduced, scope, &prior)?
-        } else {
-            None
-        };
-        let noun_use = if name == "qualified_object" {
-            qualified::NounUse::at(root, &item.path)
-        } else {
-            qualified::NounUse::Ordinary
-        };
-        let node = at_path(root, &item.path).ok_or("binder path")?;
         let replacement = if let Some(entered) = entered {
             entered
+        } else if name == "qualified_object" {
+            qualified::bind_at(root, &item.path, scope, &prior, &introduced)?
         } else {
+            let node = at_path(root, &item.path).ok_or("binder path")?;
             match name.as_str() {
                 "event_subject" => node!({"kind":"EventSubject"}),
                 "coin_protocol" => node!("Called"),
@@ -540,17 +531,6 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                     qualified::group_reference(node, prior.before(&item.path, scope))?
                 }
                 "return_ref" => scope.event.return_card(node["args"][0].clone())?,
-                "qualified_object" => counterpart.map_or_else(
-                    || {
-                        qualified::resolve(
-                            node,
-                            prior.before(&item.path, scope),
-                            announced,
-                            noun_use,
-                        )
-                    },
-                    Ok,
-                )?,
                 "noun_conjunction" => explicit_attachment::noun_conjunction(node),
                 "source_type" => node["args"][0].clone(),
                 "remember_operand" if scope.aura_source && node["equipped"] == true => {

@@ -242,6 +242,24 @@ impl NounUse {
     }
 }
 
+pub(super) fn bind_at(
+    root: &mut Value,
+    path: &[super::Step],
+    scope: &Scope,
+    contexts: &super::references::Contexts,
+    introduced: &[super::references::TargetIntroduction],
+) -> Result<Value, String> {
+    if let Some(counterpart) =
+        super::fight_counterpart::reference(root, path, introduced, scope, contexts)?
+    {
+        return Ok(counterpart);
+    }
+    let announced = super::transitions::announcement(root, path);
+    let noun_use = NounUse::at(root, path);
+    let node = super::at_path(root, path).ok_or("qualified reference path")?;
+    resolve(node, contexts.before(path, scope), announced, noun_use)
+}
+
 pub(super) fn resolve(
     node: &Value,
     scope: &Scope,
