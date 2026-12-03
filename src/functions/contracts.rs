@@ -20,27 +20,6 @@ pub(crate) fn checked_call(
     if name == "unordered" {
         return unordered_call(args, ty, schema);
     }
-    if name == "source_type" {
-        if args.len() != 2 || *ty != Ty::Named("ObjectRef".into()) {
-            return Err("@source_type takes an object and a card type".into());
-        }
-        return Ok(Some(Pattern::Symbol(
-            name.into(),
-            vec![
-                elaborate(&args[0], ty, schema)?,
-                elaborate(&args[1], &Ty::Named("CardType".into()), schema)?,
-            ],
-        )));
-    }
-    if name == "noun_conjunction" {
-        if args.len() != 1 || *ty != Ty::Named("ObjectFilter".into()) {
-            return Err("@noun_conjunction takes a list of object filters".into());
-        }
-        return Ok(Some(Pattern::Symbol(
-            name.into(),
-            vec![elaborate(&args[0], &Ty::Vec(Box::new(ty.clone())), schema)?],
-        )));
-    }
     if let Some(pattern) = guarded_operand_call(name, args, ty, schema)? {
         return Ok(Some(pattern));
     }
@@ -552,6 +531,27 @@ fn guarded_operand_call(
     ty: &Ty,
     schema: &Schema,
 ) -> Result<Option<Pattern>, String> {
+    if name == "source_type" {
+        if args.len() != 2 || *ty != Ty::Named("ObjectRef".into()) {
+            return Err("@source_type takes an object and a card type".into());
+        }
+        return Ok(Some(Pattern::Symbol(
+            name.into(),
+            vec![
+                elaborate(&args[0], ty, schema)?,
+                elaborate(&args[1], &Ty::Named("CardType".into()), schema)?,
+            ],
+        )));
+    }
+    if name == "noun_conjunction" {
+        if args.len() != 1 || *ty != Ty::Named("ObjectFilter".into()) {
+            return Err("@noun_conjunction takes a list of object filters".into());
+        }
+        return Ok(Some(Pattern::Symbol(
+            name.into(),
+            vec![elaborate(&args[0], &Ty::Vec(Box::new(ty.clone())), schema)?],
+        )));
+    }
     match name {
         "other_filter" | "blocker_exception" => {
             typed_annotation_call(name, args, ty, schema, "ObjectFilter").map(Some)
