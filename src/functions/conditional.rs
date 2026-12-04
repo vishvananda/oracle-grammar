@@ -75,7 +75,7 @@ pub(crate) fn postposed_choice(instruction: &Value) -> Result<Value, String> {
         args["otherwise"]["instructions"]
             .as_array()
             .map(Vec::as_slice),
-    ) && args["condition"]["kind"] == "Controls"
+    ) && control_exists(&args["condition"])
         && search["kind"] == "Optional"
         && let Some([find, reveal, shuffle]) = search["args"]["body"]["instructions"]
             .as_array()
@@ -89,4 +89,18 @@ pub(crate) fn postposed_choice(instruction: &Value) -> Result<Value, String> {
         return Err("the postposed condition chooses where the found card goes".into());
     }
     Ok(instruction.clone())
+}
+
+fn control_exists(condition: &Value) -> bool {
+    let args = &condition["args"];
+    let left = &args["left"];
+    let set = &left["args"];
+    condition["kind"] == "Compare"
+        && left["kind"] == "CountObjects"
+        && set["kind"] == "Zone"
+        && set["args"]["scope"]["Players"]["zone"] == "Battlefield"
+        && set["args"]["kind"] == "Permanent"
+        && args["test"]["kind"] == "Compare"
+        && args["test"]["args"]["comparison"] == "GreaterOrEqual"
+        && args["test"]["args"]["value"] == node!({"kind":"Constant","args":1})
 }

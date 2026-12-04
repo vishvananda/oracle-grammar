@@ -61,7 +61,7 @@ pub(super) fn shared(body: &Value) -> bool {
             && effect(movement, "Move") && effect(rest, "ReorderLibrary"))
         || tail.len() == 4 && choice_tail(&tail[..3]) && suffix(&tail[3])
         || matches!(tail, [cast, rest]
-            if effect(cast, "PlayWith") && effect(rest, "ReorderLibrary")
+            if effect(cast, "PlayCards") && effect(rest, "ReorderLibrary")
             && super::x_count(cast) == super::x_count(&cast["args"]["operation"]["args"]["cards"]))
 }
 

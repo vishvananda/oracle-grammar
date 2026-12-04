@@ -212,7 +212,7 @@ clause_discard_per_drawn ::= "for" "each" "card" "drawn" "this" "way" "," "disca
 
 /* Playing the card exiled with this one for free casts it as a spell or plays it
    as a land. Only the linked card: a pronoun here still needs its antecedent. */
-/* @sem Operation::PlayCards{actor:One(AbilityController), action:Either, cards:One($linked_exiled_card), count:Exactly(Constant(1)), cost:Free} */
+/* @sem Operation::PlayCards{actor:One(AbilityController), action:Either, cards:One($linked_exiled_card), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}} */
 play_free ::= "play" linked_exiled_card "without" "paying" "its" "mana" "cost"
 
 /* "When this creature dies, put its counters on target creature you control": a copy of
@@ -229,40 +229,40 @@ destroy ::= "destroy" destroy_object_set
 /* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)} */
 turn_linked_card_face_up ::= "turn" linked_exiled_card "face" "up"
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$damage_single_recipients, amount:$damage_amount, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$damage_single_recipients, amount:$damage_amount, preventable:true, additional:[]} */
 deal_damage ::= damage_source_ref "deals" damage_amount "damage" "to" damage_single_recipients
 
 /* A later sentence raises the damage to the same target if a condition holds.
    The raised damage is written first, so it introduces the target. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$conditional_damage_recipient, amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$conditional_damage_recipient, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_instead_any ::= damage_source_ref "deals" number "damage" "to" conditional_damage_recipient "." NEWLINE? damage_source_ref "deals" number "damage" "instead" "if" condition
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$damage_object_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$damage_object_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_instead_object ::= damage_source_ref "deals" number "damage" "to" target_object_set "." NEWLINE? damage_source_ref "deals" number "damage" "instead" "if" damage_object_condition
 /* "If this spell was kicked, it deals 4 damage instead": the condition leads the
    raised damage, and a bare "it" repeats the earlier dealer. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_any_target, amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_any_target, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_raised_any ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." NEWLINE? "if" condition "," damage_source_ref "deals" number "damage" "instead"
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_raised_object ::= damage_source_ref "deals" number "damage" "to" target_object_set "." NEWLINE? "if" condition "," damage_source_ref "deals" number "damage" "instead"
 /* @sem ObjectSet::One($target_object) */
 target_object_set ::= target_object
 
 /* A following amount can name the current recipient. An independent preceding
    amount keeps its earlier event/player antecedent. Annotations carry no IR. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:@recipient_value($recipients, $damage_equal_value), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:@recipient_value($recipients, $damage_equal_value), preventable:true, additional:[]} */
 deal_damage_equal ::= damage_source_ref "deals" "damage" "to" recipients "equal" "to" damage_equal_value
 
 /* A bare literal its power/toughness before the recipients names the actor. */
-/* @sem Operation::DealDamage{source:@move_after_actor($damage_source_ref), recipients:$recipients, amount:@damage_actor_value($damage_amount_first), preventable:true} */
+/* @sem Operation::DealDamage{source:@move_after_actor($damage_source_ref), recipients:$recipients, amount:@damage_actor_value($damage_amount_first), preventable:true, additional:[]} */
 deal_damage_equal_first ::= damage_source_ref "deals" "damage" "equal" "to" damage_amount_first "to" recipients
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:@that_much, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:@that_much, preventable:true, additional:[]} */
 deal_damage_that_much ::= damage_source_ref "deals" "that" "much" "damage" "to" recipients
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_any ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" divided_count "targets"
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:$divided_count, filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:$divided_count, filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_objects ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" divided_count "target" filter_plural
 
 divided_count ::= divided_two | divided_three | named_search_upto | divided_exact_x
@@ -272,10 +272,10 @@ divided_two ::= "one" "or" "two"
 /* @sem Count::Between{minimum:Expr::Constant(1), maximum:Expr::Constant(3)} */
 divided_three ::= "one" "," "two" "," "or" "three"
 /* A divided total limits the targets, so `any number` reads as up to that total. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_any_number ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "targets"
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_any_objects ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" filter_plural
 
 /* Preserve ordinary Source and explicit activation-payment source forms as
@@ -497,7 +497,7 @@ distribute_counters_targets ::= "distribute" counter_distribution_total counter_
 counter_distribution_total ::= counter_amount
 
 /* The limit and both recipients remain operands of the same replacement. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($object_ref)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:$redirect_damage_limit, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage($redirect_destination)}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($object_ref)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:$redirect_damage_limit, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$redirect_destination, amount:All}}}]}} */
 next_damage_redirect ::= redirect_damage_limit "damage" "that" "would" "be" "dealt" "to" object_ref this_duration "is" "dealt" "to" redirect_destination "instead"
 redirect_destination ::= redirect_objects | recipients
 /* @sem Recipients::Objects($affected) */
@@ -823,7 +823,7 @@ random_library_perpetual ::= counter_amount "random" filter_phrase "card" "in" "
 
 library_perpetual_changes ::= spell_gains_quoted_trigger | island_perpetual_grant
 
-/* @sem Change::[AddSupertype(Basic), AddLandType(Island), GrantAbility(@scope(Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:$program}))] */
+/* @sem Change::[AddSupertype(Basic), Subtypes(Add([Island])), GrantAbility(@scope(Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:$program}))] */
 island_perpetual_grant ::= "becomes" "a" "basic" "Island" "in" "addition" "to" "its" "other" "types" "and" "gains" '"' event_clause "," program "." '"'
 
 /* @sem Change::[GrantAbility(Casting(AlternativeCost($cost)))] */
@@ -841,7 +841,7 @@ chosen_untap_instruction ::= "untap" counter_amount filter_phrase
 instead_target_player_life ::= target_player gain_life_third "." NEWLINE? "if" condition "," "that" "player" gain_life_third "instead"
 
 /* Playing one announced card for free retains the affected set and actor. */
-/* @sem Operation::PlayCards{actor:One(AbilityController), action:Either, cards:One($target_card), count:Exactly(Constant(1)), cost:Free} */
+/* @sem Operation::PlayCards{actor:One(AbilityController), action:Either, cards:One($target_card), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}} */
 play_affected_free ::= "play" target_card "without" "paying" "its" "mana" "cost"
 
 /* A vote count remains an operand of the subject's discard. */
@@ -853,7 +853,7 @@ discard_per_vote_third ::= "discards" "a" "card" "for" "each" count_each_vote
 instructions_draw_then_discard_per_drawn ::= "draw" card_count "," "then" "discard" "a" "card" "for" "each" "card" "drawn" "this" "way"
 
 /* The anaphor denotes the explicit opponent population of the damage. */
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(OpponentsOf(AbilityController)), amount:$value, preventable:true}}, Effect{result:@next, operation:Discard{players:OpponentsOf(AbilityController), amount:$card_count, random:true}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(OpponentsOf(AbilityController)), amount:$value, preventable:true, additional:[]}}, Effect{result:@next, operation:Discard{players:OpponentsOf(AbilityController), amount:$card_count, random:true}}] */
 instructions_damage_opponents_then_random_discard ::= object_ref "deals" value "damage" "to" "each" "opponent" "." "those" "players" "each" "discard" card_count "at" "random"
 
 /* Each vote supplies one choice for the same subject. */
@@ -875,7 +875,7 @@ conjure_source_spellbook_many ::= "conjure" number "random" "cards" "from" self_
 conjure_event_duplicates ::= "conjure" number "duplicates" "of" conjured_event_card conjure_spellbook_zone
 
 /* Perpetual type additions retain the affected object and the added type. */
-/* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[CreatureTypes{mode:Add, types:Listed($becomes_types)}]} */
+/* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[Subtypes(Add($becomes_types))]} */
 perpetual_target_add_type ::= affected "perpetually" "becomes" "a" becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* The two quoted casting abilities belong to each affected hand card. */
@@ -887,7 +887,7 @@ cost_grant_comma_outside ::= '"' ","
 /* @sem () */
 cost_grant_comma_inside ::= "," '"'
 
-/* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[CreatureTypes{mode:Add, types:Listed($becomes_types)}]} */
+/* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[Subtypes(Add($becomes_types))]} */
 perpetual_target_add_type_an ::= affected "perpetually" "becomes" "an" becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* @sem Operation::LoseLife{players:@subject, amount:@recipient_value(Recipients::Players(@subject), $life_hand_deficit)} */
@@ -1107,13 +1107,13 @@ discard_number_base ::= "discard" card_count_a_number
 /* @sem Operation::Discard{players:@subject, amount:EventAmount} */
 discard_event_damage_third ::= "discards" "cards" "equal" "to" "the" "damage"
 
-/* @sem Operation::PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:AllOf([$shared_observed_literal_13fb31f66220, Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:EventAmount}}])}), count:Exactly($counter_amount), cost:Free} */
+/* @sem Operation::PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:AllOf([$shared_observed_literal_13fb31f66220, Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:EventAmount}}])}), count:Exactly($counter_amount), terms:PlayTerms{cost:Free}} */
 shared_literal_fold_6c9948ecc47d ::= "cast" counter_amount shared_observed_literal_13fb31f66220 "spell" "from" "your" "hand" "with" "mana" "value" "less" "than" "or" "equal" "to" "that" "damage" "without" "paying" "its" "mana" "cost"
 
 shared_observed_literal_13fb31f66220 ::= filter_instant_or_sorcery | spell_sorcery
 
 /* Its intensity is measured on the current damage source. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:ObjectProperty{object:$damage_source_ref, property:Intensity, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:ObjectProperty{object:$damage_source_ref, property:Intensity, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 deal_damage_own_intensity ::= damage_source_ref "deals" "damage" "equal" "to" "its" "intensity" "to" recipients
 
 /* Each player's hand selection and its exile arrival stay within that player's loop. */
@@ -1125,11 +1125,11 @@ clause_each_hand_exile_until ::= hand_plural_players "exiles" card_count "from" 
 instructions_hand_exile_look_it ::= "exile" hand_exile_single_filter "from" "your" hand_exile_zone hand_exile_visibility "." "you" "may" "look" "at" "it" "for" "as" "long" "as" "it" "remains" "exiled"
 
 /* A variable total is both the allocation and the upper bound on targets. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($value), filter:Any, distribute:$value})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($value), filter:Any, distribute:$value})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_equal_divided_any ::= damage_source_ref "deals" "damage" "equal" "to" value "divided" "as" "you" "choose" "among" "any" "number" "of" "targets"
 
 /* The alternative applies to the same named damage source and announced target. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_any_target, amount:$number_2, preventable:false}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_any_target, amount:$number_2, preventable:false, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_instead_unpreventable ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." NEWLINE "if" condition "," "instead" damage_source_ref "deals" number "damage" "to" "that" "permanent" "or" "player" "and" "the" "damage" "can't" "be" "prevented"
 
 /* A plural coin count composes with the flip action and its bound protocol. */
@@ -1204,10 +1204,10 @@ mana_tapped_player_event ::= "if" "a" "player" "taps" "a" filter_phrase "for" "m
 
 mana_replacement_change ::= replace_chosen_mana | replace_colorless_mana
 
-/* @sem EventChange::ReplaceColoredMana(Amount{color:Chosen, amount:Constant(1)}) */
+/* @sem EventChange::ReplaceMana{units:Colored, replacement:Production(Amount{color:Chosen, amount:Constant(1)})} */
 replace_chosen_mana ::= "mana" "of" "the" "chosen" "color" "instead" "of" "any" "other" "color"
 
-/* @sem EventChange::ReplaceMana(Amount{color:Colorless, amount:Constant(1)}) */
+/* @sem EventChange::ReplaceMana{units:All, replacement:Production(Amount{color:Colorless, amount:Constant(1)})} */
 replace_colorless_mana ::= "colorless" "mana" "instead" "of" "any" "other" "type"
 
 /* The subject of the clause makes the choice, including event-subject players. */
@@ -1316,7 +1316,7 @@ shared_literal_fold_b601e435fc0b ::= "put" "it" shared_observed_literal_5485a493
 shared_observed_literal_5485a4934780 ::= top_reveal_bottom | top_reveal_graveyard
 
 /* The final sentence qualifies this damage action. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects($affected), amount:$value, preventable:false} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects($affected), amount:$value, preventable:false, additional:[]} */
 damage_unpreventable_object ::= damage_source_ref "deals" value "damage" "to" affected "." "the" "damage" "can't" "be" "prevented"
 
 /* Conditional alternatives retain both independently authored programs. */
@@ -1350,7 +1350,7 @@ sacrifice_choice_matching_card_type_plural ::= "sacrifices" number "permanents" 
 instructions_damage_receipt_attack ::= deal_damage "." "each" filter_phrase "dealt" "damage" "this" "way" "attacks" this_duration "if" "able"
 
 /* Damage and the actor's combat requirement compose from the same source. */
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$number, preventable:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($damage_source_ref)), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$number, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($damage_source_ref)), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects}}] */
 instructions_damage_and_attacks ::= damage_source_ref "deals" number "damage" "to" recipients "and" "attacks" this_duration "if" "able"
 
 /* The named player is both the optional payer and the actor of the fallback. */
@@ -1379,7 +1379,7 @@ random_named_spellbook ::= "a" "random" "card" "from" "the" "Slivers" "Spellbook
 instead_draw_scry_then_draw ::= instead_draw_action "." NEWLINE? "if" condition "," "instead" instead_scry_action "," "then" instead_draw_action
 
 /* The spell filter is independent of the card population and the duration. */
-/* @sem Change::PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$filter_phrase}, terms:_{limit:Total(1), cost:Normal}}) */
+/* @sem Change::PlayerRule(PlayPermission{cards:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$filter_phrase, terms:Some(_{limit:Total(1), cost:Normal})}) */
 graveyard_one_spell_permission ::= "may" "cast" "a" filter_phrase "spell" "from" "your" "graveyard"
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[$graveyard_one_spell_phrase], duration:$this_duration, evaluation:LiveObjects} */
@@ -1387,7 +1387,7 @@ cast_one_graveyard_spell ::= graveyard_one_spell_phrase this_duration
 
 graveyard_one_spell_phrase ::= graveyard_one_spell_permission | graveyard_one_vowel_spell_permission
 
-/* @sem Change::PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$filter_phrase}, terms:_{limit:Total(1), cost:Normal}}) */
+/* @sem Change::PlayerRule(PlayPermission{cards:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$filter_phrase, terms:Some(_{limit:Total(1), cost:Normal})}) */
 graveyard_one_vowel_spell_permission ::= "may" "cast" "an" filter_phrase "spell" "from" "your" "graveyard"
 
 /* The spell's own name refers to the spell carrying this instruction. */
@@ -1484,7 +1484,7 @@ clause_destroy_controlled_artifact ::= "destroy" "target" "artifact" "." NEWLINE
 
 /* A condition may replace damage to a creature with destroying that same
    announced target. The source, damage amount and condition stay independent. */
-/* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:CardType(Creature)}), index:0}), regeneration:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true}}]}}] */
+/* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:CardType(Creature)}), index:0}), regeneration:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}}] */
 instructions_damage_creature_destroy_instead ::= damage_source_ref "deals" number "damage" "to" "target" "creature" "." NEWLINE? "if" condition "," "destroy" "the" "creature" "instead"
 
 /* Each source deals the specified damage to its own controller. */
@@ -1503,10 +1503,10 @@ discard_return_per_card ::= "discard" card_count "," "then" "return" "a" "card" 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$noun, ControlledBy(One(AbilityController))])}), index:0} */
 controlled_damage_source ::= "target" noun "you" "control"
 
-/* @sem Operation::DealDamage{source:$controlled_damage_source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(Target{slot:0, index:0}))})), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$controlled_damage_source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(Target{slot:0, index:0}))})), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 controlled_target_power_damage ::= controlled_damage_source "deals" "damage" "equal" "to" "its" "power" "to" "any" "other" "target"
 
-/* @sem Operation::DealDamage{source:$controlled_damage_source, recipients:Union([Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Any, constraints:[DifferentFromTarget(0)]})), Objects(One(Target{slot:0, index:0}))]), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$controlled_damage_source, recipients:Union([Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Any, constraints:[DifferentFromTarget(0)]})), Objects(One(Target{slot:0, index:0}))]), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 controlled_target_self_power_damage ::= controlled_damage_source "deals" "X" "damage" "to" "any" "other" "target" "and" "X" "damage" "to" "itself" "," "where" "X" "is" "its" "power"
 
 /* The sacrifice refers to the dealer, not the later damage target. */
@@ -1551,7 +1551,7 @@ bound_choose_keep ::= "chooses" value affected "they" "control" "and" "sacrifice
 /* @sem Vec<Instruction>::@unlabelled_instructions($instructions_damage_instead_group_paragraph) */
 instructions_damage_instead_group ::= instructions_damage_instead_group_paragraph
 
-/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_each_of_targets, amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})]}}, $spell_paragraph_join) */
+/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_each_of_targets, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})]}}, $spell_paragraph_join) */
 instructions_damage_instead_group_paragraph ::= damage_source_ref "deals" number "damage" "to" recipients_each_of_targets "." spell_paragraph_join damage_source_ref "deals" number "damage" "to" "each" "of" "those" "permanents" "and" "/" "or" "players" "instead" "if" condition
 
 /* Additional combat phases begin after the current main phase. */
@@ -1586,7 +1586,7 @@ resolution_choice_branch ::= graveyard_return_required | unlock_selected_locked_
 unlock_selected_locked_door ::= "unlock" "a" "locked" "door" "of" "a" filter_phrase
 
 /* The event player chooses a sacrifice payment before taking damage. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:EventSubject, cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$noun}, choose:Exactly(Constant(1))}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(EventSubject)), amount:$number, preventable:true}}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:EventSubject, cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$noun}, choose:Exactly(Constant(1))}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(EventSubject)), amount:$number, preventable:true, additional:[]}}]}, otherwise:Program{}}] */
 clause_event_player_damage_unless_sacrifice ::= damage_source_ref "deals" number "damage" "to" "that" "player" "unless" "they" "sacrifice" "a" noun "of" "their" "choice"
 
 /* Phasing can be replaced by a separately expressed movement instruction. */
@@ -1630,7 +1630,7 @@ clause_each_object_controller_decision ::= "for" "each" noun "," bound_controlle
 other_controlled_damage_kind ::= "another" filter_phrase "you" "control"
 
 /* The damage and follow-up share the choice's result and payment condition. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject($object_ref)), $other_controlled_damage_kind])}, count:AsManyAsCan(Constant(1))}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects(One(Result{result:@prior, phase:After, index:0})), amount:$value, preventable:true}}, ...$conjoined]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject($object_ref)), $other_controlled_damage_kind])}, count:AsManyAsCan(Constant(1))}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects(One(Result{result:@prior, phase:After, index:0})), amount:$value, preventable:true, additional:[]}}, ...$conjoined]}, otherwise:Program{}}] */
 clause_optional_other_damage_followup ::= "you" "may" "have" object_ref "deal" value "damage" "to" other_controlled_damage_kind "." "if" "you" "do" "," conjoined
 
 /* The recipient set and counted attached permanents remain independent operands. */
@@ -1654,11 +1654,11 @@ instead_sacrifice_plain ::= players_singular instead_sacrifice_instruction
 sacrifice_greatest_power_each ::= players_singular "sacrifices" counter_amount filter_phrase "with" "the" "greatest" "power" "among" filter_plural "they" "control"
 
 /* A source spell divides its damage among any number of announced recipients. */
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 spell_divided_damage ::= self_explicit_ref "deals" number "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "targets"
 
 /* This continuation re-announces the same kind of recipient for its branch. */
-/* @sem Operation::DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo($number), filter:Any, distribute:$number})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 spell_divided_damage_instead ::= "it" "deals" number "damage" "divided" "as" "you" "choose" "among" "those" "permanents" "and" "/" "or" "players" "instead"
 
 /* The same two eligibility filters appear in both alternatives.  The second
@@ -1710,7 +1710,7 @@ conjure_choice_battlefield ::= "conjure" card_count conjured_chosen_book "onto" 
 counter_target_loyalty_of ::= "counter" "target" "loyalty" "ability" "of" "a" noun
 
 /* The replacement qualifies the spells cast under this permission. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$cast_spells_filter}, terms:_{cost:Normal, into_exile:true}})], duration:$duration, evaluation:LiveObjects} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$cast_spells_filter, terms:Some(_{cost:Normal, into_exile:true})})], duration:$duration, evaluation:LiveObjects} */
 graveyard_cast_redirect_permission ::= duration "," "you" "may" "cast" cast_spells_filter "from" "any" "graveyard" "." "if" "a" "spell" "cast" "this" "way" "would" "be" "put" "into" "a" "graveyard" "," "exile" "it" "instead"
 
 /* Plural recipients and the life amount are independently composable. */
@@ -1749,7 +1749,7 @@ conjure_three_named_shuffled_library ::= "conjure" "cards" "named" referenced_ca
 
 /* The counted receipt belongs to this tap action, and both nouns describe the
    same population. Keeping the pair together also guards the print inverse. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), @agree($plural, $plural_2), ControlledBy(One(EventSubject)), $object_did_not_attack_turn])}, tapped:true}}, Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(EventSubject)), amount:CountObjects(Transition{result:@prior, phase:Before}), preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), @agree($plural, $plural_2), ControlledBy(One(EventSubject)), $object_did_not_attack_turn])}, tapped:true}}, Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(EventSubject)), amount:CountObjects(Transition{result:@prior, phase:Before}), preventable:true, additional:[]}}]} */
 program_tap_nonattackers_receipt_damage ::= "tap" "all" "untapped" plural "that" "player" "controls" "that" object_did_not_attack_turn "." self_explicit_ref "deals" "damage" "to" "the" "player" "equal" "to" "the" "number" "of" plural "tapped" "this" "way"
 
 /* @sem Ability::Triggered{event:$tap_count_each_player_end, limits:_{}, announcement:@announcement, body:$program_tap_nonattackers_receipt_damage} */
@@ -1781,7 +1781,7 @@ game_draw_operation ::= "the" "game" "is" "a" "draw"
 /* @sem Recipients::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Add([Constant(1), TimesKicked(Source)])), filter:Any})) */
 kicked_damage_targets ::= "choose" "any" "target" "," "then" "choose" "another" "target" "for" "each" "time" "this" "spell" "was" "kicked"
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$kicked_damage_targets, amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$kicked_damage_targets, amount:$number, preventable:true, additional:[]} */
 kicked_target_damage ::= kicked_damage_targets "." damage_source_ref "deals" number "damage" "to" "each" "of" "them"
 
 /* Separate announced choosers for two serial destruction effects. */
@@ -1810,7 +1810,7 @@ instead_named_token_count ::= "create" "a" token_named_recipe "token" "." "creat
 next_damage_destroy_target_creature ::= "the" "next" "time" "damage" "would" "be" "dealt" "to" "target" noun_creature this_duration "," "destroy" "that" "creature" "instead"
 
 /* Prevention has its own cap, recipient, and duration. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($target_permanent)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($target_permanent)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
 prevent_next_damage_target ::= "prevent" "the" "next" value "damage" "that" "would" "be" "dealt" "to" target_permanent this_duration
 
 /* Both actions belong to the named player; the hand uses that same player. */
@@ -1848,7 +1848,7 @@ instead_pump_counters_postposed ::= instead_pump_action "." NEWLINE? instead_cou
 chosen_source_next_damage ::= "the" "next" "time" damage_source "of" "your" "choice" "would" "deal" "damage" "to" replacement_damage_to this_duration "," prevent_and_reflect_damage_body
 
 /* The reflected amount is the result of this body's prevention. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}, Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Players(One(ControllerOf(Damage(Source)))), amount:Performed(@prior), preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}, Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Players(One(ControllerOf(Damage(Source)))), amount:Performed(@prior), preventable:true, additional:[]}}]} */
 prevent_and_reflect_damage_body ::= "prevent" "that" "damage" "." "if" "damage" "is" "prevented" "this" "way" "," self_ref_named "deals" "that" "much" "damage" "to" "that" "source's" "controller"
 
 /* An opponent's graveyard identifies the owner of the returned card. */
@@ -1924,7 +1924,7 @@ self_entry_ticket_sticker ::= "put" ticket_sticker_kind "sticker" "with" "ticket
 self_entry_optional_ticket_sticker ::= "when" event_self "enters" "," "you" "may" self_entry_ticket_sticker "."
 
 /* The multiplier is an event count, independent of the damage recipient. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:Multiply([$number, $damage_history_count]), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:Multiply([$number, $damage_history_count]), preventable:true, additional:[]} */
 deal_damage_per_history ::= damage_source_ref "deals" number "damage" "to" recipients "for" "each" damage_history_count
 
 damage_history_count ::= count_each_drawn_card | count_each_discarded_turn | count_each_controlled | count_each_graveyard | count_each_card_graveyard
@@ -2034,10 +2034,10 @@ another_target_same_controller ::= "another" "target" noun "that" "player" "cont
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Target{slot:0, index:0})), CardType(Creature), ControlledBy(One(ControllerOf(Target{slot:0, index:0})))])} */
 each_other_same_controller ::= "each" "other" "creature" "that" "player" "controls"
 
-/* @sem Operation::DealDamage{source:$goad_opponent_target, recipients:Objects($another_target_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$goad_opponent_target, recipients:Objects($another_target_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 opponent_target_power_damage ::= goad_opponent_target "deals" "damage" "equal" "to" "its" "power" "to" another_target_same_controller
 
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$fight_excess_opponent_target, recipients:Objects($each_other_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true}}, Effect{result:@next, operation:DealDamageFromEach{sources:$each_other_same_controller, recipients:Objects(One(Target{slot:0, index:0})), amount:ObjectProperty{object:Affected, property:Power, information:CurrentOrLastKnown}}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$fight_excess_opponent_target, recipients:Objects($each_other_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]}}, Effect{result:@next, operation:DealDamageFromEach{sources:$each_other_same_controller, recipients:Objects(One(Target{slot:0, index:0})), amount:ObjectProperty{object:Affected, property:Power, information:CurrentOrLastKnown}}}] */
 opponent_population_mutual_damage ::= fight_excess_opponent_target "deals" "damage" "equal" "to" "its" "power" "to" each_other_same_controller "," "then" "each" "of" "those" "creatures" "deals" "damage" "equal" "to" "its" "power" "to" "that" "creature"
 
 /* The condition tests the before receipt of this exact single-target destruction. */
@@ -2112,7 +2112,7 @@ choice_permanent_repeat ::= choice_permanent_kind
 choice_permanent_kind ::= noun_creature | noun_land
 
 /* The prior target retains its other types while the named counter remains. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[AddLandType($counter_followup_land_type)], duration:WhileMatches{object:Affected, filter:Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})}, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[Subtypes(Add([$counter_followup_land_type]))], duration:WhileMatches{object:Affected, filter:Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)})}, evaluation:Snapshot} */
 counter_land_type_followup ::= "that" "land" "is" counter_followup_land_type "in" "addition" "to" "its" "other" "types" "for" "as" "long" "as" "it" "has" "a" counter_kind "counter" "on" "it"
 
 counter_followup_land_type ::= counter_followup_island | counter_followup_forest | counter_followup_swamp | counter_followup_mountain | counter_followup_plains
@@ -2171,7 +2171,7 @@ owner_shuffle_then_draw ::= owner_target_shuffle_clause "," "then" owner_target_
 owner_target_draw_clause ::= "draws" card_count
 
 /* The historical source is the same source that deals this damage. */
-/* @sem Operation::DealDamage{source:@self, recipients:$previously_damaged_opponent_and_permanent, amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:@self, recipients:$previously_damaged_opponent_and_permanent, amount:$number, preventable:true, additional:[]} */
 source_damage_previously_damaged ::= "this" "creature" "deals" number "damage" "to" previously_damaged_opponent_and_permanent
 
 /* The entry predicate and replacement program retain their own operands. */
@@ -2237,7 +2237,7 @@ instead_controlled_creatures_event_subtype ::= instead_other_controlled_creature
 instead_other_controlled_creatures ::= "other" "creatures" "you" "control"
 
 /* A named player may have a source deal damage to them to prevent an action. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:@apply(PlayerSet::One($player_ref), $verbs_third)}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true, additional:[]}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:@apply(PlayerSet::One($player_ref), $verbs_third)}, otherwise:Program{}}] */
 clause_singular_unless_has_damage ::= player_ref verbs_third "unless" "that" "player" "has" object_ref "deal" value "damage" "to" "them"
 
 /* The damaged creature's controller may pay to prevent the stated program. */
@@ -2246,7 +2246,7 @@ clause_singular_unless_has_damage ::= player_ref verbs_third "unless" "that" "pl
 damaged_creature_controller_unless_program ::= program "unless" "that" "creature's" "controller" "pays" cost
 
 /* A divided total and target cap share the damage dealer's current property. */
-/* @sem Operation::DealDamage{source:$divided_damage_dealer, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(ObjectProperty{object:$divided_damage_dealer, property:$stat, information:CurrentOrLastKnown}), filter:$divided_x_object_filter, distribute:ObjectProperty{object:$divided_damage_dealer, property:$stat, information:CurrentOrLastKnown}}))), amount:DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$divided_damage_dealer, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(ObjectProperty{object:$divided_damage_dealer, property:$stat, information:CurrentOrLastKnown}), filter:$divided_x_object_filter, distribute:ObjectProperty{object:$divided_damage_dealer, property:$stat, information:CurrentOrLastKnown}}))), amount:DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_source_stat ::= divided_damage_dealer "deals" "X" "damage" divided_x_object_filter "," "where" "X" "is" "its" stat
 
 /* @sem ObjectFilter::$filter_plural */
@@ -2260,16 +2260,16 @@ divided_damage_dealer ::= self_ref | it_ordinary_pronoun | that_noun
 /* @sem @where(Program::Program{instructions:[Effect{result:@next, operation:$activation_x_divided_damage}]}, $value_greatest) */
 activation_defined_divided_sentence ::= activation_x_divided_damage "," "where" "X" "is" value_greatest "as" "you" "activate" "this" "ability" "."
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(AnnouncedX), filter:$plural_and_or, distribute:AnnouncedX}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(AnnouncedX), filter:$plural_and_or, distribute:AnnouncedX}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 activation_x_divided_damage ::= damage_source_ref "deals" "X" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" plural_and_or
 
 /* The stated counter total belongs to the damage source named in this clause. */
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountCounters{recipients:Objects(One($self_ref_holder)), kind:$counter_kind, information:CurrentOrLastKnown}), filter:$filter_plural, distribute:CountCounters{recipients:Objects(One($self_ref_holder)), kind:$counter_kind, information:CurrentOrLastKnown}}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountCounters{recipients:Objects(One($self_ref_holder)), kind:$counter_kind, information:CurrentOrLastKnown}), filter:$filter_plural, distribute:CountCounters{recipients:Objects(One($self_ref_holder)), kind:$counter_kind, information:CurrentOrLastKnown}}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_counter_total ::= self_ref_holder "deals" "X" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" filter_plural "," "where" "X" "is" "the" "number" "of" counter_kind "counters" "on" "it"
 
 /* A defined total also bounds the number of recipients. The expression is
    shared by the distribution and its target limit. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($damage_history_definition), filter:$filter_plural, distribute:$damage_history_definition}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($damage_history_definition), filter:$filter_plural, distribute:$damage_history_definition}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_defined_objects ::= damage_source_ref "deals" "X" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" filter_plural "," "where" "X" "is" damage_history_definition
 
 /* A shared base-verb chain applies to both the controller and attack actor. */
@@ -2282,7 +2282,7 @@ clause_controller_and_attacker_each ::= controller_and_attacker "each" verbs_bas
 clause_destroy_attached_creature ::= "destroy" "target" noun "." NEWLINE? "if" "that" noun "was" "attached" "to" "a" "creature" "," damage_attached_target_creature
 
 /* Scoped to a preceding test that establishes the attached creature. */
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(AttachedTo(Target{slot:@last_slot, index:0}))), amount:$number, preventable:true}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(AttachedTo(Target{slot:@last_slot, index:0}))), amount:$number, preventable:true, additional:[]}}] */
 damage_attached_target_creature ::= damage_source_ref "deals" number "damage" "to" "that" "creature"
 
 /* A destroy receipt is consumed only within its producer's instruction sequence. */
@@ -2334,7 +2334,7 @@ shared_each_payment_tokens ::= "each" "player" bound_any_mana_payment "." "then"
 /* @sem Expr::Conditional{condition:Compare{left:ObjectProperty{object:Source, property:SpellX, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}, then:Multiply([Constant(2), AnnouncedX]), otherwise:AnnouncedX} */
 x_divided_threshold_total ::= "." "if" "X" "is" number_digits "or" "more" "," SELF_NAME "deals" "twice" "X" "damage" "divided" "as" "you" "choose" "among" "them" "instead"
 
-/* @sem Operation::DealDamage{source:$self_ref_named, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:$divided_count, filter:$plural_and_or, distribute:$x_divided_threshold_total}))), amount:DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_named, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:$divided_count, filter:$plural_and_or, distribute:$x_divided_threshold_total}))), amount:DistributedShare(@share), preventable:true, additional:[]} */
 conditional_x_divided_damage ::= self_ref_named "deals" "X" "damage" "divided" "as" "you" "choose" "among" divided_count "target" plural_and_or x_divided_threshold_total
 
 /* The optional single-card exile and both independent tests share its result. */
@@ -2361,11 +2361,11 @@ event_duplicate_one ::= "a" "duplicate"
 event_duplicate_many ::= count_plural "duplicates"
 
 /* This operation is scoped to a cast trigger, whose subject is the named spell. */
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:$recipients, amount:Add([$number, $shared_before_cast_history]), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:$recipients, amount:Add([$number, $shared_before_cast_history]), preventable:true, additional:[]} */
 shared_cast_history_damage ::= self_explicit_ref "deals" "damage" "to" recipients "equal" "to" number "plus" shared_before_cast_history
 
 /* Each recipient is also the controller of the counted chosen-color population. */
-/* @sem Instruction::[ForEachPlayer{players:All, binding:0, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(Bound(0))), amount:$chosen_color_each_player_count, preventable:true}}]}}] */
+/* @sem Instruction::[ForEachPlayer{players:All, binding:0, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(Bound(0))), amount:$chosen_color_each_player_count, preventable:true, additional:[]}}]}}] */
 damage_each_player_chosen_color_count ::= damage_source_ref "deals" "damage" "to" "each" "player" "equal" "to" chosen_color_each_player_count
 
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$plural, Chosen(Color), ControlledBy(One(Bound(0)))])}) */
@@ -2419,16 +2419,16 @@ instructions_each_bound_return ::= players_singular bound_return_to_battlefield
 /* @sem Operation::Move{objects:$bound_owned_linked_cards, destination:Battlefield{controller:Player(Bound(0)), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]} */
 bound_return_to_battlefield ::= "returns" "to" "the" "battlefield" bound_owned_linked_cards
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$value_twice, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$value_twice, preventable:true, additional:[]} */
 deal_damage_scaled_value ::= damage_source_ref "deals" value_twice "damage" "to" recipients
 
 /* A replacement may scale the first damage amount while naming its own source
    and recipient. The condition is an independent, composable predicate. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref_2, recipients:Objects($affected_2), amount:Multiply([Constant(2), $value]), preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects($affected), amount:$value, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref_2, recipients:Objects($affected_2), amount:Multiply([Constant(2), $value]), preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects($affected), amount:$value, preventable:true, additional:[]}}]}})] */
 instead_damage_scaled_amount ::= object_ref "deals" "damage" "to" affected "equal" "to" value "." NEWLINE? "if" condition "," object_ref "deals" "twice" "that" "much" "damage" "to" affected "instead"
 
 /* A divided allocation is replaced by a fixed amount to each member of the same target group. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:$number})), amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:DistributedShare(@share), preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:$number})), amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:DistributedShare(@share), preventable:true, additional:[]}}]}})] */
 instructions_divided_damage_instead_group ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" divided_count "targets" "." NEWLINE? "if" condition "," "instead" damage_source_ref "deals" number "damage" "to" "each" "of" "those" "permanents" "and" "/" "or" "players"
 
 /* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:CardType, terms:_{count:Exactly(Constant(1)), options:[]}} */
@@ -2456,7 +2456,7 @@ optional_willing_choice_payment ::= willing_payment_opponent "may" willing_oppon
 willing_opponent_payment ::= chosen_sacrifice_payment | willing_opponent_damage_payment
 
 /* The willing opponent is the actor and the recipient of the damage. */
-/* @sem Cost::Cost{parts:[PlayerAction{player:FirstWilling(OpponentsOf(AbilityController)), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(FirstWilling(OpponentsOf(AbilityController)))), amount:$value, preventable:true}}]}}]} */
+/* @sem Cost::Cost{parts:[PlayerAction{player:FirstWilling(OpponentsOf(AbilityController)), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(FirstWilling(OpponentsOf(AbilityController)))), amount:$value, preventable:true, additional:[]}}]}}]} */
 willing_opponent_damage_payment ::= "have" object_ref "deal" value "damage" "to" "them"
 
 /* The following branch consumes precisely the preceding optional payment. */
@@ -2508,21 +2508,21 @@ instead_tapped_tokens_attacking ::= "create" counter_amount "tapped" token_recip
 instead_action_leading_replacement ::= instead_action "." NEWLINE? "if" condition "," "instead" conjure_named_battlefield
 
 /* A player may choose to have a source damage that same player. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true}}]}}]}, optional:true}}] */
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true, additional:[]}}]}}]}, optional:true}}] */
 optional_player_have_damage ::= player_ref "may" "have" object_ref "deal" value "damage" "to" "them"
 
 /* @sem Instruction::[...$optional_player_have_damage, If{condition:Not(PaymentChosen(@prior)), then:$program, otherwise:Program{}}] */
 clause_declined_player_damage ::= optional_player_have_damage "." "if" "that" "player" "doesn't" "," program
 
 /* The target's controller may choose the source dealing damage to that same player. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:ControllerOf($target_permanent), cost:Cost{parts:[PlayerAction{player:ControllerOf($target_permanent), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(ControllerOf($target_permanent))), amount:$number, preventable:true}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:One($target_permanent), regeneration:true}}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:ControllerOf($target_permanent), cost:Cost{parts:[PlayerAction{player:ControllerOf($target_permanent), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(ControllerOf($target_permanent))), amount:$number, preventable:true, additional:[]}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:One($target_permanent), regeneration:true}}]}, otherwise:Program{}}] */
 clause_destroy_controller_damage_choice ::= "destroy" target_permanent "unless" "its" "controller" "has" "this" "creature" "deal" number "damage" "to" "them"
 
 next_damage_event ::= next_self_damage_event | next_damage_by_object
 
 /* The second quantity replaces the first shield for the same damage recipient,
    damage kind and duration; the conditional checks that announced recipient. */
-/* @sem Instruction::[If{condition:$prevention_recipient_condition, then:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value_2), duration:$prevent_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:@last_slot, index:0}, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$prevent_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}}}]}}] */
+/* @sem Instruction::[If{condition:$prevention_recipient_condition, then:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value_2), duration:$prevent_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:@last_slot, index:0}, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$prevent_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}}] */
 instead_recipient_prevention ::= "prevent" "the" "next" value prevent_damage "that" "would" "be" "dealt" "to" prevent_to_any_target prevent_duration "." NEWLINE? "if" prevention_recipient_condition "," "prevent" "the" "next" value "damage" "instead"
 
 /* @sem Condition::ObjectMatches{object:RecipientObject{slot:@last_slot, index:0}, filter:$filter_phrase} */
@@ -2535,7 +2535,7 @@ perpetual_filtered_cards_changes ::= hand_library_filtered_cards "perpetually" p
 /* @sem Change::[...$retained_plural_animation, ...$perpetual_keyword_abilities] */
 perpetual_retained_granted_changes ::= retained_plural_animation "and" "gain" perpetual_keyword_abilities
 
-/* @sem Change::[GrantAbility(Keyword($keyword_value)), GrantAbility(Keyword($keyword_value_2))] */
+/* @sem Change::[GrantKeyword($keyword_value), GrantKeyword($keyword_value_2)] */
 perpetual_keyword_abilities ::= keyword_value "and" keyword_value
 
 /* The card is the current event or other bound card, resolved by context. */
@@ -2544,7 +2544,7 @@ put_current_card_under_control ::= "put" current_card_ref "onto" "the" "battlefi
 
 /* A controlled creature's keyword condition modifies damage to a creature.
    The repeated operands bind both branches and the excess recipient together. */
-/* @sem Instruction::[If{condition:$conditional_excess_test, then:Program{instructions:[Effect{result:@next, operation:DealDamageWith{source:$excess_controlled_creature, recipients:Objects(One($excess_other_creature)), amount:$excess_source_stat, rider:ExcessTo(ControllerOf(Target{slot:1, index:0}))}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Target{slot:0, index:0}, recipients:Objects(One(Target{slot:1, index:0})), amount:$excess_source_stat, preventable:true}}]}}] */
+/* @sem Instruction::[If{condition:$conditional_excess_test, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$excess_controlled_creature, recipients:Objects(One($excess_other_creature)), amount:$excess_source_stat, rider:Some(ExcessTo(ControllerOf(Target{slot:1, index:0}))), additional:[], preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Target{slot:0, index:0}, recipients:Objects(One(Target{slot:1, index:0})), amount:$excess_source_stat, preventable:true, additional:[]}}]}}] */
 conditional_excess_creature_damage ::= excess_controlled_creature "deals" "damage" "equal" "to" excess_source_stat "to" excess_other_creature "." NEWLINE? "if" conditional_excess_test "," "excess" "damage" "is" "dealt" "to" "that" "creature's" "controller" "instead"
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$excess_damage_creature, ControlledBy(One(AbilityController))])}), index:0} */
@@ -2596,7 +2596,7 @@ verbs_third_serial_prefix_then ::= verb_third "," verbs_third_serial_then
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:InPile(None)}}) */
 sacrifice_chosen_pile_third ::= "sacrifices" "the" "creatures" "in" "their" "chosen" "pile"
 
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject($self_explicit_ref))})), amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject($self_explicit_ref))})), amount:$number, preventable:true, additional:[]} */
 deal_damage_source_other ::= self_explicit_ref "deals" number "damage" "to" "any" "other" "target"
 
 /* @sem Operation::CreatePerpetualEffect{objects:Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$filter_phrase}), changes:$static_changes} */
@@ -2606,7 +2606,7 @@ graveyard_cards_perpetual ::= filter_phrase "cards" "in" "your" "graveyard" "per
 /* @sem Instruction::[Effect{result:@next, operation:$population_damage}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($damage_receipt_plural), changes:[Rule(Prohibit(Regenerate))], duration:$this_duration, evaluation:LiveObjects}}] */
 instructions_population_damage_receipt ::= population_damage "." damage_receipt_plural "can't" "be" "regenerated" this_duration
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients_objects_and_players, amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients_objects_and_players, amount:$number, preventable:true, additional:[]} */
 population_damage ::= damage_source_ref "deals" number "damage" "to" recipients_objects_and_players
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, DamagedBy(@prior)])} */
@@ -2628,7 +2628,7 @@ instead_return_to_your_hand ::= "return" target_card_your_graveyard "to" "your" 
 instead_return_current_card_battlefield ::= "return" current_card_ref "to" "the" "battlefield"
 
 /* The other target excludes the actual attached damage source. */
-/* @sem Operation::DealDamage{source:$attached_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject($attached_ref))})), amount:ObjectProperty{object:$attached_ref, property:$stat, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$attached_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject($attached_ref))})), amount:ObjectProperty{object:$attached_ref, property:$stat, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 attached_deals_own_property_other_target ::= attached_ref "deals" "damage" "equal" "to" "its" stat "to" "any" "other" "target"
 
 /* Remove an unrestricted number of counters of any kind from the affected objects. */
@@ -2651,7 +2651,7 @@ instead_leading_payment ::= instead_payment_episode "." NEWLINE? "if" condition 
 instead_payment_episode ::= player_loses_life_unless_cost | player_optional_cost_or_lose_life
 
 /* A time-bounded damage replacement retains its damage kind and redirect recipient. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Players(One(AbilityController)), kind:$shared_damage_kind, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage($redirect_destination)}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Players(One(AbilityController)), kind:$shared_damage_kind, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$redirect_destination, amount:All}}}]}} */
 all_damage_redirect_you ::= "all" shared_damage_kind "that" "would" "be" "dealt" "to" "you" this_duration "is" "dealt" "to" redirect_destination "instead"
 
 damage_amount_first ::= preferred_sticker_letter_amount | value
@@ -2660,7 +2660,7 @@ damage_amount_first ::= preferred_sticker_letter_amount | value
 /* @sem $sticker_letter_count */
 preferred_sticker_letter_amount ::= sticker_letter_count
 
-/* @sem Operation::DealDamage{source:$self_ref_named, recipients:$recipients, amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_named, recipients:$recipients, amount:$number, preventable:true, additional:[]} */
 deal_damage_named_plural ::= self_ref_named "deal" number "damage" "to" recipients
 
 /* The subject of the verb owns the hand being sampled. */
@@ -2698,7 +2698,7 @@ damage_receipt_filter ::= colorless_damage_filter | noncolor_damage_filter
 noncolor_damage_filter ::= adjective_noncolor noun
 
 /* The distributed amount also caps the number of targets in a union. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$plural_and_or, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$plural_and_or, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_divided_union ::= damage_source_ref "deals" number "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" plural_and_or
 
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, choose:AsManyAsCan($number_words)}) */
@@ -2726,7 +2726,7 @@ instead_counters_referred_kind ::= instead_counters_action "." NEWLINE? "if" rep
 /* @sem Vec<Instruction>::@unlabelled_instructions($instructions_conditional_split_damage_paragraph) */
 instructions_conditional_split_damage ::= instructions_conditional_split_damage_paragraph
 
-/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[@repeated_damage_actor(Instruction::If{condition:$condition_had_enter_under, then:Program{instructions:[Effect{result:@next, operation:DealDamageParts{source:$damage_source_ref_2, parts:[_{recipients:$recipients_player_or_walker, amount:$number_3}, _{recipients:$split_controlled_creature_target, amount:$number_4}], preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamageParts{source:$damage_source_ref, parts:[_{recipients:Targets(0), amount:$number}, _{recipients:Objects(One(Target{slot:1, index:0})), amount:$number_2}], preventable:true}}]}})]}}, $spell_paragraph_break) */
+/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[@repeated_damage_actor(Instruction::If{condition:$condition_had_enter_under, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:$recipients_player_or_walker, amount:$number_3, additional:[_{recipients:$split_controlled_creature_target, amount:$number_4}], preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(0), amount:$number, additional:[_{recipients:Objects(One(Target{slot:1, index:0})), amount:$number_2}], preventable:true}}]}})]}}, $spell_paragraph_break) */
 instructions_conditional_split_damage_paragraph ::= damage_source_ref "deals" number "damage" "to" recipients_player_or_walker "and" number "damage" "to" split_controlled_creature_target "." spell_paragraph_break "if" condition_had_enter_under "," damage_source_ref "deals" number "damage" "to" "that" "player" "or" "planeswalker" "and" number "damage" "to" "that" "creature" "instead"
 
 /* The later creature anaphor names this exact controlled target. */
@@ -2833,7 +2833,7 @@ instructions_damage_excess_keyword_pump ::= deal_damage "." excess_keyword_pump
 excess_keyword_pump ::= affected "gains" keyword_value "and" "gets" "+" "X" "/" "+" value duration "," "where" "X" "is" "the" "amount" "of" "excess" "damage" "dealt" "this" "way"
 
 /* A single any-target damage instruction supplies the recipient of the following change. */
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients_any_target, amount:$damage_amount, preventable:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(RecipientObject{slot:@last_slot, index:0})), changes:$static_changes, duration:$this_duration, evaluation:LiveObjects}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients_any_target, amount:$damage_amount, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(RecipientObject{slot:@last_slot, index:0})), changes:$static_changes, duration:$this_duration, evaluation:LiveObjects}}] */
 single_damage_recipient_changes ::= damage_source_ref "deals" damage_amount "damage" "to" recipients_any_target "." "a" "creature" "dealt" "damage" "this" "way" static_changes this_duration
 
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$single_damage_recipient_changes}} */
@@ -2857,7 +2857,7 @@ counter_ability_source_loss_program ::= counter_up_to_one_ability "." "if" "an" 
 counter_up_to_one_ability ::= "counter" "up" "to" "one" "target" "activated" "or" "triggered" "ability"
 
 /* The second damage target excludes the earlier target, independently of the source. */
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(Target{slot:@last_slot, index:0}))})), amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(Target{slot:@last_slot, index:0}))})), amount:$number, preventable:true, additional:[]} */
 deal_damage_other_prior_target ::= self_explicit_ref "deals" number "damage" "to" "any" "other" "target"
 
 /* @prefer always */
@@ -2873,7 +2873,7 @@ reduce_opponent_speed_floor ::= "reduce" "that" "opponent's" "speed" "by" value 
 instructions_destroy_creature_death_followup ::= "destroy" target_object "." NEWLINE? "if" "a" filter_phrase "dies" "this" "way" "," destroyed_creature_controller_damage
 
 /* The controller and characteristic refer to the same destruction receipt. */
-/* @sem Instruction::Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(ControllerOf(Recorded{result:@marked}))), amount:ObjectProperty{object:Recorded{result:@marked}, property:$creature_stat, information:CurrentOrLastKnown}, preventable:true}} */
+/* @sem Instruction::Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(ControllerOf(Recorded{result:@marked}))), amount:ObjectProperty{object:Recorded{result:@marked}, property:$creature_stat, information:CurrentOrLastKnown}, preventable:true, additional:[]}} */
 destroyed_creature_controller_damage ::= object_ref "deals" "damage" "to" "that" "creature's" "controller" "equal" "to" "the" "creature's" creature_stat
 
 /* A scheduled upkeep retains its complete delayed program. */
@@ -2886,7 +2886,7 @@ delayed_upkeep_program ::= "at" delayed_your_upkeep "," program
 clause_each_unless_filtered_discard ::= hand_plural_players verbs_third "unless" "they" cost_discard_filtered
 
 /* The amount and recipient are independent operands. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$value_distinct_creature_types, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$value_distinct_creature_types, preventable:true, additional:[]} */
 deal_damage_defined_creature_types ::= damage_source_ref "deals" "X" "damage" "to" recipients "," "where" "X" "is" value_distinct_creature_types
 
 /* Count a live object population before using its value. */
@@ -2926,13 +2926,13 @@ attachment_subtype_pair ::= subtype_plural "and" subtype
 instructions_random_attacker_followup ::= random_attacker_choice "." NEWLINE? random_attacker_destroy
 
 /* The amount measures the spell that caused the enclosing cast trigger. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:ObjectProperty{object:EventSubject, property:ColorCount, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:ObjectProperty{object:EventSubject, property:ColorCount, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 cast_spell_color_damage ::= damage_source_ref "deals" "X" "damage" "to" recipients "," "where" "X" "is" "the" "number" "of" "colors" "that" "spell" "is"
 
 damage_object_condition ::= condition | condition_that_target_color
 
 /* A conditional damage amount selects the measured casting-time object. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$cast_revealed_card, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:Earlier{what:Revealed, measure:Of($stat)}, preventable:true}}]}, otherwise:Program{instructions:[If{condition:$cast_chose_permanent, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:Earlier{what:Selected, measure:Of($stat)}, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true}}]}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$cast_revealed_card, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects($target_object_set), amount:Earlier{what:Revealed, measure:Of($stat)}, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[If{condition:$cast_chose_permanent, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref_2, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:Earlier{what:Selected, measure:Of($stat)}, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}}]}})] */
 instructions_cast_choice_damage ::= damage_source_ref "deals" number "damage" "to" target_object_set "." NEWLINE? "if" cast_revealed_card "or" cast_chose_permanent "as" "you" "cast" "this" "spell" "," damage_source_ref "deals" "damage" "equal" "to" "the" stat "of" "that" "card" "or" "creature" "instead"
 
 /* @sem Ability::Spell{body:Program{instructions:$instructions_cast_choice_damage}, announcement:@announcement} */
@@ -2957,7 +2957,7 @@ return_chosen_type_up_to ::= "return" "up" "to" value filter_phrase "cards" "of"
 return_chosen_type_all ::= "return" "all" filter_phrase "cards" "of" "that" "type" "from" "your" "graveyard" "to" "the" "battlefield"
 
 /* The damage producer and its single announced recipient stay together. */
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients_any_target, amount:$number, preventable:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(RecipientObject{slot:@last_slot, index:0})), changes:[Rule(Prohibit(Regenerate))], duration:$this_duration, evaluation:LiveObjects}}] */
+/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:$recipients_any_target, amount:$number, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(RecipientObject{slot:@last_slot, index:0})), changes:[Rule(Prohibit(Regenerate))], duration:$this_duration, evaluation:LiveObjects}}] */
 single_target_damage_no_regeneration ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." "a" "creature" "dealt" "damage" "this" "way" "can't" "be" "regenerated" this_duration
 
 /* @sem Ability::Activated{origin:Ordinary, cost:$activation_cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$single_target_damage_no_regeneration}} */
@@ -3007,7 +3007,7 @@ instead_fractional_sacrifice ::= plural_sacrifice_choice "." NEWLINE? "if" condi
 plural_sacrifice_choice ::= hand_plural_players sacrifice_choice_third_plain
 
 /* Count each player's first graveyard arrivals from the destruction by their prior controller. */
-/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:$destroy_object_set, regeneration:true}}, ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(Bound(0))), amount:CountObjects(Matching{objects:TransitionWhere{result:@marked, phase:Before, from:Battlefield, to:Graveyard}, filter:AllOf([$filter_plural, ControlledBy(One(Bound(0))), OwnedBy($players_singular)])}), preventable:true}}]}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:$destroy_object_set, regeneration:true}}, ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(Bound(0))), amount:CountObjects(Matching{objects:TransitionWhere{result:@marked, phase:Before, from:Battlefield, to:Graveyard}, filter:AllOf([$filter_plural, ControlledBy(One(Bound(0))), OwnedBy($players_singular)])}), preventable:true, additional:[]}}]}}] */
 destroy_controlled_receipt_damage ::= "destroy" destroy_object_set "." NEWLINE? object_ref "deals" "damage" "to" players_singular "equal" "to" "the" "number" "of" filter_plural "they" "controlled" "that" "were" "put" "into" "a" "graveyard" "this" "way"
 
 /* A relative combat history qualifies the eligible sacrifice population. */
@@ -3028,7 +3028,7 @@ spell_instead_qualified_sacrifice ::= instead_sacrifice_qualified_population "."
 instructions_destroy_optional_prior_control ::= destroy_optional_single_target "." NEWLINE? "if" "you" "controlled" "that" "permanent" "," clause
 
 /* Ordinary object sources for a distributed damage producer in a scoped pair. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 divided_object_damage_producer ::= object_ref "deals" number "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "target" filter_plural
 
 /* Replacing blocker declaration with random pile assignment for the stated duration. */
@@ -3045,7 +3045,7 @@ operation_event_subject_the_player ::= "the" "player" create_third
 deal_damage_that_spell_mv_noncommander_pref ::= deal_damage_that_spell_mv_noncommander
 
 /* @prefer always */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients_any_target_not_commander, amount:ObjectProperty{object:EventSubject, property:ManaValue, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients_any_target_not_commander, amount:ObjectProperty{object:EventSubject, property:ManaValue, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 deal_damage_that_spell_mv_noncommander ::= damage_source_ref "deals" "damage" "equal" "to" "that" "spell's" "mana" "value" "to" recipients_any_target_not_commander
 
 /* Move a single counter of any kind between two objects. */
@@ -3053,7 +3053,7 @@ deal_damage_that_spell_mv_noncommander ::= damage_source_ref "deals" "damage" "e
 move_any_one_counter_onto ::= "move" "a" "counter" "from" affected "onto" affected
 
 /* Deals damage equal to counters on this source to a target opponent previously damaged by it. */
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Players(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject(Source), recipients:Players(One(Bound(0))), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisGame, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}])}), index:0})), amount:CountCounters(_{recipients:Objects(One(Source)), kind:$counter_kind, information:CurrentOrLastKnown}), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Players(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject(Source), recipients:Players(One(Bound(0))), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisGame, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}])}), index:0})), amount:CountCounters(_{recipients:Objects(One(Source)), kind:$counter_kind, information:CurrentOrLastKnown}), preventable:true, additional:[]} */
 source_deals_counter_damage_previously_damaged_opponent ::= self_explicit_ref "deals" "X" "damage" "to" "target" "opponent" "previously" "dealt" "damage" "by" "it" "," "where" "X" "is" "the" "number" "of" counter_kind "counters" "on" "it"
 
 /* At end of combat this turn, tap and freeze each permanent blocked by a prior target group. */
@@ -3081,11 +3081,11 @@ definite_mill_number ::= number_words | number_digits
 program_may_have_player_mill_where ::= "you" "may" "have" players_singular "mill" "X" "cards" "," "where" "X" "is" value
 
 /* The whole attack batch supplies the divided total. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo(EventAmount), filter:Any, distribute:EventAmount})), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:UpTo(EventAmount), filter:Any, distribute:EventAmount})), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 attack_batch_divided_damage ::= damage_source_ref "deals" "that" "much" "damage" "divided" "as" "you" "choose" "among" "any" "number" "of" "targets"
 
 /* One amount is dealt to each of two independently specified recipient groups. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Union([$recipients, $recipients_2]), amount:$value, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Union([$recipients, $recipients_2]), amount:$value, preventable:true, additional:[]} */
 shared_equal_damage_two_recipients ::= object_ref "deals" "damage" "equal" "to" value "to" recipients "and" "that" "much" "damage" "to" recipients
 
 /* Each player makes an independent survivor choice, followed by counted tapped token creation. */
@@ -3096,7 +3096,7 @@ instructions_each_choose_keep_you_tapped_tokens ::= players_singular sacrifice_c
 recipients_without_player_state ::= "each" "player" "who" "doesn't" "have" possessed_player_state
 
 /* Direct source-bound damage to players lacking a player state, avoiding damage_source_ref CostObjects duplication. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:$recipients_without_player_state, amount:$value, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:$recipients_without_player_state, amount:$value, preventable:true, additional:[]} */
 deal_damage_players_without_state ::= object_ref "deals" value "damage" "to" recipients_without_player_state
 
 /* A single color choice applies to both alternatives. Player and object
@@ -3123,11 +3123,11 @@ instead_tapped_token_quantity_where ::= "create" token_amount "tapped" token_rec
 program_target_draw_payment_branches ::= target_opponent "may" "draw" number "cards" "." "if" "they" "do" "," instructions_target_hand_look_cast "." "if" "they" "don't" "," program
 
 /* The counted private-zone cards belong to the player receiving the damage. */
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Players(One($player_ref)), amount:CountObjects(Zone{scope:Players{zone:$greatest_card_zone, players:One($player_ref)}, kind:Card, filter:$card_filter}), preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Players(One($player_ref)), amount:CountObjects(Zone{scope:Players{zone:$greatest_card_zone, players:One($player_ref)}, kind:Card, filter:$card_filter}), preventable:true, additional:[]} */
 damage_player_private_card_count ::= damage_source_ref "deals" "damage" "to" player_ref "equal" "to" "the" "number" "of" card_filter "cards" "in" "that" "player's" greatest_card_zone
 
 /* A controlled dealer measures its own characteristic before an opposing target. */
-/* @sem Operation::DealDamage{source:@move_after_actor($controlled_damage_source), recipients:Objects(One($opposing_union_target)), amount:@damage_actor_value($value), preventable:true} */
+/* @sem Operation::DealDamage{source:@move_after_actor($controlled_damage_source), recipients:Objects(One($opposing_union_target)), amount:@damage_actor_value($value), preventable:true, additional:[]} */
 controlled_damage_opposing_target ::= controlled_damage_source "deals" "damage" "equal" "to" value "to" opposing_union_target
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([AnyOf([$noun, $noun_2]), ControlledBy(OthersThan(AbilityController))])}), index:0} */
@@ -3163,13 +3163,13 @@ program_event_counter_payment_fallback ::= program_plain "unless" event_counter_
 
 /* Used only by the matching Equipment-unattachment activation: the earlier
    quantity is the mana value of the Equipment paid in that activation. */
-/* @sem Operation::DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:Earlier{what:Unattached, measure:Of(ManaValue)}})), amount:DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:$divided_count, filter:Any, distribute:Earlier{what:Unattached, measure:Of(ManaValue)}})), amount:DistributedShare(@share), preventable:true, additional:[]} */
 unattached_equipment_divided_damage_he ::= "he" "deals" "damage" "equal" "to" "that" "Equipment's" "mana" "value" "divided" "as" "you" "choose" "among" divided_count "targets"
 
 /* The callback is evaluated within the prevention replacement and names its
    own ModifyEvent receipt. Recipients, sources, duration and damage target
    remain independent operands of the composed phrase. */
-/* @sem Operation::CreateReplacement{event:Damage{source_kind:Any, sources:$prevent_by_other_sources, recipients:$prevent_callback_recipients, kind:Any, grouping:SourceRecipient, subject:Recipient}, limit:UntilExpired, duration:$this_duration, body:Program{instructions:[Effect{result:@mark, operation:ModifyEvent{change:PreventDamage}}, $prevent_damage_optional_callback]}} */
+/* @sem Operation::CreateReplacement{event:Damage{source_kind:Any, sources:$prevent_by_other_sources, recipients:$prevent_callback_recipients, kind:Any, grouping:SourceRecipient, subject:Recipient}, limit:UntilExpired, duration:$this_duration, body:Program{instructions:[Effect{result:@mark, operation:ModifyEvent{change:PreventDamage(All)}}, $prevent_damage_optional_callback]}} */
 prevent_filtered_damage_callback ::= "prevent" "all" "damage" "that" "would" "be" "dealt" "to" prevent_callback_recipients this_duration "by" prevent_by_other_sources "." prevent_damage_optional_callback
 
 /* @sem DamageRecipients::ObjectsAndPlayers{objects:ControlledBy(One(AbilityController)), players:One(AbilityController)} */
@@ -3177,7 +3177,7 @@ prevent_callback_recipients ::= "you" "and" "permanents" "you" "control"
 
 /* The condition and amount share the prevention result, never an unrelated
    preceding action. */
-/* @sem Instruction::If{condition:Compare{left:Performed(@marked), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Objects($target_object_set), amount:Performed(@marked), preventable:true}}]}}]}, otherwise:Program{}} */
+/* @sem Instruction::If{condition:Compare{left:Performed(@marked), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:Objects($target_object_set), amount:Performed(@marked), preventable:true, additional:[]}}]}}]}, otherwise:Program{}} */
 prevent_damage_optional_callback ::= "if" "damage" "is" "prevented" "this" "way" "," "you" "may" "have" self_ref_named "deal" "that" "much" "damage" "to" target_object_set
 
 /* Then marks the continuation without changing its optional choice. */
@@ -3202,11 +3202,11 @@ temporary_event_quoted_token_trigger ::= event_clause this_duration "," create_q
 spell_operation_temporary_token_trigger ::= operation "." temporary_event_quoted_token_trigger
 
 /* The holder supplies the property measured for both allocation and target limit. */
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(ObjectProperty{object:$self_ref_holder, property:$creature_stat, information:CurrentOrLastKnown}), filter:$filter_plural, distribute:ObjectProperty{object:$self_ref_holder, property:$creature_stat, information:CurrentOrLastKnown}}))), amount:Expr::DistributedShare(@share), preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(ObjectProperty{object:$self_ref_holder, property:$creature_stat, information:CurrentOrLastKnown}), filter:$filter_plural, distribute:ObjectProperty{object:$self_ref_holder, property:$creature_stat, information:CurrentOrLastKnown}}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */
 deal_damage_self_stat_divided_objects ::= self_ref_holder "deals" "damage" "equal" "to" "its" creature_stat "divided" "as" "you" "choose" "among" "any" "number" "of" "target" filter_plural
 
 /* The target introduction proves both subsequent land references, even if destruction fails. */
-/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($scoped_target_land), regeneration:true}}, If{condition:ObjectMatches{object:$scoped_target_land, filter:$adjective}, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(ControllerOf($scoped_target_land))), amount:$number, preventable:true}}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($scoped_target_land), regeneration:true}}, If{condition:ObjectMatches{object:$scoped_target_land, filter:$adjective}, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One(ControllerOf($scoped_target_land))), amount:$number, preventable:true, additional:[]}}]}, otherwise:Program{}}] */
 clause_destroy_land_controller_damage ::= "destroy" scoped_target_land "." NEWLINE? "if" "that" "land" "was" adjective "," damage_source_ref "deals" number "damage" "to" "the" "land's" "controller"
 
 /* @sem Count::Exactly(Expr::AnnouncedX) */
@@ -3222,7 +3222,7 @@ tap_all_that_attacked ::= "tap" "all" filter_plural "that" "attacked" "this" "tu
 
 /* A conditional replacement repeats the named source and the announced permanent;
    scry belongs only to the replacement branch. */
-/* @sem Instruction::[If{condition:$damage_scry_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One($target_permanent)), amount:$number_2, preventable:true}}, Effect{result:@next, operation:Scry{players:One(AbilityController), amount:$number_3}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true}}]}}] */
+/* @sem Instruction::[If{condition:$damage_scry_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One($target_permanent)), amount:$number_2, preventable:true, additional:[]}}, Effect{result:@next, operation:Scry{players:One(AbilityController), amount:$number_3}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}}] */
 instead_target_damage_scry ::= SELF_NAME "deals" number "damage" "to" target_permanent "." "if" damage_scry_condition "," "instead" "it" "deals" number "damage" "to" "that" "permanent" "and" "you" "scry" number
 
 damage_scry_condition ::= damage_scry_bargained | condition
@@ -3250,7 +3250,7 @@ voted_player_mill ::= "mills" "a" "card" "for" "each" bound_received_vote_count
 bound_received_vote_count ::= "vote" "they" "received"
 
 /* @prefer always */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$damage_recipient_type_pair, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ordinary_pronoun, recipients:$recipients_any_target, amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$damage_recipient_type_pair, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ordinary_pronoun, recipients:$recipients_any_target, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 instructions_damage_recipient_instead ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." it_ordinary_pronoun "deals" number "damage" "instead" "if" damage_recipient_type_pair
 
 /* This condition is scoped to the immediately preceding any-target damage. */
@@ -3421,11 +3421,11 @@ instructions_optional_draw_receipt_discard ::= "you" "may" "draw" "X" "cards" ",
 
 /* Declining the optional discard leaves its observed subset empty. All later
    uses read the number actually discarded by the written action. */
-/* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@mark, operation:@apply(PlayerSet::One(AbilityController), $discard_hand_base)}]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:@written_x(Expr::CountObjects(Transition{result:@marked, phase:Before}))}}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(OpponentsOf(AbilityController)), amount:@written_x(Expr::CountObjects(Transition{result:@marked, phase:Before})), preventable:true}}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@mark, operation:@apply(PlayerSet::One(AbilityController), $discard_hand_base)}]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:@written_x(Expr::CountObjects(Transition{result:@marked, phase:Before}))}}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(OpponentsOf(AbilityController)), amount:@written_x(Expr::CountObjects(Transition{result:@marked, phase:Before})), preventable:true, additional:[]}}]}, otherwise:Program{}}] */
 instructions_optional_discard_hand_x_actions ::= "you" "may" discard_hand_base "." "draw" "X" "cards" "," "where" "X" "is" "the" "number" "of" "cards" "discarded" "this" "way" "." "if" condition "," SELF_NAME "deals" "X" "damage" "to" "each" "opponent"
 
 /* The source supplies both the damage and the power; the other target excludes it. */
-/* @sem Operation::DealDamage{source:$self_ref_named, recipients:$self_damage_other_target, amount:ObjectProperty{object:$self_ref_named, property:Power, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_named, recipients:$self_damage_other_target, amount:ObjectProperty{object:$self_ref_named, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 source_his_power_damage_other ::= self_ref_named "deals" "damage" "equal" "to" "his" "power" "to" self_damage_other_target
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($destroy_non_qualifier, ObjectFilter::CardType(Creature))}), index:0} */
@@ -3437,11 +3437,11 @@ destroy_target_two_non_types_creature ::= "target" destroy_non_qualifier "," des
 destroy_non_qualifier ::= adjective_nontype | non_black
 
 /* The added creature type and scoped definition persist with the existing types. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($self_ref)), changes:[AddCardType(Creature), CreatureTypes{mode:Add, types:Listed($becomes_types)}, GrantAbility(@holder($granted_creature_definition))], duration:Indefinite, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($self_ref)), changes:[AddCardType(Creature), Subtypes(Add($becomes_types)), GrantAbility(@holder($granted_creature_definition))], duration:Indefinite, evaluation:Snapshot} */
 indefinite_self_creature_defining_grant ::= self_ref "becomes" "a" becomes_types "creature" "in" "addition" "to" "its" "other" "types" "and" "gains" '"' granted_creature_definition '"'
 
 /* A granted definition belongs to the newly animated holder, not an intrinsic CDA. */
-/* @sem Ability::Static{kind:Ordinary, affected:Objects(One(Source)), changes:[SetPower($value), SetToughness($value)]} */
+/* @sem Ability::Static{kind:Ordinary, affected:Objects(One(Source)), changes:[SetBasePowerToughness{power:Some($value), toughness:None}, SetBasePowerToughness{power:None, toughness:Some($value)}]} */
 granted_creature_definition ::= "this" "creature's" "power" "and" "toughness" "are" "each" "equal" "to" value "."
 
 /* The spell controller copies and may select new targets for that copy. */
@@ -3474,9 +3474,9 @@ distribute_counter_filter_plain ::= "target" filter_plural
 distribute_counter_filter_other ::= "other" "target" plural "you" "control"
 
 /* The recipient set excludes the actual prior entrant. */
-/* @sem Operation::DealDamage{source:Result{result:@prior, phase:After, index:0}, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), Not(SameObject(Result{result:@prior, phase:After, index:0}))])}), amount:ObjectProperty{object:Result{result:@prior, phase:After, index:0}, property:$stat, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:Result{result:@prior, phase:After, index:0}, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), Not(SameObject(Result{result:@prior, phase:After, index:0}))])}), amount:ObjectProperty{object:Result{result:@prior, phase:After, index:0}, property:$stat, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 damage_entrant_to_each_other ::= "that" "creature" "deals" "damage" "equal" "to" "its" stat "to" "each" "other" "creature"
 
 /* Bind the excluded creature through the existing attachment context. */
-/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), Not(SameObject(@pump_other_ref(ObjectRef::@it))), ControlledBy(One(DefendingPlayerOf(EventSubject)))])}), amount:EventAmount, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_explicit_ref, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), Not(SameObject(@pump_other_ref(ObjectRef::@it))), ControlledBy(One(DefendingPlayerOf(EventSubject)))])}), amount:EventAmount, preventable:true, additional:[]} */
 damage_event_to_each_other_defender ::= self_explicit_ref "deals" "that" "much" "damage" "to" "each" "other" "creature" "defending" "player" "controls"

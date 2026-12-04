@@ -7,6 +7,13 @@ fn permission(change: &Value) -> Option<&Value> {
     (change["kind"] == "PlayerRule")
         .then(|| change["args"].get("PlayPermission"))
         .flatten()
+        .filter(|permission| plain(permission))
+}
+
+pub(super) fn plain(permission: &Value) -> bool {
+    permission["terms"].is_null()
+        && permission["cast_effects"].is_null()
+        && permission["counter_payment"].is_null()
 }
 
 pub(super) fn join(effect: &mut Value, tracing: bool) {

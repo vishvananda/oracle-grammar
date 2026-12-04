@@ -2,6 +2,7 @@
 //! with the holder. Ordinary event/pronoun focus does not establish that contrast.
 use super::{Scope, Step, at_path, symbol_name};
 use crate::model::ir::{DamageSubject, ObjectDomain, ObjectRef};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 use std::collections::BTreeSet;
 
@@ -170,10 +171,11 @@ fn paid_return(
         || instructions != "instructions"
         || effect_args != "args"
         || operation != "operation"
-        || !matches!(
-            follow["kind"].as_str(),
-            Some("Move" | "DealDamage" | "Destroy" | "CreateReplacement")
-        )
+        || !(single_damage(follow)
+            || matches!(
+                follow["kind"].as_str(),
+                Some("Move" | "Destroy" | "CreateReplacement")
+            ))
         || branch["kind"] != "If"
         || test["kind"] != "ObjectMatches"
         || !(checked["kind"] == "Source" || symbol_name(checked) == Some("self"))

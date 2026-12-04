@@ -4,6 +4,7 @@ use crate::model::ir::{
     Count, EventZone, ExileVisibility, Expr, MovementDestination, ObjectKind, ObjectRef, ObjectSet,
     Operation, ResultId, TargetKind,
 };
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 const TYPE: &str = "move_after_current_type";
@@ -114,7 +115,7 @@ fn eligible_destination(operation: &Value, face_up_exile: bool) -> Result<bool, 
 fn owner<'a>(root: &'a Value, path: &[Step]) -> Option<(&'a Value, usize)> {
     for depth in (0..path.len()).rev() {
         let operation = at(root, &path[..depth])?;
-        if operation["kind"] == "DealDamage" {
+        if single_damage(operation) {
             return Some((operation, depth));
         }
     }
@@ -161,9 +162,7 @@ fn role(root: &Value, path: &[Step], name: &str) -> bool {
             parent["kind"] == "ObjectMatches"
                 && matches!(field, Some(Step::Key(k)) if k == "object")
         }
-        ACTOR => {
-            parent["kind"] == "DealDamage" && matches!(field, Some(Step::Key(k)) if k == "source")
-        }
+        ACTOR => single_damage(parent) && matches!(field, Some(Step::Key(k)) if k == "source"),
         PROPERTY => life_property(root, path, parent),
         OTHER => {
             let mut object_path = path.to_vec();
@@ -517,7 +516,7 @@ mod tests {
     #[test]
     fn literal_other_survives_the_objects_each_distributive_annotation() {
         let (mut root, _, _) = frame();
-        root["instructions"][1] = node!({"kind":"Effect","args":{"result":12,"operation":{"kind":"DealDamage","args":{"source":{"$sym":ACTOR,"args":[{"$sym":"remember_operand","args":[{"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]}]}]},"recipients":{"kind":"Objects","args":{"$sym":"distributive_pump_subject","args":[{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"pump_other_ref","args":[{"$sym":OTHER,"args":[{"kind":"Source"}]}]}}}]}}}]}},"amount":{"kind":"Constant","args":2},"preventable":true}}}});
+        root["instructions"][1] = node!({"kind":"Effect","args":{"result":12,"operation":{"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"$sym":ACTOR,"args":[{"$sym":"remember_operand","args":[{"$sym":"qualified_object","args":["Permanent",{"kind":"CardType","args":"Creature"}]}]}]},"recipients":{"kind":"Objects","args":{"$sym":"distributive_pump_subject","args":[{"kind":"Zone","args":{"scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":{"kind":"AllOf","args":[{"kind":"CardType","args":"Creature"},{"kind":"Not","args":{"kind":"SameObject","args":{"$sym":"pump_other_ref","args":[{"$sym":OTHER,"args":[{"kind":"Source"}]}]}}}]}}}]}},"amount":{"kind":"Constant","args":2},"preventable":true}}}});
         let original = root.clone();
         prepare(&mut root).unwrap();
         assert_eq!(root, original);

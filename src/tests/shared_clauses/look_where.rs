@@ -159,7 +159,7 @@ fn look_cast_filters_keep_the_casting_event_and_the_library_remainder() {
         body[0]["args"]["operation"]["args"]["value"]["args"]["object"],
         node!({"kind":"EventSubject"})
     );
-    assert_eq!(body[2]["args"]["operation"]["kind"], "PlayWith");
+    assert_eq!(body[2]["args"]["operation"]["kind"], "PlayCards");
     assert_eq!(
         body[2]["args"]["operation"]["args"]["cards"]["args"]["filter"]["args"]["test"]["args"]["value"],
         node!({"kind":"BoundValue","args":body[0]["args"]["result"]})

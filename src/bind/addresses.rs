@@ -1,5 +1,6 @@
 //! Result addresses follow the same reading order as their operand references.
 use super::{Scope, Step};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 /// Before any earlier action, "cards discarded this way" can name the current
@@ -278,7 +279,7 @@ fn unresolved_mana_quantity(root: &Value, path: &[Step]) -> bool {
         && (sacrifice["args"]["objects"]["args"]["kind"] == "Source"
             || super::symbol_name(&sacrifice["args"]["objects"]["args"]) == Some("named_source"))
         && sacrifice["args"]["choose"].is_null()
-        && damage["kind"] == "DealDamage"
+        && single_damage(damage)
 }
 
 pub(super) fn result(name: &str, node: &Value, scope: &mut Scope) -> Result<Value, String> {
@@ -344,7 +345,7 @@ mod tests {
     fn branch() -> Value {
         node!({"kind":"If","args":{"condition":{"kind":"ObjectMatches","args":{"object":{"kind":"EventSubject"},"filter":{"kind":"Condition","args":{"kind":"Compare","args":{"left":{"kind":"ManaSpent","args":{"object":{"kind":"Candidate"},"filter":{"colors":null,"snow":false},"aggregation":"Count"}},"test":{"kind":"Compare","args":{"comparison":"GreaterOrEqual","value":{"kind":"Constant","args":8}}}}}}}},"then":{"instructions":[
                 {"kind":"Effect","args":{"result":0,"operation":{"$sym":"sacrificed_result","args":[{"kind":"Sacrifice","args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"objects":{"kind":"One","args":{"kind":"Source"}},"choose":null}}],"at":20}}},
-                {"kind":"Effect","args":{"result":1,"operation":{"kind":"DealDamage","args":{"source":{"$sym":"member_count_it","args":[{"kind":"Source"}],"at":24},"recipients":{"kind":"Players","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}},"amount":{"$sym":"that_much","args":[],"at":27},"preventable":true}}}}
+                {"kind":"Effect","args":{"result":1,"operation":{"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"$sym":"member_count_it","args":[{"kind":"Source"}],"at":24},"recipients":{"kind":"Players","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}},"amount":{"$sym":"that_much","args":[],"at":27},"preventable":true}}}}
             ]},"otherwise":{"instructions":[]}}})
     }
 

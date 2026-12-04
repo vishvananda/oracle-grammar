@@ -3,12 +3,13 @@ use super::{
     scalar_reads,
     walk::{Uses, Walker, lossless},
 };
+use crate::semantics::single_damage;
 use crate::value::{Value, node};
 
 pub(super) fn slots(operation: &Value) -> Option<&'static [&'static str]> {
     let args = &operation["args"];
     match operation["kind"].as_str()? {
-        "DealDamage" => Some(&["/args/amount"]),
+        "DealDamage" if single_damage(operation) => Some(&["/args/amount"]),
         "LookAt"
             if args["player"]["kind"] == "AbilityController"
                 && args["objects"]["kind"] == "Take"

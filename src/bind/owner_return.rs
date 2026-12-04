@@ -132,7 +132,12 @@ mod tests {
                     .parse(name, case["text"].as_str().unwrap())
                     .unwrap_or_else(|why| panic!("{name}: {why:?}"))
                     .readings,
-                vec![crate::engine::canonical_abilities(&case["expected"]).unwrap()],
+                vec![
+                    crate::engine::canonical_abilities(&crate::test_support::fixture_abilities(
+                        &case["expected"],
+                    ))
+                    .unwrap()
+                ],
                 "{name}"
             );
         }

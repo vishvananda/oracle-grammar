@@ -128,11 +128,9 @@ fn covers_changes(
             break;
         }
         match change {
-            Change::SetPower(expr) => found[0] |= accepts(0, expr),
-            Change::SetToughness(expr) => found[1] |= accepts(1, expr),
             Change::SetBasePowerToughness { power, toughness } => {
-                found[0] |= accepts(0, power);
-                found[1] |= accepts(1, toughness);
+                found[0] |= power.as_ref().is_some_and(|expr| accepts(0, expr));
+                found[1] |= toughness.as_ref().is_some_and(|expr| accepts(1, expr));
             }
             Change::Copiable(changes) => {
                 covers_changes(changes, accepts, found, depth + 1, remaining)

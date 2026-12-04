@@ -65,7 +65,8 @@ fn optional_exile(optional: &Value, uses: &Uses, tracing: bool) -> bool {
         && granted["args"]
             == node!({"source":{"kind":"Source"},"affected":{"Players":controller()},
             "changes":[{"kind":"PlayerRule","args":{"PlayPermission":{
-                "cards":set,"origins":["Exile"],"action":"Either","filter":{"kind":"Any"}
+                "cards":set,"origins":["Exile"],"action":"Either","filter":{"kind":"Any"},
+                "terms":null,"cast_effects":null,"counter_payment":null
             }}}],"duration":"EndOfTurn","evaluation":"LiveObjects"})
 }
 

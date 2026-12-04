@@ -185,25 +185,31 @@ impl<'a> Scope<'a> {
             PlayerRule::PlayPermission {
                 cards,
                 origins,
+                action,
                 filter,
-                ..
+                terms,
+                cast_effects,
+                counter_payment,
             } => {
                 self.play_permission_origins(cards, origins)?;
-                self.filter(filter)
+                self.filter(filter)?;
+                if let Some(terms) = terms {
+                    self.play_cast_filter(action, terms)?;
+                    self.play_permission_terms(terms)?;
+                }
+                if (cast_effects.is_some() || counter_payment.is_some())
+                    && (!matches!(action, CardPlayAction::CastSpell) || terms.is_none())
+                {
+                    return Err("cast effects and counter payment require a cast-spell permission with terms".into());
+                }
+                if let Some(effects) = cast_effects {
+                    self.play_permission_cast_effects(effects)?;
+                }
+                if let Some(payment) = counter_payment {
+                    self.objects(&payment.sources)?;
+                }
+                Ok(())
             }
-            PlayerRule::PlayPermissionWithCounterPayment {
-                permission,
-                sources,
-                ..
-            } => self.play_permission_with_counter_payment(permission, sources),
-            PlayerRule::PlayPermissionWith { permission, terms } => {
-                self.play_permission_with_terms(permission, terms)
-            }
-            PlayerRule::PlayPermissionWithCastEffects {
-                permission,
-                terms,
-                effects,
-            } => self.play_permission_with_cast_effects(permission, terms, effects),
             PlayerRule::Primitive { name, operands } => self.primitive(name, operands),
             PlayerRule::SpellsHaveAbilities {
                 spells,
@@ -262,45 +268,6 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn play_permission_with_counter_payment(
-        &self,
-        permission: &PlayerRule,
-        sources: &ObjectSet,
-    ) -> Result {
-        let PlayerRule::PlayPermissionWith {
-            permission: base, ..
-        } = permission
-        else {
-            return Err("counter payment requires a cast permission with terms".into());
-        };
-        if !matches!(
-            base.as_ref(),
-            PlayerRule::PlayPermission {
-                action: CardPlayAction::CastSpell,
-                ..
-            }
-        ) {
-            return Err("counter payment requires a cast-spell permission".into());
-        }
-        self.player_rule(permission)?;
-        self.objects(sources)
-    }
-
-    fn play_permission_with_terms(&self, permission: &PlayerRule, terms: &PlayTerms) -> Result {
-        self.player_rule(permission)?;
-        if terms.cast_filter.is_some()
-            || matches!(terms.limit, Some(PlayLimit::OnePerColorEachTurn))
-        {
-            let PlayerRule::PlayPermission { action, .. } = permission else {
-                return Err(
-                    "a proposed-spell filter or color limit requires a play permission".into(),
-                );
-            };
-            self.play_cast_filter(action, terms)?;
-        }
-        self.play_permission_terms(terms)
-    }
-
     fn play_permission_origins(&self, cards: &ObjectSet, origins: &CardPlayOrigins) -> Result {
         let zones = &origins.0;
         // This scan stops at the first duplicate or invalid zone. The distinct
@@ -338,25 +305,10 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn play_permission_with_cast_effects(
-        &self,
-        permission: &PlayerRule,
-        terms: &PlayTerms,
-        effects: &[PermissionCastEffect],
-    ) -> Result {
-        let PlayerRule::PlayPermission {
-            action: CardPlayAction::CastSpell,
-            ..
-        } = permission
-        else {
-            return Err("cast effects require a cast-spell play permission".into());
-        };
+    fn play_permission_cast_effects(&self, effects: &[PermissionCastEffect]) -> Result {
         if effects.is_empty() {
             return Err("cast permission effects cannot be empty".into());
         }
-        self.player_rule(permission)?;
-        self.play_cast_filter(&CardPlayAction::CastSpell, terms)?;
-        self.play_permission_terms(terms)?;
         for effect in effects {
             match effect {
                 PermissionCastEffect::ReplaceStackGraveyard { destination } => {

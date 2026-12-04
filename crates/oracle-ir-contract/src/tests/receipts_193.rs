@@ -67,7 +67,7 @@ fn shield() -> Value {
             "grouping":"SourceRecipient","subject":"Recipient"}},
         "limit":{"TotalDamage":{"kind":"Constant","args":3}},
         "duration":"EndOfTurn","body":{"instructions":[effect(8,node!({
-            "kind":"ModifyEvent","args":{"change":"PreventDamage"}}))]}}}),
+            "kind":"ModifyEvent","args":{"change":{"PreventDamage":"All"}}}))]}}}),
     )
 }
 
@@ -201,7 +201,11 @@ fn schema_192_migrates_unchanged_but_rejects_future_receipt_variants() {
     assert_eq!(mapped.card.schema_version, crate::ir::SCHEMA_VERSION);
     card.faces[0].abilities =
         vec![crate::value::from_value(spell(node!([shield(), delayed(7)]))).unwrap()];
-    let error = migrate::read_json(&serde_json::to_string(&card).unwrap()).unwrap_err();
+    let mut legacy = crate::value::to_value(card).unwrap();
+    *legacy.pointer_mut(
+        "/faces/0/abilities/0/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/change",
+    ).unwrap() = node!("PreventDamage");
+    let error = migrate::read_json(&legacy.to_string()).unwrap_err();
     assert!(error.contains("DamagePreventedBy"), "{error}");
 }
 

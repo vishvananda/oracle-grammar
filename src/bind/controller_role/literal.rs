@@ -1,5 +1,6 @@
 //! A literal that-player may refine only the default of an own-object ETB.
 use super::super::{Scope, Step, per_recipient, references, symbol_name};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 pub(super) fn seed(root: &Value, scope: &Scope) -> bool {
@@ -117,7 +118,7 @@ fn action(
         return Ok(None);
     }
     let op = &items[index]["args"]["operation"];
-    let (actor, prefix_end) = if op["kind"] == "DealDamage"
+    let (actor, prefix_end) = if single_damage(op)
         && keys(&path[7..], &["recipients", "args", "args"])
         && op["args"]["recipients"]["kind"] == "Players"
         && op["args"]["recipients"]["args"]["kind"] == "One"

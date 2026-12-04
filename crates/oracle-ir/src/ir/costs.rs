@@ -310,7 +310,7 @@ pub enum SpellTiming {
 }
 
 /// The terms of a permission, the parameters Forge's `MayPlay` takes.
-#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
 pub struct PlayTerms {
     pub limit: Option<PlayLimit>,
     /// Only during these players' turns.
@@ -375,8 +375,9 @@ pub enum TypeClass {
     Permanent,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
 pub enum PlayCost {
+    #[default]
     Normal,
     Free,
     Alternate(Operand),

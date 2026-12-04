@@ -44,7 +44,7 @@ fn triggers_join_when_their_bodies_differ_only_in_how_they_name_the_source() {
                 "count": {"Exactly": {"kind": "Constant", "args": 1}}, "filter": {"kind": "Any"},
                 "players": null, "distribute": null, "constraints": [], "chooser": null}], "modes": null},
             "body": {"instructions": [{"kind": "Effect", "args": {"result": 0, "operation": {
-                "kind": "DealDamage", "args": {"source": {"kind": source},
+                "kind": "DealDamage", "args": {"rider":null,"additional":[],"source": {"kind": source},
                 "recipients": {"kind": "Targets", "args": 0},
                 "amount": {"kind": "Constant", "args": 1}, "preventable": true}}}}]}}})
     };
@@ -304,4 +304,112 @@ fn a_granted_ability_tests_its_granting_aura_as_it() {
         .unwrap();
     let printed = engine().print_keyed(name, abilities, &types, &key).unwrap();
     assert_eq!(printed.as_deref(), Some(text));
+}
+
+#[test]
+fn one_damage_event_prints_each_edited_amount_for_its_original_recipient() {
+    let name = "Conduct Electricity";
+    let text = "Conduct Electricity deals 6 damage to target creature and 2 damage to up to one target creature token.";
+    let types = ["Instant".to_owned()];
+    let mut reading = only_reading(name, text);
+    assert_eq!(keyed(name, &reading, &types, text).as_deref(), Some(text));
+
+    let instructions = reading[0]["args"]["body"]["instructions"]
+        .as_array_mut()
+        .unwrap();
+    assert_eq!(instructions.len(), 1);
+    let operation = &mut instructions[0]["args"]["operation"];
+    assert_eq!(operation["kind"], "DealDamage");
+    let args = &mut operation["args"];
+    assert_eq!(args["amount"]["args"], 6);
+    assert_eq!(args["additional"].as_array().unwrap().len(), 1);
+    assert_eq!(args["additional"][0]["amount"]["args"], 2);
+    args["amount"]["args"] = node!(5);
+    args["additional"][0]["amount"]["args"] = node!(3);
+
+    let output = engine()
+        .print_keyed(name, &reading, &types, &[])
+        .unwrap()
+        .unwrap();
+    assert_eq!(only_reading(name, &output), reading);
+}
+
+#[test]
+fn schema_238_multipart_damage_keeps_both_target_origins() {
+    let name = "Conduct Electricity";
+    let text = "Conduct Electricity deals 6 damage to target creature and 2 damage to up to one target creature token.";
+    let reading = only_reading(name, text);
+    let mut legacy = node!({"schema_version":238,"layout":"Card","data":[],"faces":[{
+        "schema_version":238,"name":name,"abilities":reading,
+        "characteristics":{"supertypes":[],"card_types":["Instant"],"subtypes":[],
+            "mana_cost":null,"color_indicator":[],"power_toughness":null,"loyalty":null,"defense":null}
+    }]});
+    const OPERATION: &str = "/faces/0/abilities/0/args/body/instructions/0/args/operation";
+    let operation = legacy.pointer_mut(OPERATION).unwrap();
+    let args = &operation["args"];
+    let second = &args["additional"][0];
+    *operation = node!({"kind":"DealDamageParts","args":{
+        "source":args["source"],"preventable":args["preventable"],
+        "parts":[
+            {"recipients":args["recipients"],"amount":args["amount"]},
+            {"recipients":second["recipients"],"amount":second["amount"]}
+        ]
+    }});
+    let migrated = crate::model::migrate::mapped_read_json(&legacy.to_string()).unwrap();
+    let card = crate::model::value::to_value(migrated.card).unwrap();
+    assert_eq!(card["faces"][0]["abilities"], reading);
+    assert_eq!(
+        migrated.map.sites[&format!("{OPERATION}/args/parts/0/recipients/args/args/args/slot")],
+        [format!("{OPERATION}/args/recipients/args/args/args/slot")]
+    );
+    assert_eq!(
+        migrated.map.sites[&format!("{OPERATION}/args/parts/1/recipients/args/args")],
+        [format!(
+            "{OPERATION}/args/additional/0/recipients/args/args"
+        )]
+    );
+}
+
+#[test]
+fn evenly_divided_damage_keeps_its_rider_when_the_amount_is_edited() {
+    let name = "Dwarven Catapult";
+    let text = "Dwarven Catapult deals X damage divided evenly, rounded down, among all creatures target opponent controls.";
+    let types = ["Instant".to_owned()];
+    let mut reading = only_reading(name, text);
+    assert_eq!(keyed(name, &reading, &types, text).as_deref(), Some(text));
+
+    let op = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"];
+    assert_eq!(op["kind"], "DealDamage");
+    assert_eq!(op["args"]["rider"], node!({"DividedEvenly":"Down"}));
+    op["args"]["amount"] = node!({"kind":"Constant","args":6});
+    let output = engine()
+        .print_keyed(name, &reading, &types, &[])
+        .unwrap()
+        .unwrap();
+    assert_eq!(only_reading(name, &output), reading);
+}
+
+#[test]
+fn legacy_partial_redirect_keeps_its_cap_separate_from_the_shields_budget() {
+    let text = "The next 1 damage that would be dealt to target creature this turn is dealt to another target creature instead.\nDraw a card.";
+    let mut reading = only_reading("Carom", text);
+    let shield = &mut reading[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(
+        shield["limit"],
+        node!({"TotalDamage":{"kind":"Constant","args":1}})
+    );
+    let change = &mut shield["body"]["instructions"][0]["args"]["operation"]["args"]["change"];
+    let recipients = change["RedirectDamage"]["recipients"].clone();
+    assert_eq!(change["RedirectDamage"]["amount"], "All");
+    *change = node!({"RedirectSomeDamage":[{"kind":"Constant","args":2},recipients]});
+    let migrated = crate::model::migrate::abilities_from_238(&reading).unwrap();
+    let shield = &migrated[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(
+        shield["limit"],
+        node!({"TotalDamage":{"kind":"Constant","args":1}})
+    );
+    assert_eq!(
+        shield["body"]["instructions"][0]["args"]["operation"]["args"]["change"],
+        node!({"RedirectDamage":{"recipients":recipients,"amount":{"UpTo":{"kind":"Constant","args":2}}}})
+    );
 }

@@ -34,7 +34,7 @@ fn counter_payment_keeps_its_target_and_receipt_and_prints_current_animation() {
                 change["args"]["power"] = node!({"kind":"Constant","args":1});
                 change["args"]["toughness"] = node!({"kind":"Constant","args":2});
             }
-            "CreatureTypes" => change["args"]["types"]["Listed"] = node!(["Wolf"]),
+            "Subtypes" => change["args"]["Add"] = node!(["Wolf"]),
             "GrantKeyword" => change["args"]["kind"] = node!("Vigilance"),
             _ => {}
         }

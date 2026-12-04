@@ -1213,9 +1213,11 @@ fn a_stated_creature_type_replaces_the_previous_type_list() {
     let reading = exact_roundtrip(text, &context);
     let operation = &reading.abilities[0]["args"]["body"]["instructions"][0]["args"]["operation"];
     let change = &operation["args"]["changes"][2];
-    assert_eq!(change["kind"], "CreatureTypes");
-    assert_eq!(change["args"]["mode"], "Set");
-    assert_eq!(change["args"]["types"]["Listed"][0], "Werewolf");
+    assert_eq!(change["kind"], "Subtypes");
+    assert_eq!(
+        change["args"]["Replace"]["Creature"],
+        crate::model::value::node!(["Werewolf"])
+    );
 }
 
 #[test]

@@ -10,5 +10,7 @@ pub(crate) fn engine() -> &'static Engine {
 
 /// Load a complete historical fixture reading at its frozen schema boundary.
 pub(crate) fn fixture_abilities(source: &Value) -> Value {
-    migrate::abilities_from_194(source).unwrap_or_else(|_| source.clone())
+    migrate::abilities_from_194(source)
+        .or_else(|_| migrate::abilities_from_238(source))
+        .unwrap_or_else(|_| source.clone())
 }

@@ -1,5 +1,6 @@
 //! The token recipe and subsequent damage can share one written value.
 use super::x_count;
+use crate::model::semantics::single_damage;
 use crate::model::value::Value;
 
 /// CreatingEffect initial copiable values are sampled before the entire batch
@@ -64,7 +65,7 @@ pub(super) fn repeated_damage(body: &Value, amount: &Value) -> bool {
     };
     create["kind"] == "Effect"
         && damage["kind"] == "Effect"
-        && damage_operation["kind"] == "DealDamage"
+        && single_damage(damage_operation)
         && (matches!(
             source["$sym"].as_str(),
             Some("it" | "current_it" | "created_reference_single")

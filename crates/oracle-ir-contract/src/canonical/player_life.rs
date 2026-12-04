@@ -4,6 +4,7 @@ use crate::ir::{
     EventZone, Expr, Instruction, ObjectFilter, ObjectKind, ObjectSet, Operation, PlayerRef,
     PlayerSet, ZoneScope,
 };
+use crate::semantics::single_damage;
 use crate::value::{Value, node};
 
 fn one_player(value: &Value, path: &str, uses: &Uses, tracing: bool) -> Option<(Value, usize)> {
@@ -292,7 +293,7 @@ pub(super) fn counted_damage_recipient(value: &mut Value, tracing: bool) -> bool
         || !args["starting_with"].is_null()
         || args["in_chosen_direction"] != false
         || effect["kind"] != "Effect"
-        || operation["kind"] != "DealDamage"
+        || !single_damage(operation)
         || recipient["kind"] != "Players"
         || recipient["args"]["kind"] != "One"
         || bound["kind"] != "Bound"

@@ -98,11 +98,20 @@ pub(super) fn upgrade(mut value: Value, track: bool) -> Result<MappedMigration, 
 
 /// Upgrade a schema-194 ability list extracted separately from its card.
 pub fn abilities_from_194(source: &Value) -> Result<Value, String> {
+    upgrade_abilities(source, 194)
+}
+
+/// Upgrade an unversioned ability fixture written against the last play layout.
+pub fn abilities_from_238(source: &Value) -> Result<Value, String> {
+    upgrade_abilities(source, 238)
+}
+
+fn upgrade_abilities(source: &Value, version: u32) -> Result<Value, String> {
     let mut value = source.clone();
     let mut walker = Walker {
-        schema: super::schema::input(194)?,
+        schema: super::schema::input(version)?,
         map: None,
-        version: 194,
+        version,
         work: 0,
         coin_calls: BTreeSet::new(),
     };
@@ -223,6 +232,11 @@ impl Walker<'_> {
                                 )?;
                                 self.regions(regions);
                             }
+                            let owner = format!("{name}::{variant}");
+                            self.regions(super::control_and_subtypes::variant(
+                                &owner, value, path,
+                            )?);
+                            self.regions(super::stats_and_damage::variant(&owner, value, path)?);
                             return Ok(());
                         }
                         if *adjacent && value.as_object().is_none_or(|o| o.len() != 2) {
@@ -286,6 +300,9 @@ impl Walker<'_> {
                             let regions = super::number_tests::variant(&owner, value, path)?;
                             self.regions(regions);
                         }
+                        self.regions(super::play_and_mana::variant(&owner, value, path)?);
+                        self.regions(super::control_and_subtypes::variant(&owner, value, path)?);
+                        self.regions(super::stats_and_damage::variant(&owner, value, path)?);
                     }
                 }
             }

@@ -346,7 +346,7 @@ impl<'a> Scope<'a> {
                             Operation::ReorderLibrary { .. }
                             | Operation::Destroy { .. }
                             | Operation::Move { .. }
-                            | Operation::PlayWith { .. }
+                            | Operation::PlayCards { .. }
                             | Operation::Counter { .. }
                             | Operation::SetTapped { .. }
                             | Operation::Discard { .. }
@@ -397,10 +397,7 @@ impl<'a> Scope<'a> {
         }
         if matches!(
             operation.action(),
-            Operation::PlayWith {
-                action: CardPlayAction::CastSpell,
-                ..
-            } | Operation::PlayCards {
+            Operation::PlayCards {
                 action: CardPlayAction::CastSpell,
                 ..
             }

@@ -22,7 +22,7 @@ fn consumers(amount: Value) -> Vec<Value> {
         out.push(node!({"kind":kind,"args":{"players":{"kind":"One","args":{"kind":"AbilityController"}},"amount":amount}}));
     }
     out.push(
-        node!({"kind":"DealDamage","args":{"source":{"kind":"Source"},
+        node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"kind":"Source"},
         "recipients":{"kind":"Players","args":{"kind":"All"}},"amount":amount,"preventable":true}}),
     );
     out.push(node!({"kind":"PutCounters","args":{"placements":[{"recipients":{"kind":"Objects","args":{"kind":"One","args":{"kind":"Source"}}},

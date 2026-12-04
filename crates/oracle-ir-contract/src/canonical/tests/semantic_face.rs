@@ -41,7 +41,7 @@ fn prevention(source_kind: &str, kind: &str) -> Card {
             "kind":kind, "grouping":"SourceRecipient", "subject":"Recipient"
         }},
         "body":{"instructions":[{"kind":"Effect","args":{
-            "result":0,"operation":{"kind":"ModifyEvent","args":{"change":"PreventDamage"}}
+            "result":0,"operation":{"kind":"ModifyEvent","args":{"change":{"PreventDamage":"All"}}}
         }}]}
     }}]))
 }

@@ -561,16 +561,6 @@ impl<'a> Scope<'a> {
                 }
             }
             Operation::BecomeHeadChef { player } => self.player(player),
-            Operation::PlayCards {
-                actor,
-                cards,
-                count,
-                ..
-            } => {
-                self.players(actor)?;
-                self.objects(cards)?;
-                self.count(count)
-            }
             Operation::RemoveMarkedDamage { objects } => self.objects(objects),
             Operation::CreateTriggerRule {
                 abilities,
@@ -580,7 +570,7 @@ impl<'a> Scope<'a> {
                 self.filter(abilities)?;
                 self.duration(duration)
             }
-            Operation::PlayWith {
+            Operation::PlayCards {
                 actor,
                 cards,
                 count,
@@ -598,9 +588,6 @@ impl<'a> Scope<'a> {
                 }
                 terms.effects.iter().try_for_each(|o| self.operand(o))?;
                 group.iter().try_for_each(|o| self.operand(o))
-            }
-            Operation::DraftChangeZone { .. } => {
-                Err("a draft zone change must be elaborated before validation".into())
             }
             Operation::CopyCards {
                 actor,

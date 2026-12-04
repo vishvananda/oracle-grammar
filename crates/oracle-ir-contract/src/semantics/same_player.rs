@@ -197,15 +197,6 @@ pub fn yields(operation: &Operation) -> Option<&'static str> {
     if matches!(operation, Operation::PutChosenCounters { .. }) {
         return Some("counters");
     }
-    if let Operation::DraftChangeZone { destination, .. } = operation {
-        return Some(match destination {
-            Destination::OwnersHand | Destination::Hand(_) => "hand",
-            Destination::OwnersGraveyard => "graveyard",
-            Destination::Exile => "exiled",
-            Destination::Battlefield(_) | Destination::OwnersBattlefield => "entered",
-            _ => "moved",
-        });
-    }
     let name = match operation {
         Operation::Primitive { name, .. } => name.as_str(),
         Operation::ModifyEvent {
@@ -368,7 +359,7 @@ pub(super) fn reduce_single_change(name: String, operands: Vec<Operand>) -> Chan
             mode: ChangeMode::Set,
         },
         ("LayerEffect::LosesAbility", [ability]) => Change::LosesAbility(Box::new(ability.clone())),
-        ("LayerEffect::SetLandType", [land]) => Change::SetLandType(Box::new(land.clone())),
+        ("LayerEffect::SetLandType", [land]) => subtype_edits::set_land_type(land),
         ("LayerEffect::SetName", [Operand::Text(name)]) => Change::SetName(name.clone()),
         ("LayerEffect::IsACopyOfExiledCard", [Operand::Object(object), effects]) => {
             copy_of(object.clone(), effects).unwrap_or_else(|| Change::Primitive {
@@ -437,9 +428,7 @@ pub(super) fn reduce_single_change(name: String, operands: Vec<Operand>) -> Chan
             from: Box::new(from.clone()),
             to: Box::new(to.clone()),
         },
-        ("LayerEffect::AddEnchantmentType", [kind]) => {
-            Change::AddEnchantmentType(Box::new(kind.clone()))
-        }
+        ("LayerEffect::AddEnchantmentType", [kind]) => subtype_edits::add_enchantment_type(kind),
         ("LayerEffect::IsACopyOfPermanent", [Operand::Object(object), effects]) => {
             copy_of(object.clone(), effects).unwrap_or_else(|| Change::Primitive {
                 name: name.clone(),

@@ -501,6 +501,7 @@ fn read_family(reader: impl Read, budget: &mut FamilyBudget) -> Result<Family, S
     for case in &mut family.cases {
         if let Some(expected) = &mut case.expected
             && let Ok(legacy) = migrate::abilities_from_194(expected)
+                .or_else(|_| migrate::abilities_from_238(expected))
         {
             *expected = legacy;
         }

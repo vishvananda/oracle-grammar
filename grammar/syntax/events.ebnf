@@ -602,7 +602,7 @@ event_enchanted_player ::= "enchanted" "player"
 
 /* The named permanent constrains the event's player. The active player is
    that event subject, independently of the ability holder and the name. */
-/* @sem EventSpec::Filtered{event:Player{event:$named_controller_action, players:Intersection([$event_player, Matching{binding:0, condition:Controls{player:Bound(0), filter:@and($filter_phrase, ObjectFilter::Name(@card_name)), minimum:1}}])}, condition:PlayerIsActive(EventSubject)} */
+/* @sem EventSpec::Filtered{event:Player{event:$named_controller_action, players:Intersection([$event_player, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:@and($filter_phrase, ObjectFilter::Name(@card_name))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}])}, condition:PlayerIsActive(EventSubject)} */
 event_named_controller_own_turn ::= event_player "who" "controls" ("a" | "an") filter_phrase "named" SELF_NAME named_controller_action "during" "their" "turn"
 
 named_controller_action ::= named_controller_draw | event_gains_life_action
@@ -828,7 +828,7 @@ passive_combat_player ::= player_rule_you | event_a_player | fewer_an_opponent
 line_first_draw_reveal ::= first_draw_reveal_rule "whenever" "you" "reveal" ("a" | "an") card_filter "card" "this" "way" "," program_sentence
 
 /* The copy is made from the revealed card; the optional cast consumes that copy. */
-/* @sem Ability::[$first_draw_reveal_rule, Triggered{event:Player{event:RevealsFirstCardDrawn, players:One(AbilityController), objects:$card_filter}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:CopyCards{actor:One(AbilityController), objects:One(EventSubject), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Copies(@marked), count:Exactly(Constant(1)), terms:_{cost:Reduced($kicker_operand_generic), into_exile:false, effects:[], flash:false, may_look:false}}}]}}]}}] */
+/* @sem Ability::[$first_draw_reveal_rule, Triggered{event:Player{event:RevealsFirstCardDrawn, players:One(AbilityController), objects:$card_filter}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:CopyCards{actor:One(AbilityController), objects:One(EventSubject), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@marked), count:Exactly(Constant(1)), terms:_{cost:Reduced($kicker_operand_generic), into_exile:false, effects:[], flash:false, may_look:false}}}]}}]}}] */
 line_first_draw_copy ::= first_draw_reveal_rule "whenever" "you" "reveal" ("a" | "an") card_filter "card" "this" "way" "," "copy" "that" "card" "and" "you" "may" "cast" "the" "copy" "." "that" "copy" "costs" kicker_operand_generic "less" "to" "cast" "."
 
 first_draw_reveal_rule ::= first_draw_reveal_required | first_draw_reveal_optional
@@ -4204,7 +4204,7 @@ plotted_source_body ::= plotted_source_damage | program_sentence
 
 /* The event introduces the source card, so its pronoun can name that source. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:$number, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:$number, preventable:true, additional:[]}}]} */
 plotted_source_damage ::= "it" "deals" number "damage" "to" recipients "."
 
 /* Casting the holder from its graveyard makes the triggered ability graveyard-local. */
@@ -4525,7 +4525,7 @@ event_controlled_enters_or_unlock ::= controlled_entrant "enters" "and" "wheneve
 
 /* A damage event and its follow-up share the same permanent-or-player recipient.
    Keeping the pair scoped prevents an unrelated event from supplying the anaphor. */
-/* @sem Ability::Triggered{event:AnyOf([Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Players(All), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}, Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Objects(Any), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}]), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:DamagedByEvent, amount:$number_2, preventable:true}}]}} */
+/* @sem Ability::Triggered{event:AnyOf([Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Players(All), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}, Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Objects(Any), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}]), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:DamagedByEvent, amount:$number_2, preventable:true, additional:[]}}]}} */
 triggered_damage_event_recipient ::= "whenever" damage_event_source "deals" "exactly" number "damage" "to" "a" "permanent" "or" "player" "," damage_source_ref "deals" number "damage" "to" "that" "permanent" "or" "player" "."
 
 damage_event_source ::= damage_source | source_another_yours
@@ -4757,7 +4757,7 @@ first_spell_grant_payer_line ::= first_unqualified_spell_turn_grant first_spell_
 first_spell_other_payer_trigger ::= "when" "you" "cast" "that" "spell" "," "if" "another" "player" "spent" "mana" "to" "cast" "it" "," "you" "and" "that" "player" "each" "draw" card_count "."
 
 /* The announced creature is both the damage recipient and the delayed event subject. */
-/* @sem Ability::Spell{body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Creature)}), index:0})), amount:$number, preventable:true}}, Effect{result:@next, operation:CreateTrigger{event:ZoneChange{objects:SameObject(Target{slot:@last_slot, index:0}), from:Battlefield, to:Graveyard}, duration:$this_duration, body:$death_followup_program, announcement:_{}}}]}, announcement:@announcement} */
+/* @sem Ability::Spell{body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Creature)}), index:0})), amount:$number, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateTrigger{event:ZoneChange{objects:SameObject(Target{slot:@last_slot, index:0}), from:Battlefield, to:Graveyard}, duration:$this_duration, body:$death_followup_program, announcement:_{}}}]}, announcement:@announcement} */
 spell_damage_creature_death ::= SELF_NAME "deals" number "damage" "to" "target" "creature" "." "when" "that" "creature" "dies" this_duration "," death_followup_program "."
 
 /* The defender references belong to this source attack, including the exile receipt. */
@@ -5083,7 +5083,7 @@ event_damaged_this_way_dies ::= "a" filter_phrase "dealt" "damage" "this" "way" 
 damage_opponent_source_count ::= "the" "number" "of" "your" "opponents" "who" "were" "dealt" historical_damage_kind "by" object_ref "or" counter_amount filter_phrase "this" "turn"
 
 /* The previously announced target supplies the controller of the delayed damage recipient. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(ControllerOf(Target{slot:@last_slot, index:0}))), amount:$number, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(ControllerOf(Target{slot:@last_slot, index:0}))), amount:$number, preventable:true, additional:[]}}]} */
 death_target_controller_damage_program ::= SELF_NAME "deals" number "damage" "to" "the" "creature's" "controller"
 
 /* The event supplies the defending player used by the linked mana program. */
@@ -5264,7 +5264,7 @@ triggered_attack_defender_villainous ::= "whenever" event_holder_attacks_for_def
 triggered_each_mill_exile_copy ::= "at" turn_event "," program_each_mill_exile_copy
 
 /* The condition's population is also the random choice's population. */
-/* @sem Ability::Triggered{event:$turn_event, intervening_if:Compare{left:CountObjects(Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}, count:AsManyAsCan(Constant(1)), constraints:[AtRandom]}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:One(Result{result:@marked, phase:After, index:0}), count:Exactly(Constant(1)), cost:Free}}]}}]}} */
+/* @sem Ability::Triggered{event:$turn_event, intervening_if:Compare{left:CountObjects(Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}, count:AsManyAsCan(Constant(1)), constraints:[AtRandom]}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:One(Result{result:@marked, phase:After, index:0}), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]}} */
 triggered_linked_random_free_cast ::= "at" turn_event "," "if" "there" "are" value "or" "more" "cards" "exiled" "with" object_ref "," "choose" "one" "of" "them" "at" "random" "." "you" "may" "cast" "it" "without" "paying" "its" "mana" "cost" "."
 
 /* The subject of this entry is explicitly a creature, licensing the later
@@ -5378,7 +5378,7 @@ triggered_damage_receipt_life ::= "whenever" damage_receipt_event "," damage_rec
 
 damage_receipt_event ::= event_dealt_damage | event_dealt_combat_damage
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:$damage_receipt_target, amount:$damage_receipt_amount, preventable:true}}, If{condition:Compare{left:CountPlayers(Intersection([DamagedBy(@last_result), All])), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(DamagedBy(@prior)), changes:[PlayerRule(Prohibit(GainLife))], duration:Indefinite, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:$damage_receipt_target, amount:$damage_receipt_amount, preventable:true, additional:[]}}, If{condition:Compare{left:CountPlayers(Intersection([DamagedBy(@last_result), All])), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(DamagedBy(@prior)), changes:[PlayerRule(Prohibit(GainLife))], duration:Indefinite, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
 damage_receipt_life_program ::= "it" "deals" damage_receipt_amount "damage" "to" damage_receipt_target "." "if" "a" "player" "is" "dealt" "damage" "this" "way" "," "they" "can't" "gain" "life" "for" "the" "rest" "of" "the" "game"
 
 /* @sem Expr::EventAmount */
@@ -5998,7 +5998,7 @@ triggered_counter_then_conditional ::= event_clause "," counter_then_conditional
 
 /* The repeated population belongs to the intervening condition and to the
    choice consumed by the copy. Keep the references in this one scope. */
-/* @sem Ability::Triggered{event:$event_cast, intervening_if:Controls{player:AbilityController, filter:AllOf([@agree(@agree($plural_atomic, $plural_atomic_2), $noun), Not(SameObject(Source)), TargetableBy(EventSubject)]), minimum:1}, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree(@agree($plural_atomic, $plural_atomic_2), $noun), ControlledBy(One(AbilityController)), Not(SameObject(Source)), TargetableBy(EventSubject)])}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:To(One(Result{result:@prior, phase:After, index:0}))}}]}} */
+/* @sem Ability::Triggered{event:$event_cast, intervening_if:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([@agree(@agree($plural_atomic, $plural_atomic_2), $noun), Not(SameObject(Source)), TargetableBy(EventSubject)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree(@agree($plural_atomic, $plural_atomic_2), $noun), ControlledBy(One(AbilityController)), Not(SameObject(Source)), TargetableBy(EventSubject)])}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:To(One(Result{result:@prior, phase:After, index:0}))}}]}} */
 triggered_cast_choose_legal_copy ::= "whenever" event_cast "," "if" "you" "control" "one" "or" "more" "other" plural_atomic "that" "spell" "could" "target" "," "choose" "one" "of" "those" plural_atomic "." "copy" "that" "spell" "." "the" "copy" "targets" "the" "chosen" noun "."
 
 /* The sole target belongs to an opponent, independently of the spell's kind. */
@@ -6431,7 +6431,7 @@ shared_cast_history_trigger ::= shared_passive_cast_own_turn "," shared_cast_his
 event_damage_player_or_object ::= event_singular_subject "deals" shared_damage_kind "to" "a" "player" "or" filter_phrase
 
 /* The quoted trigger is evaluated by the granted land's controller. */
-/* @sem Ability::Triggered{event:Turn{point:UpkeepBegins, players:One(AbilityController)}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(AbilityController)), amount:$number_digits, preventable:true}}]}} */
+/* @sem Ability::Triggered{event:Turn{point:UpkeepBegins, players:One(AbilityController)}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(AbilityController)), amount:$number_digits, preventable:true, additional:[]}}]}} */
 land_upkeep_damage_trigger ::= "at" "the" "beginning" "of" "your" "upkeep" "," "this" "land" "deals" number_digits "damage" "to" "you" "."
 
 /* Resolution choices share their outer once-per-turn sentence. */
@@ -6849,7 +6849,7 @@ triggered_cast_mana_followups ::= "whenever" event_cast "," clause "." cast_mana
 cast_mana_conditional ::= "if" cast_event_mana_threshold "," clause
 
 /* The damage amount refers to the same spell whose mana was measured in this condition. */
-/* @sem Instruction::If{condition:$cast_event_mana_threshold, then:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One($self_ref_named)})}, Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:$recipients, amount:ManaSpent{object:EventSubject, filter:SpentManaFilter{}, aggregation:Count}, preventable:true}}]}, otherwise:Program{}} */
+/* @sem Instruction::If{condition:$cast_event_mana_threshold, then:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One($self_ref_named)})}, Effect{result:@next, operation:DealDamage{source:$self_ref_named, recipients:$recipients, amount:ManaSpent{object:EventSubject, filter:SpentManaFilter{}, aggregation:Count}, preventable:true, additional:[]}}]}, otherwise:Program{}} */
 cast_mana_damage_conditional ::= "if" cast_event_mana_threshold "," "sacrifice" self_ref_named "and" "it" "deals" "that" "much" "damage" "to" recipients
 
 /* @sem Condition::Compare{left:ManaSpent{object:EventSubject, filter:SpentManaFilter{}, aggregation:Count}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$spent_least}} */
@@ -7105,7 +7105,7 @@ retirement_damage_mana_less ::= "less" "than" "X"
 
 retirement_damage_mana_test ::= retirement_damage_mana_at_most | retirement_damage_mana_less
 
-/* @sem Operation::PlayCards{actor:One(AbilityController), action:CastSpell, cards:Matching{objects:Transition{result:@prior, phase:After}, filter:Property{property:ManaValue, test:$retirement_damage_mana_test}}, count:AnyNumber, cost:Free} */
+/* @sem Operation::PlayCards{actor:One(AbilityController), action:CastSpell, cards:Matching{objects:Transition{result:@prior, phase:After}, filter:Property{property:ManaValue, test:$retirement_damage_mana_test}}, count:AnyNumber, terms:PlayTerms{cost:Free}} */
 retirement_damage_cast_arrivals ::= "you" "may" "cast" "any" "number" "of" "spells" "with" "mana" "value" retirement_damage_mana_test "from" "among" "them" "without" "paying" "their" "mana" "costs"
 
 /* @prefer always */
@@ -7136,10 +7136,10 @@ triggered_spell_damage_response ::= "whenever" event_spell_damages_holder_creatu
 
 spell_damage_response_choice ::= spell_damage_response | spell_damage_response_unpreventable
 
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:$spell_damage_response_recipient, amount:$damage_receipt_amount, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:$spell_damage_response_recipient, amount:$damage_receipt_amount, preventable:true, additional:[]} */
 spell_damage_response ::= self_ref_holder "deals" damage_receipt_amount "damage" "to" spell_damage_response_recipient
 
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:$spell_damage_response_recipient, amount:$damage_receipt_amount, preventable:false} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:$spell_damage_response_recipient, amount:$damage_receipt_amount, preventable:false, additional:[]} */
 spell_damage_response_unpreventable ::= self_ref_holder "deals" damage_receipt_amount "damage" "to" spell_damage_response_recipient "." "this" "damage" "can't" "be" "prevented"
 
 /* @sem Recipients::Players(One(ControllerOf(EventSubject))) */
@@ -7160,7 +7160,7 @@ triggered_self_damage_reflection ::= "whenever" self_damage_event "," self_damag
 /* @sem EventSpec::Damage(DamageEvent{source_kind:Any, sources:Any, recipients:Objects($event_self), kind:$shared_damage_kind, grouping:Recipient, subject:Recipient}) */
 self_damage_event ::= event_self "is" "dealt" shared_damage_kind
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_damage_actor, recipients:$self_damage_target, amount:$damage_receipt_amount, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_damage_actor, recipients:$self_damage_target, amount:$damage_receipt_amount, preventable:true, additional:[]}}]} */
 self_damage_reflection_program ::= self_damage_actor "deals" damage_receipt_amount "damage" "to" self_damage_target
 
 /* @sem ObjectRef::EventSubject */
@@ -7576,7 +7576,7 @@ triggered_block_pair_paid_entry ::= "whenever" event_blocks_object "," optional_
 /* @sem EventSpec::Batch{event:Attack{attackers:CardType(Creature), defenders:Any}, per:Whole} */
 event_any_creatures_attack_batch ::= "whenever" "one" "or" "more" "creatures" "attack"
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects(EventGroup), amount:$value, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects(EventGroup), amount:$value, preventable:true, additional:[]}}]} */
 event_creature_group_damage_program ::= object_ref "deals" "damage" "to" "each" "of" "those" "creatures" "equal" "to" value
 
 /* @sem Ability::Triggered{event:$event_any_creatures_attack_batch, limits:TriggerLimits{}, announcement:@announcement, body:$event_creature_group_damage_program} */
@@ -7884,10 +7884,10 @@ triggered_creature_damage_response ::= "whenever" creature_damages_holder_event 
 
 creature_damage_response_choice ::= creature_damage_response | creature_damage_response_unpreventable
 
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(One(EventSubject)), amount:$damage_receipt_amount, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(One(EventSubject)), amount:$damage_receipt_amount, preventable:true, additional:[]} */
 creature_damage_response ::= self_ref_holder "deals" damage_receipt_amount "damage" "to" "that" "creature"
 
-/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(One(EventSubject)), amount:$damage_receipt_amount, preventable:false} */
+/* @sem Operation::DealDamage{source:$self_ref_holder, recipients:Objects(One(EventSubject)), amount:$damage_receipt_amount, preventable:false, additional:[]} */
 creature_damage_response_unpreventable ::= self_ref_holder "deals" damage_receipt_amount "damage" "to" "that" "creature" "." "this" "damage" "can't" "be" "prevented"
 
 /* The subject of this header supplies the damage pronoun in the body. */
@@ -7983,7 +7983,7 @@ cast_spell_history_count_inner ::= "the" "number" "of" cast_spell_history_plural
 cast_spell_history_count ::= cast_spell_history_count_inner
 
 /* @prefer always */
-/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:$recipients, amount:$cast_spell_history_count, preventable:true}}]}} */
+/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:$recipients, amount:$cast_spell_history_count, preventable:true, additional:[]}}]}} */
 triggered_cast_spell_history_damage ::= "whenever" event_cast "," "that" "spell" "deals" "damage" "to" recipients "equal" "to" cast_spell_history_count "."
 
 /* A player targeted by an opponent's spell or ability counters it unless its controller pays. */
@@ -8048,7 +8048,7 @@ triggered_sacrifice_activation_copy_ability ::= event_clause_sacrifice_activatio
 triggered_cast_x_conjure_random ::= "whenever" controller_cast_x_spell_event "," "conjure" counter_amount "random" filter_phrase "card" "with" "mana" "value" number conjure_battlefield_arrival "."
 
 /* CR 607.3: if multiple cards are exiled with this permanent, you may cast any number of them free. */
-/* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition_card_linked_exile_present, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}), count:AnyNumber, cost:Free}}]}}]}} */
+/* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition_card_linked_exile_present, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}), count:AnyNumber, terms:PlayTerms{cost:Free}}}]}}]}} */
 triggered_if_linked_exile_cast_free ::= event_clause "," "if" condition_card_linked_exile_present "," "you" "may" "cast" "the" "exiled" "card" "without" "paying" "its" "mana" "cost" "."
 
 /* A public linked card supplies both the intervening test and the power read. */
@@ -8442,7 +8442,7 @@ event_dies_or_attacks ::= event_self "dies" "or" "attacks"
 /* @sem EventSpec::Damage(_{source_kind:Any, sources:Any, recipients:Objects(@and($filter_phrase, ObjectFilter::ControlledBy(PlayerSet::OpponentsOf(PlayerRef::AbilityController)))), kind:$excess_damage_kind, grouping:Recipient, subject:Recipient}) */
 excess_opponent_permanent_event ::= "a" filter_phrase "an" "opponent" "controls" "is" "dealt" excess_damage_kind
 
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(EventSubject))})), amount:EventAmount, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Not(SameObject(EventSubject))})), amount:EventAmount, preventable:true, additional:[]} */
 excess_damage_to_other_target ::= object_ref "deals" "damage" "equal" "to" "the" "excess" "to" "any" "target" "other" "than" "that" "permanent"
 
 /* @sem Ability::Triggered{event:$excess_opponent_permanent_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$excess_damage_to_other_target}]}} */
@@ -8529,7 +8529,7 @@ filtered_damage_history_recipient ::= player_rule_you | choice_life_your_opponen
 target_you_and_controlled_batch ::= "whenever" "you" "and" "/" "or" "at" "least" "one" filter_phrase "you" "control" "becomes" "the" "target" "of" "a" "spell" "or" "ability" "an" "opponent" "controls"
 
 /* The referenced player is the controller of the targeting stack object. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(ControllerOf(EventStackObject))), amount:$number, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(ControllerOf(EventStackObject))), amount:$number, preventable:true, additional:[]}}]} */
 targeting_controller_damage_sentence ::= self_explicit_ref "deals" number "damage" "to" "that" "player" "."
 
 /* @sem Ability::Triggered{event:$target_you_and_controlled_batch, limits:TriggerLimits{}, announcement:@announcement, body:$targeting_controller_damage_sentence} */
@@ -8881,7 +8881,7 @@ triggered_copy_cast_permanent_creature ::= "whenever" "you" "cast" "an" copy_cas
 /* @sem ObjectFilter::AnyOf([CardType(Artifact), CardType(Creature)]) */
 copy_cast_permanent_pair ::= "artifact" "or" "creature"
 
-/* @sem CopyException::[SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, AddCreatureTypes($becomes_types), AddCardTypes([Creature])] */
+/* @sem CopyException::[SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, Subtypes(Add($becomes_types)), AddCardTypes([Creature])] */
 copy_spell_added_creature_stats ::= "the" "copy" "is" "a" token_stat "/" token_stat becomes_types "creature" "in" "addition" "to" "its" "other" "types"
 
 /* @sem Expr::Constant(7) */
@@ -8926,7 +8926,7 @@ triggered_opponent_combat_optional_source_control ::= "at" "the" "beginning" "of
 /* @sem Ability::Triggered{event:Object{event:BecomesBlocked, objects:SameObject(AttachedTo(Source))}, limits:TriggerLimits{}, announcement:@announcement, body:$enchanted_blocked_optional_damage} */
 triggered_enchanted_blocked_optional_damage ::= "whenever" "enchanted" "creature" "becomes" "blocked" "," enchanted_blocked_optional_damage
 
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($paid_copy_creature_target)), amount:ObjectProperty{object:EventSubject, property:$stat, information:CurrentOrLastKnown}, preventable:true}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Rule(CombatDamage(NoAssignment))], duration:$this_duration, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($paid_copy_creature_target)), amount:ObjectProperty{object:EventSubject, property:$stat, information:CurrentOrLastKnown}, preventable:true, additional:[]}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Rule(CombatDamage(NoAssignment))], duration:$this_duration, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
 enchanted_blocked_optional_damage ::= "you" "may" "have" "it" "deal" "damage" "equal" "to" "its" stat "to" paid_copy_creature_target "." "if" "you" "do" "," "the" "first" "creature" "assigns" "no" "combat" "damage" this_duration "."
 
 /* The counter happens before the resolving ability tests whether its source is
@@ -9069,7 +9069,7 @@ triggered_once_connive_reminded ::= event_clause "," "you" "may" "have" "it" "co
 controlled_entry_prefix_tap_state ::= controlled_entrant "enters" battlefield_entry_zone? entry_tap_state
 
 /* The optional cost's own paid receipt binds the entry event and target. */
-/* @sem Ability::WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:$noun_creature, abilities:List([OptionalCastCostOnEntry{cost:$keyword_payment, trigger:@scope(Ability::Triggered{event:ZoneChange{objects:Any, from:Stack, to:Battlefield}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($chosen_opponent_creature_target)), amount:ObjectProperty{object:EventSubject, property:Power, information:CurrentOrLastKnown}, preventable:true}}]}})}])})]}} */
+/* @sem Ability::WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:$noun_creature, abilities:List([OptionalCastCostOnEntry{cost:$keyword_payment, trigger:@scope(Ability::Triggered{event:ZoneChange{objects:Any, from:Stack, to:Battlefield}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Objects(One($chosen_opponent_creature_target)), amount:ObjectProperty{object:EventSubject, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]}}]}})}])})]}} */
 bloom_cast_cost_entry ::= "as" "an" "additional" "cost" "to" "cast" noun_creature "spells" "," "you" "may" "pay" keyword_payment "." "if" "you" "do" "," "when" "that" "creature" "enters" "," "it" "bites" chosen_opponent_creature_target "." "(" "it" "deals" "damage" "equal" "to" "its" "power" "to" "that" "creature" "." ")"
 
 /* Entry of the holder and death of a controlled object are independent events. */
@@ -9088,7 +9088,7 @@ put_counter_on_named_source ::= "put" "a" counter_kind "counter" "on" self_ref_n
 /* @sem Condition::ObjectMatches{object:EventSubject, filter:Property{property:Power, test:Compare{comparison:GreaterOrEqual, value:$number}}} */
 cast_spell_power_at_least ::= "that" "spell's" "power" "is" number "or" "greater"
 
-/* @sem Operation::DealDamage{source:$self_ref_named, recipients:Players(OpponentsOf(AbilityController)), amount:ObjectProperty{object:$named_possessive_ref, property:Power, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$self_ref_named, recipients:Players(OpponentsOf(AbilityController)), amount:ObjectProperty{object:$named_possessive_ref, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 cast_threshold_source_power_damage ::= self_ref_named "deals" "damage" "equal" "to" named_possessive_ref "power" "to" "each" "opponent"
 
 /* The two player roles are plane-visit affiliations, not the plane controller. */
@@ -9159,7 +9159,7 @@ roaming_guild_upkeep ::= "at" "the" "beginning" "of" "your" "upkeep" "you" "gain
 triggered_plane_top_play_visit_upkeep ::= "whenever" event_planeswalk_here "and" "at" turn_upkeep "," instructions_exile_top_play_this_turn "."
 
 /* The art chooser selects one nonland card from the exact exile result. */
-/* @sem Ability::Triggered{event:$capital_chaos_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:$card_count, from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, Effect{result:@next, operation:ChooseFavoriteArt{in_game_choosers:OpponentsOf(AbilityController), allow_outside_game:true, cards:Matching{objects:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, filter:Not(CardType(Land))}}}, Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Selected(@prior), count:UpTo(Constant(1)), terms:_{cost:Free}}}]}} */
+/* @sem Ability::Triggered{event:$capital_chaos_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:$card_count, from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, Effect{result:@next, operation:ChooseFavoriteArt{in_game_choosers:OpponentsOf(AbilityController), allow_outside_game:true, cards:Matching{objects:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, filter:Not(CardType(Land))}}}, Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Selected(@prior), count:UpTo(Constant(1)), terms:_{cost:Free}}}]}} */
 triggered_chaos_choose_art_cast ::= "whenever" capital_chaos_event "," "exile" "the" "top" card_count "of" "your" "library" "." "an" "opponent" "or" "player" "outside" "the" "game" "chooses" "a" "nonland" "card" "with" "their" "favorite" "art" "." "then" "you" "may" "cast" "that" "spell" "without" "paying" "its" "mana" "cost" "."
 
 /* @sem EventSpec::Player{event:ChaosEnsues, players:All} */

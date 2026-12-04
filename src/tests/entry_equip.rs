@@ -129,8 +129,10 @@ fn sorcery_and_state_restrictions_compose_without_an_ignored_quantity() {
     let mut reading = parsed.readings[0].clone();
     let limits = &mut reading[0]["args"]["limits"];
     assert_eq!(limits["sorcery"], node!(true));
-    assert_eq!(limits["condition"]["kind"], "Controls");
-    limits["condition"]["args"]["filter"] = node!({"kind":"CardType","args":"Artifact"});
+    assert_eq!(limits["condition"]["kind"], "Compare");
+    let query = &mut limits["condition"]["args"]["left"]["args"]["args"];
+    assert_eq!(query["scope"]["Players"]["zone"], "Battlefield");
+    query["filter"] = node!({"kind":"CardType","args":"Artifact"});
     let printed = printed_types(&reading, &["Creature"]);
     assert!(printed.contains("artifact"), "{printed}");
     assert!(

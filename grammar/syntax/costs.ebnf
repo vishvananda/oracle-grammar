@@ -675,7 +675,7 @@ cast_remove_counter_permanent_cost ::= "removing" "a" "counter" "from" ("a" | "a
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost::Cost{parts:[$cost_exile_graveyard]}, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[$play_exile_payment_optional]}} */
 activated_single_graveyard_exile_play_limited ::= cost_exile_graveyard ":" play_exile_payment_optional "." activation_limits "."
 
-/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:Either, cards:One(Query{objects:CostObjects{payment:Activation, component:[0], view:Performed, phase:After}, index:0}), count:Exactly(Constant(1)), cost:Normal}}]}} */
+/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:Either, cards:One(Query{objects:CostObjects{payment:Activation, component:[0], view:Performed, phase:After}, index:0}), count:Exactly(Constant(1)), terms:PlayTerms{cost:Normal}}}]}} */
 play_exile_payment_optional ::= "you" "may" "play" "it"
 
 /* The explicit origin establishes the activation zone. */
@@ -926,7 +926,7 @@ casting_reveal_an_card_hand ::= "reveal" "an" filter_phrase "card" "from" "your"
 activation_mana_instead ::= "for" "each" "mana" "in" "this" "ability's" "activation" "cost" "," "you" "may" cost_words_owned "rather" "than" "pay" "that" "mana"
 
 /* Both alternatives share the controller named by the casting condition. */
-/* @sem Condition::AnyOf([Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_2, minimum:1}]) */
+/* @sem Condition::AnyOf([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_2}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
 casting_either_controlled_condition ::= condition_control_subject "a" filter_phrase "or" "a" filter_phrase
 
 /* @sem Ability::Casting(If{condition:$casting_either_controlled_condition, rule:ReduceCost([_{amount:$braced_amount}])}) */
@@ -1001,16 +1001,16 @@ cost_enchanted_creature_mana ::= "pay" "enchanted" "creature's" "mana" "cost"
 cost_opponent_gains_life ::= cost_token_actor "gains" value "life"
 
 /* The chosen opponent controls the matching permanent. */
-/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Controls{player:Bound(0), filter:$adjective_color, minimum:1}} */
+/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$adjective_color}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 casting_opponent_controls_color ::= "an" "opponent" "controls" "a" adjective_color "permanent"
 
 /* @sem Ability::Casting(If{condition:$casting_opponent_controls_color, rule:ReduceCost([_{amount:$braced_number}])}) */
 casting_reduction_opponent_controls_color ::= "this" "spell" "costs" braced_number "less" "to" "cast" "if" casting_opponent_controls_color "."
 
-/* @sem ActivationLimits::ActivationLimits{condition:Controls{player:AbilityController, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2])), minimum:1}} */
+/* @sem ActivationLimits::ActivationLimits{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2]))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 limit_controlled_either_a_an ::= "activate" "only" "if" "you" "control" "a" filter_phrase "or" "an" filter_phrase
 
-/* @sem ActivationLimits::ActivationLimits{condition:Controls{player:AbilityController, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2])), minimum:1}} */
+/* @sem ActivationLimits::ActivationLimits{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2]))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 limit_controlled_either_an_a ::= "activate" "only" "if" "you" "control" "an" filter_phrase "or" "a" filter_phrase
 
 /* A player-action cost wraps an independently meaningful instruction sequence. */
@@ -1391,7 +1391,7 @@ activated_discard_self_after_limited ::= cost_parts "," "↑" "discard" self_tex
 
 /* The complete payment and its consumers share one scope: X counts this
    payment's performed tap selections before the state change. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[ChangeTapState{selections:[_{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), $subtype, ControlledBy(One(AbilityController))])}, choose:AnyNumber}], tapped:true}]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:BindValue{value:CountObjects(CostObjects{payment:Resolution(0), component:[0], view:Performed, phase:Before})}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[Pump{power:BoundValue(@prior), toughness:Constant(0)}], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:DealDamage{source:Source, recipients:AttackedBy(Source), amount:BoundValue(@back(3)), preventable:true}}]}, otherwise:_{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[ChangeTapState{selections:[_{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), $subtype, ControlledBy(One(AbilityController))])}, choose:AnyNumber}], tapped:true}]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:BindValue{value:CountObjects(CostObjects{payment:Resolution(0), component:[0], view:Performed, phase:Before})}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[Pump{power:BoundValue(@prior), toughness:Constant(0)}], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:DealDamage{source:Source, recipients:AttackedBy(Source), amount:BoundValue(@back(3)), preventable:true, additional:[]}}]}, otherwise:_{}}]} */
 program_tap_x_attack_rewards ::= "you" "may" "tap" "X" "untapped" subtype "you" "control" "." "if" "you" "do" "," "this" "creature" "gets" "+" "X" "/" "+" "0" duration "and" "deals" "X" "damage" "to" "the" "player" "or" "planeswalker" "it's" "attacking" "."
 
 /* Counter removal costs retain the recipient population and distribution. */
@@ -1480,7 +1480,7 @@ graveyard_exile_copy_activation ::= mana_symbols "," "↑" "exile" "this" "card"
 
 graveyard_exile_copy_body ::= graveyard_exile_copy_after_shuffle | graveyard_exile_copy_original | graveyard_exile_sized_token
 
-/* @sem CopyException::[SetPowerToughness{power:$value, toughness:$value_2}, Colors{mode:Set, colors:Listed([$mana_color_word])}, AddCreatureTypes($becomes_types)] */
+/* @sem CopyException::[SetPowerToughness{power:$value, toughness:$value_2}, Colors{mode:Set, colors:Listed([$mana_color_word])}, Subtypes(Add($becomes_types))] */
 graveyard_copy_traits ::= "it's" "a" value "/" value mana_color_word becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* Life payments compose with bounded, independently described quantities. */
@@ -1533,7 +1533,7 @@ activation_counter_damage_followed ::= mana_symbols "," "↑" cost_remove_at_lea
 activation_counter_damage ::= mana_symbols "," "↑" cost_remove_at_least_counters ":" paid_counter_damage "."
 
 /* This phrase is only dispatched inside the proved activation above. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[1]}, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[1]}, preventable:true, additional:[]} */
 paid_counter_damage ::= object_ref "deals" "that" "much" "damage" "to" affected
 
 /* One selection for each named controlled permanent, sharing the printed filter. */
@@ -2045,7 +2045,7 @@ cost_remove_one_of_two_counter_kinds ::= "remove" "a" counter_kind "counter" "or
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$damage_sacrificed_creature_symbols}]}} */
 activated_sacrifice_creature_symbols ::= cost_mana "," "↑" "sacrifice" "a" "creature" ":" damage_sacrificed_creature_symbols "."
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$sacrificed_creature_symbols, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$sacrificed_creature_symbols, preventable:true, additional:[]} */
 damage_sacrificed_creature_symbols ::= damage_source_ref "deals" "damage" "to" recipients "equal" "to" sacrificed_creature_symbols
 
 /* @sem Expr::CountManaSymbols{objects:Earlier{what:Sacrificed}, colors:[$sacrifice_symbol_color]} */
@@ -2222,7 +2222,7 @@ paid_card_name_counter ::= "counter" target_stack_spell "if" "it" "has" "the" "s
 optional_sacrifice_shared_choice ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," shared_sacrifice_declined_program "."
 
 /* The removal is the third cost component, so the damage measures this payment. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true, additional:[]} */
 paid_third_counter_damage ::= object_ref "deals" "that" "much" "damage" "to" affected
 
 /* Scope the payment receipt to the removal cost that produces it. */
@@ -2234,7 +2234,7 @@ activation_tap_remove_all_damage ::= mana_symbols "," "{" "T" "}" "," "↑" cost
 cost_remove_any_self_counters ::= "remove" "any" "number" "of" counter_kind "counters" "from" self_explicit_ref
 
 /* The pronoun repeats the object from which the counters were removed. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_tap, $cost_remove_any_self_counters]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:@self, recipients:$recipients, amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true}}]}} */
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_tap, $cost_remove_any_self_counters]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:@self, recipients:$recipients, amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true, additional:[]}}]}} */
 activation_remove_self_counters_damage ::= cost_mana "," cost_tap "," "↑" cost_remove_any_self_counters ":" "it" "deals" "that" "much" "damage" "to" recipients "."
 
 /* A single permanent moved to exile as the activation payment supplies the
@@ -2382,7 +2382,7 @@ cost_discard_random_one ::= "discard" "a" "card" "at" "random"
 
 /* The two branches share a target but retain independently editable sources
    and amounts. The local condition selects the actual discard receipt. */
-/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$discard_replacement_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$discard_replacement_dealer, recipients:$recipients_any_target, amount:$number_2, preventable:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true}}]}})] */
+/* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$discard_replacement_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$discard_replacement_dealer, recipients:$recipients_any_target, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 discard_damage_replacement ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." NEWLINE? "if" discard_replacement_condition "," discard_replacement_dealer "deals" number "damage" "instead"
 
 /* @sem Condition::Compare{left:CountObjects(Matching{objects:CostObjects{payment:Activation, component:[1], view:Performed, phase:After}, filter:$discard_replacement_quality}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}} */
@@ -2523,7 +2523,7 @@ linked_token_copy_program ::= "create" token_copy_quantity linked_exiled_card ".
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:_{modifiers:[ActivationRule(XIs(NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:Query{objects:Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}, index:0}, property:$stat, information:CurrentOrLastKnown}}))]}, announcement:@announcement, body:$linked_token_copy_program} */
 activated_linked_copy_mana_value ::= cost ":" linked_token_copy_program "x" "is" "the" stat "of" "that" "card" "."
 
-/* @sem ActivationLimits::ActivationLimits{condition:Controls{player:AbilityController, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2])), minimum:1}} */
+/* @sem ActivationLimits::ActivationLimits{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AnyOf(@unordered([$filter_phrase, $filter_phrase_2]))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 limit_controlled_either_a_a ::= "activate" "only" "if" "you" "control" "a" filter_phrase "or" "a" filter_phrase
 
 /* A worded tap payment selects the enchanted permanent. */
@@ -2806,7 +2806,7 @@ line_cast_exile_value_damage_followed ::= "as" "an" "additional" "cost" "to" "ca
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost::Cost{parts:[$cost_exile_graveyard]}, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$casting_exile_value_damage}]}}] */
 line_cast_exile_value_damage ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," cost_exile_graveyard "." NEWLINE casting_exile_value_damage "."
 
-/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Performed, phase:After}, index:0}, property:ManaValue, information:CurrentOrLastKnown}, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:Objects($affected), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Performed, phase:After}, index:0}, property:ManaValue, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 casting_exile_value_damage ::= object_ref "deals" "X" "damage" "to" affected "," "where" "X" "is" "the" "exiled" "card's" "mana" "value"
 
 /* Each activation fixes both the payment kind and the named receipt kind. */
@@ -2817,7 +2817,7 @@ activation_tap_remove_plus_counter_damage ::= "{T}" "," "↑" "remove" "all" "+"
 activation_tap_remove_minus_counter_damage ::= "{T}" "," "↑" "remove" "all" "-" "1" "/" "-" "1" "counters" "from" object_ref ":" damage_equal_paid_counters "equal" "to" "the" "number" "of" "-" "1" "/" "-" "1" "counters" "removed" "this" "way" "."
 
 /* This phrase is only used in an activation that proves its payment component. */
-/* @sem Operation::DealDamage{source:$object_ref, recipients:$recipients, amount:PaidCountersRemoved{payment:Activation, component:[1]}, preventable:true} */
+/* @sem Operation::DealDamage{source:$object_ref, recipients:$recipients, amount:PaidCountersRemoved{payment:Activation, component:[1]}, preventable:true, additional:[]} */
 damage_equal_paid_counters ::= object_ref "deals" "damage" "to" recipients
 
 /* The receipt is component 1 of this activation, whose second cost is a
@@ -2839,7 +2839,7 @@ sacrificed_snow_land ::= "snow" "land"
 
 /* The counted removal is the third cost component; both mentions must name
    the same counter kind before the receipt can measure the damage. */
-/* @sem Ability::Activated{origin:Ordinary, cost:@agree(Cost::Cost{parts:[Mana($mana_symbols), TapSymbol, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($object_ref)), kind:$counter_kind, amount:All}]}]}, Cost::Cost{parts:[Mana($mana_symbols), TapSymbol, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($object_ref)), kind:$counter_kind_2, amount:All}]}]}), limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref_2, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true}}]}} */
+/* @sem Ability::Activated{origin:Ordinary, cost:@agree(Cost::Cost{parts:[Mana($mana_symbols), TapSymbol, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($object_ref)), kind:$counter_kind, amount:All}]}]}, Cost::Cost{parts:[Mana($mana_symbols), TapSymbol, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($object_ref)), kind:$counter_kind_2, amount:All}]}]}), limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref_2, recipients:Objects($affected), amount:PaidCountersRemoved{payment:Activation, component:[2]}, preventable:true, additional:[]}}]}} */
 activation_remove_all_counter_damage ::= mana_symbols "," "{T}" "," "↑" "remove" "all" counter_kind "counters" "from" object_ref ":" object_ref "deals" "damage" "to" affected "equal" "to" "the" "number" "of" counter_kind "counters" "removed" "this" "way" "."
 
 /* Prefer spelled-out multipliers in this phrase while retaining general values. */
@@ -2849,7 +2849,7 @@ casting_tap_multiplier ::= exiled_threshold_words | activation_spending_value
 /* @sem Expr::Multiply([$casting_tap_multiplier, CountObjects(CostObjects{payment:Casting{ability:0}, component:[0], view:Performed, phase:Before})]) */
 casting_tapped_creatures_multiple ::= casting_tap_multiplier "times" "the" "number" "of" "creatures" "tapped" "this" "way"
 
-/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$casting_tapped_creatures_multiple, preventable:true} */
+/* @sem Operation::DealDamage{source:$damage_source_ref, recipients:$recipients, amount:$casting_tapped_creatures_multiple, preventable:true, additional:[]} */
 casting_tap_scaled_damage ::= damage_source_ref "deals" "damage" "to" recipients "equal" "to" casting_tapped_creatures_multiple
 
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost::Cost{parts:[$resolution_tap_creatures]}, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$casting_tap_scaled_damage}]}}] */

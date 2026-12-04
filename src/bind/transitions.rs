@@ -1,6 +1,7 @@
 //! A zone change makes a new object. Later symbolic references follow that
 //! object's result, without rewriting literal references in mined declarations.
 use super::{Step, at_path, events::Frame, symbol_name};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 mod hand_knowledge;
@@ -84,8 +85,7 @@ pub(super) fn reference(
     let current = matches!(name, "current_it" | "current_named_object");
     if !current && information(root, path) {
         if matches!(path.last(), Some(Step::Key(key)) if key == "source")
-            && get(root, &path[..path.len().saturating_sub(2)])
-                .is_some_and(|operation| operation["kind"] == "DealDamage")
+            && get(root, &path[..path.len().saturating_sub(2)]).is_some_and(single_damage)
         {
             let source = frame.damage_source(reference)?;
             return Ok(returned_source(root, path, name, source));

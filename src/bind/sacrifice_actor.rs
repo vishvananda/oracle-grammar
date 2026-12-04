@@ -4,6 +4,7 @@ use crate::model::ir::{
     CostObjectView, Count, EventZone, Expr, ObjectKind, ObjectPhase, ObjectRef, ObjectSet,
     Operation, PaymentRef, PlayerSet, ResultId, ZoneScope,
 };
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 pub(super) const ACTOR: &str = "selected_sacrifice_actor";
@@ -140,7 +141,7 @@ fn prepare_list(items: &mut [Value]) -> Result<(), String> {
         let Some(op) = operation(current) else {
             continue;
         };
-        if op["kind"] != "DealDamage" {
+        if !single_damage(op) {
             continue;
         }
         if !bounded(selected, 0, &mut 4096) || !bounded(&op["args"]["source"], 0, &mut 4096) {
@@ -294,7 +295,7 @@ fn measured_list(items: &mut [Value]) -> Result<(), String> {
                 next["kind"] == "If" && next["args"]["condition"]["kind"] == "PaymentChosen"
             })
             .and_then(|next| next.pointer_mut("/args/then/instructions/0"))
-            .filter(|effect| operation(effect).is_some_and(|op| op["kind"] == "DealDamage"));
+            .filter(|effect| operation(effect).is_some_and(single_damage));
         let Some(damage) = damage else {
             if marked {
                 return Err("a measured sacrifice needs its paid damage".into());
@@ -448,7 +449,7 @@ pub(super) fn reference(root: &Value, path: &[Step]) -> Result<Value, String> {
     let items = get(root, prefix)
         .and_then(Value::as_array)
         .ok_or("sacrifice actor program")?;
-    if operation(&items[*index]).is_none_or(|op| op["kind"] != "DealDamage") {
+    if operation(&items[*index]).is_none_or(|op| !single_damage(op)) {
         return Err("sacrifice actor is not damage source".into());
     }
     let previous = &items[*index - 1];

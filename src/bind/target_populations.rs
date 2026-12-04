@@ -208,7 +208,11 @@ mod tests {
         assert_eq!(spell, ability(up_to_one(), exile(whole())));
         assert!(surface(&mut spell));
         assert_eq!(spell, ability(up_to_one(), exile(set(0))));
-        let damage = |to: Value| effect(node!({"kind":"DealDamage","args":{"recipients":to}}));
+        let damage = |to: Value| {
+            effect(
+                node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"recipients":to}}),
+            )
+        };
         let mut dealt = ability(up_to_one(), damage(recipient(0)));
         lower(&mut dealt);
         assert_eq!(dealt, ability(up_to_one(), damage(whole())));

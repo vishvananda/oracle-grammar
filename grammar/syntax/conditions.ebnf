@@ -136,13 +136,13 @@ condition_control_other ::= that_player "controls"
 /* @sem PlayerRef::@that_player */
 condition_control_they ::= "they" "control"
 
-/* @sem Condition::Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control ::= condition_control_subject ("a" | "an") filter_phrase
 
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), $filter_phrase), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), $filter_phrase)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_another ::= condition_control_subject "another" filter_phrase
 
-/* @sem Condition::AllOf(@unordered([Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_2, minimum:1}])) */
+/* @sem Condition::AllOf(@unordered([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_2}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}])) */
 condition_control_both ::= condition_control_subject ("a" | "an") filter_phrase "and" ("a" | "an") filter_phrase
 
 /* @sem Condition::Compare{left:Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One($condition_control_subject)))}), test:NumberTest::Compare{comparison:$bound_words, value:$count}} */
@@ -150,7 +150,7 @@ condition_control_many ::= condition_control_subject count bound_words filter_pl
 /* @sem Condition::Compare{left:Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(OpponentsOf(AbilityController)))}), test:NumberTest::Compare{comparison:$bound_words, value:$count}} */
 condition_opponents_control_many ::= "your" "opponents" "control" count bound_words filter_plural
 
-/* @sem Condition::Not(Condition::Controls{player:$condition_control_subject, filter:$filter_plural, minimum:1}) */
+/* @sem Condition::Not(Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_plural}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_none ::= condition_control_subject "no" filter_plural
 
 /* @sem Condition::Compare{left:EventHistory{event:Player{event:Attacks, players:One(PlayerRef::AbilityController)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Expr::Constant(1)}} */
@@ -252,7 +252,7 @@ condition_land_types ::= "there" "are" count "or" "more" "basic" "land" "types" 
 /* @sem Condition::ExistsPlayer{players:$event_player, binding:0, condition:Compare{left:Expr::CountCounters{recipients:Players(One(PlayerRef::Bound(0))), kind:Named(PoisonCounter), information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$count}}} */
 condition_poison ::= event_player "has" count "or" "more" "poison" "counters"
 
-/* @sem Condition::Controls{player:AbilityController, filter:AllOf([State(Commander), OwnedBy(One(PlayerRef::AbilityController))]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([State(Commander), OwnedBy(One(PlayerRef::AbilityController))])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_commander ::= "you" "control" "your" "commander"
 
 /* @sem Condition::ExistsPlayer{players:$event_player, binding:0, condition:Compare{left:EventHistory{event:Player{event:LosesLife, players:One(PlayerRef::Bound(0))}, window:ThisTurn, measure:TotalAmount}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}} */
@@ -279,10 +279,10 @@ condition_damage_to_it ::= number "or" "more" "damage" "was" "dealt" "to" "it" "
 /* @sem Condition::ObjectMatches{object:@that_object, filter:ObjectFilter::Condition(Compare{left:EventHistory{event:ZoneChange{objects:SameObject(ObjectRef::Candidate), to:Battlefield}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Expr::Constant(1)}})} */
 condition_that_entered ::= that_noun_word "entered" "this" "turn"
 
-/* @sem Condition::Compare{left:Expr::CountPlayers(Intersection([OpponentsOf(PlayerRef::AbilityController), Matching{binding:0, condition:Not(Condition::Controls{player:Bound(0), filter:$filter_plural, minimum:1})}])), test:NumberTest::Compare{comparison:Equal, value:Expr::CountPlayers(OpponentsOf(PlayerRef::AbilityController))}} */
+/* @sem Condition::Compare{left:Expr::CountPlayers(Intersection([OpponentsOf(PlayerRef::AbilityController), Matching{binding:0, condition:Not(Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_plural}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})}])), test:NumberTest::Compare{comparison:Equal, value:Expr::CountPlayers(OpponentsOf(PlayerRef::AbilityController))}} */
 condition_opponents_control_none ::= "your" "opponents" "control" "no" filter_plural
 
-/* @sem Condition::Not(Condition::Controls{player:$defending_player, filter:$filter_plural, minimum:1}) */
+/* @sem Condition::Not(Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($defending_player)}, kind:Permanent, filter:$filter_plural}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_defending_no ::= defending_player "controls" "no" filter_plural
 
 /* @sem Condition::ExistsPlayer{players:OthersThan(@that_player), binding:0, condition:PlayerIsActive(Bound(0))} */
@@ -462,7 +462,7 @@ condition_shares_card_type ::= object_ref "shares" "a" "card" "type" "with" obje
 /* A named-token existence check concerns controlled creatures with that name,
    not the identity or characteristics of a target in another mode. */
 /* @prefer always */
-/* @sem Condition::Not(Controls{player:AbilityController, filter:AllOf([CardType(Creature), Name('The Hollow Sentinel')]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([CardType(Creature), Name('The Hollow Sentinel')])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_no_hollow_sentinel ::= "you" "don't" "control" "a" "creature" "named" "The" "Hollow" "Sentinel"
 
 /* @sem Condition::Compare{left:PlayerNumber{player:AbilityController, number:Life}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Add([StartingLife(AbilityController), $value])}} */
@@ -611,7 +611,7 @@ condition_enchanted ::= object_ref "is" "enchanted"
 /* @sem Condition::ObjectMatches{object:$object_ref, filter:Counters(_{comparison:Greater, value:Constant(0)})} */
 condition_any_counter ::= object_ref ("has" | "had") ("a" "counter" | "counters" | "one" "or" "more" "counters") "on" "it"
 
-/* @sem Condition::Not(Controls{player:AbilityController, filter:$negative_control_filter, minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$negative_control_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_not_a ::= "you" "don't" "control" "a" negative_control_filter
 
 /* @sem Condition::Compare{left:EventHistory{event:ZoneChange{objects:AllOf([$filter_phrase, ControlledBy(One(AbilityController))]), from:Battlefield, to:Graveyard}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$counter_amount}} */
@@ -946,7 +946,7 @@ object_did_not_attack_turn ::= "didn't" "attack" "this" "turn"
 condition_its_night ::= "it's" "night"
 
 /* No opponent in the ability controller’s opponent set controls a matching permanent. */
-/* @sem Condition::Compare{left:CountPlayers(Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Controls{player:Bound(0), filter:$filter_phrase, minimum:1}}])), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
+/* @sem Condition::Compare{left:CountPlayers(Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}])), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
 condition_no_opponent_controls_a ::= "no" "opponent" "controls" "a" filter_phrase
 
 /* Two named life events share the same controller and history window. */
@@ -1059,7 +1059,7 @@ received_damage_history ::= "dealt" received_damage_kind "this" "turn"
 received_damage_kind ::= damage_kind_noncombat | historical_any_damage | historical_combat_damage | excess_damage_any
 
 /* The defending player is bound to the source whose ability contains this condition. */
-/* @sem Condition::Controls{player:$defending_player, filter:$filter_phrase, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($defending_player)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_defending_controls_one ::= defending_player "controls" "a" filter_phrase
 
 /* @sem Condition::Compare{left:PlayerNumber{player:$defending_player, number:Permanents($filter_plural)}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:AmongPlayers{players:All, number:Permanents($filter_plural), aggregation:Maximum}}} */
@@ -1142,7 +1142,7 @@ exiled_holder_in_exile_counter_an ::= "this" "card" "is" "in" "exile" "with" "an
 condition_maximum_life ::= "you" "have" "the" "most" "life" "or" "are" "tied" "for" "most" "life"
 
 /* This qualifier is relative to the source, so only source-bound events use it. */
-/* @sem Condition::Not(Controls{player:AbilityController, filter:AllOf([Not(SameObject(ObjectRef::Source)), $filter_phrase]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([Not(SameObject(ObjectRef::Source)), $filter_phrase])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_source_no_other_control ::= "you" "don't" "control" "another" filter_phrase
 
 /* @sem Condition::AllOf([Window(UntapStep), PlayerIsActive(AbilityController)]) */
@@ -1234,7 +1234,7 @@ condition_you_roll_history_this_turn ::= "you've" past_you_roll_event value "or"
 condition_source_damage_threshold ::= "a" "source" "you" "controlled" "dealt" value "or" "more" "damage" "this" "turn"
 
 /* A singular token subtype is an independently scoped control test. */
-/* @sem Condition::Not(Condition::Controls{player:AbilityController, filter:AllOf([$subtype, Token]), minimum:1}) */
+/* @sem Condition::Not(Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$subtype, Token])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_no_subtype_token ::= "you" "don't" "control" "a" subtype "token"
 
 /* The cast origin is a predicate of the named object, independent of the subject. */
@@ -1448,7 +1448,7 @@ casting_cost_turn ::= casting_cost_other_turns | cast_window_your_turn
 casting_cost_other_turns ::= "turns" "other" "than" "yours"
 
 /* The controller is independent of the population used for the extreme. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:$battlefield_greatest_mana_tied, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$battlefield_greatest_mana_tied}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_the_extreme ::= condition_control_subject "the" battlefield_greatest_mana_tied
 
 /* A retriggered ability's holder is independent of the condition's population. */
@@ -1498,7 +1498,7 @@ window_attacked_declare_attackers ::= "during" "the" "declare" "attackers" "step
 /* @sem Condition::Compare{left:Expr::CountObjects(Zone{scope:Players{zone:Graveyard, players:One($its_controller)}, kind:Card, filter:Any}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 condition_controller_graveyard_at_least ::= its_controller "has" value "or" "more" "cards" "in" "their" "graveyard"
 
-/* @sem Condition::Controls{player:$defending_player, filter:$noun, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($defending_player)}, kind:Permanent, filter:$noun}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_defending_controls_an ::= defending_player "controls" "an" noun
 
 scalar_last_turn_history ::= scalar_attacked_your_last_turn | scalar_blocked_your_last_turn | scalar_attacked_controller_last_turn | scalar_blocked_controller_last_turn
@@ -1516,7 +1516,7 @@ scalar_attacked_controller_last_turn ::= "attacked" "during" "its" "controller's
 scalar_blocked_controller_last_turn ::= "blocked" "during" "its" "controller's" "last" "turn"
 
 /* A singular controlled permanent with a named vowel-initial counter. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:AllOf([$counter_condition_noun, Counters(_{kind:$counter_kind_vowel, comparison:Greater, value:Constant(0)})]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$counter_condition_noun, Counters(_{kind:$counter_kind_vowel, comparison:Greater, value:Constant(0)})])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_counter_an ::= condition_control_subject "a" counter_condition_noun "with" "an" counter_kind_vowel "counter" "on" "it"
 
 counter_kind_vowel ::= cn_acorn | cn_age | cn_oil | cn_omen | cn_ore
@@ -1531,7 +1531,7 @@ condition_shares_most_common_color ::= object_ref "shares" "a" "color" "with" "t
 /* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:$graveyard_filtered_cards}), test:$condition_at_least} */
 condition_hand_filtered_threshold ::= "you" "have" condition_at_least graveyard_filtered_cards "in" "your" "hand"
 
-/* @sem Condition::ExistsPlayer{players:All, binding:0, condition:Controls{player:Bound(0), filter:$filter_phrase, minimum:1}} */
+/* @sem Condition::ExistsPlayer{players:All, binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 condition_any_player_controls ::= "any" "player" "controls" "a" filter_phrase
 
 /* The library belongs to the quantified player; its count and threshold are
@@ -1580,7 +1580,7 @@ target_life_less ::= "less"
 target_life_comparison ::= hand_count_more | target_life_less
 
 /* The source exclusion belongs only to the first alternative. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:AnyOf([AllOf([Not(SameObject(Source)), $filter_phrase]), $filter_phrase_2]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AnyOf([AllOf([Not(SameObject(Source)), $filter_phrase]), $filter_phrase_2])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_another_or_an ::= condition_control_subject "another" filter_phrase "or" "an" filter_phrase
 
 /* Count the recorded arrivals, keeping the event and threshold independent. */
@@ -1599,7 +1599,7 @@ condition_no_activation_this_turn ::= "you" "didn't" "activate" activated_abilit
 /* @sem ActivationLimits::ActivationLimits{condition:ObjectMatches{object:$self_ref_holder, filter:InZone(Players{zone:Graveyard, players:One(AbilityController)})}} */
 limit_self_in_your_graveyard ::= "activate" "only" "if" self_ref_holder "is" "in" "your" "graveyard"
 
-/* @sem Condition::Controls{player:$condition_control_subject, filter:AllOf([$filter_phrase, Counters(_{kind:$counter_kind, comparison:GreaterOrEqual, value:$value})]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$filter_phrase, Counters(_{kind:$counter_kind, comparison:GreaterOrEqual, value:$value})])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_counter_threshold ::= condition_control_subject "a" filter_phrase "with" value "or" "more" counter_kind "counters" "on" "it"
 
 /* The player bound by this state condition owns the counted graveyard. */
@@ -1612,11 +1612,11 @@ graveyard_state_test ::= library_zero_test | graveyard_state_at_least
 graveyard_state_at_least ::= count "or" "more"
 
 /* An individual opponent supplies the controller binding for this predicate. */
-/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Controls{player:Bound(0), filter:$filter_phrase, minimum:1}} */
+/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 condition_opponent_controls_an ::= "an" "opponent" "controls" "an" filter_phrase
 
 /* An opponent of the ability controller controls a matching permanent. */
-/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Controls{player:Bound(0), filter:$filter_phrase, minimum:1}} */
+/* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
 condition_opponent_controls_a ::= "an" "opponent" "controls" "a" filter_phrase
 
 /* A historical entry shares the event predicate independently of its time window. */
@@ -1654,7 +1654,7 @@ condition_existential_discard_history ::= event_player bound_discard_history
 bound_discard_history ::= bound_discard_event card_count "this" "turn"
 
 /* Two independently named permanent alternatives retain the controlling player. */
-/* @sem Condition::AnyOf([Controls{player:$condition_control_subject, filter:Name($referenced_card_name), minimum:1}, Controls{player:$condition_control_subject, filter:Name($referenced_card_name_2), minimum:1}]) */
+/* @sem Condition::AnyOf([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:Name($referenced_card_name)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:Name($referenced_card_name_2)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
 condition_control_either_named_permanent ::= condition_control_subject "a" "permanent" "named" referenced_card_name "or" "a" "permanent" "named" referenced_card_name
 
 /* A zero count over the controller's graveyard, with an optional card filter. */
@@ -1706,10 +1706,10 @@ condition_single_target_matches ::= condition_stack_target sole_target_kind_filt
 /* @sem ObjectFilter::AllOf([OnStack(SingleTarget), TargetsAny(Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}))]) */
 sole_target_kind_filter ::= "has" "only" "one" "target" "and" "that" "target" "is" "a" filter_phrase
 
-/* @sem Condition::Controls{player:AbilityController, filter:@and($filter_phrase, $modifier_counter_threshold_on_it), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:@and($filter_phrase, $modifier_counter_threshold_on_it)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_controlled_counter_threshold ::= "you" "control" "a" filter_phrase modifier_counter_threshold_on_it
 
-/* @sem Condition::Not(Condition::Controls{player:$condition_control_subject, filter:AllOf([State(Suspected), $filter_plural]), minimum:1}) */
+/* @sem Condition::Not(Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([State(Suspected), $filter_plural])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_no_suspected ::= condition_control_subject "no" "suspected" filter_plural
 
 /* This possessive is used only after an explicit source event. */
@@ -1756,14 +1756,14 @@ condition_equipped_stat_comparison ::= condition_property_equipped stat "is" sta
 /* @sem ObjectRef::@remember_operand(ObjectRef::AttachedTo(Source)) */
 condition_property_equipped ::= "equipped" "creature's"
 
-/* @sem Condition::Controls{player:AbilityController, filter:$counter_attacked_filter, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$counter_attacked_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_you_control_counter_attacked ::= "you" "control" counter_attacked_filter
 
 /* @sem @and($counter_attack_filter, ObjectFilter::Condition(Compare{left:EventHistory{event:Object{event:Attacks, objects:SameObject(Candidate)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$counter_amount}})) */
 counter_attacked_filter ::= counter_amount counter_attack_filter "that" "attacked" "this" "turn"
 
 /* Each name identifies a separately controlled member of the same population. */
-/* @sem Condition::AllOf([Controls{player:$condition_control_subject, filter:AllOf([$filter_plural, Name($referenced_card_name)]), minimum:1}, Controls{player:$condition_control_subject, filter:AllOf([$filter_plural, Name($referenced_card_name_2)]), minimum:1}]) */
+/* @sem Condition::AllOf([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$filter_plural, Name($referenced_card_name)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$filter_plural, Name($referenced_card_name_2)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
 condition_control_named_pair ::= condition_control_subject filter_plural "named" referenced_card_name "and" referenced_card_name
 
 /* @sem Condition::PlayerDid{player:AbilityController, event:RolledDie([Equal, $value]), window:ThisTurn} */
@@ -1914,7 +1914,7 @@ condition_another_attached ::= "another" filter_phrase "is" "attached" "to" obje
 players_controlling_at_most ::= "that" "player" "controls" value "or" "fewer" filter_plural
 
 /* The two excluded references remain independent of the controller and filter. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:AllOf([$filter_phrase, Any, Not(SameObject($object_ref)), Not(SameObject($object_ref_2))]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$filter_phrase, Any, Not(SameObject($object_ref)), Not(SameObject($object_ref_2))])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_excluding_two ::= condition_control_subject "a" filter_phrase "other" "than" object_ref "or" object_ref
 
 /* The following condition establishes the unique creature for its anaphor. */
@@ -2182,7 +2182,7 @@ condition_it_shares_color_with_an ::= "it" "shares" "a" "color" "with" "an" filt
 condition_it_shares_color_with_controlled ::= "it" "shares" "a" "color" "with" "a" filter_phrase
 
 /* The controller and excluded object both refer to the enchanted permanent. */
-/* @sem Condition::Controls{player:$attached_control_subject, filter:$other_than_attached_filter, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($attached_control_subject)}, kind:Permanent, filter:$other_than_attached_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_attached_controller_other ::= attached_control_subject other_than_attached_filter
 
 /* @sem ObjectFilter::AllOf([$filter_phrase, Not(SameObject(AttachedTo(Source)))]) */
@@ -2336,7 +2336,7 @@ existential_condition_players ::= event_a_player | fewer_an_opponent | controlle
 
 bound_player_predicate ::= bound_player_controls_none | bound_player_more_life_than | bound_player_has_state | bound_player_controls_another | bound_player_not_being_attacked
 
-/* @sem Condition::Not(Controls{player:Bound(0), filter:$filter_plural, minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_plural}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 bound_player_controls_none ::= "controls" "no" filter_plural
 
 /* @sem Condition::Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:Greater, value:PlayerNumber{player:$life_comparison_player, number:Life}}} */
@@ -2827,7 +2827,7 @@ condition_control_subtype_or_more ::= "you" "control" number "or" "more" subtype
 condition_counters_at_least_him ::= object_ref "has" value "or" "more" counter_kind "counters" "on" "him"
 
 /* The defending player's qualifying permanent remains a live filter. */
-/* @sem Condition::Controls{player:DefendingPlayerOf(Source), filter:AllOf([Not(Tapped), $noun]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(DefendingPlayerOf(Source))}, kind:Permanent, filter:AllOf([Not(Tapped), $noun])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_defender_controls_untapped_an ::= "defending" "player" "controls" "an" "untapped" noun
 
 /* @sem Condition::ObjectMatches{object:$self_explicit_ref, filter:State(Unblocked)} */
@@ -2930,7 +2930,7 @@ red_pair_green ::= "G"
 condition_object_hasnt_dealt_damage_yet ::= self_explicit_ref "hasn't" "dealt" "damage" "yet"
 
 /* The two named permanents are independently required. */
-/* @sem Condition::AllOf([Controls{player:AbilityController, filter:AllOf([$noun, Name($referenced_card_name)]), minimum:1}, Controls{player:AbilityController, filter:AllOf([$noun_2, Name($referenced_card_name_2)]), minimum:1}]) */
+/* @sem Condition::AllOf([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$noun, Name($referenced_card_name)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$noun_2, Name($referenced_card_name_2)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
 condition_two_named_types ::= "you" "control" "an" noun "named" referenced_card_name "and" "a" noun "named" referenced_card_name
 
 /* Event outcome is interpreted within the enclosing triggered ability. */
@@ -2941,7 +2941,7 @@ condition_negated_event_outcome ::= "it" "isn't" event_outcome_condition
 event_outcome_condition ::= "being" "declared" "as" "an" "attacker"
 
 /* The controller and excluded object both belong to the Aura's attachment. */
-/* @sem Condition::Not(Controls{player:$attached_control_subject, filter:$other_attached_filter, minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($attached_control_subject)}, kind:Permanent, filter:$other_attached_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_attached_controller_none_other ::= attached_control_subject "no" other_attached_filter
 
 /* @sem PlayerRef::ControllerOf(AttachedTo(Source)) */
@@ -3066,7 +3066,7 @@ receipt_card_power_bound ::= receipt_card_power_bound_a | receipt_card_power_bou
 /* @sem Condition::Compare{left:ManaSpent{object:$object_ref, filter:_{}, aggregation:MaximumPerColor}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 condition_same_color_spent_object ::= "at" "least" value "mana" "of" "the" "same" "color" "was" "spent" "to" "cast" object_ref
 
-/* @sem Condition::Not(Controls{player:$condition_control_subject, filter:AllOf([$filter_plural, $modifier_with_keyword_family]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:AllOf([$filter_plural, $modifier_with_keyword_family])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_none_keyword ::= condition_control_subject "no" filter_plural modifier_with_keyword_family
 
 /* The referring target is announced by the enclosing single-target action. */
@@ -3118,7 +3118,7 @@ condition_not_all_colors ::= self_explicit_ref "isn't" "all" "colors"
 /* @sem Program::Program{instructions:[@postposed_choice(Instruction::If{condition:$condition, then:$program, otherwise:$program_2})]} */
 program_conditional_postposed_else ::= program "if" condition "." "otherwise" "," program
 
-/* @sem Condition::Controls{player:AbilityController, filter:AllOf([$noun, Property{property:$stat, test:NumberTest::Compare{comparison:$bound, value:$number}}]), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$noun, Property{property:$stat, test:NumberTest::Compare{comparison:$bound, value:$number}}])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 fight_before_condition ::= "you" "control" "a" noun "with" stat number "or" bound
 
 /* The cast or copy event supplies the stack object being tested. */
@@ -3449,7 +3449,7 @@ instructions_selected_player_discard_test ::= randomly_selected_target_player ".
 condition_referenced_still_battlefield ::= object_ref "is" "still" "on" "the" "battlefield"
 
 /* Three alternative controlled populations share the explicit controller. */
-/* @sem Condition::AnyOf(@unordered([Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_2, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_3, minimum:1}])) */
+/* @sem Condition::AnyOf(@unordered([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_2}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_3}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}])) */
 condition_control_three_alternatives ::= condition_control_subject "a" filter_phrase "," "a" filter_phrase "," "or" "a" filter_phrase
 
 /* Scoped to a preceding death, whose subject has already left the battlefield. */
@@ -3493,7 +3493,7 @@ green_pair_second ::= red_pair_white | red_pair_blue | red_pair_black | conditio
 condition_paid_alternative ::= condition_control_other_event | condition_control_another
 
 /* In this continuation, another excludes the subject of the triggering event. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::EventSubject)), $filter_phrase), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::EventSubject)), $filter_phrase)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_other_event ::= condition_control_subject "another" filter_phrase
 
 /* @sem Condition::ObjectMatches{object:Source, filter:State(Bargained)} */
@@ -3610,10 +3610,10 @@ condition_same_name_battlefield ::= condition_same_name_battlefield_a | conditio
 condition_greatest_power_tied ::= object_ref "has" "the" "greatest" "power" "or" "is" "tied" "for" "greatest" "power" "among" filter_plural "on" "the" "battlefield"
 
 /* A control condition tests the candidate's current statistic against its own base. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and($filter_phrase, $candidate_base_comparison), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and($filter_phrase, $candidate_base_comparison)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_base_comparison_a ::= condition_control_subject "a" filter_phrase candidate_base_comparison
 
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and($filter_phrase, $candidate_base_comparison), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and($filter_phrase, $candidate_base_comparison)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_base_comparison_an ::= condition_control_subject "an" filter_phrase candidate_base_comparison
 
 /* @sem ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:Expr::ObjectProperty{object:Candidate, property:$candidate_base_property, information:CurrentOrLastKnown}}} */
@@ -3728,7 +3728,7 @@ condition_event_group_stat_either ::= "any" "of" "those" "creatures" "have" crea
 bound_player_each_control ::= "controls" "more" filter_plural "than" "each" "other" "player"
 
 /* Each alternative independently satisfies the same controller check. */
-/* @sem Condition::AnyOf(@unordered([Controls{player:AbilityController, filter:$noun, minimum:1}, Controls{player:AbilityController, filter:$subtype, minimum:1}, Controls{player:AbilityController, filter:$subtype_2, minimum:1}, Controls{player:AbilityController, filter:$subtype_3, minimum:1}, Controls{player:AbilityController, filter:$subtype_4, minimum:1}, Controls{player:AbilityController, filter:$subtype_5, minimum:1}])) */
+/* @sem Condition::AnyOf(@unordered([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$noun}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$subtype}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$subtype_2}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$subtype_3}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$subtype_4}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$subtype_5}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}])) */
 condition_control_six_kinds ::= "you" "control" "a" noun "," subtype "," subtype "," subtype "," subtype "," "or" subtype
 
 
@@ -3772,10 +3772,10 @@ condition_not_monarch ::= "you're" "not" "the" "monarch"
 condition_player_had_another_entered_turn ::= player_ref "had" "another" filter_phrase "enter" "the" "battlefield" "under" "their" "control" "this" "turn"
 
 /* Controlling a permanent meeting a battlefield extreme retains its head type in the filter. */
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and($filter_nonlist_head, $modifier_extreme_among), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and($filter_nonlist_head, $modifier_extreme_among)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_extreme_a ::= condition_control_subject "a" filter_nonlist_head modifier_extreme_among
 
-/* @sem Condition::Controls{player:$condition_control_subject, filter:@and($filter_nonlist_head, $modifier_extreme_among), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:@and($filter_nonlist_head, $modifier_extreme_among)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_extreme_an ::= condition_control_subject "an" filter_nonlist_head modifier_extreme_among
 
 /* @sem Condition::ObjectMatches{object:@remember_object($object_ref), filter:AnyOf(@unordered([$adjective_color, $adjective_color_2]))} */
@@ -3865,11 +3865,11 @@ condition_you_didnt_cast_from_zone ::= "you" "didn't" "cast" object_ref "from" "
 /* @sem Condition::Compare{left:CountObjects(Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
 no_linked_cards ::= "there" "are" "no" "cards" "exiled" "with" self_enchantment
 
-/* @sem Condition::Controls{player:DefendingPlayer, filter:$filter_phrase, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(DefendingPlayer)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 /* @prefer always */
 activation_defending_controls_one ::= "defending" "player" "controls" "a" filter_phrase
 
-/* @sem Condition::Not(Controls{player:DefendingPlayer, filter:AllOf([Supertype(Snow), $plural]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(DefendingPlayer)}, kind:Permanent, filter:AllOf([Supertype(Snow), $plural])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 activation_defending_controls_no_snow ::= "defending" "player" "controls" "no" "snow" plural
 
 /* The same property is compared for the event subject and the holder. */
@@ -4017,7 +4017,7 @@ condition_three_zones_qualified_threshold ::= "there" "are" value "or" "more" fi
 condition_controller_played_land_history ::= "you" past_controller_land_play past_land_count "this" "turn"
 
 /* Four separately controlled populations may overlap; each has its own test. */
-/* @sem Condition::AllOf([Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_2, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_3, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase_4, minimum:1}]) */
+/* @sem Condition::AllOf([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_2}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_3}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase_4}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
 condition_control_four ::= condition_control_subject ("a" | "an") filter_phrase "," ("a" | "an") filter_phrase "," ("a" | "an") filter_phrase "," "and" ("a" | "an") filter_phrase
 
 /* The referenced object is tested with its last known combat state. */
@@ -4106,14 +4106,14 @@ condition_history_filtered_threshold ::= condition_you history_filtered_action v
 condition_named_source_entered_this_turn ::= self_ref_named "entered" "this" "turn"
 
 /* The enclosing trigger proves that its subject is the ability holder. */
-/* @sem Condition::Not(Controls{player:AbilityController, filter:AllOf([Not(SameObject(EventSubject)), $filter_plural]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([Not(SameObject(EventSubject)), $filter_plural])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_no_other_shared ::= "you" "control" "no" "other" filter_plural
 
 /* @sem Condition::Window(FirstEndStep) */
 condition_first_end_step ::= "it's" "the" "first" "end" "step" "of" "the" "turn"
 
 /* The excluded object and controlled population are independent of the hand. */
-/* @sem Condition::Not(Controls{player:AbilityController, filter:@and($filter_plural, ObjectFilter::Not(SameObject($object_ref))), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:@and($filter_plural, ObjectFilter::Not(SameObject($object_ref)))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_none_except ::= "you" "control" "no" filter_plural "other" "than" object_ref
 
 /* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:Any}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
@@ -4164,7 +4164,7 @@ state_initiative ::= "the" "initiative"
 condition_control_chosen ::= chosen_player_ref "controls"
 
 /* The quantified player controls a matching permanent other than the source. */
-/* @sem Condition::Controls{player:Bound(0), filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), $filter_phrase), minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), $filter_phrase)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 bound_player_controls_another ::= "controls" "another" filter_phrase
 
 /* A threshold over the controller's graveyard, phrased with there are. */
@@ -4186,10 +4186,10 @@ counter_parity_value ::= companion_odd | companion_even
 /* A threshold over either of two card kinds in the controller's graveyard. */
 
 /* The controlled kind and the explicit name are independent filters. */
-/* @sem Condition::Not(Controls{player:AbilityController, filter:AllOf([$filter_phrase, Name($referenced_card_name)]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$filter_phrase, Name($referenced_card_name)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_no_named ::= "you" "don't" "control" "a" filter_phrase "named" referenced_card_name
 
-/* @sem Condition::Not(Controls{player:AbilityController, filter:AllOf([$filter_phrase, Name($referenced_card_name)]), minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:AllOf([$filter_phrase, Name($referenced_card_name)])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_no_named_an ::= "you" "don't" "control" "an" filter_phrase "named" referenced_card_name
 
 /* This population is scoped to an attack on the ability controller; only there
@@ -4239,7 +4239,7 @@ unpaid_cast_it ::= cast_it
 triggered_third_cast_without_mana ::= "whenever" event_cast_third "," "if" condition_cast_without_mana "," program_sentence
 
 /* The controlled object is compared with all permanents in the stated population. */
-/* @sem Condition::Controls{player:AbilityController, filter:Property{property:Power, test:NumberTest::Compare{comparison:Equal, value:Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, property:Power, aggregation:Maximum}}}, minimum:1} */
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:Property{property:Power, test:NumberTest::Compare{comparison:Equal, value:Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, property:Power, aggregation:Maximum}}}}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 condition_control_greatest_power_tied ::= "you" "control" "the" filter_phrase "with" "the" "greatest" "power" "or" "tied" "for" "the" "greatest" "power"
 
 /* The same filter counts on both sides of the comparison. */
@@ -4329,7 +4329,7 @@ condition_control_none_preferred ::= condition_control_none
 /* @sem $condition_control_not_a */
 condition_control_not_a_preferred ::= condition_control_not_a
 
-/* @sem Condition::Not(Controls{player:AbilityController, filter:$filter_phrase, minimum:1}) */
+/* @sem Condition::Not(Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(AbilityController)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
 condition_control_not_an ::= "you" "don't" "control" "an" filter_phrase
 
 /* @sem Condition::ObjectMatches{object:$condition_property_subject, filter:ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:Expr::@in_filter($value)}}} */
@@ -4438,7 +4438,7 @@ condition_put_counter_source ::= "you" "put" "a" "counter" "on" "this" "creature
 condition_graveyard_more_than_library ::= "there" "are" "more" "cards" "in" "your" "graveyard" "than" "your" "library"
 
 /* Either population may satisfy the same player’s control test. */
-/* @sem Condition::AnyOf(@unordered([Controls{player:$condition_control_subject, filter:$filter_type_prefix, minimum:1}, Controls{player:$condition_control_subject, filter:$filter_phrase, minimum:1}])) */
+/* @sem Condition::AnyOf(@unordered([Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_type_prefix}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One($condition_control_subject)}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}])) */
 condition_control_an_or_a ::= condition_control_subject "an" filter_type_prefix "or" "a" filter_phrase
 
 /* @sem Condition::Compare{left:EventHistory{event:Object{event:Attacks, objects:AllOf([$subtype, ControlledBy(One(AbilityController))])}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */

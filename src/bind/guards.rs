@@ -1,5 +1,6 @@
 //! Semantic refusals independent of presentation and reference assignment.
 use super::{ability_kind, symbol_name};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 /// Rule 603.4: ordinary and reflexive `When X, if Y, Z` check Y as part
@@ -352,7 +353,7 @@ pub(super) fn damage_after_unpaid_sacrifice(value: &Value) -> bool {
         let before = node!({"kind":"Query","args":{"objects":{"kind":"Transition",
             "args":{"result":result,"phase":"Before"}},"index":0}});
         sacrifice["args"]["operation"]["kind"] == "Sacrifice"
-            && damage["args"]["operation"]["kind"] == "DealDamage"
+            && single_damage(&damage["args"]["operation"])
             && contains(&damage["args"]["operation"]["args"]["amount"], &before)
     };
     match value {

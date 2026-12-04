@@ -162,9 +162,37 @@ cards are still exiled. A last-matching linked exile reference filters the
 incarnations still in exile before applying the exile order. It can therefore
 read an earlier matching card after a newer exile.
 
-A selective mana replacement modifies the units of the named type within one
-pending production event. It retains other units, quantities and applicable
-spending restrictions.
+A mana replacement selects all units, colored units, or one concrete type in
+one pending production event. An output production is evaluated per selected
+unit. A color substitution retains the selected units' quantities and
+applicable spending restrictions. Both forms retain the other units.
+
+`PlayCards` uses the same terms for ordinary and qualified instructions to
+play during resolution. A continuing `PlayPermission` keeps its origin zones,
+optional terms, cast effects and counter payment on one permission instance.
+Its cast effects apply only to casts through that instance.
+
+A control condition counts matching permanents in a battlefield query scoped
+to the named controller, then compares that count to its threshold. The
+controller is resolved before the query binds its candidate. Plain keyword
+grants use `GrantKeyword`. Conditional, decorated and other granted abilities
+retain their own ability nodes.
+
+Literal subtype additions and removals operate on subtype identities, and
+replacement records the affected domain, including creature types. Clearing a
+subtype domain is an explicit edit. A chosen land type is resolved from its own
+operand. The all-creature-types change uses the rules' creature-type universe.
+Copy exceptions share the literal subtype edit and apply it to copiable values.
+
+One base characteristic change can set power, toughness, or both. Omitted
+operands leave that characteristic alone. One damage operation from a source
+has a required first recipient group and amount, and may have additional
+groups in the same simultaneous event. Each group keeps its own amount,
+recipients and optional damage rider. A pending damage change can prevent
+all damage, up to an amount, or all but an amount. Canceling an event does
+not count as prevention. A redirect changes the recipients of all or up to
+a stated amount of pending damage. That cap applies per event, independently
+of the replacement effect’s total budget.
 
 Gift spell text specializes one bound spell into promised and unpromised
 resolution branches, each with its own target announcement. The gift recipient

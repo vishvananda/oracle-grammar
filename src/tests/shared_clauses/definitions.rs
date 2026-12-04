@@ -50,7 +50,7 @@ fn granted_definitions_keep_creator_and_holder_distinct() {
         );
         assert_eq!(
             static_["changes"],
-            node!([{"kind":"SetPower","args":{"kind":"Constant","args":7}}])
+            node!([{"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":7},"toughness":null}}])
         );
         printed_types(&frame, &["Instant"]);
     }
@@ -74,12 +74,12 @@ fn edited_definition_prints_new_amount_and_player() {
     let mut frame = parsed(
         "This creature's power is equal to the number of cards in the chosen player's hand.",
     );
-    let count = &mut frame[0]["args"]["changes"][0]["args"];
+    let count = &mut frame[0]["args"]["changes"][0]["args"]["power"];
     count["args"]["args"]["scope"]["Players"]["players"] =
         node!({"kind":"One","args":{"kind":"AbilityController"}});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("your hand"), "{text}");
-    frame[0]["args"]["changes"][0]["args"] = node!({"kind":"Constant","args":9});
+    frame[0]["args"]["changes"][0]["args"]["power"] = node!({"kind":"Constant","args":9});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("nine") || text.contains('9'), "{text}");
     assert!(!text.contains("chosen player"), "{text}");
@@ -113,11 +113,9 @@ fn entry_subtypes_are_applied_on_arrival_and_becomes_is_later() {
 #[test]
 fn colors_and_types_that_a_moved_creature_is_join_its_arrival() {
     let black = node!({"kind":"Colors","args":{"mode":"Add","colors":["Black"]}});
-    let zombie =
-        node!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Zombie"]}}});
+    let zombie = node!({"kind":"Subtypes","args":{"Add":["Zombie"]}});
     let set_black = node!({"kind":"Colors","args":{"mode":"Set","colors":["Black"]}});
-    let nightmare =
-        node!({"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Nightmare"]}}});
+    let nightmare = node!({"kind":"Subtypes","args":{"Add":["Nightmare"]}});
     for (text, changes) in [
         (
             "Return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types.",
@@ -151,10 +149,7 @@ fn every_creature_type_defines_only_its_own_holder() {
     let frame = parsed("This creature is every creature type.");
     let static_ = definition(&frame);
     assert!(static_["kind"].get("CharacteristicDefining").is_some());
-    assert_eq!(
-        static_["changes"],
-        node!([{"kind":"CreatureTypes","args":{"mode":"Set","types":"All"}}])
-    );
+    assert_eq!(static_["changes"], node!([{"kind":"AllCreatureTypes"}]));
     printed(&frame);
     let frame = parsed("Equipped creature is every creature type.");
     assert_eq!(definition(&frame)["kind"], "Ordinary");

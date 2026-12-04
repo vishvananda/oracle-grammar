@@ -1,5 +1,6 @@
 //! A bare recipient possessive can name a different explicitly written dealer.
 use super::{Found, Scope, Step, filters, references};
+use crate::model::semantics::single_damage;
 use crate::model::value::Value;
 
 pub(super) fn bind(
@@ -62,7 +63,7 @@ pub(super) fn possessive_amount(root: &Value, path: &[Step]) -> Result<Option<Va
         }
         .ok_or("damage possessive amount path")?;
     }
-    if value["kind"] != "DealDamage"
+    if !single_damage(value)
         || super::symbol_name(&value["args"]["amount"]) != Some("recipient_value")
         || super::symbol_name(&value["args"]["amount"]["args"][1]) != Some("its_stat")
     {
@@ -89,10 +90,7 @@ fn explicit_source(root: &Value, path: &[Step]) -> Result<Option<Value>, String>
     let mut value = root;
     let mut dealer = None;
     for (index, step) in path.iter().enumerate() {
-        if matches!(
-            value["kind"].as_str(),
-            Some("DealDamage" | "DealDamageParts")
-        ) {
+        if value["kind"] == "DealDamage" && value["args"]["rider"].is_null() {
             dealer = None;
             if matches!(path.get(index), Some(Step::Key(k)) if k == "args")
                 && matches!(path.get(index + 1), Some(Step::Key(k)) if k == "recipients" || k == "parts")
@@ -145,7 +143,7 @@ mod tests {
                 Some(node!({"kind":"GrantingObject"})),
             ),
         ] {
-            let root = node!({"kind":"DealDamage","args":{"source":source,"recipients":{}}});
+            let root = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":source,"recipients":{}}});
             assert_eq!(
                 explicit_source(&root, &path("recipients")).unwrap(),
                 expected
@@ -155,8 +153,10 @@ mod tests {
 
     #[test]
     fn unrelated_fields_and_nested_ordinary_damage_do_not_inherit_the_outer_source() {
-        let root = node!({"kind":"DealDamage","args":{"source":{"kind":"GrantingObject"},
+        let root = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"kind":"GrantingObject"},
             "amount":{},"recipients":{"kind":"DealDamage","args":{
+                "rider":null,
+                "additional":[],
                 "source":{"kind":"Source"},"recipients":{}}}}});
         assert_eq!(explicit_source(&root, &path("amount")).unwrap(), None);
         let mut nested = path("recipients");
@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn trailing_literal_stats_follow_the_dealer_when_the_recipient_is_its_controller() {
         let source = node!({"kind":"AttachedTo","args":{"kind":"Source"}});
-        let mut root = node!({"kind":"DealDamage","args":{"source":source,"recipients":{
+        let mut root = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":source,"recipients":{
             "kind":"Players","args":{"kind":"One","args":{"kind":"ControllerOf","args":source}}},
             "amount":{"$sym":"recipient_value","args":[{}, {"$sym":"its_stat","args":[{
                 "kind":"ObjectProperty","args":{"object":{"$sym":"it","args":[]},

@@ -62,8 +62,7 @@ mod tests {
 
     #[test]
     fn entry_characteristics_join_only_a_battlefield_arrival() {
-        let nightmare = node!([{"kind":"CreatureTypes","args":{"mode":"Add",
-            "types":{"Listed":["Nightmare"]}}}]);
+        let nightmare = node!([{"kind":"Subtypes","args":{"Add":["Nightmare"]}}]);
         let entered = changes(&moved(node!([])), &nightmare).unwrap();
         assert_eq!(entered, moved(node!([{"Changes": nightmare.clone()}])));
         assert!(changes(&entered, &nightmare).is_err());

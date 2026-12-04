@@ -31,9 +31,7 @@ pub fn category(wire: &str) -> &'static str {
         | "RevealUntil" | "RevealUntilGroup" | "RevealFromHand" | "RevealChoices" | "Shuffle"
         | "ReorderLibrary" | "Search" | "Seek" | "PickFromHand" => "Cards & libraries",
         "DealDamage"
-        | "DealDamageParts"
         | "DealDamageFromEach"
-        | "DealDamageWith"
         | "GainLife"
         | "LoseLife"
         | "SetLifeTotal"
@@ -86,7 +84,6 @@ pub fn category(wire: &str) -> &'static str {
         | "PayAnyAmount"
         | "PayRepeatedly"
         | "PlayCards"
-        | "PlayWith"
         | "CopyOnStack"
         | "Retarget"
         | "RetargetEach"

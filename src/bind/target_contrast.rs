@@ -1,6 +1,7 @@
 //! Lexical target contrasts preserve all existing fallback-role processing.
 use super::{Step, at_path, symbol_name};
 use crate::model::ir::{Count, Expr, ObjectRef, TargetSpec};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 use std::cell::Cell;
 fn spend(b: &Cell<usize>) -> bool {
@@ -491,7 +492,7 @@ fn anchor(root: &Value, path: &[Step], domain: &Value, budget: &Cell<usize>) -> 
     let op = at(root, &p)?;
     let base = p.len();
     let candidate = match op["kind"].as_str()? {
-        "DealDamage" if field(path, base, "recipients") => {
+        "DealDamage" if single_damage(op) && field(path, base, "recipients") => {
             if let Some(t) = target(&op["args"]["source"], owner, domain, budget) {
                 return Some(t);
             }
@@ -756,7 +757,7 @@ mod tests {
                 continue;
             }
             if let Some(frame) = c.get("obsolete_source") {
-                let spell = frame[0].clone();
+                let spell = crate::test_support::fixture_abilities(frame)[0].clone();
                 let site = source_site(&spell, &mut Vec::new()).expect("source contrast control");
                 assert!(
                     crate::model::value::from_value::<crate::model::ir::Ability>(&spell).is_ok()

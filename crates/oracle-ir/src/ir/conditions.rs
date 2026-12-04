@@ -36,11 +36,6 @@ pub enum Condition {
         object: ObjectRef,
         filter: ObjectFilter,
     },
-    Controls {
-        player: PlayerRef,
-        filter: ObjectFilter,
-        minimum: u32,
-    },
     Compare {
         left: Expr,
         test: NumberTest,

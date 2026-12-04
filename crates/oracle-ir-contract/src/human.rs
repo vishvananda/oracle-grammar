@@ -3,6 +3,7 @@
 mod codec;
 pub mod defaults;
 pub mod document;
+mod legacy_variants;
 mod movement;
 pub mod names;
 mod syntax;

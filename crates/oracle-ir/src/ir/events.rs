@@ -205,28 +205,26 @@ pub enum EventChange {
         amount: Expr,
     },
     SetController(PlayerRef),
-    PreventDamage,
-    /// Prevents up to this much of the pending damage.
-    PreventSomeDamage(Expr),
-    /// Prevents all but this much of the pending damage.
-    PreventAllButDamage(Expr),
+    PreventDamage(DamagePrevention),
     /// The event does not happen. Unlike `PreventDamage` this is not prevention,
     /// so it applies to damage that can't be prevented.
     Cancel,
     /// The event's amount: damage, counters, life or mana.
     SetAmount(Expr),
-    RedirectDamage(Recipients),
-    /// Only this much of the damage goes there, as "the next 1 damage".
-    RedirectSomeDamage(Expr, Recipients),
+    RedirectDamage {
+        recipients: Recipients,
+        amount: DamageRedirectAmount,
+    },
     SetDestination(Destination),
     /// How the entering object enters.
     Entry(BattlefieldState),
     AddMana(ManaProduction),
-    /// Each mana produced is replaced, so an amount here is per mana: a land
-    /// that makes two still makes two.
-    ReplaceMana(ManaProduction),
-    /// Only colored mana is replaced; colorless mana is produced as it was.
-    ReplaceColoredMana(ManaProduction),
+    /// Modify the matching units within one pending mana-production event.
+    /// The source and all unselected units remain as proposed.
+    ReplaceMana {
+        units: ManaUnitFilter,
+        replacement: ManaUnitReplacement,
+    },
     /// `copies` of the tokens the event would create, then `tokens` besides.
     ReplaceTokens {
         copies: u32,
@@ -279,13 +277,37 @@ pub enum EventChange {
         actor: PlayerRef,
         action: PhysicalAction,
     },
-    /// Change the matching units already present in the pending production
-    /// event. Preserve the quantity, source, other mana types and applicable
-    /// restrictions. This is one modification to the original event (CR 614.5).
-    ReplaceManaColor {
-        from: ManaColor,
-        to: ManaColor,
-    },
+}
+
+/// How much of each applicable pending damage event is prevented.
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum DamagePrevention {
+    All,
+    UpTo(Expr),
+    AllBut(Expr),
+}
+
+/// The portion of one pending damage event that changes recipients.
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum DamageRedirectAmount {
+    All,
+    /// Redirect this much, limited to the pending damage.
+    UpTo(Expr),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum ManaUnitFilter {
+    All,
+    Colored,
+    Color(ManaColor),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum ManaUnitReplacement {
+    /// The amount in this production is per matched unit.
+    Production(ManaProduction),
+    /// Change the type while preserving amount and applicable restrictions.
+    Color(ManaColor),
 }
 
 /// Eligibility gates for a scheduled trigger, relative to its creation.

@@ -25,7 +25,8 @@ fn dimensions(change: &Value) -> Option<u8> {
         Some(LOSE_GAME)
     } else if rule["Prohibit"] == "WinGame" {
         Some(WIN_GAME)
-    } else if permission["origins"] == node!(["Exile"])
+    } else if super::play_permissions::plain(permission)
+        && permission["origins"] == node!(["Exile"])
         && permission["action"] == "Either"
         && permission["filter"] == node!({"kind":"Any"})
         && permission["cards"]["kind"] == "Transition"

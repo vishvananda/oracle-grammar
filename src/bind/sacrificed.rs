@@ -3,6 +3,7 @@ use super::{Scope, Step, at_path, selections, transitions};
 use crate::model::ir::{
     Cost, CostObjectView, CostPart, ObjectPhase, ObjectRef, ObjectSet, PaymentRef, ResultId,
 };
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 #[derive(Clone)]
@@ -129,7 +130,7 @@ pub(super) fn reference(
             }
             .ok_or("sacrifice actor path")?;
         }
-        if parent["kind"] == "DealDamage" {
+        if single_damage(parent) {
             let result = transitions::effect_result(root, path)?;
             if let Some(info) = &mut scope.sacrificed_result {
                 info.explicit_actor = Some((result, reference.clone()));
@@ -292,7 +293,7 @@ fn damage_source_position(root: &Value, path: &[Step]) -> bool {
         };
         parent = child;
     }
-    parent["kind"] == "DealDamage"
+    single_damage(parent)
 }
 
 fn paid_damage_property_source(root: &Value, path: &[Step]) -> Option<Value> {
@@ -300,7 +301,7 @@ fn paid_damage_property_source(root: &Value, path: &[Step]) -> Option<Value> {
     let mut dealer = None;
     let mut property = false;
     for step in path {
-        if parent["kind"] == "DealDamage" {
+        if single_damage(parent) {
             let source = &parent["args"]["source"];
             let paid = &source["args"]["objects"];
             if source["kind"] == "Query"

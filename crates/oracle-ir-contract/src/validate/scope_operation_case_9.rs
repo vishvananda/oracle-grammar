@@ -65,15 +65,17 @@ impl<'a> Scope<'a> {
                         }
                         Ok(())
                     }
-                    EventChange::PreventDamage
+                    EventChange::PreventDamage(DamagePrevention::All)
                     | EventChange::Cancel
                     | EventChange::SetDestination(_) => Ok(()),
-                    EventChange::PreventSomeDamage(amount)
-                    | EventChange::PreventAllButDamage(amount)
+                    EventChange::PreventDamage(
+                        DamagePrevention::UpTo(amount) | DamagePrevention::AllBut(amount),
+                    )
                     | EventChange::SetAmount(amount) => self.count(&Count::Exactly(amount.clone())),
-                    EventChange::RedirectDamage(recipients) => self.recipients(recipients),
-                    EventChange::RedirectSomeDamage(amount, recipients) => {
-                        self.expr(amount)?;
+                    EventChange::RedirectDamage { recipients, amount } => {
+                        if let DamageRedirectAmount::UpTo(amount) = amount {
+                            self.expr(amount)?;
+                        }
                         self.recipients(recipients)
                     }
                     EventChange::Entry(state) => self.entry(&BattlefieldArrival {
@@ -83,11 +85,11 @@ impl<'a> Scope<'a> {
                     EventChange::PhysicalEntry { actor, action } => {
                         self.physical_entry(actor, action)
                     }
-                    EventChange::AddMana(mana)
-                    | EventChange::ReplaceMana(mana)
-                    | EventChange::ReplaceColoredMana(mana) => self.mana(mana),
+                    EventChange::AddMana(mana) => self.mana(mana),
+                    EventChange::ReplaceMana { units, replacement } => {
+                        self.replace_mana_units(units, replacement)
+                    }
                     EventChange::ReplaceManaChoices(options) => self.grouped_mana(options),
-                    EventChange::ReplaceManaColor { from, to } => self.replace_mana_color(from, to),
                     EventChange::RollExtraDie(DiceIgnore::Lowest) => Ok(()),
                     EventChange::RollExtraDie(DiceIgnore::ChosenBy(player)) => self.player(player),
                     EventChange::Then(body) => {
@@ -407,37 +409,14 @@ impl<'a> Scope<'a> {
                 source,
                 recipients,
                 amount,
+                rider,
+                additional,
                 ..
             } => {
                 self.object(source)?;
-                self.recipients(recipients)?;
-                self.expr(amount)
-            }
-            Operation::DealDamageWith {
-                source,
-                recipients,
-                amount,
-                rider,
-            } => {
-                self.object(source)?;
-                self.recipients(recipients)?;
-                self.expr(amount)?;
-                match rider {
-                    DamageRider::DividedEvenly(_) => Ok(()),
-                    DamageRider::ExcessTo(_) if matches!(recipients, Recipients::Players(_)) => {
-                        Err("a player has no lethal damage to exceed".into())
-                    }
-                    DamageRider::ExcessTo(player) | DamageRider::DividedBy(player) => {
-                        self.player(player)
-                    }
-                    DamageRider::Prevented(prevented) => self.expr(prevented),
-                }
-            }
-            Operation::DealDamageParts { source, parts, .. } => {
-                self.object(source)?;
-                for part in parts {
-                    self.recipients(&part.recipients)?;
-                    self.expr(&part.amount)?;
+                self.damage_part(recipients, amount, rider.as_ref())?;
+                for part in additional {
+                    self.damage_part(&part.recipients, &part.amount, part.rider.as_ref())?;
                 }
                 Ok(())
             }
@@ -683,6 +662,26 @@ impl<'a> Scope<'a> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn damage_part(
+        &self,
+        recipients: &Recipients,
+        amount: &Expr,
+        rider: Option<&DamageRider>,
+    ) -> Result {
+        self.recipients(recipients)?;
+        self.expr(amount)?;
+        match rider {
+            None | Some(DamageRider::DividedEvenly(_)) => Ok(()),
+            Some(DamageRider::ExcessTo(_)) if matches!(recipients, Recipients::Players(_)) => {
+                Err("a player has no lethal damage to exceed".into())
+            }
+            Some(DamageRider::ExcessTo(player) | DamageRider::DividedBy(player)) => {
+                self.player(player)
+            }
+            Some(DamageRider::Prevented(prevented)) => self.expr(prevented),
         }
     }
 }

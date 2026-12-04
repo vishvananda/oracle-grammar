@@ -486,13 +486,15 @@ fn independent_followup(items: &[Value]) -> bool {
         && next["kind"] == "CreateContinuousEffect"
         && args["duration"] == "EndOfTurn"
         && args["evaluation"] == "Snapshot"
-        && args["changes"].as_array().is_some_and(|changes|
-            matches!(changes.as_slice(), [change] if change["kind"] == "SetBasePowerToughness"))
+        && args["changes"].as_array().is_some_and(
+            |changes| matches!(changes.as_slice(), [change] if super::sets_both_base_stats(change)),
+        )
         && objects["kind"] == "Zone"
         && zone["scope"]["Shared"] == "Battlefield"
         && filter["kind"] == "AllOf"
-        && filter["args"].as_array().is_some_and(|parts|
-            parts.contains(&node!({"kind":"Modified"})))
+        && filter["args"]
+            .as_array()
+            .is_some_and(|parts| parts.contains(&node!({"kind":"Modified"})))
 }
 
 /// A bare optional prefix cannot absorb the later card-selection sentence.

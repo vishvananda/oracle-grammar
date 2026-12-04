@@ -265,8 +265,11 @@ fn same_property_any_of_filters_merge_into_property_number_test_any_of() {
                                     }
                                 },
                                 "count": {"Exactly": {"kind": "Constant", "args": 1}},
-                                "cost": "Free",
-                                "into_exile": false
+                                "group": null,
+                                "terms": crate::value::to_value(crate::ir::PlayTerms {
+                                    cost: crate::ir::PlayCost::Free,
+                                    ..crate::ir::PlayTerms::default()
+                                }).unwrap()
                             }
                         }
                     }

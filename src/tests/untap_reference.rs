@@ -32,8 +32,9 @@ fn reported_next_untap_cases_and_controller_controls_keep_their_exact_meanings()
     for case in fixtures["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let text = case["text"].as_str().unwrap();
-        validate_abilities(&case["expected"]).unwrap();
-        let expected = canonical_abilities(&case["expected"]).unwrap();
+        let fixture = crate::test_support::fixture_abilities(&case["expected"]);
+        validate_abilities(&fixture).unwrap();
+        let expected = canonical_abilities(&fixture).unwrap();
         let readings = engine().parse(name, text).unwrap().readings;
         assert_eq!(
             readings.len() as u64,

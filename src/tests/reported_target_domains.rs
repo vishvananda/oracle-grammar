@@ -100,10 +100,12 @@ fn duplicant_reads_one_latest_linked_creature_for_all_three_characteristics() {
 
 #[test]
 fn quarum_trench_gnomes_replaces_only_the_matching_mana_type() {
+    let name = "Quarum Trench Gnomes";
+    let context = characteristics(CardType::Creature);
     let reading = exact(
-        "Quarum Trench Gnomes",
+        name,
         "{T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana. (This effect lasts indefinitely.)",
-        &characteristics(CardType::Creature),
+        &context,
     );
     let replacement = tagged(&reading.abilities, "CreateReplacement").unwrap();
     assert_eq!(replacement["event"]["ProduceColor"]["color"], "White");
@@ -112,7 +114,18 @@ fn quarum_trench_gnomes_replaces_only_the_matching_mana_type() {
     let edit = tagged(&instructions[0], "ModifyEvent").unwrap();
     assert_eq!(
         edit["change"],
-        node!({"ReplaceManaColor":{"from":"White","to":"Colorless"}})
+        node!({"ReplaceMana":{"units":{"Color":"White"},"replacement":{"Color":"Colorless"}}})
+    );
+    let mut edited = reading.clone();
+    let path = "/0/args/ability/args/body/instructions/0/args/operation/args/body/instructions/0/args/operation/args/change/ReplaceMana/replacement/Color";
+    *edited.abilities.pointer_mut(path).unwrap() = node!("Blue");
+    let printed = engine()
+        .print_card_keyed(name, &edited, &context, &[])
+        .unwrap()
+        .unwrap();
+    assert!(
+        printed.contains("blue mana instead of white mana"),
+        "{printed}"
     );
 }
 

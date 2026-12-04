@@ -880,16 +880,18 @@ fn validate_ability_in_case_3(
                 if changes.iter().any(|c| {
                     !matches!(
                         c,
-                        Change::SetPower(_)
-                            | Change::SetToughness(_)
-                            | Change::SetBasePowerToughness { .. }
+                        Change::SetBasePowerToughness { .. }
                             | Change::Colors { .. }
                             | Change::ChosenColor { .. }
                             | Change::ChosenType { .. }
-                            | Change::CreatureTypes { .. }
+                            | Change::AllCreatureTypes
+                            | Change::Subtypes(SubtypeEdit::Replace(SubtypeReplacement::Creature(
+                                _
+                            )))
                             | Change::LandTypes { .. }
                             | Change::Primitive { .. }
-                    )
+                    ) && !matches!(c, Change::Subtypes(SubtypeEdit::Add(types))
+                        if types.iter().all(crate::subtype::is_creature_subtype))
                 }) {
                     return Err("characteristic definition may define only color, subtypes, power, or toughness".into());
                 }
@@ -899,13 +901,9 @@ fn validate_ability_in_case_3(
                         Keyword::Devoid => {
                             matches!(changes.as_slice(),[Change::Colors {mode:ChangeMode::Set,colors}] if colors.is_empty())
                         }
-                        Keyword::Changeling => matches!(
-                            changes.as_slice(),
-                            [Change::CreatureTypes {
-                                mode: ChangeMode::Set,
-                                types: CreatureTypeSet::All
-                            }]
-                        ),
+                        Keyword::Changeling => {
+                            matches!(changes.as_slice(), [Change::AllCreatureTypes])
+                        }
                         _ => false,
                     };
                     if !valid {

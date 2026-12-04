@@ -26,6 +26,10 @@ pub enum PlayerRule {
         origins: CardPlayOrigins,
         action: CardPlayAction,
         filter: ObjectFilter,
+        terms: Option<Box<PlayTerms>>,
+        /// Effects of casts made through this exact instance.
+        cast_effects: Option<Vec<PermissionCastEffect>>,
+        counter_payment: Option<Box<CounterPlayPayment>>,
     },
     Prohibit(PlayerAction),
     /// Count actions actually performed this turn, including before the rule
@@ -64,11 +68,6 @@ pub enum PlayerRule {
     /// Player abilities, as distinct from prohibitions or abilities granted
     /// to objects. Their ordinary targeting definitions apply to the player.
     GrantKeyword(PlayerKeyword),
-    /// A `PlayPermission` under terms the plain form lacks.
-    PlayPermissionWith {
-        permission: Box<PlayerRule>,
-        terms: PlayTerms,
-    },
     /// Spells get abilities as they are cast. `nth_each_turn` says which one.
     SpellsHaveAbilities {
         spells: ObjectFilter,
@@ -216,13 +215,6 @@ pub enum PlayerRule {
         component: ManaPaymentComponent,
         uses: u32,
     },
-    /// A permission with effects tied to casts made through this instance.
-    /// The underlying rule must be a CastSpell play permission.
-    PlayPermissionWithCastEffects {
-        permission: Box<PlayerRule>,
-        terms: PlayTerms,
-        effects: Vec<PermissionCastEffect>,
-    },
     /// The affected player may spend this resource only on that player's turn.
     PrintedResourceOwnTurnOnly {
         resource: PrintedResource,
@@ -233,20 +225,17 @@ pub enum PlayerRule {
         spells: ObjectFilter,
         prompt: CastPrompt,
     },
-    /// The enclosed cast permission may use counters as a payment source.
-    /// The eligible cards, ordinary timing and own-turn restriction remain on
-    /// the permission. One removed counter contributes one mana-equivalent
-    /// unit in the specified colors, not an actual mana-production event.
-    /// A None policy field records an unresolved source-text question and is
-    /// not permission to silently choose either answer.
-    PlayPermissionWithCounterPayment {
-        permission: Box<PlayerRule>,
-        sources: ObjectSet,
-        counter: crate::counter::CounterKind,
-        spend_as: SpendAs,
-        minimum_counter_use: Option<u32>,
-        ordinary_mana_may_supplement: Option<bool>,
-    },
+}
+
+/// One removed counter contributes one mana-equivalent unit without producing
+/// mana. A null policy field records an unresolved source-text question.
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub struct CounterPlayPayment {
+    pub sources: ObjectSet,
+    pub counter: crate::counter::CounterKind,
+    pub spend_as: SpendAs,
+    pub minimum_counter_use: Option<u32>,
+    pub ordinary_mana_may_supplement: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

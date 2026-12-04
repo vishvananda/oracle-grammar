@@ -284,7 +284,12 @@ impl Conversion {
             }
             ("SetCardtypes", list) => CopyException::SetCardTypes(words(list, "CardType")?),
             ("AddCreatureTypes" | "AddCreatureType", list) => {
-                CopyException::AddCreatureTypes(words(list, "CreatureType")?)
+                CopyException::Subtypes(SubtypeEdit::Add(
+                    words::<crate::mtg_types::CreatureType>(list, "CreatureType")?
+                        .iter()
+                        .map(crate::subtype::creature_type)
+                        .collect(),
+                ))
             }
             ("SetCreatureTypes", list) => CopyException::SetTypes {
                 card_types: vec![crate::mtg_types::CardType::Creature],
@@ -293,13 +298,21 @@ impl Conversion {
                     .map(crate::subtype::creature_type)
                     .collect(),
             },
-            ("AddArtifactTypes", list) => {
-                CopyException::AddArtifactTypes(words(list, "ArtifactType")?)
-            }
-            ("SetArtifactTypes", list) => {
-                CopyException::SetArtifactTypes(words(list, "ArtifactType")?)
-            }
-            ("AddLandTypes", list) => CopyException::AddLandTypes(words(list, "LandType")?),
+            ("AddArtifactTypes", list) => CopyException::Subtypes(SubtypeEdit::Add(
+                words::<crate::mtg_types::ArtifactType>(list, "ArtifactType")?
+                    .iter()
+                    .map(crate::subtype::artifact_type)
+                    .collect(),
+            )),
+            ("SetArtifactTypes", list) => CopyException::Subtypes(SubtypeEdit::Replace(
+                SubtypeReplacement::Artifact(words(list, "ArtifactType")?),
+            )),
+            ("AddLandTypes", list) => CopyException::Subtypes(SubtypeEdit::Add(
+                words::<crate::mtg_types::LandType>(list, "LandType")?
+                    .iter()
+                    .map(crate::subtype::land_type)
+                    .collect(),
+            )),
             ("MergeTypeline", []) => CopyException::MergeTypeline,
             ("SetColor" | "AddColor", [color]) => CopyException::Colors {
                 mode: if form == "SetColor" {

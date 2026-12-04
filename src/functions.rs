@@ -318,6 +318,13 @@ pub(crate) fn substituted(mut body: Value, value: &Value) -> Value {
     body
 }
 
+pub(crate) fn sets_both_base_stats(change: &Value) -> bool {
+    let args = &change["args"];
+    change["kind"] == "SetBasePowerToughness"
+        && !args["power"].is_null()
+        && !args["toughness"].is_null()
+}
+
 /// The typed `Expr` operands of one node that a `where X is` clause can name.
 /// Each position is one the IR types as `Expr`; arbitrary numeric fields and
 /// source or affected metadata are not where-clause values.
@@ -328,6 +335,9 @@ fn expr_slots(node: &Value) -> Vec<&Value> {
         // `-X/-X`: X names the amount under the minus sign, never a negative.
         Some("Pump" | "SetBasePowerToughness") => {
             for key in ["power", "toughness"] {
+                if args[key].is_null() {
+                    continue;
+                }
                 slots.push(match &args[key] {
                     negated
                         if negated["kind"] == "Multiply"

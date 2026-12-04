@@ -50,7 +50,7 @@ pub(super) fn global_host(ability: &Value, attachment: Attachment) -> bool {
             .any(|subtype| named_enchanted_set(&operands["affected"]["Objects"], subtype))
         && operands["changes"].as_array().is_some_and(|changes| {
             changes.len() <= 8
-                && changes.iter().any(|c| c["kind"] == "SetBasePowerToughness")
+                && changes.iter().any(crate::functions::sets_both_base_stats)
                 && changes
                     .iter()
                     .any(|c| c["kind"] == "AddCardType" && c["args"] == "Creature")

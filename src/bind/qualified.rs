@@ -156,10 +156,12 @@ pub(super) fn created(
         // The single additive exception describes each newly created copy,
         // even when the printed information of the copied card is unknown.
         if let Some([change]) = copy["exceptions"].as_array().map(Vec::as_slice)
-            && change["kind"] == "AddCreatureTypes"
+            && change["kind"] == "Subtypes"
+            && let Some(types) = change["args"]["Add"].as_array()
+            && types.iter().all(crate::model::subtype::creature_subtype)
         {
-            let added: Vec<SubType> =
-                crate::model::value::from_value(&change["args"]).map_err(|e| e.to_string())?;
+            let added: Vec<SubType> = crate::model::value::from_value(&change["args"]["Add"])
+                .map_err(|e| e.to_string())?;
             entry.subtypes.extend(added);
         }
     }

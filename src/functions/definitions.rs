@@ -12,8 +12,8 @@ fn definable(changes: &Value) -> bool {
             && items.iter().all(|c| {
                 matches!(
                     c["kind"].as_str(),
-                    Some("SetPower" | "SetToughness" | "SetBasePowerToughness" | "CreatureTypes")
-                )
+                    Some("SetBasePowerToughness" | "AllCreatureTypes")
+                ) || super::continuous::listed_creature_types(c).is_some()
             })
     })
 }
@@ -145,7 +145,7 @@ mod tests {
     fn definition(object: &str) -> Value {
         let value = node!({"kind":"Static","args":{"kind":"Ordinary",
             "affected":{"Objects":{"kind":"One","args":{"kind":object}}},
-            "changes":[{"kind":"SetPower","args":{"kind":"Constant","args":7}}]}});
+            "changes":[{"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":7},"toughness":null}}]}});
         mark("defining_static", &value).unwrap()
     }
 
@@ -172,7 +172,7 @@ mod tests {
                     .is_some(),
                 intrinsic
             );
-            assert_eq!(value["args"]["changes"][0]["args"]["args"], 7);
+            assert_eq!(value["args"]["changes"][0]["args"]["power"]["args"], 7);
             assert!(value.get(MARK).is_none());
         }
     }

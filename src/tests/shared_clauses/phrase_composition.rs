@@ -79,7 +79,7 @@ fn attachment_conditions_print_their_own_color_supertype_and_bonus() {
 fn host_characteristics_print_new_subtype_and_both_base_stats() {
     let mut frame = expected("Retro-Mutation");
     let changes = &mut frame[2]["args"]["changes"];
-    changes[0]["args"]["types"]["Listed"] = node!(["Frog"]);
+    changes[0]["args"]["Replace"]["Creature"] = node!(["Frog"]);
     changes[1]["args"]["power"] = node!({"kind":"Constant","args":2});
     changes[1]["args"]["toughness"] = node!({"kind":"Constant","args":3});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();

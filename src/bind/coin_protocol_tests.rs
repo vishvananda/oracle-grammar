@@ -12,7 +12,8 @@ fn original_coin_text_retains_physical_outcomes_and_scoped_native_protocols() {
     for case in cases["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let text = case["text"].as_str().unwrap();
-        let expected = canonical_abilities(&case["expected"]).unwrap();
+        let expected = crate::test_support::fixture_abilities(&case["expected"]);
+        let expected = canonical_abilities(&expected).unwrap();
         let parsed = engine()
             .parse(name, text)
             .unwrap_or_else(|why| panic!("{name}: {why:?}"));

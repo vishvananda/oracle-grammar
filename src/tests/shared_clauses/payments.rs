@@ -36,7 +36,7 @@ fn an_alternative_cost_may_hold_only_while_a_condition_does() {
                  control a Swamp.";
     let reading = compositional(before);
     assert_eq!(
-        reading[0]["args"]["If"]["condition"]["args"]["filter"],
+        reading[0]["args"]["If"]["condition"]["args"]["left"]["args"]["args"]["filter"],
         node!({"kind":"Subtype","args":"Swamp"})
     );
     assert_eq!(compositional(after), reading);

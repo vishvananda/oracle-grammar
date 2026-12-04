@@ -222,7 +222,8 @@ fn fixed_mana_keeps_unproved_deep_productions_and_enclosing_abilities() {
     let mut enclosing = looped(direct(), 17, 42);
     // A descendant Ability introduces a separate ID scope, even when its body
     // does not happen to use the enclosing receipt in this particular value.
-    let grant = node!([{"kind":"GrantAbility","args":{"kind":"Keyword","args":{"kind":"Flying"}}}]);
+    let trigger = compositional("Whenever this creature attacks, draw a card.");
+    let grant = node!([{"kind":"GrantAbility","args":trigger[0]}]);
     items(&mut enclosing).push(node!({"kind":"Effect","args":{"result":43,"operation":{
         "kind":"CreateContinuousEffect","args":{"source":{"kind":"Source"},
             "affected":{"Objects":{"kind":"One","args":{"kind":"Source"}}},

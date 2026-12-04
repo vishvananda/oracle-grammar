@@ -61,7 +61,8 @@ fn shared_attachment_preserves_the_granted_ability_source_and_the_edited_gate() 
             .is_none()
     );
 
-    reading[1]["args"]["condition"]["args"]["filter"]["args"] = node!("Wizard");
+    reading[1]["args"]["condition"]["args"]["left"]["args"]["args"]["filter"]["args"] =
+        node!("Wizard");
     let printed = engine()
         .print_keyed(name, &reading, &types, &[])
         .unwrap()

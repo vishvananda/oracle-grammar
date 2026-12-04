@@ -75,11 +75,10 @@ pub(super) fn mention(value: &Value) -> Option<&'static str> {
     }
     match value["kind"].as_str()? {
         "Landwalk" if varying_land_type(args) => Some("VariableLandwalk"),
-        "CreatureTypes"
-            if args["mode"] == "Set"
-                && args["types"]["Listed"]
-                    .as_array()
-                    .is_some_and(|types| !types.is_empty()) =>
+        "Subtypes"
+            if args["Replace"]["Creature"]
+                .as_array()
+                .is_some_and(|types| !types.is_empty()) =>
         {
             Some("ReplaceCreatureTypes")
         }

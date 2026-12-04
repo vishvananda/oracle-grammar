@@ -30,14 +30,13 @@ pub enum Change {
         power: Expr,
         toughness: Expr,
     },
+    /// Set either or both base characteristics in the same change.
     SetBasePowerToughness {
-        power: Expr,
-        toughness: Expr,
+        power: Option<Expr>,
+        toughness: Option<Expr>,
     },
-    CreatureTypes {
-        mode: ChangeMode,
-        types: CreatureTypeSet,
-    },
+    /// The rules' creature-type universe, preserving the other subtype domains.
+    AllCreatureTypes,
     Colors {
         mode: ChangeMode,
         colors: Vec<ManaColor>,
@@ -56,20 +55,16 @@ pub enum Change {
     AddCardType(CardType),
     RemoveCardType(CardType),
     AddSupertype(SuperType),
-    AddLandType(crate::mtg_types::LandType),
-    AddArtifactType(crate::mtg_types::ArtifactType),
+    Subtypes(SubtypeEdit),
     /// Sets card types; supertypes stay and subtypes follow 205.1a. The exact
     /// Artifact+Creature pair retains prior card types under 205.1b, as in
-    /// "becomes an artifact creature". Creature-type replacement is a separate
-    /// CreatureTypes change. Other type lists replace the prior card types.
+    /// "becomes an artifact creature". Subtypes have their own edit.
+    /// Other type lists replace the prior card types.
     SetCardTypes(Vec<CardType>),
     GrantKeyword(Keyword),
     GrantAbility(Box<Ability>),
     RemoveAllAbilities,
     SetController(PlayerRef),
-    SetPower(Expr),
-    SetToughness(Expr),
-    SetArtifactType(crate::mtg_types::ArtifactType),
     RemoveSupertype(SuperType),
     SwitchPowerToughness,
     /// The permanent this spell becomes enters with these counters.
@@ -83,6 +78,7 @@ pub enum Change {
     /// Only in `ActivationLimits::modifiers`.
     ActivationRule(ActivationRule),
     LosesAbility(Box<Operand>),
+    /// A land type read from a choice or another nonliteral operand.
     SetLandType(Box<Operand>),
     /// Copiable values come from the referenced object, with these copy-time
     /// exceptions. For a reference expected in a public zone, application
@@ -93,6 +89,7 @@ pub enum Change {
         object: ObjectRef,
         exceptions: Vec<CopyException>,
     },
+    /// Adds an enchantment subtype supplied by a nonliteral operand.
     AddEnchantmentType(Box<Operand>),
     SetName(String),
     /// Has these kinds of abilities of each of `objects`.
@@ -121,8 +118,6 @@ pub enum Change {
         scope: LandTypeScope,
         mode: ChangeMode,
     },
-    RemoveAllLandTypes,
-    RemoveSubtype(SubType),
     /// The creature types this object has.
     CreatureTypesOf {
         object: ObjectRef,
@@ -148,12 +143,37 @@ pub enum Change {
     },
     /// Give this object the name chosen by the source's linked entry ability.
     ChosenName,
-    /// Replaces the object's enchantment subtypes with this list (CR 205.1a).
-    SetEnchantmentTypes(Vec<crate::mtg_types::EnchantmentType>),
     /// Replaces the card types exactly, including the artifact-creature pair
     /// when the text explicitly removes all other card types (CR 205.1a–b).
     /// Supertypes stay and subtypes follow CR 205.1a.
     ReplaceCardTypes(Vec<CardType>),
+}
+
+/// A literal edit operates on subtype identities. Replacing types retains the
+/// domain so that setting basic land types applies the rules for that edit.
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum SubtypeEdit {
+    Add(Vec<SubType>),
+    Remove(Vec<SubType>),
+    Clear(crate::mtg_types::SubtypeDomain),
+    Replace(SubtypeReplacement),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
+pub enum SubtypeReplacement {
+    Land(Vec<crate::mtg_types::LandType>),
+    Artifact(Vec<crate::mtg_types::ArtifactType>),
+    Enchantment(Vec<crate::mtg_types::EnchantmentType>),
+    Creature(Vec<crate::mtg_types::CreatureType>),
+}
+
+impl Change {
+    pub fn grant(ability: Ability) -> Self {
+        match ability {
+            Ability::Keyword(keyword) => Self::GrantKeyword(keyword),
+            other => Self::GrantAbility(Box::new(other)),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

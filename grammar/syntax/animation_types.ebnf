@@ -55,7 +55,7 @@ change_add_snow ::= change_becomes_snow | change_become_snow | change_is_snow | 
 change_remove_snow ::= ("isn't" | "aren't") "snow"
 
 change_becomes_legendary ::= legendary_animation | legendary_animation_with
-/* @sem Change::[AddSupertype(Legendary), SetBasePowerToughness{power:$number, toughness:$number_2}, ...$legendary_creature_kind] */
+/* @sem Change::[AddSupertype(Legendary), SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, ...$legendary_creature_kind] */
 legendary_animation ::= ("becomes" | "become") ("a" | "an") "legendary" number "/" number legendary_creature_kind
 /* @sem Change::[...$legendary_animation, ...$grants] */
 legendary_animation_with ::= legendary_animation "with" grants
@@ -69,7 +69,7 @@ continuous_retained_inline_indefinite ::= affected dynamic_animation retention_s
 /* @prefer always */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:$dynamic_type_addition, duration:Indefinite, evaluation:Snapshot} */
 continuous_type_addition_indefinite ::= affected dynamic_type_addition
-/* @sem Change::[CreatureTypes{mode:Add, types:Listed($becomes_types)}] */
+/* @sem Change::[Subtypes(Add($becomes_types))] */
 dynamic_type_addition ::= ("becomes" | "become") ("a" | "an")? becomes_types "in" "addition" "to" ("its" | "their") "other" ("creature")? "types"
 
 /* A new perpetual type change has an explicit source or an actual one-card
@@ -86,20 +86,20 @@ draft_one_source_spellbook ::= "draft" ("a" | "one") "card" "from" self_named "'
 /* A named creature animation replaces card types unless retention is explicit. */
 legendary_creature_kind ::= bk_named | legendary_colored_creature
 
-/* @sem Change::[Colors{mode:Set, colors:[$mana_color_word]}, CreatureTypes{mode:Set, types:Listed($becomes_types)}, SetCardTypes([Creature])] */
+/* @sem Change::[Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Replace(Creature($becomes_types))), SetCardTypes([Creature])] */
 legendary_colored_creature ::= mana_color_word becomes_types "creature"
 
 /* The plural subject is selected once; the note retains its prior card types. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:@retain_animation_types($plural_named_animation), duration:$duration, evaluation:Snapshot} */
 retained_animation_each ::= affected "each" plural_named_animation duration "." retention_plural
-/* @sem Change::[SetBasePowerToughness{power:$value, toughness:$value_2}, CreatureTypes{mode:Set, types:Listed($becomes_types)}, AddCardType(Creature)] */
+/* @sem Change::[SetBasePowerToughness{power:Some($value), toughness:Some($value_2)}, Subtypes(Replace(Creature($becomes_types))), AddCardType(Creature)] */
 plural_named_animation ::= "become" value "/" value becomes_types "creatures"
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:AtLeast($number), filter:$plural}))), changes:[Colors{mode:Set, colors:[$mana_color_word]}], duration:$duration, evaluation:Snapshot} */
 at_least_target_creatures_become_color ::= number "or" "more" "target" plural "become" mana_color_word duration
 
 /* Retaining both color and creature type makes both changes additive. */
-/* @sem Change::[Colors{mode:Add, colors:[$mana_color_word]}, CreatureTypes{mode:Add, types:Listed($becomes_types)}] */
+/* @sem Change::[Colors{mode:Add, colors:[$mana_color_word]}, Subtypes(Add($becomes_types))] */
 dynamic_colored_type_addition ::= "becomes" "a" mana_color_word becomes_types "in" "addition" "to" "its" "other" "colors" "and" "types"
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:$dynamic_colored_type_addition, duration:Indefinite, evaluation:Snapshot} */
@@ -120,7 +120,7 @@ animated_creature_leaves ::= "this" "creature" "leaves" "the" "battlefield"
 quoted_conjure_battlefield_tapped ::= "conjure" card_count "named" referenced_card_name "onto" "the" "battlefield" "tapped"
 
 /* A creature acquires the named creature type indefinitely. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(@self)), changes:[CreatureTypes{mode:Add, types:Listed([@subtype_name($becomes_creature_subtype)])}], duration:Indefinite, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(@self)), changes:[Subtypes(Add([@subtype_name($becomes_creature_subtype)]))], duration:Indefinite, evaluation:Snapshot} */
 self_creature_becomes_type ::= self_creature "becomes" "a" becomes_creature_subtype
 
 /* An explicitly named source retains its planeswalker type when animated. */
@@ -128,7 +128,7 @@ self_creature_becomes_type ::= self_creature "becomes" "a" becomes_creature_subt
 source_retained_turn_animation ::= "until" "end" "of" "turn" "," self_named "becomes" animation_plain "that's" "still" "a" "planeswalker"
 
 /* The pronoun is scoped to the named source in the preceding animation. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Source)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Source)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
 source_him_turn_prevention ::= "prevent" "all" "damage" "that" "would" "be" "dealt" "to" "him" "this" "turn"
 
 /* @sem Instruction::[Effect{result:@next, operation:$source_retained_turn_animation}, Effect{result:@next, operation:$source_him_turn_prevention}] */
@@ -147,14 +147,14 @@ change_is_snow ::= "is" "snow"
 change_are_snow ::= "are" "snow"
 
 /* A retained subtype and a granted keyword share one indefinite snapshot. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[CreatureTypes{mode:Add, types:Listed($becomes_type_one)}, GrantKeyword($keyword_value)], duration:Indefinite, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Subtypes(Add($becomes_type_one)), GrantKeyword($keyword_value)], duration:Indefinite, evaluation:Snapshot} */
 continuous_retained_type_keyword ::= affected "becomes" "an" becomes_type_one "in" "addition" "to" "its" "other" "types" "and" "gains" keyword_value
 
 /* A retained source land receives the stated characteristics and scoped ability. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$retained_land_keyword_quote_changes, duration:$duration, evaluation:Snapshot} */
 retained_land_keyword_quote ::= duration "," self_land retained_land_keyword_quote_changes "it's" "still" "a" "land"
 
-/* @sem Change::[SetBasePowerToughness{power:$number, toughness:$number_2}, Colors{mode:Set, colors:[$mana_color_word]}, CreatureTypes{mode:Add, types:Listed($becomes_types)}, AddCardType(Creature), GrantKeyword($keyword_name), GrantAbility(@scope($token_ability_sentence))] */
+/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Add($becomes_types)), AddCardType(Creature), GrantKeyword($keyword_name), GrantAbility(@scope($token_ability_sentence))] */
 retained_land_keyword_quote_changes ::= "becomes" "a" number "/" number mana_color_word becomes_types "creature" "with" keyword_name "and" '"' token_ability_sentence '"'
 
 /* A leading duration animation may define X after its granted abilities.
@@ -165,7 +165,7 @@ program_leading_retained_defined_animation ::= duration "," affected "becomes" a
 /* @sem Expr::Aggregate{objects:Union([Zone(_{scope:Shared(Command), kind:Card, filter:AllOf([State(Commander), OwnedBy(One(AbilityController))])}), Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([State(Commander), OwnedBy(One(AbilityController))])}]), property:ManaValue, aggregation:Maximum} */
 commander_maximum_mana ::= "the" "greatest" "mana" "value" "among" "your" "commanders"
 
-/* @sem Change::[SetBasePowerToughness{power:$number_digits, toughness:$number_digits_2}, CreatureTypes{mode:Add, types:Listed($becomes_types)}, AddCardType(Creature), ...$grants] */
+/* @sem Change::[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Add($becomes_types)), AddCardType(Creature), ...$grants] */
 land_arrival_animation ::= "become" number_digits "/" number_digits becomes_types "creatures" "with" grants
 
 /* Three or more creature types with a granted keyword retain the named
@@ -173,7 +173,7 @@ land_arrival_animation ::= "become" number_digits "/" number_digits becomes_type
 /* @sem CreatureType::[@subtype_name($becomes_creature_subtype), @subtype_name($becomes_creature_subtype_2), ...$becomes_types] */
 animation_three_or_more_types ::= becomes_creature_subtype becomes_creature_subtype becomes_types
 
-/* @sem Change::[SetBasePowerToughness{power:$number, toughness:$number_2}, CreatureTypes{mode:Set, types:Listed($animation_three_or_more_types)}, AddCardType(Creature), GrantKeyword($keyword_name)] */
+/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Subtypes(Replace(Creature($animation_three_or_more_types))), AddCardType(Creature), GrantKeyword($keyword_name)] */
 animation_three_types_keyword ::= "a" number "/" number animation_three_or_more_types "creature" "with" keyword_name
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$animation_three_types_keyword, duration:EndOfTurn, evaluation:Snapshot} */
@@ -183,7 +183,7 @@ source_retained_turn_keyword_animation ::= "until" "end" "of" "turn" "," self_na
 instructions_source_keyword_animation_prevention ::= source_retained_turn_keyword_animation "." source_him_turn_prevention
 
 /* A prior object can retain its land type as it gains a colored creature form. */
-/* @sem Change::[SetBasePowerToughness{power:$number, toughness:$number_2}, Colors{mode:Set, colors:[$mana_color_word]}, CreatureTypes{mode:Add, types:Listed($becomes_types)}, AddCardType(Creature), GrantKeyword($keyword_name)] */
+/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Add($becomes_types)), AddCardType(Creature), GrantKeyword($keyword_name)] */
 retained_anaphoric_creature_form ::= "a" number "/" number mana_color_word becomes_types "creature" "with" keyword_name
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($it_ordinary_pronoun)), changes:$retained_anaphoric_creature_form, duration:Indefinite, evaluation:Snapshot} */

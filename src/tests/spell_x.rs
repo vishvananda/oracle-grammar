@@ -23,7 +23,9 @@ fn seven_spell_x_followups_keep_their_native_meanings_and_prints() {
     for case in cases {
         let name = case["name"].as_str().unwrap();
         let text = case["text"].as_str().unwrap();
-        let wanted = canonical_abilities(&case["expected"]).unwrap();
+        let wanted =
+            canonical_abilities(&crate::test_support::fixture_abilities(&case["expected"]))
+                .unwrap();
         assert_eq!(
             engine().parse(name, text).unwrap().readings,
             vec![wanted.clone()],
@@ -70,7 +72,7 @@ fn normalized_casting_x_references_keep_their_original_prints() {
     for case in cases {
         let name = case["name"].as_str().unwrap();
         let text = case["text"].as_str().unwrap();
-        let operands = &case["expected"];
+        let operands = &crate::test_support::fixture_abilities(&case["expected"]);
         let wanted = canonical_abilities(operands).unwrap();
         assert!(
             engine()

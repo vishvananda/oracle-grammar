@@ -698,6 +698,10 @@ impl Walker {
                 return;
             }
             match (name, variant.as_str()) {
+                ("Change", "GrantAbility") if value["args"]["kind"] == "Keyword" => {
+                    let keyword = value["args"]["args"].take();
+                    *value = node!({"kind":"GrantKeyword","args":keyword});
+                }
                 ("Keyword", "HexproofFrom") if !self.keep_order => {
                     keywords::hexproof_object_qualities(value, self.tracing);
                 }
@@ -723,7 +727,7 @@ impl Walker {
                 ("ReplacementEvent", "Damage") if !self.keep_order => {
                     events::combat_source(value, self.tracing);
                 }
-                ("Operation", "DealDamageParts") if !self.keep_order => {
+                ("Operation", "DealDamage") if !self.keep_order => {
                     damage_parts::equal_amounts(value);
                 }
                 ("ObjectFilter", "Property") if !self.keep_order => {

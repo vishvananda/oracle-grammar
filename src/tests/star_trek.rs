@@ -88,8 +88,8 @@ fn copy_exception_keeps_creature_subtype_alongside_artifact_type() {
             .as_array()
             .unwrap()
             .contains(&crate::model::value::node!({
-                "kind":"AddCreatureTypes",
-                "args":["Illusion"]
+                "kind":"Subtypes",
+                "args":{"Add":["Illusion"]}
             }))
     );
     assert!(
@@ -122,7 +122,7 @@ fn proposed_spell_filter_is_separate_from_card_selection() {
     let play = landed
         .pointer_mut("/0/args/body/instructions/1/args/then/instructions/0/args/operation")
         .unwrap();
-    assert_eq!(play["kind"], "PlayWith");
+    assert_eq!(play["kind"], "PlayCards");
     assert_eq!(play["args"]["cards"]["args"]["filter"]["kind"], "Any");
     assert_eq!(
         play["args"]["terms"]["cast_filter"],
@@ -147,15 +147,12 @@ fn play_origins_share_one_limit_and_compare_as_a_set() {
     let [reading] = parsed.readings.as_slice() else {
         panic!("expected one reading");
     };
-    let extended = &reading[0]["args"]["changes"][0]["args"]["PlayPermissionWith"];
+    let extended = &reading[0]["args"]["changes"][0]["args"]["PlayPermission"];
     assert_eq!(
         extended["terms"]["limit"],
         crate::model::value::node!({"EachTurn":1})
     );
-    let location = concat!(
-        "/0/args/changes/0/args/PlayPermissionWith",
-        "/permission/PlayPermission/origins"
-    );
+    let location = "/0/args/changes/0/args/PlayPermission/origins";
     assert_eq!(
         reading.pointer(location).unwrap(),
         &crate::model::value::node!(["Graveyard", "Outside"])
@@ -182,10 +179,7 @@ fn play_origins_share_one_limit_and_compare_as_a_set() {
 
     let mut mixed = reading.clone();
     *mixed.pointer_mut(location).unwrap() = crate::model::value::node!(["Exile"]);
-    let cards = concat!(
-        "/0/args/changes/0/args/PlayPermissionWith",
-        "/permission/PlayPermission/cards/args/0"
-    );
+    let cards = "/0/args/changes/0/args/PlayPermission/cards/args/0";
     *mixed.pointer_mut(cards).unwrap() =
         crate::model::value::node!({"kind":"AnyZone","args":{"kind":"Any"}});
     assert!(crate::engine::validate_abilities(&mixed).is_err());

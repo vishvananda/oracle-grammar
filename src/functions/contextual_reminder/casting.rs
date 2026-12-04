@@ -11,11 +11,10 @@ pub(super) fn spells_have_zero_x_when_played(ability: &Value) -> bool {
         && super::object_notes::is_controller(&args["affected"]["Players"])
         && args["changes"].as_array().is_some_and(|changes| {
             changes.iter().take(16).any(|change| {
-                let permission = &change["args"]["PlayPermissionWith"];
-                let play = &permission["permission"]["PlayPermission"];
+                let play = &change["args"]["PlayPermission"];
                 let cards = &play["cards"];
                 change["kind"] == "PlayerRule"
-                    && permission["terms"]["cost"] == "Free"
+                    && play["terms"]["cost"] == "Free"
                     && matches!(play["action"].as_str(), Some("Either" | "CastSpell"))
                     && (cards["kind"] == "One"
                         || cards["kind"] == "Take"
@@ -28,18 +27,13 @@ pub(super) fn spells_have_zero_x_when_played(ability: &Value) -> bool {
 pub(super) fn permission_notes(value: &Value, mut visit: impl FnMut(&'static str) -> bool) -> bool {
     let args = &value["args"];
     let kind = value["kind"].as_str();
-    if matches!(kind, Some("PlayCards" | "PlayWith")) {
+    if kind == Some("PlayCards") {
         let actor = &args["actor"];
         if actor["kind"] != "One" || actor["args"]["kind"] != "AbilityController" {
             return false;
         }
         // Casting during a resolving ability can override ordinary timing.
-        let cost = if kind == Some("PlayCards") {
-            &args["cost"]
-        } else {
-            &args["terms"]["cost"]
-        };
-        return match cost.as_str() {
+        return match args["terms"]["cost"].as_str() {
             Some("Normal") => visit("PayCosts"),
             Some("Free") => visit("PayAdditionalCosts"),
             _ => false,
@@ -69,17 +63,17 @@ fn play_rule_action(change: &Value) -> Option<&str> {
     if change["kind"] != "PlayerRule" {
         return None;
     }
-    let rule = &change["args"];
-    let permission = if let Some(extended) = rule.get("PlayPermissionWith") {
-        let terms = &extended["terms"];
+    let permission = change["args"].get("PlayPermission")?;
+    if !permission["cast_effects"].is_null() || !permission["counter_payment"].is_null() {
+        return None;
+    }
+    let terms = &permission["terms"];
+    if terms.is_object() {
         let cost = &terms["cost"];
         if !(cost == "Normal" || cost.get("Additional").is_some()) || terms["flash"] != false {
             return None;
         }
-        &extended["permission"]["PlayPermission"]
-    } else {
-        &rule["PlayPermission"]
-    };
+    }
     permission["action"].as_str()
 }
 

@@ -1,52 +1,33 @@
 //! Canonical forms for ordered changes within one effect.
-use crate::ir::{Change, ChangeMode, CreatureTypeSet};
+use crate::ir::{Change, SubtypeEdit};
+use crate::mtg_types::SubType;
+use crate::subtype::is_creature_subtype;
 
-/// Coalesce adjacent creature-type additions while preserving their first-seen
-/// order. "All" uses one setter form. Adjacent Artifact/Creature additions use
-/// text order; other changes and nested effect boundaries remain barriers.
+fn creature_additions(change: &Change) -> bool {
+    matches!(change, Change::Subtypes(SubtypeEdit::Add(types))
+        if types.iter().all(is_creature_subtype))
+}
+
+/// Coalesce adjacent creature-type additions while preserving first-seen order
+/// and effect boundaries. Adjacent Artifact/Creature additions use text order.
 pub fn coalesce_creature_type_additions(changes: Vec<Change>) -> Vec<Change> {
     let mut out = Vec::with_capacity(changes.len());
     for change in changes {
         match change {
-            Change::CreatureTypes {
-                types: CreatureTypeSet::All,
-                ..
-            } => {
-                out.push(Change::CreatureTypes {
-                    mode: ChangeMode::Set,
-                    types: CreatureTypeSet::All,
-                });
-            }
-            Change::CreatureTypes {
-                mode: ChangeMode::Add,
-                types: CreatureTypeSet::Listed(types),
-            } => {
-                if !matches!(
-                    out.last(),
-                    Some(Change::CreatureTypes {
-                        mode: ChangeMode::Add,
-                        types: CreatureTypeSet::Listed(_)
-                    })
-                ) {
-                    out.push(Change::CreatureTypes {
-                        mode: ChangeMode::Add,
-                        types: CreatureTypeSet::Listed(vec![]),
-                    });
-                }
-                let Some(Change::CreatureTypes {
-                    types: CreatureTypeSet::Listed(kept),
-                    ..
-                }) = out.last_mut()
-                else {
-                    unreachable!()
-                };
-                for ty in types {
-                    if !kept
-                        .iter()
-                        .any(|old| std::mem::discriminant(old) == std::mem::discriminant(&ty))
-                    {
-                        kept.push(ty);
+            Change::Subtypes(SubtypeEdit::Add(types)) if types.iter().all(is_creature_subtype) => {
+                if let Some(Change::Subtypes(SubtypeEdit::Add(kept))) =
+                    out.last_mut().filter(|change| creature_additions(change))
+                {
+                    for ty in types {
+                        if !kept.iter().any(|old| match (old, &ty) {
+                            (SubType::Custom(a), SubType::Custom(b)) => a == b,
+                            _ => std::mem::discriminant(old) == std::mem::discriminant(&ty),
+                        }) {
+                            kept.push(ty);
+                        }
                     }
+                } else {
+                    out.push(Change::Subtypes(SubtypeEdit::Add(types)));
                 }
             }
             Change::Continuing {

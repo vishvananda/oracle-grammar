@@ -44,7 +44,7 @@ fn legendary_animation_prints_edited_stats_types_and_keywords() {
         &mut frame[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"];
     changes[1]["args"]["power"] = node!({"kind":"Constant","args":4});
     changes[1]["args"]["toughness"] = node!({"kind":"Constant","args":5});
-    changes[2]["args"]["types"]["Listed"] = node!(["Dragon", "Spirit"]);
+    changes[2]["args"]["Add"] = node!(["Dragon", "Spirit"]);
     changes[4]["args"] = node!({"kind":"Flying"});
     let text = printed_types(&frame, &["Enchantment"]).to_lowercase();
     assert!(text.contains("4/5") && text.contains("dragon"), "{text}");
@@ -63,7 +63,7 @@ fn retained_land_animation_and_later_keyword_keep_independent_operands() {
     let changes = &mut body[1]["args"]["operation"]["args"]["changes"];
     changes[0]["args"]["power"] = node!({"kind":"Constant","args":2});
     changes[0]["args"]["toughness"] = node!({"kind":"Constant","args":3});
-    changes[1]["args"]["types"]["Listed"] = node!(["Zombie"]);
+    changes[1]["args"]["Add"] = node!(["Zombie"]);
     body[2]["args"]["operation"]["args"]["changes"][0]["args"] = node!({"kind":"Trample"});
     let text = printed(&frame).to_lowercase();
     assert!(text.contains("2/3") && text.contains("zombie"), "{text}");
@@ -260,7 +260,7 @@ fn a_nonretained_legendary_creature_replaces_its_prior_card_types() {
         changes[4],
         node!({"kind":"SetCardTypes","args":["Creature"]})
     );
-    assert_eq!(changes[3]["args"]["mode"], "Set");
+    assert_eq!(changes[3]["args"]["Replace"]["Creature"], node!(["Dragon"]));
     changes[1]["args"]["power"] = node!({"kind":"Constant","args":5});
     changes[1]["args"]["toughness"] = node!({"kind":"Constant","args":6});
     let text = printed_types(&frame, &["Planeswalker"]).to_lowercase();

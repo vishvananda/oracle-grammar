@@ -262,7 +262,7 @@ departure_independent_sentence ::= departure_draw_sentence | departure_life_sent
 departure_draw_sentence ::= "draw" card_count "."
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:$number}}]} */
 departure_life_sentence ::= "you"? "gain" number "life" "."
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(AbilityController)), amount:$number, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:Players(One(AbilityController)), amount:$number, preventable:true, additional:[]}}]} */
 departure_damage_sentence ::= self_explicit_ref "deals" number "damage" "to" "you" "."
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:Destroy{objects:One($target_object), regeneration:true}}]} */
 departure_destroy_sentence ::= "destroy" target_object "."
@@ -321,7 +321,7 @@ clause_emblem_graveyard_permission ::= "you" "get" "an" "emblem" "with" '"' embl
 
 emblem_graveyard_permission ::= emblem_cast_graveyard_exile | emblem_play_land_cast_permanent
 
-/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermissionWith{permission:PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$cast_kind_pair_spells}, terms:_{cost:Normal, into_exile:true}})]}) */
+/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:$cast_kind_pair_spells, terms:Some(_{cost:Normal, into_exile:true})})]}) */
 emblem_cast_graveyard_exile ::= "you" "may" "cast" cast_kind_pair_spells "from" "your" "graveyard" "." "if" "a" "spell" "cast" "this" "way" "would" "be" "put" "into" "your" "graveyard" "," "exile" "it" "instead" "."
 
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:CardType(Land)}), origins:CardPlayOrigins([Graveyard]), action:PlayLand, filter:Any}), PlayerRule(PlayPermission{cards:Zone(_{scope:Players{zone:Graveyard, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:AnyOf([CardType(Artifact), CardType(Battle), CardType(Creature), CardType(Enchantment), CardType(Land), CardType(Planeswalker)])})]}) */
@@ -383,7 +383,7 @@ quoted_remove_owned_counter_draw_tokens ::= "you" "may" "remove" "a" counter_kin
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$creature_damage_override} */
 activated_creature_damage_override ::= cost ":" creature_damage_override
 
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:Source, filter:$subtype}, then:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:$noun, players:All})), amount:$number_digits_2, preventable:true}}]}, otherwise:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(0), amount:$number_digits, preventable:true}}]}}]} */
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:Source, filter:$subtype}, then:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:$noun, players:All})), amount:$number_digits_2, preventable:true, additional:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(0), amount:$number_digits, preventable:true, additional:[]}}]}}]} */
 creature_damage_override ::= "this" "creature" "deals" number_digits "damage" "to" "target" "player" "or" noun "." "if" "this" "creature" "is" "a" subtype "," "it" "deals" number_digits "damage" "instead" "."
 
 /* A graveyard target receives an ability scoped to the card's graveyard. */
@@ -411,7 +411,7 @@ excess_boon_effect ::= excess_boon_pump | excess_boon_damage
 /* @sem Instruction::Effect{result:@next, operation:CreatePerpetualEffect{objects:One(EventSubject), changes:[Pump{power:Noted{measure:Number}, toughness:Constant(0)}]}} */
 excess_boon_pump ::= "it" "perpetually" "gets" "+" "X" "/" "+" "0" "," "where" "X" "is" "the" "noted" "number"
 
-/* @sem Instruction::Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:Noted{measure:Number}, preventable:true}} */
+/* @sem Instruction::Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:Noted{measure:Number}, preventable:true, additional:[]}} */
 excess_boon_damage ::= "this" "boon" "deals" "damage" "equal" "to" "the" "noted" "number" "to" recipients
 
 /* Explicit names and quoted abilities are operands of the created recipe. */
@@ -462,7 +462,7 @@ perpetual_quote_population_replacement ::= affected "perpetually" perpetual_gain
 /* @sem Ability::Triggered{event:$event_self_dies, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$death_subject_damage}]}} */
 token_death_subject_trigger ::= "when" event_self_dies "," death_subject_damage "."
 
-/* @sem Operation::DealDamage{source:EventSubject, recipients:$recipients, amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:EventSubject, recipients:$recipients, amount:$number, preventable:true, additional:[]} */
 death_subject_damage ::= "it" "deals" number "damage" "to" recipients
 
 /* An intervening condition can introduce an explicit controller instruction. */
@@ -545,7 +545,7 @@ program_exile_copy_grant ::= "exile" "target" adjective_color "," adjective_colo
 
 /* The follow-up refers to the targeted land, while the quoted activation gets
    its own ability frame. The placed and tested counter kinds are independent. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Land)}), index:0})), kind:$counter_kind, amount:Constant(1)}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[RemoveAllLandTypes, RemoveAllAbilities, GrantAbility(@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program_sentence}))], duration:WhileMatches{object:Affected, filter:Counters(_{kind:$counter_kind_2, comparison:Greater, value:Constant(0)})}, evaluation:Snapshot}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Land)}), index:0})), kind:$counter_kind, amount:Constant(1)}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[Subtypes(Clear(Land)), RemoveAllAbilities, GrantAbility(@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program_sentence}))], duration:WhileMatches{object:Affected, filter:Counters(_{kind:$counter_kind_2, comparison:Greater, value:Constant(0)})}, evaluation:Snapshot}}]} */
 counter_target_land_followup_quoted ::= "put" "a" counter_kind "counter" "on" "target" "land" "." "for" "as" "long" "as" "that" "land" "has" "a" counter_kind "counter" "on" "it" "," "it" "loses" "all" "land" "types" "and" "abilities" "and" "has" '"' cost ":" program_sentence '"'
 
 /* The quoted final sentence supplies its own period. */
@@ -656,10 +656,10 @@ closed_two_quoted_grants ::= token_quoted_sentence "↓" "and" token_quoted_sent
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$damage_opponents_creature}, Effect{result:@next, operation:$other_target_controller_type_grant}]} */
 program_damage_other_controller_type_grant ::= damage_opponents_creature "." other_target_controller_type_grant
 
-/* @sem Operation::DealDamage{source:Source, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$noun_creature, ControlledBy(OpponentsOf(AbilityController))])}), index:0})), amount:$number, preventable:true} */
+/* @sem Operation::DealDamage{source:Source, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$noun_creature, ControlledBy(OpponentsOf(AbilityController))])}), index:0})), amount:$number, preventable:true, additional:[]} */
 damage_opponents_creature ::= SELF_NAME "deals" number "damage" "to" "target" noun_creature "an" "opponent" "controls"
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Target{slot:@last_slot, index:0})), $noun_creature, ControlledBy(One(ControllerOf(Target{slot:@last_slot, index:0})))])}), changes:[CreatureTypes{mode:Add, types:Listed([@subtype_name($subtype)])}, GrantAbility(Static(_{kind:Ordinary, affected:Objects(One(Source)), changes:[Rule(Prohibit(Block(AnyOf([$subtype_plural, $subtype_plural_2]))))]}))], duration:Indefinite, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Target{slot:@last_slot, index:0})), $noun_creature, ControlledBy(One(ControllerOf(Target{slot:@last_slot, index:0})))])}), changes:[Subtypes(Add([@subtype_name($subtype)])), GrantAbility(Static(_{kind:Ordinary, affected:Objects(One(Source)), changes:[Rule(Prohibit(Block(AnyOf([$subtype_plural, $subtype_plural_2]))))]}))], duration:Indefinite, evaluation:Snapshot} */
 other_target_controller_type_grant ::= "each" "other" noun_creature "that" "player" "controls" "becomes" "a" subtype "in" "addition" "to" "its" "other" "types" "and" "gains" '"' "this" "creature" "can't" "block" subtype_plural "or" subtype_plural "." '"'
 
 /* A separated library selection may precede a quoted instruction. */
@@ -702,11 +702,11 @@ program_sentence_prefix_conditional_instead ::= program "." "if" condition "," "
 program_revealed_hand_choice_cast_grant ::= "target" "opponent" "reveals" "each" adjective_nontype "card" "in" "their" "hand" "." "you" "choose" "one" "of" "them" "." "that" "card" "perpetually" "gains" quoted_perpetual_cast_trigger
 
 /* The chosen target supplies both the animation and its shared characteristic. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[SetArtifactType(Vehicle), SetCardTypes([Artifact]), SetBasePowerToughness{power:ObjectProperty{object:$target_object, property:ManaValue, information:CurrentOrLastKnown}, toughness:ObjectProperty{object:$target_object, property:ManaValue, information:CurrentOrLastKnown}}, GrantAbility(@holder($crew_ability)), GrantAbility(@holder($vehicle_die_damage_trigger))], duration:$duration, evaluation:Snapshot}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[Subtypes(Replace(Artifact([Vehicle]))), SetCardTypes([Artifact]), SetBasePowerToughness{power:Some(ObjectProperty{object:$target_object, property:ManaValue, information:CurrentOrLastKnown}), toughness:Some(ObjectProperty{object:$target_object, property:ManaValue, information:CurrentOrLastKnown})}, GrantAbility(@holder($crew_ability)), GrantAbility(@holder($vehicle_die_damage_trigger))], duration:$duration, evaluation:Snapshot}}]} */
 program_sentence_target_vehicle_grants ::= "choose" target_object "." duration "," "it" "becomes" "a" "Vehicle" "artifact" "with" "base" "power" "and" "toughness" "each" "equal" "to" "its" "mana" "value" "," "and" "it" "gains" crew_ability "and" '"' "Crash" "Land" "—" vehicle_die_damage_trigger '"'
 
 /* A rolled result is shared by the comparison and the subsequent damage. */
-/* @sem Ability::Triggered{event:Damage{source_kind:Permanent, sources:SameObject(Source), recipients:Any, kind:Any, grouping:Source, subject:Source}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:$roll_die_action}, If{condition:Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:Source, property:ManaValue, information:CurrentOrLastKnown}}}, then:_{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Source)})}, Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:DieResult(@marked), preventable:true}}]}, otherwise:_{}}]}} */
+/* @sem Ability::Triggered{event:Damage{source_kind:Permanent, sources:SameObject(Source), recipients:Any, kind:Any, grouping:Source, subject:Source}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:$roll_die_action}, If{condition:Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:Source, property:ManaValue, information:CurrentOrLastKnown}}}, then:_{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Source)})}, Effect{result:@next, operation:DealDamage{source:Source, recipients:$recipients, amount:DieResult(@marked), preventable:true, additional:[]}}]}, otherwise:_{}}]}} */
 vehicle_die_damage_trigger ::= "whenever" "this" "Vehicle" "deals" "damage" "," roll_die_action "." "if" "the" "result" "is" "equal" "to" "this" "Vehicle's" "mana" "value" "," "sacrifice" "this" "Vehicle" "," "then" "it" "deals" "that" "much" "damage" "to" recipients "."
 
 /* The single-quoted activation belongs to each affected permanent, not the emblem. */
@@ -882,7 +882,7 @@ program_sentence_unless_control_since_turn ::= program_unless_control_body "unle
 program_unless_control_body ::= anaphoric_damage_program | program
 
 /* The pronoun refers to the object established earlier in the ability. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ref, recipients:$recipients, amount:$number, preventable:true}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ref, recipients:$recipients, amount:$number, preventable:true, additional:[]}}]} */
 /* @prefer always */
 anaphoric_damage_program ::= it_ref "deals" number "damage" "to" recipients
 
@@ -934,7 +934,7 @@ receipt_exile_event_grant_sentence ::= "exile" receipt_graveyard_target "." "if"
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$earlier_exile_copy_free_sentence} */
 receipt_linked_trigger ::= event_clause "," earlier_exile_copy_free_sentence
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Earlier{what:Exiled}), times:Constant(1)}}, Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:UpTo(Constant(1)), terms:_{cost:Free}}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Earlier{what:Exiled}), times:Constant(1)}}, Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:UpTo(Constant(1)), terms:_{cost:Free}}}]} */
 earlier_exile_copy_free_sentence ::= "copy" "the" "exiled" "card" "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost" "."
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$leading_quoted_ability_grant}]} */
@@ -991,7 +991,7 @@ target_named_card_your_graveyard ::= "target" "card" "named" SELF_NAME "from" "y
 
 /* The selected hand card owns the granted trigger; its quote has no inner period.
    Scoping the named graveyard cast and self-removal body avoids perpetual_quote_choose_grant collision. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:One($target_named_card_your_graveyard), count:Exactly(Constant(1)), cost:Free}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Source), changes:[LosesAbility(Term{family:CheckHasable, form:ThisAbility})]}}]}, otherwise:Program{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:One($target_named_card_your_graveyard), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Source), changes:[LosesAbility(Term{family:CheckHasable, form:ThisAbility})]}}]}, otherwise:Program{}}]} */
 program_cast_named_graveyard_lose_ability ::= "you" "may" "cast" target_named_card_your_graveyard "without" "paying" "its" "mana" "cost" "." "if" "you" "do" "," "this" "creature" "perpetually" "loses" "this" "ability"
 
 /* @sem EventSpec::Damage(DamageEvent{source_kind:Permanent, sources:SameObject(Source), recipients:Players($combat_damage_player_set), kind:Combat, grouping:SourceRecipient, subject:Source}) */
@@ -1127,14 +1127,14 @@ program_sentence_then_hand_grant ::= instructions_more_then "." hand_cards_perpe
 closed_grant_keyword_comma_pair ::= grant_keyword "," comma_quoted_activation "and" grant_quoted_activation
 
 /* The whole program binds the chosen Attraction and the exiled arrival to the later visit trigger. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:One($visit_copy_target), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Subtype(Attraction), ObjectFilter::ControlledBy(One(AbilityController)), ObjectFilter::Counters(_{kind:$counter_kind, comparison:Equal, value:Constant(0)}))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Result{result:@prior, phase:After, index:0})), kind:$counter_kind_2, amount:Constant(1)}]}}, Effect{result:@next, operation:CreateTrigger{event:Player{event:VisitsAttraction, players:One(AbilityController), objects:SameObject(Result{result:@back(3), phase:After, index:0})}, duration:WhileOnBattlefield(Result{result:@back(3), phase:After, index:0}), body:_{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@back(5), phase:After, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), cost:Free}}]}}]}, announcement:_{}}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:One($visit_copy_target), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Subtype(Attraction), ObjectFilter::ControlledBy(One(AbilityController)), ObjectFilter::Counters(_{kind:$counter_kind, comparison:Equal, value:Constant(0)}))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Result{result:@prior, phase:After, index:0})), kind:$counter_kind_2, amount:Constant(1)}]}}, Effect{result:@next, operation:CreateTrigger{event:Player{event:VisitsAttraction, players:One(AbilityController), objects:SameObject(Result{result:@back(3), phase:After, index:0})}, duration:WhileOnBattlefield(Result{result:@back(3), phase:After, index:0}), body:_{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@back(5), phase:After, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]}, announcement:_{}}}]} */
 program_exile_visit_copy ::= "exile" visit_copy_target "and" "choose" "an" "Attraction" "you" "control" "that" "doesn't" "have" "a" counter_kind "counter" "on" "it" "." "put" "a" counter_kind "counter" "on" "it" "." "for" "as" "long" "as" "that" "Attraction" "is" "on" "the" "battlefield" "," "whenever" "you" "visit" "it" "," "copy" "the" "exiled" "card" "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost" "."
 
 /* The singular draft receipt is the card receiving the scoped grant. */
 /* @sem Instruction::[Effect{result:@next, operation:$draft_self_spellbook_card}, Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Result{result:@prior, phase:After, index:0}), changes:[...$perpetual_add_artifact_type, $grant_quoted_activation]}}] */
 instructions_draft_perpetual_artifact_grant ::= draft_self_spellbook_card "." "it" "perpetually" perpetual_add_artifact_type "and" "perpetually"? "gains" grant_quoted_activation
 
-/* @sem Change::[AddArtifactType($singular_artifact_type), AddCardType(Artifact)] */
+/* @sem Change::[Subtypes(Add([$singular_artifact_type])), AddCardType(Artifact)] */
 perpetual_add_artifact_type ::= "becomes" "a" singular_artifact_type "artifact" "in" "addition" "to" "its" "other" "types"
 
 /* Nested token abilities use single quotes while keeping the token holder scope. */
@@ -1186,7 +1186,7 @@ clause_next_cast_boon ::= "you" "get" "a" "boon" "with" '"' "when" "you" "cast" 
 program_discard_hand_draw_actual ::= discard_hand_base "," "then" "draw" "cards" "equal" "to" "the" "number" "of" "cards" "discarded" "this" "way" "."
 
 /* The one revealed matching card remains in its owner's library unless cast. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:RevealUntil{library:AbilityController, filter:$card_filter, count:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Matching{objects:Observed(@marked), filter:$card_filter}, count:Exactly(Constant(1)), cost:Free}}]}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:RevealUntil{library:AbilityController, filter:$card_filter, count:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Matching{objects:Observed(@marked), filter:$card_filter}, count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]} */
 program_reveal_cast_optional_free ::= "reveal" "cards" "from" "the" "top" "of" "your" "library" "until" "you" "reveal" "a" card_filter "card" "." "you" "may" "cast" "that" "card" "without" "paying" "its" "mana" "cost" "."
 
 /* The triggering object controller chooses the target at announcement. */
@@ -1259,14 +1259,14 @@ nonland_permanent_value_cap ::= "nonland" "permanent" "card" "with" "mana" "valu
 program_look_qualified_hand_exile_conjure ::= "look" "at" "all" card_filter "cards" "in" target_possessive "hand" "." "you" "may" "exile" "one" "of" "those" "cards" "." "if" "you" "do" "," "that" "player" "conjures" "a" "card" "named" referenced_card_name "into" "their" "hand" "."
 
 /* Only the recorded exile arrival is available to the immediate free cast. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:Move{objects:One($exile_opponent_nontoken_creature), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, count:Exactly(Constant(1)), cost:Free}}]}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:Move{objects:One($exile_opponent_nontoken_creature), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]} */
 program_exile_opponent_permanent_free_cast ::= "exile" exile_opponent_nontoken_creature "." "you" "may" "cast" "that" "card" "without" "paying" "its" "mana" "cost" "."
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(Token), CardType(Creature), ControlledBy(OpponentsOf(AbilityController))])}), index:0} */
 exile_opponent_nontoken_creature ::= "target" "nontoken" "creature" "an" "opponent" "controls"
 
 /* Each participant sees the exile pool after all earlier casts in the same loop. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$plural}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, ForEachPlayerInTurnOrder{players:All, binding:0, starting_with:Some(AbilityController), body:Program{instructions:[Optional{decider:Bound(0), body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(Bound(0)), action:CastSpell, cards:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([$noun, ExiledWith(Source)])}, count:Exactly(Constant(1)), cost:Free}}]}}]}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$plural}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, ForEachPlayerInTurnOrder{players:All, binding:0, starting_with:Some(AbilityController), body:Program{instructions:[Optional{decider:Bound(0), body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(Bound(0)), action:CastSpell, cards:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([$noun, ExiledWith(Source)])}, count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]}}]} */
 program_exile_all_then_cast_in_turn_order ::= "exile" "all" plural "." "starting" "with" "you" "," "each" "player" "may" "cast" "a" noun "card" "exiled" "with" "this" "plane" "without" "paying" "its" "mana" "cost" "."
 
 /* Test the creature that dealt damage and place any counter on that same object. */
@@ -1285,7 +1285,7 @@ greatest_exile_mana_value ::= "the" "greatest" "mana" "value" "among" "cards" "e
 program_draw_lose_drawn_count ::= "draw" card_count "." "you" "lose" "life" "equal" "to" "the" "number" "of" "cards" "drawn" "this" "way" "."
 
 /* The trigger announces its targets even when this optional resolution action is declined. */
-/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:$recipients, amount:EventAmount, preventable:true}}]}], otherwise:[]}}]} */
+/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:DealDamage{source:$self_explicit_ref, recipients:$recipients, amount:EventAmount, preventable:true, additional:[]}}]}], otherwise:[]}}]} */
 optional_source_repeat_event_damage_once ::= "you" "may" "have" self_explicit_ref "deal" "that" "much" "damage" "to" recipients "." "do" "this" "only" "once" "each" "turn" "."
 
 /* @prefer always */

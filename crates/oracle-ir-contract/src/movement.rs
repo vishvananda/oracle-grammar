@@ -48,34 +48,10 @@ pub fn normalize_program(program: &mut Program) {
 struct Normalize;
 impl VisitorMut for Normalize {
     fn operation_end(&mut self, operation: &mut Operation) {
-        if matches!(operation, Operation::DraftChangeZone { .. }) {
-            *operation = transfer::canonical_move(operation);
-            if matches!(operation, Operation::DraftChangeZone { .. }) {
-                return;
-            }
-            operation.walk_mut(self);
-            return;
-        }
         if matches!(operation, Operation::WithSelections { .. }) {
             return;
         }
-        if prepare_group(operation, false).is_some()
-            && matches!(operation, Operation::WithSelections { .. })
-        {
-            return;
-        }
-        let mut extraction = Extract {
-            root: true,
-            steps: vec![],
-        };
-        operation.walk_mut(&mut extraction);
-        if !extraction.steps.is_empty() {
-            let action = std::mem::replace(operation, Operation::Together(vec![]));
-            *operation = Operation::WithSelections {
-                steps: extraction.steps,
-                action: Box::new(action),
-            };
-        }
+        prepare_group(operation, false);
     }
 }
 /// Prefix moves produced by the same typed rewrite used in ordinary lowering.
@@ -187,65 +163,6 @@ pub fn prepare_group(operation: &mut Operation, record: bool) -> Option<Preparat
         };
     }
     changed.then_some(PreparationMap { prefixes })
-}
-
-struct Extract {
-    root: bool,
-    steps: Vec<SelectionStep>,
-}
-impl VisitorMut for Extract {
-    fn operation(&mut self, _: &mut Operation) -> bool {
-        std::mem::replace(&mut self.root, false)
-    }
-    fn instruction(&mut self, _: &mut Instruction) -> bool {
-        false
-    }
-    fn ability(&mut self, _: &mut Ability) -> bool {
-        false
-    }
-    fn cost(&mut self, _: &mut Cost) -> bool {
-        false
-    }
-    fn announcement(&mut self, _: &mut Announcement) -> bool {
-        false
-    }
-    fn target_spec(&mut self, _: &mut TargetSpec) -> bool {
-        false
-    }
-    fn event_spec(&mut self, _: &mut EventSpec) -> bool {
-        false
-    }
-    fn object_filter(&mut self, _: &mut ObjectFilter) -> bool {
-        false
-    }
-    fn object_set_end(&mut self, objects: &mut ObjectSet) {
-        let (chooser, pool, count) = match objects {
-            ObjectSet::DraftChosen {
-                chooser,
-                objects,
-                count,
-            } => (
-                SelectionChooser::Players(chooser.clone()),
-                (**objects).clone(),
-                count.clone(),
-            ),
-            ObjectSet::DraftRandom { objects, count } => (
-                SelectionChooser::Chance,
-                (**objects).clone(),
-                Count::AsManyAsCan(count.clone()),
-            ),
-            _ => return,
-        };
-        let binding = SelectionId(self.steps.len() as u32);
-        *objects = ObjectSet::Prepared(binding.clone());
-        self.steps.push(SelectionStep {
-            binding,
-            chooser,
-            objects: pool,
-            count,
-            constraints: vec![],
-        });
-    }
 }
 
 fn fresh_selection(used: &mut BTreeSet<u32>) -> u32 {

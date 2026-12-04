@@ -222,14 +222,15 @@ pub enum Operation {
         subject: SpellSubject,
         changes: Vec<Change>,
     },
-    /// Cast or play cards while resolving, as Forge's `Play`.
+    /// Cast or play cards while resolving. The receipt identifies the cards
+    /// played and their new incarnations.
     PlayCards {
         actor: PlayerSet,
         action: CardPlayAction,
         cards: ObjectSet,
         count: Count,
-        cost: PlayCost,
-        into_exile: bool,
+        terms: Box<PlayTerms>,
+        group: Option<Box<Operand>>,
     },
     /// Copy cards where they are; `ObjectSet::Copies` reads the copies.
     CopyCards {
@@ -363,16 +364,14 @@ pub enum Operation {
         mana: ManaProduction,
         restriction: Option<ManaUse>,
     },
+    /// Damage from one source. The first part is required and all parts
+    /// deal damage simultaneously.
     DealDamage {
         source: ObjectRef,
         recipients: Recipients,
         amount: Expr,
-        preventable: bool,
-    },
-    /// Different amounts from one source, all dealt at the same time.
-    DealDamageParts {
-        source: ObjectRef,
-        parts: Vec<DamagePart>,
+        rider: Option<DamageRider>,
+        additional: Vec<DamagePart>,
         preventable: bool,
     },
     /// Each object deals damage at the same time; `ObjectRef::Affected` reads
@@ -437,13 +436,6 @@ pub enum Operation {
         objects: ObjectSet,
         /// When given, these are each pile's visibility during the choice.
         visibility: Option<PileOrientations>,
-    },
-    /// Damage that reaches its recipients the way the rider says.
-    DealDamageWith {
-        source: ObjectRef,
-        recipients: Recipients,
-        amount: Expr,
-        rider: DamageRider,
     },
     /// One flip of one coin (705). Branches read it through `Condition::CoinFlip`.
     FlipCoin {
@@ -696,34 +688,6 @@ pub enum Operation {
         player: PlayerRef,
         cost: Cost,
         at_most: Expr,
-    },
-    /// Draft producer/old-decoder form, forbidden in a validated card.
-    /// Canonical normalization elaborates its selections and typed movement.
-    /// Cards change zones, as Forge's `ChangeZone`. `count` is how many the
-    /// actor chooses, or which at `random`; none means all of `cards`, and
-    /// `random` then means in a random order. `group` is a rule the chosen
-    /// cards keep together.
-    #[doc(hidden)]
-    #[serde(rename = "ChangeZone")]
-    DraftChangeZone {
-        actor: PlayerSet,
-        cards: ObjectSet,
-        count: Option<Count>,
-        random: bool,
-        group: Option<Box<Operand>>,
-        destination: Destination,
-        entry: Vec<Operand>,
-        face_down: Option<FaceDownAs>,
-    },
-    /// `PlayCards` on terms: the proposed spell, its payment and what it
-    /// gets. The result records the cards played and their new incarnations.
-    PlayWith {
-        actor: PlayerSet,
-        action: CardPlayAction,
-        cards: ObjectSet,
-        count: Count,
-        terms: Box<PlayTerms>,
-        group: Option<Box<Operand>>,
     },
     /// Simultaneous action clauses under one enclosing instruction/result
     /// boundary. Clauses have no independent result IDs; this differs from an

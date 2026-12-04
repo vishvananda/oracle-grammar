@@ -44,8 +44,7 @@ impl Scope<'_> {
             },
             CopyException::AddSupertypes(_) | CopyException::RemoveSupertypes(_)
             | CopyException::AddCardTypes(_) | CopyException::SetCardTypes(_)
-            | CopyException::AddCreatureTypes(_) | CopyException::AddArtifactTypes(_)
-            | CopyException::SetArtifactTypes(_) | CopyException::AddLandTypes(_)
+            | CopyException::Subtypes(_)
             | CopyException::MergeTypeline | CopyException::KeepColors | CopyException::SetName(_)
             | CopyException::KeepName | CopyException::KeepPowerToughness | CopyException::RemoveManaCost
             | CopyException::AddCurrentAbility | CopyException::AddChosenAbilities

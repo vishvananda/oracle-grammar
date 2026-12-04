@@ -16,17 +16,15 @@ pub enum CopyException {
     RemoveSupertypes(Vec<SuperType>),
     AddCardTypes(Vec<CardType>),
     SetCardTypes(Vec<CardType>),
-    AddCreatureTypes(Vec<CreatureType>),
+    /// A literal subtype edit evaluated as part of this copy.
+    Subtypes(SubtypeEdit),
     /// Replace card types and subtypes, retaining supertypes. For example,
     /// "except it's a black Zombie" makes the copy only a Zombie creature;
-    /// "Zombie in addition" uses `AddCreatureTypes` instead.
+    /// "Zombie in addition" uses an additive subtype edit.
     SetTypes {
         card_types: Vec<CardType>,
         subtypes: Vec<SubType>,
     },
-    AddArtifactTypes(Vec<crate::mtg_types::ArtifactType>),
-    SetArtifactTypes(Vec<crate::mtg_types::ArtifactType>),
-    AddLandTypes(Vec<crate::mtg_types::LandType>),
     /// Retain the copying object's types in addition to the copied types.
     MergeTypeline,
     Colors {

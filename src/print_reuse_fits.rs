@@ -546,7 +546,7 @@ mod tests {
     fn an_edited_match_requires_nothing_where_the_edit_writes() {
         // Each argument matches only the edited value, never the value itself.
         let source = node!({"kind": "Source"});
-        let damage = |source: Value, amount: i64| node!({"kind": "Effect", "args": {"operation": {"kind": "DealDamage", "args": {"source": source, "amount": amount}}}});
+        let damage = |source: Value, amount: i64| node!({"kind": "Effect", "args": {"operation": {"kind": "DealDamage", "args": {"rider":null,"additional":[],"source": source, "amount": amount}}}});
         let contrast = |later: Value| {
             node!({"kind": "If", "args": {"condition": {"kind": "Monstrous"},
                 "then": {"instructions": [damage(later, 2)]},

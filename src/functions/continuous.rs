@@ -8,26 +8,36 @@ fn creature_animation(change: &Value) -> bool {
         || (change["kind"] == "SetCardTypes" && change["args"] == node!(["Creature"]))
 }
 
-/// Every creature type is the same set whether it replaces or adds to the old ones.
-fn every_creature_type(change: &Value) -> bool {
-    change["kind"] == "CreatureTypes" && change["args"]["types"] == "All"
+pub(super) fn listed_creature_types(change: &Value) -> Option<&[Value]> {
+    if change["kind"] != "Subtypes" {
+        return None;
+    }
+    let edit = &change["args"];
+    edit["Replace"]["Creature"]
+        .as_array()
+        .map(Vec::as_slice)
+        .or_else(|| {
+            edit["Add"]
+                .as_array()
+                .map(Vec::as_slice)
+                .filter(|types| types.iter().all(crate::model::subtype::creature_subtype))
+        })
 }
 
 /// CR 205.1b: an explicit retention phrase adds the animation's creature types.
-/// Only the immediate animation changes, never a granted ability, are visited.
-/// "All creature types" keeps its one written mode, `Set`.
+/// Only the immediate animation changes are visited.
 pub(crate) fn retain_animation_types(value: &Value) -> Result<Value, String> {
     let changes = value.as_array().ok_or("retained animation needs changes")?;
     if changes.len() > 64
         || changes
             .iter()
-            .filter(|c| c["kind"] == "SetBasePowerToughness")
+            .filter(|c| super::sets_both_base_stats(c))
             .count()
             != 1
         || changes.iter().filter(|c| creature_animation(c)).count() != 1
         || changes
             .iter()
-            .filter(|c| c["kind"] == "CreatureTypes")
+            .filter(|c| listed_creature_types(c).is_some() || c["kind"] == "AllCreatureTypes")
             .count()
             > 8
     {
@@ -38,15 +48,10 @@ pub(crate) fn retain_animation_types(value: &Value) -> Result<Value, String> {
         if change["kind"] == "SetCardTypes" && creature_animation(change) {
             *change = node!({"kind":"AddCardType","args":"Creature"});
         }
-        if change["kind"] == "CreatureTypes" {
-            if !matches!(change["args"]["mode"].as_str(), Some("Set" | "Add")) {
-                return Err("retained animation needs set or additive creature types".into());
-            }
-            change["args"]["mode"] = node!(if every_creature_type(change) {
-                "Set"
-            } else {
-                "Add"
-            });
+        if change["kind"] == "Subtypes"
+            && let Some(types) = change["args"]["Replace"]["Creature"].as_array()
+        {
+            change["args"] = node!({"Add":types});
         }
     }
     Ok(Value::Array(output))
@@ -75,7 +80,7 @@ fn retained_preimages(value: &Value) -> Vec<Value> {
         .unwrap()
         .iter()
         .enumerate()
-        .filter_map(|(i, c)| (c["kind"] == "CreatureTypes" && !every_creature_type(c)).then_some(i))
+        .filter_map(|(i, c)| listed_creature_types(c).is_some().then_some(i))
         .collect();
     let creature = value
         .as_array()
@@ -92,7 +97,8 @@ fn retained_preimages(value: &Value) -> Vec<Value> {
             }
             for (bit, index) in indices.iter().enumerate() {
                 if mask & (1 << bit) != 0 {
-                    candidate[*index]["args"]["mode"] = node!("Set");
+                    let types = candidate[*index]["args"]["Add"].take();
+                    candidate[*index]["args"] = node!({"Replace":{"Creature":types}});
                 }
             }
             candidate
@@ -241,29 +247,22 @@ mod tests {
         let mut changes = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":2},"toughness":{"kind":"Constant","args":3}}},
             {"kind":"AddCardType","args":"Creature"},
-            {"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Bird"]}}},
-            {"kind":"CreatureTypes","args":{"mode":"Add","types":{"Listed":["Angel"]}}}
+            {"kind":"Subtypes","args":{"Add":["Bird"]}},
+            {"kind":"Subtypes","args":{"Add":["Angel"]}}
         ]);
         let actual: std::collections::BTreeSet<_> = retained_preimages(&changes)
             .iter()
             .map(|v| {
                 assert_eq!(retain_animation_types(v).unwrap(), changes);
                 (
-                    v[2]["args"]["mode"].as_str().unwrap().to_owned(),
-                    v[3]["args"]["mode"].as_str().unwrap().to_owned(),
+                    v[2]["args"]["Add"].is_array(),
+                    v[3]["args"]["Add"].is_array(),
                 )
             })
             .collect();
         assert_eq!(
             actual,
-            [
-                ("Add", "Add"),
-                ("Add", "Set"),
-                ("Set", "Add"),
-                ("Set", "Set")
-            ]
-            .map(|(a, b)| (a.to_owned(), b.to_owned()))
-            .into()
+            [(true, true), (true, false), (false, true), (false, false)].into()
         );
         let extra = changes[2].clone();
         for _ in 0..6 {
@@ -279,11 +278,11 @@ mod tests {
     fn explicit_retention_preserves_prior_card_types_after_a_creature_setter() {
         let original = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":4},"toughness":{"kind":"Constant","args":4}}},
-            {"kind":"CreatureTypes","args":{"mode":"Set","types":{"Listed":["Dragon"]}}},
+            {"kind":"Subtypes","args":{"Replace":{"Creature":["Dragon"]}}},
             {"kind":"SetCardTypes","args":["Creature"]}
         ]);
         let kept = retain_animation_types(&original).unwrap();
-        assert_eq!(kept[1]["args"]["mode"], "Add");
+        assert_eq!(kept[1]["args"], node!({"Add":["Dragon"]}));
         assert_eq!(kept[2], node!({"kind":"AddCardType","args":"Creature"}));
         assert!(retained_preimages(&kept).contains(&original));
         for candidate in retained_preimages(&kept) {
@@ -299,12 +298,9 @@ mod tests {
         let changes = node!([
             {"kind":"SetBasePowerToughness","args":{"power":{"kind":"Constant","args":2},"toughness":{"kind":"Constant","args":2}}},
             {"kind":"AddCardType","args":"Creature"},
-            {"kind":"CreatureTypes","args":{"mode":"Set","types":"All"}}
+            {"kind":"AllCreatureTypes"}
         ]);
         assert_eq!(retain_animation_types(&changes).unwrap(), changes);
-        let mut added = changes.clone();
-        added[2]["args"]["mode"] = node!("Add");
-        assert_eq!(retain_animation_types(&added).unwrap(), changes);
         let preimages = retained_preimages(&changes);
         assert_eq!(preimages.len(), 2);
         assert!(preimages.contains(&changes));

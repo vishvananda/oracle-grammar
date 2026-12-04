@@ -216,6 +216,8 @@ fn mapped_event_source_proofs_preserve_all_target_and_result_origins() {
         "slot":11,"kind":"DamageRecipient","count":{"Exactly":{"kind":"Constant","args":1}},
         "filter":{"kind":"Any"},"players":null,"distribute":null,"constraints":[],"chooser":null}]);
     value["args"]["body"]["instructions"][0]["args"]["operation"] = node!({"kind":"DealDamage","args":{
+        "rider":null,
+        "additional":[],
         "source":event_subject(),"recipients":{"kind":"Target","args":{"slot":11,"index":0}},
         "amount":{"kind":"Constant","args":1},"preventable":true}});
     card.faces[0].abilities = vec![crate::value::from_value(&value).unwrap()];
@@ -414,6 +416,8 @@ fn print_views_can_keep_literal_creator_and_announcement_source_roles() {
         "filter":{"kind":"Not","args":{"kind":"SameObject","args":{"kind":"Source"}}},
         "players":null,"distribute":null,"constraints":[],"chooser":null}]);
     a["args"]["body"]["instructions"][0]["args"]["operation"] = node!({"kind":"DealDamage","args":{
+        "rider":null,
+        "additional":[],
         "source":{"kind":"Source"},"recipients":{"kind":"Target","args":{"slot":11,"index":0}},
         "amount":{"kind":"Constant","args":1},"preventable":true}});
     a["args"]["body"]["instructions"].as_array_mut().unwrap().push(node!({"kind":"Effect","args":{

@@ -5,6 +5,7 @@ use super::*;
 pub struct DamagePart {
     pub recipients: Recipients,
     pub amount: Expr,
+    pub rider: Option<DamageRider>,
 }
 
 /// How one damage effect differs from dealing `amount` to each recipient.

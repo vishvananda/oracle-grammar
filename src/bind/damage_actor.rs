@@ -1,5 +1,6 @@
 //! A leading bare literal possessive stat names the written damage actor.
 use super::{Found, Scope, Step, references::TargetIntroduction, symbol_name};
+use crate::model::semantics::single_damage;
 use crate::model::value::Value;
 
 impl Scope {
@@ -63,7 +64,7 @@ fn own_blocked_damage(root: &Value, path: &[Step]) -> bool {
     };
     let damage = &effect["args"]["operation"];
     effect["kind"] == "Effect"
-        && damage["kind"] == "DealDamage"
+        && single_damage(damage)
         && at(root, path).is_some_and(|node| std::ptr::eq(node, &damage["args"]["source"]))
 }
 
@@ -99,7 +100,7 @@ pub(super) fn reference(
     let Some(operation) = at(root, operation_path) else {
         return Ok(None);
     };
-    if operation["kind"] != "DealDamage" {
+    if !single_damage(operation) {
         return Ok(None);
     }
     let amount = &operation["args"]["amount"];
@@ -179,7 +180,7 @@ fn recently_counted_source(root: &Value, path: &[Step]) -> bool {
     let amount = annotated(&damage["args"]["amount"], "damage_actor_value");
     let recipients = &amount["args"]["recipients"];
     let reference = annotated(&recipients["args"]["args"], "member_count_it");
-    if damage["kind"] != "DealDamage"
+    if !single_damage(damage)
         || source["kind"] != "Source" && symbol_name(source) != Some("self")
         || amount["kind"] != "CountCounters"
         || recipients["kind"] != "Objects"
@@ -276,7 +277,7 @@ mod tests {
             }
             None
         }
-        let root = node!({"kind":"DealDamage","args":{"source":source,"amount":amount}});
+        let root = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":source,"amount":amount}});
         let path = find(
             &root["args"]["amount"],
             &mut vec![Step::Key("args".into()), Step::Key("amount".into())],

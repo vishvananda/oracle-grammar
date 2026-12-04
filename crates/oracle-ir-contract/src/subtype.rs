@@ -1,6 +1,19 @@
 //! Typed conversions between inert subtype vocabularies.
 use crate::mtg_types::*;
 
+pub fn creature_subtype(value: &crate::value::Value) -> bool {
+    if let Some(name) = value.as_str() {
+        crate::canonical::schema()
+            .is_ok_and(|schema| schema.variant("CreatureType", name).is_some())
+    } else {
+        value["Custom"]["domain"] == "Creature"
+    }
+}
+
+pub(crate) fn is_creature_subtype(value: &SubType) -> bool {
+    crate::value::to_value(value).is_ok_and(|value| creature_subtype(&value))
+}
+
 #[inline]
 pub fn creature_type(value: &CreatureType) -> SubType {
     match value {

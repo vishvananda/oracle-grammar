@@ -46,14 +46,23 @@ fn applies_at(
 }
 
 impl Scope<'_> {
-    pub(super) fn replace_mana_color(&self, from: &ManaColor, to: &ManaColor) -> Result {
+    pub(super) fn replace_mana_units(
+        &self,
+        units: &ManaUnitFilter,
+        replacement: &ManaUnitReplacement,
+    ) -> Result {
         if !self.mana_event {
-            return Err("a mana color change requires a pending mana-production event".into());
+            return Err("a mana replacement requires a pending mana-production event".into());
         }
-        if *from == ManaColor::Chosen || *to == ManaColor::Chosen {
+        if matches!(units, ManaUnitFilter::Color(ManaColor::Chosen))
+            || matches!(replacement, ManaUnitReplacement::Color(ManaColor::Chosen))
+        {
             return Err("a mana color change must name explicit mana types".into());
         }
-        Ok(())
+        match replacement {
+            ManaUnitReplacement::Production(mana) => self.mana(mana),
+            ManaUnitReplacement::Color(_) => Ok(()),
+        }
     }
 
     pub(super) fn grouped_mana(&self, options: &[ManaReplacementOption]) -> Result {

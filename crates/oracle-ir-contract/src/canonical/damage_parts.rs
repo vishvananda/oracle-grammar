@@ -20,26 +20,30 @@ fn same_snapshot(value: &Value) -> bool {
 
 pub(super) fn equal_amounts(value: &mut Value) {
     let args = &value["args"];
-    let Some([first, second]) = args["parts"].as_array().map(Vec::as_slice) else {
+    let Some([second]) = args["additional"].as_array().map(Vec::as_slice) else {
         return;
     };
-    let amount = &first["amount"];
-    if amount != &second["amount"] || !same_snapshot(amount) {
+    let amount = &args["amount"];
+    if !args["rider"].is_null()
+        || !second["rider"].is_null()
+        || amount != &second["amount"]
+        || !same_snapshot(amount)
+    {
         return;
     }
     let (objects, players) = match (
-        first["recipients"]["kind"].as_str(),
+        args["recipients"]["kind"].as_str(),
         second["recipients"]["kind"].as_str(),
     ) {
-        (Some("Objects"), Some("Players")) => (&first["recipients"], &second["recipients"]),
-        (Some("Players"), Some("Objects")) => (&second["recipients"], &first["recipients"]),
+        (Some("Objects"), Some("Players")) => (&args["recipients"], &second["recipients"]),
+        (Some("Players"), Some("Objects")) => (&second["recipients"], &args["recipients"]),
         _ => return,
     };
     if players["args"]["kind"] != "One" || players["args"]["args"]["kind"] != "AbilityController" {
         return;
     }
     *value = node!({"kind":"DealDamage","args":{
-        "source":args["source"], "amount":amount, "preventable":args["preventable"],
+        "source":args["source"], "amount":amount, "rider":null, "additional":[], "preventable":args["preventable"],
         "recipients":{"kind":"Union","args":[objects,players]}
     }});
 }

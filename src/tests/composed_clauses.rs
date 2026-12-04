@@ -270,7 +270,7 @@ fn losing_all_abilities_and_becoming_a_colored_creature_type() {
         [
             "RemoveAllAbilities",
             "Colors",
-            "CreatureTypes",
+            "Subtypes",
             "SetBasePowerToughness"
         ]
     );

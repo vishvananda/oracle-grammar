@@ -58,7 +58,8 @@ fn frozen_descriptors_match_the_compiled_contract() {
 fn schema_192_appends_variants_without_moving_existing_wire_ordinals() {
     let old: serde_json::Value = serde_json::from_str(super::frozen_json(191).unwrap()).unwrap();
     let old: Schema = serde_json::from_value(old["schema"].clone()).unwrap();
-    let current = Schema::of_ir().unwrap();
+    let next: serde_json::Value = serde_json::from_str(super::frozen_json(192).unwrap()).unwrap();
+    let next: Schema = serde_json::from_value(next["schema"].clone()).unwrap();
     for name in ["ObjectSet", "ObjectFilter", "EventChange"] {
         let super::TypeDef::Enum {
             variants: before, ..
@@ -68,7 +69,7 @@ fn schema_192_appends_variants_without_moving_existing_wire_ordinals() {
         };
         let super::TypeDef::Enum {
             variants: after, ..
-        } = &current.types[name]
+        } = &next.types[name]
         else {
             panic!("{name} must remain an enum")
         };
@@ -109,13 +110,14 @@ fn schema_193_appends_receipt_and_spending_variants_without_moving_wire_ordinals
 }
 
 #[test]
-fn schema_195_preserves_published_ordinals_and_reviews_existing_payload_changes() {
+fn schemas_195_through_238_preserve_ordinals_with_reviewed_payload_changes() {
     use super::{Fields, Ty, TypeDef};
 
     let previous: serde_json::Value =
         serde_json::from_str(super::frozen_json(194).unwrap()).unwrap();
     let mut previous: Schema = serde_json::from_value(previous["schema"].clone()).unwrap();
-    let current = Schema::of_ir().unwrap();
+    let last: serde_json::Value = serde_json::from_str(super::frozen_json(238).unwrap()).unwrap();
+    let last: Schema = serde_json::from_value(last["schema"].clone()).unwrap();
     for name in ["Operation", "PlayerRule", "ObjectSet"] {
         let Some(TypeDef::Enum {
             variants: before, ..
@@ -125,7 +127,7 @@ fn schema_195_preserves_published_ordinals_and_reviews_existing_payload_changes(
         };
         let TypeDef::Enum {
             variants: after, ..
-        } = &current.types[name]
+        } = &last.types[name]
         else {
             panic!("{name} must remain an enum");
         };
@@ -177,7 +179,7 @@ fn schema_195_preserves_published_ordinals_and_reviews_existing_payload_changes(
         Ty::Option(Box::new(Ty::Named("ObjectFilter".into()))),
     ));
     assert_eq!(
-        serde_json::to_value(&current.types["PlayTerms"]).unwrap(),
+        serde_json::to_value(&last.types["PlayTerms"]).unwrap(),
         serde_json::to_value(&previous.types["PlayTerms"]).unwrap()
     );
 }

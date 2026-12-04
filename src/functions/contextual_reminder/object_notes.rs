@@ -222,9 +222,8 @@ fn replacement_notes(changes: &Value, visit: &mut impl FnMut(&'static str) -> bo
         return true;
     }
     if !changes.iter().any(|change| {
-        change["kind"] == "CreatureTypes"
-            && change["args"]["mode"] == "Set"
-            && change["args"]["types"]["Listed"]
+        change["kind"] == "Subtypes"
+            && change["args"]["Replace"]["Creature"]
                 .as_array()
                 .is_some_and(|types| !types.is_empty())
     }) {
@@ -258,10 +257,8 @@ fn keeps_abilities_when_animated(args: &Value) -> bool {
                     .iter()
                     .any(|change| change["kind"] == "AddCardType" && change["args"] == "Creature")
                 && changes.iter().all(|change| {
-                    matches!(
-                        change["kind"].as_str(),
-                        Some("AddCardType" | "SetBasePowerToughness" | "AddSubtype")
-                    )
+                    matches!(change["kind"].as_str(), Some("AddCardType" | "AddSubtype"))
+                        || crate::functions::sets_both_base_stats(change)
                 })
         })
 }

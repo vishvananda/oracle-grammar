@@ -1,6 +1,7 @@
 //! A value written after a plural player recipient can name that current player.
 use super::{Step, symbol_name};
 use crate::model::ir::PlayerRef;
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 /// Only the written "they control" in a count derives the group-member
@@ -79,7 +80,7 @@ pub(super) fn player(
     let mut actual = None;
     let mut action_player = None;
     for step in path {
-        if value["kind"] == "DealDamage" {
+        if single_damage(value) {
             actual = Some(value["args"]["recipients"].clone());
             action_player = None;
         }
@@ -269,7 +270,9 @@ fn loop_value(value: &Value, next: &mut u64, work: &mut Work) -> Result<Option<V
     let original = &value["args"]["operation"];
     let amount = &original["args"]["amount"];
     let players = match original["kind"].as_str() {
-        Some("DealDamage") if original["args"]["recipients"]["kind"] == "Players" => {
+        Some("DealDamage")
+            if single_damage(original) && original["args"]["recipients"]["kind"] == "Players" =>
+        {
             &original["args"]["recipients"]["args"]
         }
         Some("LoseLife") if amount["args"][1]["kind"] == "CountObjects" => {
@@ -299,7 +302,7 @@ fn loop_value(value: &Value, next: &mut u64, work: &mut Work) -> Result<Option<V
     let mut operation = original.clone();
     operation["args"]["amount"] = expression;
     let recipient = node!({"kind":"One", "args":reference});
-    if original["kind"] == "DealDamage" {
+    if single_damage(original) {
         operation["args"]["recipients"] = node!({"kind":"Players","args":recipient});
     } else {
         operation["args"]["players"] = recipient;
@@ -337,7 +340,9 @@ fn unloop(value: &Value, work: &mut Work) -> Result<Option<Value>, String> {
     let acting = node!({"kind":"Acting"});
     match operation["kind"].as_str() {
         Some("DealDamage")
-            if operation["args"]["recipients"] == node!({"kind":"Players","args":recipient}) =>
+            if single_damage(operation)
+                && operation["args"]["recipients"]
+                    == node!({"kind":"Players","args":recipient}) =>
         {
             let mut source = operation["args"]["source"].clone();
             if replace(&mut source, &reference, &acting, work, 0)? {
@@ -354,7 +359,7 @@ fn unloop(value: &Value, work: &mut Work) -> Result<Option<Value>, String> {
         return Ok(None);
     }
     let mut copy = effect.clone();
-    if operation["kind"] == "DealDamage" {
+    if single_damage(operation) {
         copy["args"]["operation"]["args"]["recipients"] =
             node!({"kind":"Players", "args":args["players"]});
     } else {

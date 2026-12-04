@@ -77,9 +77,6 @@ impl<'a> Scope<'a> {
                 self.history_window(window)
             }
             ObjectSet::SacrificedAsEntered(object) => self.object(object),
-            ObjectSet::DraftRandom { .. } | ObjectSet::DraftChosen { .. } => {
-                Err("a draft selector has no canonical choice at this execution site".into())
-            }
             ObjectSet::CostObjects {
                 payment,
                 component,

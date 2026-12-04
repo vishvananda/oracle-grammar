@@ -99,7 +99,10 @@ fn selective_mana_replacement_requires_mana_events_and_explicit_types() {
             instructions: vec![Instruction::Effect {
                 result: ResultId(0),
                 operation: Operation::ModifyEvent {
-                    change: EventChange::ReplaceManaColor { from, to },
+                    change: EventChange::ReplaceMana {
+                        units: ManaUnitFilter::Color(from),
+                        replacement: ManaUnitReplacement::Color(to),
+                    },
                 },
             }],
         },

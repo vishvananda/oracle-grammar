@@ -956,7 +956,7 @@ impl Reader {
                         (None, n)
                     };
                     let constructor = constructor(op).map(names::action_wire);
-                    if constructor.is_some_and(|n|matches!(&schema().types["Operation"],TypeDef::Enum{variants,..} if variants.iter().any(|(v,_)|v==n))){
+                    if constructor.is_some_and(|n| matches!(n, "PlayWith" | "DealDamageParts" | "DealDamageWith") || matches!(&schema().types["Operation"],TypeDef::Enum{variants,..} if variants.iter().any(|(v,_)|v==n))){
                         let operation=self.operation_input(op)?;
                         let result=if let Some(name)=binding{self.declare("ResultId",&Node::Name(name.clone()))?}else{self.anonymous()?};
                         return Ok(node!({"kind":"Effect","args":{"result":result,"operation":operation}}));
@@ -986,11 +986,21 @@ impl Reader {
                         } else {
                             names::reference_wire(name, raw)
                         };
+                        let owner = format!("{name}::{variant}");
+                        if let Some((epoch, old)) =
+                            super::legacy_variants::legacy_fields(name, variant, n)
+                        {
+                            let args = self.fields(&owner, Some(raw), old, n)?;
+                            return crate::migrate::upgrade_authoring_variant(
+                                epoch,
+                                &owner,
+                                pack(*adjacent, variant, old, args),
+                            );
+                        }
                         let (_, fields) = variants
                             .iter()
                             .find(|(v, _)| v == variant)
                             .ok_or_else(|| format!("unknown {name} constructor {raw}"))?;
-                        let owner = format!("{name}::{variant}");
                         if let Some(old) = super::movement::legacy_fields(name, variant, n) {
                             let args = self.fields(&owner, Some(raw), old, n)?;
                             return super::movement::upgrade(

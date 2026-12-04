@@ -326,6 +326,9 @@ fn play_while_controlled(node: &Value, scope: &Frame, lower: bool) -> Option<Val
         || lifetime["object"] != node!({"kind":"Source"})
         || permission["origins"] != node!(["Exile"])
         || permission["action"] != "Either"
+        || !permission["terms"].is_null()
+        || !permission["cast_effects"].is_null()
+        || !permission["counter_payment"].is_null()
     {
         return None;
     }

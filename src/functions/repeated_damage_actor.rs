@@ -1,5 +1,6 @@
 //! One two-sentence damage contrast can repeat its written actor with bare it.
 use crate::model::ir::ObjectRef;
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
 
@@ -14,9 +15,7 @@ fn sources(value: &Value) -> Option<(&Value, &Value)> {
         let [instruction] = value["args"][branch]["instructions"].as_array()?.as_slice() else {
             return None;
         };
-        if instruction["kind"] != "Effect"
-            || instruction["args"]["operation"]["kind"] != "DealDamage"
-        {
+        if instruction["kind"] != "Effect" || !single_damage(&instruction["args"]["operation"]) {
             return None;
         }
     }
@@ -108,7 +107,7 @@ mod tests {
     }
     fn damage(source: Value, at: u32) -> Value {
         node!({"kind":"Effect","args":{"result":{"$sym":"next","args":[],"at":at},
-            "operation":{"kind":"DealDamage","args":{"source":source,
+            "operation":{"kind":"DealDamage","args":{"rider":null,"additional":[],"source":source,
                 "recipients":{"kind":"Players","args":{"kind":"OpponentsOf","args":{"kind":"AbilityController"}}},
                 "amount":{"kind":"Constant","args":1},"preventable":true}}}})
     }

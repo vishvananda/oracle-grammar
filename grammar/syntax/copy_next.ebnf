@@ -41,9 +41,9 @@ clause_exile_copy_cast ::= exile_objects copy_exiled_join copy_cast
 /* @sem () */
 copy_exiled_join ::= "and" "copy" "it" "." | "." "copy" "that" "card" "." | "." "copy" "it" "," "then"
 copy_cast ::= copy_cast_normal | copy_cast_free
-/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), cost:Normal, into_exile:false}}]}} */
+/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:PlayTerms{cost:Normal, into_exile:false}}}]}} */
 copy_cast_normal ::= "you" "may" "cast" "the" "copy"
-/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), cost:Free, into_exile:false}}]}} */
+/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:PlayTerms{cost:Free, into_exile:false}}}]}} */
 copy_cast_free ::= "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost"
 
 /* "Copy it for each …": one copy for each counted thing. */
@@ -90,7 +90,7 @@ clause_copy_paid_stack_groups ::= "you" "may" "pay" single_mill_mana "." "if" "y
 /* @sem Ability::Scoped{zones:[Stack], ability:Static(_{kind:Ordinary, affected:Objects(Zone(_{scope:Shared(Stack), kind:Spell, filter:SameObject(Source)})), changes:[Rule(Prohibit(Copy))]})} */
 stack_self_copy_prohibition ::= "this" "spell" "can't" "be" "copied" "."
 
-/* @sem Instruction::[Effect{result:@mark, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:AnyOf([SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::CardType(Instant), ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0}), SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::CardType(Sorcery), ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0})])}), count:AnyNumber, cost:Free, into_exile:true}}, If{condition:Compare{left:ObjectProperty{object:Source, property:SpellX, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, then:_{instructions:[Effect{result:@next, operation:CopyEach{actor:One(AbilityController), objects:@and(ObjectFilter::InSet(Affected(@marked)), $paired_target_spells), targets:May}}, Effect{result:@next, operation:CopyEach{actor:One(AbilityController), objects:@and(ObjectFilter::InSet(Affected(@marked)), $paired_target_spells), targets:May}}]}, otherwise:_{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:AnyOf([SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::CardType(Instant), ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0}), SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::CardType(Sorcery), ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0})])}), count:AnyNumber, terms:PlayTerms{cost:Free, into_exile:true}}}, If{condition:Compare{left:ObjectProperty{object:Source, property:SpellX, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, then:_{instructions:[Effect{result:@next, operation:CopyEach{actor:One(AbilityController), objects:@and(ObjectFilter::InSet(Affected(@marked)), $paired_target_spells), targets:May}}, Effect{result:@next, operation:CopyEach{actor:One(AbilityController), objects:@and(ObjectFilter::InSet(Affected(@marked)), $paired_target_spells), targets:May}}]}, otherwise:_{}}] */
 clause_cast_two_types_copy ::= "you" "may" "cast" "up" "to" "one" "target" "instant" "card" "and" "/" "or" "up" "to" "one" "target" "sorcery" "card" "from" "your" "graveyard" "each" "with" "mana" "value" "X" "or" "less" "without" "paying" "their" "mana" "costs" "." "if" "a" "spell" "cast" "this" "way" "would" "be" "put" "into" "your" "graveyard" "," "exile" "it" "instead" "." "if" "X" "is" number "or" "more" "," "copy" "each" "of" "those" paired_target_spells "twice" "." "you" "may" "choose" "new" "targets" "for" "the" "copies"
 
 /* The copy and cast share the copy operation's result, independently of the
@@ -101,7 +101,7 @@ copy_prior_cards ::= "copy" "those" "cards"
 /* @sem ObjectSet::Copies(@prior) */
 cast_prior_copies ::= "the" "copies"
 
-/* @sem Operation::PlayWith{actor:One(AbilityController), action:CastSpell, cards:$cast_prior_copies, count:Exactly(CountObjects($cast_prior_copies)), terms:_{cost:Free}} */
+/* @sem Operation::PlayCards{actor:One(AbilityController), action:CastSpell, cards:$cast_prior_copies, count:Exactly(CountObjects($cast_prior_copies)), terms:_{cost:Free}} */
 cast_all_copies_free ::= "cast" cast_prior_copies "if" "able" "without" "paying" "their" "mana" "costs"
 
 /* Stack-copy operands compose with the ordinary target and exception phrases. */
@@ -196,7 +196,7 @@ clause_copy_linked_free ::= "copy" linked_exiled_card "." copy_cast_free
 /* @sem Instruction::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([InSet(Transition{result:@prior, phase:After}), $filter_instant_or_sorcery])}), times:$value}}, $copy_cast_copies_free] */
 clause_exile_top_copy_selection ::= exile_top_cards_of_your_library "." "choose" "an" filter_instant_or_sorcery "card" "exiled" "this" "way" "and" "copy" "it" value "times" "." copy_cast_copies_free
 
-/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:AnyNumber, cost:Free}}]}} */
+/* @sem Instruction::Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:AnyNumber, terms:PlayTerms{cost:Free}}}]}} */
 copy_cast_copies_free ::= "you" "may" "cast" "the" "copies" "without" "paying" "their" "mana" "costs"
 
 /* A loyalty activation composes the scoped producer and its consumer. */
@@ -379,7 +379,7 @@ optional_copy_permanent_keyword_once ::= "you" "may" copy_ref_permanent_keyword 
 triggered_optional_copy_permanent_keyword_once ::= event_clause "," optional_copy_permanent_keyword_once
 
 /* The optional cast consumes precisely the copies just created from the linked population. */
-/* @sem Instruction::[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:$copy_self_linked_each, times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:AnyNumber, cost:Free}}]}}] */
+/* @sem Instruction::[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:$copy_self_linked_each, times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:AnyNumber, terms:PlayTerms{cost:Free}}}]}}] */
 clause_copy_linked_cards_free ::= "copy" copy_self_linked_each "." "you" "may" "cast" "any" "number" "of" "the" "copies" "without" "paying" "their" "mana" "costs"
 
 /* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)} */
@@ -393,7 +393,7 @@ activated_copy_linked_cards_free ::= cost ":" clause_copy_linked_cards_free "."
 
 /* A selected linked card is copied as an optional action; the following cast
    is conditional on that action and refers to the resulting copy. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)}), times:Constant(1)}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayWith{actor:One(AbilityController), action:CastSpell, cards:Earlier{what:CopiedSpell}, count:Exactly(Constant(1)), terms:_{cost:Free}}}]}}]}, otherwise:_{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)}), times:Constant(1)}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Earlier{what:CopiedSpell}, count:Exactly(Constant(1)), terms:_{cost:Free}}}]}}]}, otherwise:_{}}]} */
 optional_linked_copy_free_cast ::= "you" "may" "copy" "a" "card" "exiled" "with" self_explicit_ref "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost"
 
 /* @sem Ability::Triggered{event:$turn_event, limits:_{}, announcement:@announcement, body:$optional_linked_copy_free_cast} */

@@ -23,6 +23,8 @@ fn raw(filter: Value, source: Value) -> Value {
                 "kind":"Permanent","filter":filter}},
             "choose":{"AsManyAsCan":{"kind":"Constant","args":1}}}}}},
         {"kind":"Effect","args":{"result":8,"operation":{"kind":"DealDamage","args":{
+            "rider":null,
+            "additional":[],
             "source":source,"recipients":{"kind":"Targets","args":2},
             "amount":{"kind":"Constant","args":3},"preventable":true}}}}
     ]}}})

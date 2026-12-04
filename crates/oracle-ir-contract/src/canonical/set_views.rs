@@ -4,6 +4,7 @@ use super::{
     walk::{Visit, Walker},
 };
 use crate::ir_schema::Ty;
+use crate::semantics::single_damage;
 use crate::value::{Value, node};
 use std::collections::BTreeMap;
 
@@ -35,7 +36,7 @@ fn population(operation: &Value) -> Option<(Population, &[Value])> {
     let args = &operation["args"];
     let (role, objects) = match operation["kind"].as_str()? {
         "Move" if sets::plain_exile(args) => (Population::Exiled, &args["objects"]),
-        "DealDamage" if args["recipients"]["kind"] == "Objects" => {
+        "DealDamage" if single_damage(operation) && args["recipients"]["kind"] == "Objects" => {
             (Population::Damaged, &args["recipients"]["args"])
         }
         _ => return None,

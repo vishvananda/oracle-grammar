@@ -1,5 +1,6 @@
 //! Direct actions whose referents are supplied by a preceding instruction.
 use super::symbol_name;
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 
 // The unqualified perpetual followup names the returned incarnation of the
@@ -333,8 +334,8 @@ pub(super) fn reciprocal_damage_branch(ability: &mut Value) {
             "filter":{"kind":"InZone","args":{"Shared":"Battlefield"}}}})
         || first["kind"] != "Effect"
         || second["kind"] != "Effect"
-        || left["kind"] != "DealDamage"
-        || right["kind"] != "DealDamage"
+        || !single_damage(left)
+        || !single_damage(right)
         || left["args"]["source"] != source
         || target["kind"] != "Target"
         || !owns_power(left, &source)

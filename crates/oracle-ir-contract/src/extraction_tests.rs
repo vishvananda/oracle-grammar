@@ -150,11 +150,26 @@ fn schema_200_upgrades_pile_visibility_and_preserves_play_restrictions() {
     );
     *restricted.pointer_mut(terms).unwrap() =
         crate::value::node!({"kind":"CardType", "args":"Creature"});
+    let mut old_restricted = as_200(restricted.clone());
+    let kind = concat!(
+        "/faces/0/abilities/2/args/changes/0/args/SpecialAction/body/args",
+        "/instructions/0/args/operation/kind"
+    );
+    *old_restricted.pointer_mut(kind).unwrap() = crate::value::node!("PlayWith");
     let permission = current("Conspicuous Snoop");
+    let mut old_permission = as_200(permission.clone());
+    let fields = old_permission
+        .pointer_mut("/faces/0/abilities/1/args/changes/0/args/PlayPermission")
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+    for field in ["terms", "cast_effects", "counter_payment"] {
+        assert_eq!(fields.remove(field), Some(Value::Null));
+    }
     for (old, expected) in [
         (old_piles, piles),
-        (as_200(restricted.clone()), restricted),
-        (as_200(permission.clone()), permission),
+        (old_restricted, restricted),
+        (old_permission, permission),
     ] {
         let mapped = migrate::mapped_read_json(&old.to_string()).unwrap();
         assert_eq!(mapped.source_version, 200);

@@ -1,5 +1,6 @@
 //! Only a literal reflexive damage recipient names the written damage actor.
 use super::{Scope, Step, references::TargetIntroduction, symbol_name};
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
 
@@ -40,7 +41,7 @@ fn role(root: &Value, path: &[Step]) -> Option<(usize, bool)> {
     };
     let node = at(root, operation)?;
     let recipients = &node["args"]["recipients"];
-    (node["kind"] == "DealDamage"
+    (single_damage(node)
         && recipients["kind"] == "Objects"
         && (objects || recipients["args"]["kind"] == "One"))
         .then_some((operation.len(), objects))
@@ -227,7 +228,7 @@ pub(super) fn surface(root: &mut Value) -> bool {
         {
             return;
         }
-        if value["kind"] == "DealDamage" {
+        if single_damage(value) {
             let source = &value["args"]["source"];
             let recipient = &value["args"]["recipients"];
             if recipient["kind"] == "Objects"
@@ -287,6 +288,8 @@ mod tests {
             node!({"kind":"One","args":annotation})
         };
         let root = node!({"kind":"DealDamage","args":{
+            "rider":null,
+            "additional":[],
             "source":source,"recipients":{"kind":"Objects","args":recipient}
         }});
         let mut path = vec![
@@ -357,6 +360,8 @@ mod tests {
             assert_eq!(value["args"]["objects"], original);
         }
         let mut value = node!({"kind":"DealDamage","args":{
+            "rider":null,
+            "additional":[],
             "amount":{"$sym":SCALAR,"args":[{"$sym":"it","args":[]}]}
         }});
         prepare(&mut value).unwrap();
@@ -437,7 +442,7 @@ mod tests {
             node!({"kind":"Result","args":{"result":7,"phase":"After","index":0}}),
             node!({"kind":"Result","args":{"result":7,"phase":"After","index":4}}),
         ] {
-            let original = node!({"kind":"DealDamage","args":{"source":actor,
+            let original = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":actor,
                 "recipients":{"kind":"Objects","args":{"kind":"One","args":actor}}}});
             let mut marked = original.clone();
             assert!(surface(&mut marked));
@@ -472,7 +477,7 @@ mod tests {
             assert!(!surface(&mut other));
             assert_eq!(other, before);
         }
-        let mut batch = node!({"kind":"DealDamage","args":{"source":{"kind":"Result","args":{"result":7,"phase":"After","index":0}},
+        let mut batch = node!({"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"kind":"Result","args":{"result":7,"phase":"After","index":0}},
             "recipients":{"kind":"Objects","args":{"kind":"Transition","args":{"result":7,"phase":"After"}}}}});
         let before = batch.clone();
         assert!(!surface(&mut batch));

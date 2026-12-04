@@ -1,4 +1,5 @@
 //! An explicit where-clause snapshots its value immediately before its first use.
+use crate::model::semantics::single_damage;
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
 
@@ -247,7 +248,8 @@ fn eligible(body: &Value) -> bool {
 fn immediate_amount(operation: &Value) -> Option<&Value> {
     let args = &operation["args"];
     match operation["kind"].as_str() {
-        Some("DealDamage" | "GainLife" | "LoseLife" | "Draw" | "Mill") => args.get("amount"),
+        Some("DealDamage") if single_damage(operation) => args.get("amount"),
+        Some("GainLife" | "LoseLife" | "Draw" | "Mill") => args.get("amount"),
         Some("Scry")
             if args["players"]["kind"] == "One"
                 && args["players"]["args"]["kind"] == "AbilityController" =>

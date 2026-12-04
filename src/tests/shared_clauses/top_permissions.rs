@@ -9,7 +9,7 @@ fn permission(action: &str, filter: Value) -> Value {
         "zone":"Library","players":{"kind":"One","args":{"kind":"Affected"}}}},
         "kind":"Card","filter":{"kind":"Any"}}},"count":{"kind":"Constant","args":1},"from":"Top"}});
     node!({"kind":"PlayerRule","args":{"PlayPermission":{"cards":top,"origins":["Library"],
-        "action":action,"filter":filter}}})
+        "action":action,"filter":filter,"terms":null,"cast_effects":null,"counter_payment":null}}})
 }
 
 fn kind(card_type: &str) -> Value {

@@ -147,7 +147,7 @@ fn gift_specialization_keeps_other_predicates_and_negative_promise_meaning() {
     );
     let paid = &frame[0]["args"]["promised"];
     let unpaid = &frame[0]["args"]["unpromised"];
-    assert!(paid.to_string().contains("Controls"));
+    assert!(paid.to_string().contains("CountObjects"));
     assert!(!paid.to_string().contains("GiftPromised"));
     assert!(
         unpaid["args"]["body"]["instructions"]
@@ -177,7 +177,7 @@ fn gift_disjunction_keeps_the_other_test_only_when_the_gift_is_unpromised() {
         args["unpromised"]["args"]["body"]["instructions"][0]["kind"],
         "If"
     );
-    assert!(args["unpromised"].to_string().contains("Controls"));
+    assert!(args["unpromised"].to_string().contains("CountObjects"));
     assert!(!args["unpromised"].to_string().contains("GiftPromised"));
     validate_abilities(&frame).unwrap();
 }

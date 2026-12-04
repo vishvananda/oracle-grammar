@@ -31,7 +31,7 @@ fn a_pump_and_type_replacement_print_edited_creature_types() {
         compositional("This creature gets +3/+3 and becomes a Bear Berserker until end of turn.");
     let changes =
         &mut frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["changes"];
-    changes[1]["args"]["types"]["Listed"] = node!(["Elf", "Wizard"]);
+    changes[1]["args"]["Replace"]["Creature"] = node!(["Elf", "Wizard"]);
     let text = printed_types(&frame, &["Creature"]);
     assert!(text.contains("Elf") && text.contains("Wizard"), "{text}");
     assert!(

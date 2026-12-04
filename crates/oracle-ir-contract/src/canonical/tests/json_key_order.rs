@@ -50,7 +50,7 @@ fn commutative_keys_ignore_recursive_object_insertion_order() {
     let static_ability = node!({"kind":"Static","args":{"kind":"Ordinary","affected":{"Objects":{"kind":"Zone","args":{
         "scope":{"Shared":"Battlefield"},"kind":"Permanent","filter":filter}}},"changes":[{"kind":"Pump","args":{"power":{"kind":"Constant","args":1},"toughness":{"kind":"Constant","args":1}}}]}});
     let union_damage = node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":[
-        {"kind":"Effect","args":{"result":0,"operation":{"kind":"DealDamage","args":{"source":{"kind":"Source"},
+        {"kind":"Effect","args":{"result":0,"operation":{"kind":"DealDamage","args":{"rider":null,"additional":[],"source":{"kind":"Source"},
         "recipients":{"kind":"Union","args":[query(node!({"kind":"CardType","args":"Creature"})),query(node!({"kind":"State","args":"Enchanted"}))]},
         "amount":{"kind":"Constant","args":1},"preventable":true}}}}
     ]}}});

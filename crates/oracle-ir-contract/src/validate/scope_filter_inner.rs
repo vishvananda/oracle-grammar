@@ -519,10 +519,6 @@ impl<'a> Scope<'a> {
                 self.object(object)?;
                 self.filter(filter)
             }
-            Condition::Controls { player, filter, .. } => {
-                self.player(player)?;
-                self.filter(filter)
-            }
         }
     }
 
@@ -739,11 +735,18 @@ impl<'a> Scope<'a> {
             Change::PlayerRule(rule) => self.player_rule(rule),
             Change::Rule(rule) => self.rule(rule),
             Change::SetController(player) => self.player(player),
-            Change::SetPower(n) | Change::SetToughness(n) => self.expr(n),
-            Change::Pump { power, toughness }
-            | Change::SetBasePowerToughness { power, toughness } => {
+            Change::Pump { power, toughness } => {
                 self.expr(power)?;
                 self.expr(toughness)
+            }
+            Change::SetBasePowerToughness { power, toughness } => {
+                if power.is_none() && toughness.is_none() {
+                    return Err("a base stat change needs a power or toughness operand".into());
+                }
+                power
+                    .iter()
+                    .chain(toughness)
+                    .try_for_each(|stat| self.expr(stat))
             }
             Change::ColorOfMana { mana, .. }
                 if matches!(self.results.get(&mana.0), Some(ResultKind::Mana)) =>
@@ -771,17 +774,14 @@ impl<'a> Scope<'a> {
             | Change::ChosenColor { .. }
             | Change::ChosenAbility
             | Change::ChosenName
-            | Change::CreatureTypes { .. }
+            | Change::AllCreatureTypes
             | Change::AddCardType(_)
             | Change::RemoveCardType(_)
             | Change::AddSupertype(_)
             | Change::RemoveSupertype(_)
-            | Change::AddLandType(_)
-            | Change::AddArtifactType(_)
-            | Change::SetArtifactType(_)
             | Change::SetCardTypes(_)
             | Change::ReplaceCardTypes(_)
-            | Change::SetEnchantmentTypes(_)
+            | Change::Subtypes(_)
             | Change::RemoveAllAbilities
             | Change::ChosenType { .. }
             | Change::SwitchPowerToughness => Ok(()),
@@ -793,8 +793,6 @@ impl<'a> Scope<'a> {
             }
             Change::SetName(_)
             | Change::LandTypes { .. }
-            | Change::RemoveAllLandTypes
-            | Change::RemoveSubtype(_)
             | Change::ColorlessDamageSource
             | Change::Incorporate(_) => Ok(()),
             Change::AddNames(filter) => self.filter(filter),

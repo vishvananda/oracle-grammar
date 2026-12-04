@@ -46,6 +46,7 @@ pub(super) fn program(items: &mut Vec<Value>, uses: &Uses, tracing: bool) -> boo
         || uses.total.get(&selection) != Some(&2)
         || permission["kind"] != "CreateContinuousEffect"
         || permission["args"]["duration"] != "EndOfTurn"
+        || !super::play_permissions::plain(rule)
         || rule["cards"]["kind"] != "One"
         || receipt["kind"] != "Result"
         || receipt["args"]["phase"] != "After"

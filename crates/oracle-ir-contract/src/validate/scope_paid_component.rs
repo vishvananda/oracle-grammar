@@ -117,7 +117,11 @@ impl<'a> Scope<'a> {
             ) => Ok(()),
             ZoneScope::Players {
                 zone:
-                    EventZone::Graveyard | EventZone::Hand | EventZone::Library | EventZone::PlanarDeck,
+                    EventZone::Battlefield
+                    | EventZone::Graveyard
+                    | EventZone::Hand
+                    | EventZone::Library
+                    | EventZone::PlanarDeck,
                 players,
             } => self.players(players),
             _ => Err("zone query uses a shared/private zone with the wrong scope".into()),

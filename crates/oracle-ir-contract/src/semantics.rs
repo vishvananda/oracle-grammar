@@ -3,6 +3,18 @@ use crate::ir::*;
 use crate::keyword_actions::KeywordKind;
 use crate::movement::legacy::EntryState;
 
+pub(crate) mod subtype_edits;
+
+/// Frontend rewrites proved for one recipient group leave multipart damage
+/// alone. Authoring patterns may omit the default empty tail.
+pub fn single_damage(operation: &crate::value::Value) -> bool {
+    operation["kind"] == "DealDamage"
+        && operation["args"]["rider"].is_null()
+        && operation["args"]
+            .get("additional")
+            .is_none_or(|parts| parts.as_array().is_some_and(Vec::is_empty))
+}
+
 /// References guaranteed by every possible occurrence of an event matcher.
 /// Derived from the typed matcher rather than serialized as independent flags.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

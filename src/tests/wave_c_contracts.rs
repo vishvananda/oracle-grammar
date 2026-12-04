@@ -136,6 +136,8 @@ fn energy_trigger_exposes_event_amount_and_unique_sacrifice_cost_part() {
                     "operation": {
                         "kind": "DealDamage",
                         "args": {
+                            "rider":null,
+                            "additional":[],
                             "source": {"kind": "Source"},
                             "recipients": {"kind": "Players", "args": {"kind": "OpponentsOf", "args": {"kind": "AbilityController"}}},
                             "amount": {"$sym": "that_much", "args": [], "at": 1},
@@ -230,6 +232,8 @@ fn player_action_single_target_move_payment_supplies_card_receipt() {
             "operation": {
                 "kind": "DealDamage",
                 "args": {
+                    "rider":null,
+                    "additional":[],
                     "source": {"kind": "Source"},
                     "recipients": {"kind": "Players", "args": {"kind": "OpponentsOf", "args": {"kind": "AbilityController"}}},
                     "amount": {"kind": "ObjectProperty", "args": {

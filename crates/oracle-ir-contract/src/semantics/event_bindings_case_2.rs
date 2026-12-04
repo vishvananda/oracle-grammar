@@ -155,7 +155,10 @@ pub(super) fn set_pt(term: &Operand) -> Option<Change> {
         ("ManualPT", [Number(power), Number(toughness)]) => (power.clone(), toughness.clone()),
         _ => return None,
     };
-    Some(Change::SetBasePowerToughness { power, toughness })
+    Some(Change::SetBasePowerToughness {
+        power: Some(power),
+        toughness: Some(toughness),
+    })
 }
 
 /// The enclosing scope plus what a would-be event binds, for its own amount.
@@ -176,7 +179,7 @@ pub fn delayed_reads_event(event: &EventSpec) -> bool {
 /// Changes to objects and spells, past `reduce_layer`'s table.
 pub(super) fn reduce_card_layer(form: &str, operands: &[Operand]) -> Option<Change> {
     use Operand::{Ability as Held, Cost as Paid, Filter, Player, Term, Text};
-    let grant = |ability| Some(Change::GrantAbility(Box::new(ability)));
+    let grant = |ability| Some(Change::grant(ability));
     match (form, operands) {
         (
             "AddAbility_ActivatedWithModifiers",
@@ -406,33 +409,37 @@ pub(super) fn reduce_layer(form: &str, operands: &[Operand]) -> Option<Change> {
             | "SetLandTypeVariable",
             [variable],
         ) => match (type_variable(form, variable), form) {
-            (None, "SetLandTypeVariable") => Change::SetLandType(Box::new(variable.clone())),
+            (None, "SetLandTypeVariable") => subtype_edits::set_land_type(variable),
             (change, _) => return change,
         },
-        ("RemoveAllLandTypes", []) => Change::RemoveAllLandTypes,
+        ("RemoveAllLandTypes", []) => {
+            Change::Subtypes(SubtypeEdit::Clear(crate::mtg_types::SubtypeDomain::Land))
+        }
         ("HasAllLandTypes", []) => Change::LandTypes {
             scope: LandTypeScope::All,
             mode: ChangeMode::Add,
         },
-        ("HasAllCreatureTypes", []) => Change::CreatureTypes {
-            mode: ChangeMode::Set,
-            types: CreatureTypeSet::All,
-        },
-        ("AddCreatureType", [kind]) => Change::CreatureTypes {
-            mode: ChangeMode::Add,
-            types: CreatureTypeSet::Listed(vec![vocabulary_value(kind)?]),
-        },
+        ("HasAllCreatureTypes", []) => Change::AllCreatureTypes,
+        ("AddCreatureType", [kind]) => {
+            Change::Subtypes(SubtypeEdit::Add(vec![crate::subtype::creature_type(
+                &vocabulary_value(kind)?,
+            )]))
+        }
         ("RemoveCreatureType", [kind]) => {
-            Change::RemoveSubtype(crate::subtype::creature_type(&vocabulary_value(kind)?))
+            Change::Subtypes(SubtypeEdit::Remove(vec![crate::subtype::creature_type(
+                &vocabulary_value(kind)?,
+            )]))
         }
         ("RemoveArtifactType", [kind]) => {
-            Change::RemoveSubtype(crate::subtype::artifact_type(&vocabulary_value(kind)?))
+            Change::Subtypes(SubtypeEdit::Remove(vec![crate::subtype::artifact_type(
+                &vocabulary_value(kind)?,
+            )]))
         }
         ("AddCardtype", [kind]) => Change::AddCardType(vocabulary_value(kind)?),
         ("SetColor", [color]) => return settable_color(color, ChangeMode::Set),
         ("AddColor", [color]) => return settable_color(color, ChangeMode::Add),
         ("SetLandTypes", kinds) if !kinds.is_empty() => {
-            Change::SetLandType(Box::new(Operand::List(kinds.to_vec())))
+            subtype_edits::set_land_type(&Operand::List(kinds.to_vec()))
         }
         ("ReplaceCreatureTypeVariableWithNewCreatureType", [from, to]) => Change::ReplaceWord {
             from: Box::new(from.clone()),
@@ -600,7 +607,7 @@ pub(super) fn perpetual_changes(effects: &[Operand]) -> Option<Vec<Change>> {
                 }]
             }
             ("AddAbility", [Operand::Ability(ability)]) => {
-                vec![Change::GrantAbility(ability.clone())]
+                vec![Change::grant((**ability).clone())]
             }
             ("AdjustPTX", [power, toughness, Operand::Number(x)]) => vec![Change::Pump {
                 power: mod_x(power, x)?,

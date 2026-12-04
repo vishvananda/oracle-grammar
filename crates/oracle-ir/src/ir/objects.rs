@@ -351,23 +351,6 @@ pub enum ObjectSet {
     AnyZone(ObjectFilter),
     /// Cards a player owns outside the game (CR 400.11).
     OutsideTheGame(ObjectFilter),
-    /// Some of these at random.
-    /// Draft producer/old-decoder form; canonical resolution uses Prepared.
-    #[doc(hidden)]
-    #[serde(rename = "Random")]
-    DraftRandom {
-        objects: Box<ObjectSet>,
-        count: Expr,
-    },
-    /// Some of these, which `chooser` picks as the instruction resolves.
-    /// Draft producer/old-decoder form; canonical resolution uses Prepared.
-    #[doc(hidden)]
-    #[serde(rename = "Chosen")]
-    DraftChosen {
-        chooser: PlayerSet,
-        objects: Box<ObjectSet>,
-        count: Count,
-    },
     Earlier {
         what: EarlierObjects,
         by: Option<PlayerSet>,
@@ -487,7 +470,13 @@ pub enum ObjectSet {
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
 pub enum ZoneScope {
     Shared(EventZone),
-    Players { zone: EventZone, players: PlayerSet },
+    /// Private zones select by owner. On the battlefield, select by current
+    /// controller. Evaluate `players` in the surrounding scope, before the
+    /// query binds its own candidate for the object filter.
+    Players {
+        zone: EventZone,
+        players: PlayerSet,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

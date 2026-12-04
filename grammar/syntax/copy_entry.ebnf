@@ -50,7 +50,7 @@ copy_exception_quote_more ::= copy_granted_sentence ("↓")? "and" copy_exceptio
 
 copy_exception_plain ::= copy_add_enchantment_type | copy_remove_current | copy_add_legendary_retained | copy_add_legendary | copy_self_name | copy_named_name | copy_add_creature_type | copy_keyword_ability | copy_remove_legendary | token_copy_add_artifact | copy_has_current | copy_token_keyword | copy_add_creature_type_explicit | copy_add_legendary_snow_retained
 
-/* @sem CopyException::AddCreatureTypes($becomes_types) */
+/* @sem CopyException::Subtypes(Add($becomes_types)) */
 copy_add_creature_type ::= "it's" ("a" | "an") becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* This ability belongs to the entering source; its event establishes its own
@@ -121,9 +121,9 @@ entry_copy_exile_card_type ::= aura_target_creature | aura_target_artifact
 /* Entry-copy exceptions are scoped to the copy's own replacement. */
 /* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}] */
 entry_copy_stats_tail ::= "," "except" "it's" number_digits "/" number_digits "."
-/* @sem Vec<CopyException>::[CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[CopyException::Subtypes(Add($becomes_types))] */
 entry_copy_creature_types_tail ::= "," "except" "it's" "a" becomes_types "in" "addition" "to" "its" "other" "creature" "types" "."
-/* @sem Vec<CopyException>::[CopyException::AddCreatureTypes($becomes_types), CopyException::AddCardTypes([Artifact, Creature])] */
+/* @sem Vec<CopyException>::[CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Artifact, Creature])] */
 entry_copy_artifact_creature_tail ::= "," "except" "it's" "a" becomes_types "artifact" "creature" "in" "addition" "to" "its" "other" "types" "."
 /* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary]), CopyException::AddCardTypes([Artifact]), CopyException::AddAbilities([@scope($mechanic_bare)])] */
 entry_copy_nonlegendary_artifact_tail ::= "," "except" "it" "isn't" "legendary" "," "is" "an" "artifact" "in" "addition" "to" "its" "other" "types" "," "and" "has" mechanic_bare "."
@@ -131,13 +131,13 @@ entry_copy_nonlegendary_artifact_tail ::= "," "except" "it" "isn't" "legendary" 
 /* The condition controls both copies of the same selected population. */
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:_{instructions:[If{condition:ObjectMatches{object:$object_ref_2, filter:State(Embalmed)}, then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Entry(CopyOf{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$entry_copy_any}, exceptions:$entry_copy_embalmed_exceptions})}}]}}]}, otherwise:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Entry(CopyOf{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$entry_copy_any}, exceptions:[]})}}]}}]}}]}}) */
 entry_copy_embalmed ::= "you" "may" "have" object_ref "enter" "as" "a" "copy" "of" entry_copy_any "," "except" "if" object_ref "was" "embalmed" "," entry_copy_embalmed_exceptions "."
-/* @sem Vec<CopyException>::[CopyException::RemoveManaCost, CopyException::Colors{mode:Set, colors:Listed([$mana_color_word])}, CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[CopyException::RemoveManaCost, CopyException::Colors{mode:Set, colors:Listed([$mana_color_word])}, CopyException::Subtypes(Add($becomes_types))] */
 entry_copy_embalmed_exceptions ::= "the" "token" "has" "no" "mana" "cost" "," "it's" mana_color_word "," "and" "it's" "a" becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* The reflexive continuation refers to the object selected by this copy. */
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Entry(CopyOf{objects:$entry_copy_battlefield, exceptions:$entry_copy_reflexive_exceptions})}}, Effect{result:@next, operation:ReflexiveTrigger{performed:0, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:SetTapped{objects:One(Earlier{what:Selected}), tapped:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:$object_ref_3, affected:Objects(One(Earlier{what:Selected})), changes:$static_changes, duration:WhileControlled{player:AbilityController, object:$object_ref_2}, evaluation:LiveObjects}}]}}}]}}]}}) */
 entry_copy_reflexive ::= "you" "may" "have" object_ref "enter" "as" "a" "copy" "of" entry_copy_battlefield "," "except" entry_copy_reflexive_exceptions "." "when" "you" "do" "," "tap" "the" "copied" "creature" "and" object_ref static_changes "for" "as" "long" "as" "you" "control" object_ref "."
-/* @sem Vec<CopyException>::[CopyException::AddCreatureTypes($becomes_types), CopyException::AddAbilities([Keyword($keyword_value)])] */
+/* @sem Vec<CopyException>::[CopyException::Subtypes(Add($becomes_types)), CopyException::AddAbilities([Keyword($keyword_value)])] */
 entry_copy_reflexive_exceptions ::= "it's" "a" becomes_types "in" "addition" "to" "its" "other" "types" "and" "has" keyword_value
 
 /* An explicit battlefield population is part of these exception sentences. */
@@ -184,7 +184,7 @@ copy_vanishing_condition ::= "if" "that" "creature" "doesn't" "have" "vanishing"
 copy_fixed_stats ::= "it's" number_digits "/" number_digits
 
 /* The quoted ability belongs to the copy, and retains its independent scope. */
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}, CopyException::AddArtifactTypes([Food]), CopyException::AddCreatureTypes([Golem]), CopyException::AddCardTypes([Artifact, Creature]), $copy_granted_sentence] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}, CopyException::Subtypes(Add([Food])), CopyException::Subtypes(Add([Golem])), CopyException::AddCardTypes([Artifact, Creature]), $copy_granted_sentence] */
 copy_food_golem_quoted_exceptions ::= "it's" "a" number_digits "/" number_digits "Food" "Golem" "artifact" "creature" "in" "addition" "to" "its" "other" "types" "and" copy_granted_sentence
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$payment_exile, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:$object_ref, exceptions:$copy_food_golem_quoted_exceptions}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}]} */
@@ -203,10 +203,10 @@ copy_token_keyword ::= "the" "token" "has" copy_added_keyword
 /* @sem CopyException::SetLoyalty($value) */
 copy_starting_loyalty ::= "its" "starting" "loyalty" "is" value
 
-/* @sem CopyException::AddCreatureTypes($becomes_types) */
+/* @sem CopyException::Subtypes(Add($becomes_types)) */
 copy_add_creature_type_explicit ::= "it's" "a" becomes_types "in" "addition" "to" "its" "other" "creature" "types"
 
-/* @sem Vec<CopyException>::[$copy_not_legendary, CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$mana_color_word])}, CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[$copy_not_legendary, CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$mana_color_word])}, CopyException::Subtypes(Add($becomes_types))] */
 copy_colored_stats_types ::= copy_not_legendary "and" "it's" "a" value "/" value mana_color_word becomes_types "in" "addition" "to" "its" "other" "colors" "and" "types"
 
 /* The loyalty override belongs to this complete copiable exception. */
@@ -217,7 +217,7 @@ copy_nonlegendary_with_loyalty ::= copy_not_legendary "and" copy_starting_loyalt
 /* @sem Vec<CopyException>::[SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, AddAbilities([$token_ability])] */
 copy_token_stats_ability ::= "it's" token_stat "/" token_stat "and" "has" token_ability
 
-/* @sem Vec<CopyException>::[CopyException::SetArtifactTypes([Food]), CopyException::SetCardTypes([Artifact]), CopyException::AddAbilities([@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program})])] */
+/* @sem Vec<CopyException>::[CopyException::Subtypes(Replace(Artifact([Food]))), CopyException::SetCardTypes([Artifact]), CopyException::AddAbilities([@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program})])] */
 copy_food_ability ::= "it's" "a" "Food" "artifact" "with" '"' cost ":" program "," '"' "and" "it" "loses" "all" "other" "card" "types"
 
 /* @sem Vec<CopyException>::[$copy_exception_plain, ...$copy_exceptions_plain] */
@@ -258,11 +258,11 @@ entry_copy_graveyard_exile ::= "you" "may" "have" self_explicit_ref "enter" "as"
 /* @sem ObjectSet::Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:$filter_phrase} */
 entry_copy_graveyard_any ::= "any" filter_phrase "card" "in" "a" "graveyard"
 
-/* @sem Vec<CopyException>::[CopyException::SetName(@card_name), CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[CopyException::SetName(@card_name), CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Subtypes(Add($becomes_types))] */
 copy_he_exceptions ::= "his" "name" "is" SELF_FULL_NAME "and" "he's" "a" value "/" value becomes_types "in" "addition" "to" "his" "other" "types"
 
 /* The shared subject continues across both copy exceptions. */
-/* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary]), CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary]), CopyException::Subtypes(Add($becomes_types))] */
 copy_not_legendary_and_type ::= "it" "isn't" "legendary" "and" "is" "a" becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* The condition consumes the object selected by this exact entry-copy action. */
@@ -315,7 +315,7 @@ conditional_entry_copy_action_choices ::= conditional_entry_copy_any_actions | e
 conditional_entry_copy_any_actions ::= "a" "copy" "of" entry_copy_any entry_copy_tail
 
 /* A singular copy retains its types while gaining the stated creature type. */
-/* @sem Vec<CopyException>::[$copy_not_legendary, CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[$copy_not_legendary, CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Subtypes(Add($becomes_types))] */
 copy_nonlegendary_stats_types ::= copy_not_legendary "and" "it's" "a" value "/" value becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* The announced target is both excluded from the affected population and copied.
@@ -339,7 +339,7 @@ entry_copy_conditional_actions ::= "a" "copy" "of" entry_copy_objects "," "excep
 /* @sem Instruction::If{condition:Compare{left:CountObjects(Matching{objects:Recorded(@prior), filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, then:Program{instructions:$entry_copy_conditional_effects}, otherwise:Program{}} */
 entry_copy_conditional_followup ::= "if" "it's" "a" filter_phrase "," entry_copy_conditional_effects
 
-/* @sem Instruction::[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})}}, Effect{result:@next, operation:ModifyEvent{change:Entry(Changes([Copiable([GrantAbility(Static(_{kind:CharacteristicDefining{keyword:Changeling, contributes_to_color_identity:true}, affected:Objects(One(Source)), changes:[CreatureTypes{mode:Set, types:All}]}))])]))}}] */
+/* @sem Instruction::[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})}}, Effect{result:@next, operation:ModifyEvent{change:Entry(Changes([Copiable([GrantAbility(Static(_{kind:CharacteristicDefining{keyword:Changeling, contributes_to_color_identity:true}, affected:Objects(One(Source)), changes:[AllCreatureTypes]}))])]))}}] */
 entry_copy_conditional_effects ::= "it" "enters" "with" value "additional" counter_kind "counters" "on" "it" "and" "has" "changeling"
 
 /* @sem CopyException::AddSupertypes([Legendary, Snow]) */
@@ -362,7 +362,7 @@ clause_chosen_target_other_copy ::= chosen_target_other_population "becomes" "a"
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_exile_hand]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}, exceptions:$copy_artifact_creature_exceptions}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}] */
 instructions_optional_hand_exile_copy ::= "you" "may" cost_exile_hand "." "if" "you" "do" "," "create" token_copy_quantity "the" "exiled" "card" "," "except" copy_artifact_creature_exceptions
 
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}, CopyException::AddCreatureTypes($becomes_types), CopyException::AddCardTypes([Artifact, Creature])] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}, CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Artifact, Creature])] */
 copy_artifact_creature_exceptions ::= "it's" "a" number_digits "/" number_digits becomes_types "artifact" "creature" "in" "addition" "to" "its" "other" "types"
 
 /* The explicit sequential connective follows a complete preceding clause. */
@@ -399,15 +399,15 @@ copy_his_keyword ::= "he" "has" copy_added_keyword
 copy_his_self_name ::= "his" "name" "is" SELF_FULL_NAME
 
 /* Power, toughness and added creature types remain independent copy operands. */
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, CopyException::AddCreatureTypes($becomes_types), CopyException::AddCardTypes([Creature])] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Creature])] */
 copy_stats_added_creature_types ::= "it's" "a" token_stat "/" token_stat becomes_types "creature" "in" "addition" "to" "its" "other" "types"
 
 /* The three copiable characteristics retain independent current operands. */
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$mana_color_word])}, CopyException::AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$mana_color_word])}, CopyException::Subtypes(Add($becomes_types))] */
 copy_added_colored_stats_types ::= "it's" "a" value "/" value mana_color_word becomes_types "in" "addition" "to" "its" "other" "colors" "and" "types"
 
 /* Added creature characteristics retain the copied card’s other types. */
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Set, colors:Listed($token_colors)}, CopyException::AddCreatureTypes($becomes_types), CopyException::AddCardTypes([Creature])] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Set, colors:Listed($token_colors)}, CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Creature])] */
 copy_added_colored_creature_stats ::= "it's" "a" value "/" value token_colors becomes_types "creature" "in" "addition" "to" "its" "other" "types"
 
 /* The quoted activation belongs to the copied holder. Its cost and both
@@ -416,7 +416,7 @@ copy_added_colored_creature_stats ::= "it's" "a" value "/" value token_colors be
 /* @sem Vec<CopyException>::[AddAbilities([@scope($copy_holder_stat_activation)])] */
 copy_holder_stat_exception ::= "it" "has" '"' copy_holder_stat_activation '"'
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[SetBasePowerToughness{power:$copy_holder_stat_value, toughness:$copy_holder_stat_value_2}], duration:Indefinite, evaluation:Snapshot}}]}} */
+/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[SetBasePowerToughness{power:Some($copy_holder_stat_value), toughness:Some($copy_holder_stat_value_2)}], duration:Indefinite, evaluation:Snapshot}}]}} */
 copy_holder_stat_activation ::= cost ":" "this" "creature" "has" "base" "power" "and" "toughness" copy_holder_stat_value "/" copy_holder_stat_value "."
 
 copy_holder_stat_value ::= value | cast_comparison_value
@@ -428,7 +428,7 @@ copy_holder_stat_value ::= value | cast_comparison_value
 entry_copy_holder_stat_actions ::= "a" "copy" "of" entry_copy_battlefield_explicit "," "except" copy_holder_stat_exception
 
 /* Independent copy exceptions retain both the creature subtype and card types. */
-/* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary]), CopyException::AddCreatureTypes($becomes_types), CopyException::AddCardTypes([Artifact, Creature])] */
+/* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary]), CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Artifact, Creature])] */
 copy_nonlegendary_artifact_subtype ::= "it's" "not" "legendary" "and" "it's" "a" becomes_types "artifact" "creature" "in" "addition" "to" "its" "other" "types"
 
 /* A copied object retains its other card types. */
@@ -478,11 +478,11 @@ entry_copy_conditional_counters_actions ::= "a" "copy" "of" entry_copy_objects "
 entry_copy_conditional_counter ::= "it" "enters" "with" "an" "additional" counter_kind "counter" "on" "it" "if" "it's" "a" filter_phrase
 
 /* The copied creature retains its colors and types while gaining both keywords. */
-/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$token_color])}, CopyException::AddCreatureTypes($token_subtypes), CopyException::AddCardTypes([Creature]), CopyException::AddAbilities([Keyword($keyword_value)]), CopyException::AddAbilities([Keyword($keyword_value_2)])] */
+/* @sem Vec<CopyException>::[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Colors{mode:Add, colors:Listed([$token_color])}, CopyException::Subtypes(Add($token_subtypes)), CopyException::AddCardTypes([Creature]), CopyException::AddAbilities([Keyword($keyword_value)]), CopyException::AddAbilities([Keyword($keyword_value_2)])] */
 copy_retained_color_stats_keywords ::= "it's" "a" value "/" value token_color token_subtypes "creature" "in" "addition" "to" "its" "other" "colors" "and" "types" "and" "it" "has" keyword_value "and" keyword_value
 
 /* The added type, statistics and quoted ability are copiable independently. */
-/* @sem Vec<CopyException>::[SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, AddCreatureTypes($token_subtypes), AddCardTypes($token_types), $copy_granted_token_static] */
+/* @sem Vec<CopyException>::[SetPowerToughness{power:$token_stat, toughness:$token_stat_2}, Subtypes(Add($token_subtypes)), AddCardTypes($token_types), $copy_granted_token_static] */
 copy_stats_types_quoted ::= "it's" "a" token_stat "/" token_stat token_subtypes token_types "in" "addition" "to" "its" "other" "types" "and" copy_granted_token_static
 
 /* The quoted static ability belongs to the copy, not its creator. */
@@ -490,7 +490,7 @@ copy_stats_types_quoted ::= "it's" "a" token_stat "/" token_stat token_subtypes 
 copy_granted_token_static ::= "it" "has" '"' "this" "token" static_changes "." '"'
 
 /* The added supertype, creature types and name remain separate copy exceptions. */
-/* @sem Vec<CopyException>::[CopyException::AddSupertypes([Legendary]), CopyException::AddCreatureTypes($becomes_types), CopyException::SetName($referenced_card_name)] */
+/* @sem Vec<CopyException>::[CopyException::AddSupertypes([Legendary]), CopyException::Subtypes(Add($becomes_types)), CopyException::SetName($referenced_card_name)] */
 /* @prefer always */
 copy_legendary_named_types ::= "it's" "a" "legendary" becomes_types "named" referenced_card_name
 
@@ -536,7 +536,7 @@ entry_copy_counters_of_actions ::= "a" "copy" "of" entry_copy_battlefield_explic
 /* @sem Instruction::[Effect{result:@next, operation:ModifyEvent{change:Entry(CopyOf{objects:$entry_copy_graveyard_any, exceptions:[$copy_retained_land_type]})}}, Effect{result:@next, operation:ModifyEvent{change:SetTapped(true)}}] */
 entry_copy_tapped_graveyard_land_type ::= "tapped" "as" "a" "copy" "of" entry_copy_graveyard_any "," "except" copy_retained_land_type "."
 
-/* @sem CopyException::AddLandTypes([$entry_copy_land_subtype]) */
+/* @sem CopyException::Subtypes(Add([$entry_copy_land_subtype])) */
 copy_retained_land_type ::= "it's" "a" entry_copy_land_subtype "in" "addition" "to" "its" "other" "types"
 
 entry_copy_land_subtype ::= entry_copy_cave | retained_land_singular
@@ -550,24 +550,24 @@ entry_copy_a_graveyard ::= "a" filter_phrase "card" "in" "a" "graveyard"
 /* @sem ObjectSet::Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:AllOf([$filter_phrase, ArrivedThisTurn{from:Battlefield}])} */
 entry_copy_your_graveyard_arrived ::= "any" filter_phrase "card" "in" "your" "graveyard" "that" "was" "put" "there" "from" "the" "battlefield" "this" "turn"
 
-/* @sem Vec<CopyException>::[AddCreatureTypes($becomes_types), $copy_added_keyword] */
+/* @sem Vec<CopyException>::[Subtypes(Add($becomes_types)), $copy_added_keyword] */
 copy_add_masculine_types_and_keyword ::= "he's" "a" becomes_types "in" "addition" "to" "his" "other" "types" "and" "has" copy_added_keyword
 
 /* Both the artifact card type and the specified creature subtype are added in
    the copiable exception. The copied object's own creature status is retained. */
 copy_artifact_with_creature_types ::= copy_artifact_with_creature_types_consonant | copy_artifact_with_creature_types_vowel
-/* @sem Vec<CopyException>::[AddCreatureTypes($becomes_types), AddCardTypes([Artifact])] */
+/* @sem Vec<CopyException>::[Subtypes(Add($becomes_types)), AddCardTypes([Artifact])] */
 copy_artifact_with_creature_types_consonant ::= "it's" "a" becomes_types "artifact" "in" "addition" "to" "its" "other" "types"
 
-/* @sem Vec<CopyException>::[AddCreatureTypes($becomes_types), AddCardTypes([Artifact])] */
+/* @sem Vec<CopyException>::[Subtypes(Add($becomes_types)), AddCardTypes([Artifact])] */
 copy_artifact_with_creature_types_vowel ::= "it's" "an" becomes_types "artifact" "in" "addition" "to" "its" "other" "types"
 
 /* @sem Vec<CopyException>::[...$copy_artifact_with_creature_types, $copy_keyword_ability] */
 copy_artifact_with_creature_types_then_keyword ::= copy_artifact_with_creature_types "," "and" copy_keyword_ability
 
-/* @sem Vec<CopyException>::[$copy_self_name, AddSupertypes([Legendary]), AddCreatureTypes($becomes_types)] */
+/* @sem Vec<CopyException>::[$copy_self_name, AddSupertypes([Legendary]), Subtypes(Add($becomes_types))] */
 copy_named_legendary_feminine_types ::= copy_self_name "and" "she's" "a" "legendary" becomes_types "in" "addition" "to" "her" "other" "types"
 
 /* Both the vehicle type and the intrinsic crew ability are copiable. */
-/* @sem Vec<CopyException>::[SetArtifactTypes([Vehicle]), SetCardTypes([Artifact]), AddAbilities([@holder($crew_unrestricted)])] */
+/* @sem Vec<CopyException>::[Subtypes(Replace(Artifact([Vehicle]))), SetCardTypes([Artifact]), AddAbilities([@holder($crew_unrestricted)])] */
 copy_vehicle_with_crew ::= "it's" "a" "Vehicle" "artifact" "with" crew_unrestricted "and" "it" "loses" "all" "other" "card" "types"

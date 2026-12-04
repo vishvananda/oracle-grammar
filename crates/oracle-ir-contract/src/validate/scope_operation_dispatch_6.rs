@@ -45,10 +45,8 @@ impl<'a> Scope<'a> {
             | Operation::ClashEachOpponent { .. }
             | Operation::BecomeHeadChef { .. }
             | Operation::PlayCards { .. }
-            | Operation::PlayWith { .. }
             | Operation::RemoveMarkedDamage { .. }
             | Operation::CreateTriggerRule { .. }
-            | Operation::DraftChangeZone { .. }
             | Operation::CopyCards {
                 actor: _,
                 objects: _,
@@ -259,13 +257,6 @@ impl<'a> Scope<'a> {
                 restriction: _,
             }
             | Operation::DealDamage { .. }
-            | Operation::DealDamageWith {
-                source: _,
-                recipients: _,
-                amount: _,
-                rider: _,
-            }
-            | Operation::DealDamageParts { .. }
             | Operation::DealDamageFromEach {
                 sources: _,
                 recipients: _,

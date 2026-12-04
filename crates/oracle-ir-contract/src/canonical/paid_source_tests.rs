@@ -31,6 +31,8 @@ fn ability(cost: Vec<CostPart>, source: ObjectRef) -> Value {
                     source,
                     recipients: Recipients::Players(PlayerSet::All),
                     amount: Expr::Constant(2),
+                    rider: None,
+                    additional: vec![],
                     preventable: true,
                 },
             }],
