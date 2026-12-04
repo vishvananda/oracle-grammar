@@ -15,19 +15,21 @@ pub fn coalesce_creature_type_additions(changes: Vec<Change>) -> Vec<Change> {
     for change in changes {
         match change {
             Change::Subtypes(SubtypeEdit::Add(types)) if types.iter().all(is_creature_subtype) => {
-                if let Some(Change::Subtypes(SubtypeEdit::Add(kept))) =
-                    out.last_mut().filter(|change| creature_additions(change))
-                {
-                    for ty in types {
-                        if !kept.iter().any(|old| match (old, &ty) {
-                            (SubType::Custom(a), SubType::Custom(b)) => a == b,
-                            _ => std::mem::discriminant(old) == std::mem::discriminant(&ty),
-                        }) {
-                            kept.push(ty);
-                        }
+                if !out.last().is_some_and(creature_additions) {
+                    out.push(Change::Subtypes(SubtypeEdit::Add(Vec::with_capacity(
+                        types.len(),
+                    ))));
+                }
+                let Some(Change::Subtypes(SubtypeEdit::Add(kept))) = out.last_mut() else {
+                    unreachable!("creature addition run was initialized");
+                };
+                for ty in types {
+                    if !kept.iter().any(|old| match (old, &ty) {
+                        (SubType::Custom(a), SubType::Custom(b)) => a == b,
+                        _ => std::mem::discriminant(old) == std::mem::discriminant(&ty),
+                    }) {
+                        kept.push(ty);
                     }
-                } else {
-                    out.push(Change::Subtypes(SubtypeEdit::Add(types)));
                 }
             }
             Change::Continuing {

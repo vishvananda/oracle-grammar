@@ -57,3 +57,7 @@ mod reported_issues_20261116;
 #[cfg(test)]
 #[path = "tests/receipts_193.rs"]
 mod receipts_193;
+
+#[cfg(test)]
+#[path = "tests/change_lists.rs"]
+mod change_lists_tests;
