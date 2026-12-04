@@ -88,6 +88,13 @@ impl LayoutReminder {
                     .any(|ty| matches!(ty, SubType::Omen))
                     && is_spell()
             }
+            Self::Vengeance => {
+                context
+                    .subtypes
+                    .iter()
+                    .any(|ty| matches!(ty, SubType::Vengeance))
+                    && is_spell()
+            }
             Self::Room => {
                 context
                     .subtypes

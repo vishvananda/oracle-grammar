@@ -1094,6 +1094,72 @@ fn layout_reminders_bind_to_the_native_face_and_source_record() {
 }
 
 #[test]
+fn vengeance_faces_preserve_the_life_loss_amount_and_casting_reminder() {
+    let engine = crate::test_support::engine();
+    let front = "Whenever a player loses life during your turn, you may create that many tapped 2/2 black Zombie creature tokens. Do this only once each turn.";
+    let back = "(Cast only from your graveyard. Then exile it.)\nSearch your library for a card, put it into your hand or graveyard, then shuffle. You lose 3 life.";
+    let record = node!({
+        "oracle_id":"203f6f4a-1cf5-4ddc-b60f-676832eeff6b",
+        "layout":"adventure", "name":"Hela, Mistress of Darkness // Dark Tutor",
+        "card_faces":[
+            {"name":"Hela, Mistress of Darkness", "type_line":"Legendary Creature — God Sorcerer Villain",
+             "mana_cost":"{4}{B}{B}", "power":"6", "toughness":"6", "oracle_text":front},
+            {"name":"Dark Tutor", "type_line":"Sorcery — Vengeance", "mana_cost":"{1}{B}{B}",
+             "oracle_text":back}
+        ]
+    });
+    let faces = scryfall(std::slice::from_ref(&record)).unwrap();
+    let rows = faces
+        .iter()
+        .map(|face| outcome(engine, face))
+        .collect::<Vec<_>>();
+    for (face, row) in faces.iter().zip(&rows) {
+        assert_eq!(row["status"], "unique", "{row}");
+        let reading = CardReading {
+            abilities: row["readings"][0]["card"]["abilities"].clone(),
+            notes: crate::model::value::from_value(&row["readings"][0]["notes"]).unwrap(),
+        };
+        let context = &face.context.as_ref().unwrap().0;
+        let trail = engine
+            .card_key_of(&face.name, &reading, context, &face.text, true)
+            .unwrap()
+            .expect("exact Oracle wording");
+        assert_eq!(
+            engine
+                .print_card_trail(&face.name, &reading, context, &trail)
+                .unwrap()
+                .as_deref(),
+            Some(face.text.as_str())
+        );
+    }
+    let ability = &rows[0]["readings"][0]["card"]["abilities"][0]["args"];
+    assert_eq!(
+        ability["event"]["Filtered"]["event"]["Player"]["event"],
+        "LosesLife"
+    );
+    let choice = &ability["body"]["instructions"][0]["args"]["operation"];
+    assert_eq!(choice["kind"], "PlayersDo");
+    assert_eq!(choice["args"]["optional"], true);
+    assert_eq!(choice["args"]["once_each_turn"], true);
+    let create = &choice["args"]["body"][0]["args"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(create["tokens"][0]["amount"]["kind"], "EventAmount");
+    assert_eq!(create["entry"]["tapped"], true);
+    assert_eq!(
+        rows[1]["context"]["characteristics"]["subtypes"],
+        node!(["Vengeance"])
+    );
+    assert_eq!(
+        rows[1]["readings"][0]["notes"],
+        node!([CardNote::LayoutReminder(LayoutReminder::Vengeance)])
+    );
+
+    let mut wrong = record;
+    wrong["card_faces"][1]["type_line"] = node!("Sorcery — Adventure");
+    let wrong = scryfall(&[wrong]).unwrap();
+    assert_eq!(outcome(engine, &wrong[1])["stage"], "binding");
+}
+
+#[test]
 fn edited_scry_amount_prints_in_the_action_and_its_reminder() {
     let engine = crate::test_support::engine();
     let name = "Synthetic example";

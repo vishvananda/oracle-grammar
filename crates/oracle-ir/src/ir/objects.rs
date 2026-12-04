@@ -329,7 +329,7 @@ pub enum ObjectSet {
     },
     /// The copies a `CopyCards` made, wherever they were made.
     Copies(ResultId),
-    /// The objects of the enclosing `ForEachObject` this payment was not made for.
+    /// Original objects for which an allocation or object-loop payment was not made.
     Unpaid(ResultId),
     /// A reviewed set with no reduction.
     Primitive {
@@ -787,6 +787,10 @@ pub enum ObjectFilter {
         player: PlayerRef,
         since: Moment,
     },
+    /// The supplied view defines the object's characteristics. A discard moved
+    /// to a hidden zone without being revealed fails this test (CR 701.9c);
+    /// knowing the card's identity privately does not supply characteristics.
+    HasDefinedCharacteristics,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

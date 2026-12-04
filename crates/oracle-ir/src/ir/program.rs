@@ -334,6 +334,8 @@ pub enum Operation {
         count: Count,
         constraints: Vec<SelectionConstraint>,
     },
+    /// Its transition receipt contains the cards actually drawn, excluding
+    /// cards moved to hand by an action that replaced the draw.
     Draw {
         players: PlayerSet,
         amount: Expr,
@@ -1289,6 +1291,17 @@ pub enum Operation {
     AssignOwner {
         object: ObjectRef,
         owner: PlayerRef,
+    },
+    /// Snapshot the objects. Each player, in APNAP order, chooses a subset
+    /// of the objects still unclaimed, with one instance of the cost per
+    /// object. Each set of commitments must be payable together. Choices
+    /// reserve objects until all decisions are made and payments are made
+    /// together. `ObjectSet::Unpaid` reads the objects nobody paid for
+    /// (CR 101.4, 118.12a).
+    AllocateObjectPayments {
+        players: PlayerSet,
+        objects: ObjectSet,
+        cost: Cost,
     },
 }
 

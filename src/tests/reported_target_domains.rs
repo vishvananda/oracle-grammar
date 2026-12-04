@@ -1,4 +1,4 @@
-//! Target changes and the source/zone distinctions reported in issues 40–42.
+//! Target, source, zone, and receipt distinctions reported in GitHub issues.
 use super::*;
 use crate::{
     engine::CardReading,
@@ -16,6 +16,57 @@ fn characteristics(card_type: CardType) -> Characteristics {
         loyalty: None,
         defense: None,
     }
+}
+
+#[test]
+fn alloy_golem_defines_its_own_color() {
+    let mut context = characteristics(CardType::Creature);
+    context.card_types.push(CardType::Artifact);
+    let reading = exact(
+        "Alloy Golem",
+        "As this creature enters, choose a color.\nThis creature is the chosen color. (It's still an artifact.)",
+        &context,
+    );
+    let definition = tagged(&reading.abilities, "Static").unwrap();
+    assert_eq!(
+        definition["kind"],
+        node!({"CharacteristicDefining":{"contributes_to_color_identity":true,"keyword":null}})
+    );
+    assert_eq!(
+        definition["affected"],
+        node!({"Objects":{"kind":"One","args":{"kind":"Source"}}})
+    );
+    assert_eq!(
+        definition["changes"],
+        node!([{"kind":"ChosenColor","args":{"mode":"Set"}}])
+    );
+}
+
+#[test]
+fn kroxa_tests_each_opponents_share_of_one_discard_batch() {
+    let reading = exact(
+        "Kroxa, Titan of Death's Hunger",
+        "Whenever Kroxa enters or attacks, each opponent discards a card, then each opponent who didn't discard a nonland card this way loses 3 life.",
+        &characteristics(CardType::Creature),
+    );
+    let body = reading.abilities[0]["args"]["body"]["instructions"]
+        .as_array()
+        .unwrap();
+    assert_eq!(body.len(), 2);
+    let discard = &body[0]["args"];
+    assert_eq!(discard["operation"]["kind"], "Discard");
+    let lose = &body[1]["args"]["operation"];
+    assert_eq!(lose["kind"], "LoseLife");
+    assert_eq!(
+        tagged(lose, "MovedBy"),
+        Some(&node!({
+            "result":discard["result"],"phase":"After","player":{"kind":"Bound","args":0}
+        }))
+    );
+    let filter = &tagged(lose, "CountObjects").unwrap()["args"]["filter"];
+    let terms = filter["args"].as_array().unwrap();
+    assert!(terms.contains(&node!({"kind":"HasDefinedCharacteristics"})));
+    assert!(terms.contains(&node!({"kind":"Not","args":{"kind":"CardType","args":"Land"}})));
 }
 
 fn exact(name: &str, text: &str, context: &Characteristics) -> CardReading {

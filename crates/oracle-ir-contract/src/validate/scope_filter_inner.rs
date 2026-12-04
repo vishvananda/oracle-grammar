@@ -181,6 +181,7 @@ impl<'a> Scope<'a> {
                 self.objects(objects)
             }
             ObjectFilter::Any
+            | ObjectFilter::HasDefinedCharacteristics
             | ObjectFilter::CardType(_)
             | ObjectFilter::Supertype(_)
             | ObjectFilter::Subtype(_)

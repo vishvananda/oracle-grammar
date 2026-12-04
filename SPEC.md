@@ -500,6 +500,15 @@ Initiative reminder reverse. The original source asset retains both faces.
 Baldur's Gate Wilderness stays out of the standard population because it was
 created for a special draft event and its Oracle record lacks room paths.
 
+Vengeance is a spell subtype. Its reminder explains the alternate spell face's
+graveyard-only casting and subsequent exile. The frontend checks that reminder
+against the face's type line and preserves it alongside the spell's program.
+
+An object payment allocation gathers disjoint commitments in APNAP order before
+performing the payments. Its unpaid set retains original object identities.
+A discard receipt retains each player's share and whether the discarded card's
+characteristics were defined under CR 701.9c.
+
 Corpus audits use an explicit allowed population and immutable input hashes.
 Failures in that population may inform rule authoring and per-card diagnostics.
 Reuse the smallest semantically complete phrase that covers the written form.

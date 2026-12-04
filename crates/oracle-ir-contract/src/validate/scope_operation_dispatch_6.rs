@@ -8,6 +8,15 @@ impl<'a> Scope<'a> {
                 self.players(players)?;
                 self.cost(cost)
             }
+            Operation::AllocateObjectPayments {
+                players,
+                objects,
+                cost,
+            } => {
+                self.players(players)?;
+                self.objects(objects)?;
+                self.cost(cost)
+            }
             Operation::NotePlayerFor { object, player } => {
                 self.object(object)?;
                 self.player(player)

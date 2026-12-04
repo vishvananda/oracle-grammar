@@ -211,14 +211,12 @@ impl<'a> Scope<'a> {
             }
             ObjectSet::Affected(result) if self.results.contains_key(&result.0) => Ok(()),
             ObjectSet::Affected(result) => Err(format!("result {} is unavailable", result.0)),
-            ObjectSet::Copies(result) | ObjectSet::Unpaid(result)
-                if self.results.contains_key(&result.0) =>
-            {
-                Ok(())
-            }
-            ObjectSet::Copies(result) | ObjectSet::Unpaid(result) => {
-                Err(format!("result {} is unavailable", result.0))
-            }
+            ObjectSet::Unpaid(result) => match self.results.get(&result.0) {
+                Some(ResultKind::Payment | ResultKind::ObjectPaymentAllocation) => Ok(()),
+                _ => Err(format!("result {} is not an available payment", result.0)),
+            },
+            ObjectSet::Copies(result) if self.results.contains_key(&result.0) => Ok(()),
+            ObjectSet::Copies(result) => Err(format!("result {} is unavailable", result.0)),
             ObjectSet::Created(result) => match self.results.get(&result.0) {
                 Some(ResultKind::CreatedObjects) => Ok(()),
                 _ => Err(format!(

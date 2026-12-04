@@ -8,4 +8,5 @@ pub enum SpellType {
     Chorus,
     Trap,
     Omen,
+    Vengeance,
 }

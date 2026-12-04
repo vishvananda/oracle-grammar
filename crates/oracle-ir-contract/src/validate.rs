@@ -49,6 +49,7 @@ enum ResultKind {
     Surveil,
     Search,
     Payment,
+    ObjectPaymentAllocation,
     Selection,
     ObjectTransition,
     ExileUntilMatching,

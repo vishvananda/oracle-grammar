@@ -42,6 +42,8 @@ impl<'a> Scope<'a> {
                                     ResultKind::ExileUntilThreshold
                                 }
                             }
+                        } else if matches!(operation, Operation::AllocateObjectPayments { .. }) {
+                            ResultKind::ObjectPaymentAllocation
                         } else if moved {
                             ResultKind::ObjectTransition
                         } else if matches!(
@@ -306,6 +308,7 @@ impl<'a> Scope<'a> {
                             Operation::DraftExternalLoyaltyAbilities { .. } if matches!(operation, Operation::DraftExternalLoyaltyAbilities { .. }) => ResultKind::ExternalAbilityDraft,
                             Operation::Surveil { .. } => ResultKind::Surveil,
                             Operation::Search { .. } => ResultKind::Search,
+                            Operation::AllocateObjectPayments { .. } => ResultKind::ObjectPaymentAllocation,
                             Operation::PayCost { .. }
                             | Operation::PayRepeatedly { .. }
                             | Operation::FirstWillingPayment { .. } => {

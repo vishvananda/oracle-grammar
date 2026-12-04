@@ -956,5 +956,6 @@ pub fn spell_type(value: &SpellType) -> SubType {
         SpellType::Chorus => SubType::Chorus,
         SpellType::Trap => SubType::Trap,
         SpellType::Omen => SubType::Omen,
+        SpellType::Vengeance => SubType::Vengeance,
     }
 }

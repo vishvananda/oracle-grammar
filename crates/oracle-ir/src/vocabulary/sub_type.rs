@@ -650,6 +650,7 @@ pub enum SubType {
     Paratrooper,
     Wrestler,
     Custom(CustomSubtype),
+    Vengeance,
 }
 
 /// The rules category distinguishes identically spelled custom subtypes.
