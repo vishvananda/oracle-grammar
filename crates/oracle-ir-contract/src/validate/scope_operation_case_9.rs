@@ -87,6 +87,15 @@ impl<'a> Scope<'a> {
                     | EventChange::ReplaceMana(mana)
                     | EventChange::ReplaceColoredMana(mana) => self.mana(mana),
                     EventChange::ReplaceManaChoices(options) => self.grouped_mana(options),
+                    EventChange::ReplaceManaColor { .. } => {
+                        if !self.mana_event {
+                            return Err(
+                                "a mana color change requires a pending mana-production event"
+                                    .into(),
+                            );
+                        }
+                        Ok(())
+                    }
                     EventChange::RollExtraDie(DiceIgnore::Lowest) => Ok(()),
                     EventChange::RollExtraDie(DiceIgnore::ChosenBy(player)) => self.player(player),
                     EventChange::Then(body) => {
@@ -195,6 +204,7 @@ impl<'a> Scope<'a> {
                 let mut child = self.clone();
                 child.replacement = true;
                 child.mana_replacement = grouped_mana::applies_to(event, body);
+                child.mana_event = grouped_mana::is_mana_event(event);
                 child.open_searches.clear();
                 child.join_groups.clear();
                 child.event = crate::semantics::replacement_bindings(event);

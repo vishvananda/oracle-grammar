@@ -235,3 +235,35 @@ fn ownership_clauses_distinguish_card_spells_and_explicit_stack_exclusions() {
         assert!(!filter.contains(&node!({"kind":"IsCard"})), "{name}");
     }
 }
+
+#[test]
+fn linked_exile_and_mana_use_the_last_matching_linked_card() {
+    let reading = exact(
+        "Duplicant",
+        "Imprint — When this creature enters, you may exile target nontoken creature.\nAs long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter.",
+        &characteristics(CardType::Creature),
+    );
+    let linked = tagged(&reading.abilities, "LastLinkedExile").unwrap();
+    assert_eq!(
+        linked,
+        &node!({"source":{"kind":"Source"},"filter":{"kind":"CardType","args":"Creature"}})
+    );
+    assert!(tagged(&reading.abilities, "CountObjects").is_some());
+}
+
+#[test]
+fn linked_exile_and_mana_only_replace_the_named_mana_color() {
+    let text = "{T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana. (This effect lasts indefinitely.)";
+    let reading = exact(
+        "Quarum Trench Gnomes",
+        text,
+        &characteristics(CardType::Creature),
+    );
+    let replacement = tagged(&reading.abilities, "CreateReplacement").unwrap();
+    assert_eq!(replacement["event"]["ProduceColor"]["color"], "White");
+    let change = tagged(replacement, "ModifyEvent").unwrap();
+    assert_eq!(
+        change["change"],
+        node!({"ReplaceManaColor":{"from":"White","to":"Colorless"}})
+    );
+}

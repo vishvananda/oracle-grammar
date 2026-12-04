@@ -915,7 +915,7 @@ impl Pattern {
             "sacrificed_damage_source" => {
                 return reference_symbols::sacrificed_damage_source(args, value, bindings);
             }
-            "last_exiled" | "last_exiled_creature" => {
+            "last_exiled" => {
                 return reference_symbols::last_exiled(args, value, bindings);
             }
             "noun_conjunction" if matches!(value["kind"].as_str(), Some("AnyOf" | "AllOf")) => {

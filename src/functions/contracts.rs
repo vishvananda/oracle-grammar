@@ -46,7 +46,7 @@ pub(crate) fn checked_call(
         "token_abilities" | "token_abilities_append" | "qualified_object" | "group_reference" => {
             Some(2)
         }
-        "qualified_members" | "last_exiled" | "last_exiled_creature" => Some(1),
+        "qualified_members" | "last_exiled" => Some(1),
         "either_event" | "agree" | "payment_cost" | "announced_cost" => Some(2),
         "kicker_branch" | "additional_branch" | "gift_branch" | "overload_branch" => Some(2),
         "conditional_ability" | "arrival_changes" => Some(2),
@@ -464,7 +464,6 @@ fn reference_marker(name: &str) -> bool {
         name,
         "member_count_it"
             | "last_exiled"
-            | "last_exiled_creature"
             | "return_ref"
             | "sacrificed_damage_source"
             | "activation_creature_property"

@@ -277,6 +277,12 @@ pub enum EventChange {
         actor: PlayerRef,
         action: PhysicalAction,
     },
+    /// In a pending mana production event, change only units of `from` into
+    /// `to`. Preserve the event's quantity, other mana types, and restrictions.
+    ReplaceManaColor {
+        from: ManaColor,
+        to: ManaColor,
+    },
 }
 
 /// Eligibility gates for a scheduled trigger, relative to its creation.
