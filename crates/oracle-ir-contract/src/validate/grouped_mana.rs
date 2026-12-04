@@ -10,30 +10,52 @@ pub(super) fn applies_to(event: &ReplacementEvent, body: &Program) -> bool {
             },
             ..
         }]
-    ) && applies_at(event, 0, &mut 1024)
+    ) && applies_at(event, false, 0, &mut 1024)
 }
 
-fn applies_at(event: &ReplacementEvent, depth: usize, remaining: &mut usize) -> bool {
+pub(super) fn is_mana_event(event: &ReplacementEvent) -> bool {
+    applies_at(event, true, 0, &mut 1024)
+}
+
+fn applies_at(
+    event: &ReplacementEvent,
+    color_events: bool,
+    depth: usize,
+    remaining: &mut usize,
+) -> bool {
     if depth > 64 || *remaining == 0 {
         return false;
     }
     *remaining -= 1;
     match event {
         ReplacementEvent::ProduceMana { .. } => true,
+        ReplacementEvent::ProduceColor { .. } => color_events,
         ReplacementEvent::FirstEachTurn(event)
         | ReplacementEvent::Measured { event, .. }
-        | ReplacementEvent::Caused { event, .. } => applies_at(event, depth + 1, remaining),
+        | ReplacementEvent::Caused { event, .. } => {
+            applies_at(event, color_events, depth + 1, remaining)
+        }
         ReplacementEvent::Either(events) => {
             !events.is_empty()
                 && events
                     .iter()
-                    .all(|event| applies_at(event, depth + 1, remaining))
+                    .all(|event| applies_at(event, color_events, depth + 1, remaining))
         }
         _ => false,
     }
 }
 
 impl Scope<'_> {
+    pub(super) fn replace_mana_color(&self, from: &ManaColor, to: &ManaColor) -> Result {
+        if !self.mana_event {
+            return Err("a mana color change requires a pending mana-production event".into());
+        }
+        if *from == ManaColor::Chosen || *to == ManaColor::Chosen {
+            return Err("a mana color change must name explicit mana types".into());
+        }
+        Ok(())
+    }
+
     pub(super) fn grouped_mana(&self, options: &[ManaReplacementOption]) -> Result {
         if !self.mana_replacement {
             return Err(

@@ -90,6 +90,39 @@ fn grouped_mana_rejects_unrelated_events_empty_choices_and_unknown_colors() {
     assert!(validate::validate_ability(&extra_action).is_err());
 }
 
+#[test]
+fn selective_mana_replacement_requires_mana_events_and_explicit_types() {
+    let selective = |event, from, to| Ability::Replacement {
+        active: ReplacementActive::Battlefield,
+        event,
+        body: Program {
+            instructions: vec![Instruction::Effect {
+                result: ResultId(0),
+                operation: Operation::ModifyEvent {
+                    change: EventChange::ReplaceManaColor { from, to },
+                },
+            }],
+        },
+    };
+    let white_production = ReplacementEvent::ProduceColor {
+        sources: ObjectFilter::Any,
+        color: ManaColor::White,
+    };
+    let valid = |event| selective(event, ManaColor::White, ManaColor::Colorless);
+    validate::validate_ability(&valid(white_production.clone())).unwrap();
+    let draw = ReplacementEvent::Player {
+        event: ReplacedPlayerEvent::Draw,
+        players: PlayerSet::All,
+    };
+    assert!(validate::validate_ability(&valid(draw.clone())).is_err());
+    let mixed = ReplacementEvent::Either(vec![white_production, draw]);
+    assert!(validate::validate_ability(&valid(mixed)).is_err());
+    assert!(
+        validate::validate_ability(&selective(mana_event(), ManaColor::Chosen, ManaColor::Blue))
+            .is_err()
+    );
+}
+
 fn death_history(to: EventZone) -> ObjectSet {
     ObjectSet::FromHistoryDestinations {
         event: Box::new(EventSpec::ZoneChange {

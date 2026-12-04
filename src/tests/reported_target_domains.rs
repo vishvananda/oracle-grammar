@@ -69,6 +69,53 @@ fn kroxa_tests_each_opponents_share_of_one_discard_batch() {
     assert!(terms.contains(&node!({"kind":"Not","args":{"kind":"CardType","args":"Land"}})));
 }
 
+#[test]
+fn duplicant_reads_one_latest_linked_creature_for_all_three_characteristics() {
+    let mut context = characteristics(CardType::Creature);
+    context.card_types.push(CardType::Artifact);
+    context
+        .subtypes
+        .push(crate::model::mtg_types::SubType::Shapeshifter);
+    let reading = exact(
+        "Duplicant",
+        "Imprint — When this creature enters, you may exile target nontoken creature.\nAs long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter.",
+        &context,
+    );
+    let conditional = tagged(&reading.abilities, "Conditional").unwrap();
+    let exiled = tagged(&conditional["condition"], "Zone").unwrap();
+    assert_eq!(exiled["scope"], node!({"Shared":"Exile"}));
+    let filters = exiled["filter"]["args"].as_array().unwrap();
+    assert!(filters.contains(&node!({"kind":"ExiledWith","args":{"kind":"Source"}})));
+    assert!(filters.contains(&node!({"kind":"CardType","args":"Creature"})));
+    let changes = conditional["then"][0]["args"]["changes"]
+        .as_array()
+        .unwrap();
+    assert_eq!(changes.len(), 3);
+    let selected =
+        node!({"source":{"kind":"Source"},"filter":{"kind":"CardType","args":"Creature"}});
+    for change in changes {
+        assert_eq!(tagged(change, "LastLinkedExile"), Some(&selected));
+    }
+}
+
+#[test]
+fn quarum_trench_gnomes_replaces_only_the_matching_mana_type() {
+    let reading = exact(
+        "Quarum Trench Gnomes",
+        "{T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana. (This effect lasts indefinitely.)",
+        &characteristics(CardType::Creature),
+    );
+    let replacement = tagged(&reading.abilities, "CreateReplacement").unwrap();
+    assert_eq!(replacement["event"]["ProduceColor"]["color"], "White");
+    let instructions = replacement["body"]["instructions"].as_array().unwrap();
+    assert_eq!(instructions.len(), 1);
+    let edit = tagged(&instructions[0], "ModifyEvent").unwrap();
+    assert_eq!(
+        edit["change"],
+        node!({"ReplaceManaColor":{"from":"White","to":"Colorless"}})
+    );
+}
+
 fn exact(name: &str, text: &str, context: &Characteristics) -> CardReading {
     let mut readings = engine().parse_card(name, text, context).unwrap().readings;
     assert_eq!(readings.len(), 1, "{name}");

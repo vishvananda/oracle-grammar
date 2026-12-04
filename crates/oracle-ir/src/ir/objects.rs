@@ -228,6 +228,15 @@ pub enum ObjectRef {
     /// resolves. A failed cast, countered spell, redirected arrival or later
     /// incarnation supplies no permanent (CR 400.7).
     PermanentFromCast(ResultId),
+    /// The most recent card still in exile that was exiled by an ability linked
+    /// to this source and satisfies `filter` there. Use the rules-defined
+    /// exile order, including an order chosen for simultaneous exiles when
+    /// required. If no linked card matches, this reference has no object.
+    /// A later exile of the same physical card does not revive its previous link.
+    LastLinkedExile {
+        source: Box<ObjectRef>,
+        filter: Box<ObjectFilter>,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

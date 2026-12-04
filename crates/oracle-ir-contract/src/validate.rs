@@ -139,6 +139,7 @@ struct Scope<'a> {
     affected_player: bool,
     replacement: bool,
     mana_replacement: bool,
+    mana_event: bool,
     players: BTreeSet<u32>,
     declaration: bool,
     candidate: bool,
@@ -838,6 +839,7 @@ fn validate_ability_in_case_2(
             }
             scope.replacement = true;
             scope.mana_replacement = grouped_mana::applies_to(event, body);
+            scope.mana_event = grouped_mana::is_mana_event(event);
             scope.event = crate::semantics::replacement_bindings(event);
             scope.program(body)
         }

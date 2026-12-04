@@ -92,6 +92,8 @@ pub enum ReplacementEvent {
         players: PlayerSet,
         abilities: ObjectFilter,
     },
+    /// A single pending production event that includes at least one mana of
+    /// `color` from a matching source.
     ProduceColor {
         sources: ObjectFilter,
         color: ManaColor,
@@ -276,6 +278,13 @@ pub enum EventChange {
     PhysicalEntry {
         actor: PlayerRef,
         action: PhysicalAction,
+    },
+    /// Change the matching units already present in the pending production
+    /// event. Preserve the quantity, source, other mana types and applicable
+    /// restrictions. This is one modification to the original event (CR 614.5).
+    ReplaceManaColor {
+        from: ManaColor,
+        to: ManaColor,
     },
 }
 

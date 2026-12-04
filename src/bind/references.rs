@@ -267,7 +267,6 @@ pub(super) fn collect(
                 | "enchanted_operand"
                 | "source_type"
                 | "last_exiled"
-                | "last_exiled_creature"
                 | "remember_operand"
                 | "owner_return"
                 | "counter_choice"
@@ -413,54 +412,15 @@ pub(super) fn surface_order(specs: &[Value]) -> Option<Vec<usize>> {
 }
 
 pub(super) fn bind_link(root: &mut Value, path: &[Step], name: &str) -> Result<bool, String> {
-    if !matches!(name, "last_exiled" | "last_exiled_creature") {
+    if name != "last_exiled" {
         return Ok(false);
     }
-    let proven = name != "last_exiled_creature" || creature_link(root, path);
     let node = at_path(root, path).ok_or("linked card reference path")?;
     if node["args"][0] != crate::model::value::node!({"kind":"Source"}) {
         return Err("the implicit last-exiled link needs this ability's holder".into());
     }
-    if !proven {
-        return Err("a filtered last-exiled creature needs a proving condition".into());
-    }
     *node = crate::model::value::node!({"kind":"Earlier","args":{"what":"LastExiled","by":null}});
     Ok(true)
-}
-
-/// A filtered last creature is the native LastExiled only when this branch
-/// establishes that the last exiled card is itself a creature.
-fn creature_link(root: &mut Value, path: &[Step]) -> bool {
-    for depth in 0..path.len().saturating_sub(1) {
-        if matches!(&path[depth], Step::Key(k) if k == "args")
-            && matches!(&path[depth + 1], Step::Key(k) if k == "then")
-            && at_path(root, &path[..depth]).is_some_and(|v| {
-                v["kind"] == "Conditional" && earlier_creature(&v["args"]["condition"])
-            })
-        {
-            return true;
-        }
-    }
-    false
-}
-
-fn earlier_creature(condition: &Value) -> bool {
-    let args = &condition["args"];
-    match condition["kind"].as_str() {
-        Some("AllOf") => args
-            .as_array()
-            .is_some_and(|v| v.iter().any(earlier_creature)),
-        Some("AnyOf") => args
-            .as_array()
-            .is_some_and(|v| !v.is_empty() && v.iter().all(earlier_creature)),
-        Some("ObjectMatches") => {
-            args["object"]
-                == crate::model::value::node!({"kind":"Earlier","args":{"what":"LastExiled","by":null}})
-                && args["filter"]
-                    == crate::model::value::node!({"kind":"CardType","args":"Creature"})
-        }
-        _ => false,
-    }
 }
 
 #[derive(Default)]

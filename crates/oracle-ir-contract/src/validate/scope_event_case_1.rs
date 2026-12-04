@@ -226,6 +226,10 @@ impl<'a> Scope<'a> {
                 by.iter().try_for_each(|player| self.player(player))
             }
             ObjectRef::Earlier { by, .. } => by.iter().try_for_each(|player| self.player(player)),
+            ObjectRef::LastLinkedExile { source, filter } => {
+                self.object(source)?;
+                self.filter(filter)
+            }
             ObjectRef::SourceOf(ability) => self.object(ability),
             ObjectRef::Discarded if self.event.discarded => Ok(()),
             ObjectRef::Discarded => {

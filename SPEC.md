@@ -158,7 +158,13 @@ independently. Choosing a payment, reaching an instruction, and actually
 moving an object have separate receipts. A reference to the last card exiled
 by a linked ability is fixed by the latest successful exile occurrence.
 If that incarnation leaves exile, the reference stays empty even if older
-cards are still exiled.
+cards are still exiled. A last-matching linked exile reference filters the
+incarnations still in exile before applying the exile order. It can therefore
+read an earlier matching card after a newer exile.
+
+A selective mana replacement modifies the units of the named type within one
+pending production event. It retains other units, quantities and applicable
+spending restrictions.
 
 Gift spell text specializes one bound spell into promised and unpromised
 resolution branches, each with its own target announcement. The gift recipient
