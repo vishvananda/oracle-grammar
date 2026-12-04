@@ -176,8 +176,10 @@ pub enum PlayerRule {
         life: Expr,
         symbol: Box<Operand>,
     },
-    /// A mana ability: pay this much life for this mana.
-    LifeForManaAbility {
+    /// The affected player may repeatedly pay life for mana as a special
+    /// action at mana-ability times (116.2c, 605.3a). The granting effect's
+    /// source supplies the mana's source identity.
+    LifeForManaAction {
         life: Expr,
         mana: Box<Operand>,
     },

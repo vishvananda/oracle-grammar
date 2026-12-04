@@ -59,7 +59,9 @@ impl<'a> Scope<'a> {
                             ResultKind::Mana
                         } else if matches!(
                             operation,
-                            Operation::PayCost { .. } | Operation::FirstWillingPayment { .. }
+                            Operation::PayCost { .. }
+                                | Operation::FirstWillingPayment { .. }
+                                | Operation::BatchOptionalPayments { .. }
                         ) {
                             ResultKind::Payment
                         } else if matches!(
@@ -311,6 +313,7 @@ impl<'a> Scope<'a> {
                             Operation::AllocateObjectPayments { .. } => ResultKind::ObjectPaymentAllocation,
                             Operation::PayCost { .. }
                             | Operation::PayRepeatedly { .. }
+                            | Operation::BatchOptionalPayments { .. }
                             | Operation::FirstWillingPayment { .. } => {
                                 ResultKind::Payment
                             }

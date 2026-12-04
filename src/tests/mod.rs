@@ -986,4 +986,5 @@ mod semantic_values;
 
 mod vizier_surface;
 
+mod payment_batches;
 mod reported_target_domains;

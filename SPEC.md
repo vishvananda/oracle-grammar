@@ -226,6 +226,18 @@ payment. The event binds the offered player and excludes compulsory costs and
 hypothetical offers. Triggered abilities wait for the usual opportunity to
 be put onto the stack, even if the decision occurs during another action.
 
+Optional payment batches gather every stated choice in APNAP order before
+applying the payments and decline actions together. Repeated offers reserve
+already selected cards and permanents. A follow-up checks acceptance even if
+the chosen damage is prevented. An explicit repeat process still resolves one
+round before asking for the next. Object payment allocation can restrict each
+offer to the controller in a retained object view, so Stench of Evil can
+count unpaid lands by their former controllers in one damage phase.
+
+Channel grants a repeatable special action at mana-ability times. Its
+life payment is outside spell and ability activation costs. The mana
+retains the source of the granting effect.
+
 Counter placements offered as resolution payments use the native counter cost
 and the actual payment receipt. Payer and counter recipient remain independent;
 ordinary optional placements retain their separate program form. The shared

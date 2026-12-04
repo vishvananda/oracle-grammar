@@ -5,6 +5,7 @@ pub fn namespace(owner: &str) -> Option<&'static str> {
         "Instruction::ForEachPlayer"
         | "Instruction::ForEachPlayerInTurnOrder"
         | "Instruction::ForEachPlayerInChosenOrder"
+        | "Operation::BatchOptionalPayments"
         | "Condition::ExistsPlayer"
         | "PlayerSet::Matching"
         | "PlayerRef::Bound" => Some("player_binding"),

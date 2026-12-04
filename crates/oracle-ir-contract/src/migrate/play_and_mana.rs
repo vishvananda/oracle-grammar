@@ -31,6 +31,17 @@ pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<
         | "PlayerRule::PlayPermissionWithCounterPayment" => {
             return Ok(vec![permission(owner, value, path)?]);
         }
+        "PlayerRule::LifeForManaAbility" => {
+            *value = node!({"LifeForManaAction": value["LifeForManaAbility"]});
+            let source = format!("{path}/LifeForManaAbility");
+            return Ok(vec![Region {
+                source: source.clone(),
+                moves: vec![(source, format!("{path}/LifeForManaAction"))],
+            }]);
+        }
+        "Operation::AllocateObjectPayments" => {
+            value["args"]["controllers_only"] = node!(false);
+        }
         "EventChange::ReplaceMana"
         | "EventChange::ReplaceColoredMana"
         | "EventChange::ReplaceManaColor" => return Ok(vec![mana(owner, value, path)]),

@@ -13,10 +13,14 @@ pub(super) fn legacy_fields(
             "PlayerRule",
             "PlayPermissionWith"
             | "PlayPermissionWithCastEffects"
-            | "PlayPermissionWithCounterPayment",
+            | "PlayPermissionWithCounterPayment"
+            | "LifeForManaAbility",
         )
         | ("EventChange", "ReplaceColoredMana" | "ReplaceManaColor") => 238,
         ("Operation", "PlayCards") if matches!(node, Node::Record(_, fields) if !fields.iter().any(|(k, _)| k == "terms")) => {
+            238
+        }
+        ("Operation", "AllocateObjectPayments") if matches!(node, Node::Record(_, fields) if !fields.iter().any(|(k, _)| k == "controllers_only")) => {
             238
         }
         ("EventChange", "ReplaceMana") if matches!(node, Node::Call(..)) => 238,

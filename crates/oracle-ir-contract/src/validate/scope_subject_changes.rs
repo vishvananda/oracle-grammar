@@ -154,7 +154,7 @@ impl<'a> Scope<'a> {
                 types.iter().try_for_each(|o| self.operand(o))
             }
             PlayerRule::LifeForMana { life, symbol: mana }
-            | PlayerRule::LifeForManaAbility { life, mana } => {
+            | PlayerRule::LifeForManaAction { life, mana } => {
                 self.expr(life)?;
                 self.operand(mana)
             }

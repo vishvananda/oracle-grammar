@@ -1261,11 +1261,28 @@ pub enum Operation {
     /// object. Each set of commitments must be payable together. Choices
     /// reserve objects until all decisions are made and payments are made
     /// together. `ObjectSet::Unpaid` reads the objects nobody paid for
-    /// (CR 101.4, 118.12a).
+    /// and preserves their original views (CR 101.4, 118.12a).
     AllocateObjectPayments {
         players: PlayerSet,
         objects: ObjectSet,
         cost: Cost,
+        /// Only the controller in each selected object's view may pay for it.
+        controllers_only: bool,
+    },
+    /// Offer each player the stated number of optional payments. In APNAP
+    /// order, each player completes all their choices before the next player.
+    /// Choices reserve resources, so a card or permanent cannot be chosen
+    /// twice. Apply the chosen payments and the action for each declined or
+    /// impossible offer together. The binding identifies the player making
+    /// that offer's choice in both the cost and the declined action.
+    /// The payment receipt records which players accepted at least one offer,
+    /// even if a chosen action's result is prevented or redirected.
+    BatchOptionalPayments {
+        players: PlayerSet,
+        opportunities: Expr,
+        binding: LoopBinding,
+        cost: Cost,
+        declined: Option<Box<Operation>>,
     },
 }
 

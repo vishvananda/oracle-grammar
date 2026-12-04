@@ -12,10 +12,27 @@ impl<'a> Scope<'a> {
                 players,
                 objects,
                 cost,
+                ..
             } => {
                 self.players(players)?;
                 self.objects(objects)?;
                 self.cost(cost)
+            }
+            Operation::BatchOptionalPayments {
+                players,
+                opportunities,
+                binding,
+                cost,
+                declined,
+            } => {
+                self.players(players)?;
+                self.count(&Count::Exactly(opportunities.clone()))?;
+                let mut scoped = self.clone();
+                if !scoped.players.insert(binding.0) {
+                    return Err(format!("duplicate player binding {}", binding.0));
+                }
+                scoped.cost(cost)?;
+                declined.iter().try_for_each(|op| scoped.operation(op))
             }
             Operation::NotePlayerFor { object, player } => {
                 self.object(object)?;
