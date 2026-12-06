@@ -72,7 +72,10 @@ fn grants_on_arrival(arrival: &Value) -> bool {
         states.iter().take(16).any(|state| {
             state["Changes"].as_array().is_some_and(|changes| {
                 changes.iter().take(16).any(|change| {
-                    change["kind"] == "GrantAbility" && basic_suspend(&change["args"])
+                    matches!(
+                        change["kind"].as_str(),
+                        Some("GrantAbility" | "GrantAbilityIfAbsent")
+                    ) && basic_suspend(&change["args"])
                 })
             })
         })
