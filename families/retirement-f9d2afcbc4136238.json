@@ -1153,6 +1153,258 @@
       "exact": true,
       "default": true,
       "compositional": false
+    },
+    {
+      "name": "Bre of Clan Stoutarm",
+      "text": "At the beginning of your end step, if you gained life this turn, exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is less than or equal to the amount of life you gained this turn. Otherwise, put it into your hand.",
+      "expected": [
+        {
+          "kind": "Triggered",
+          "args": {
+            "event": {
+              "Turn": {
+                "point": "EndStepBegins",
+                "players": {
+                  "kind": "One",
+                  "args": {
+                    "kind": "AbilityController"
+                  }
+                }
+              }
+            },
+            "intervening_if": {
+              "kind": "Compare",
+              "args": {
+                "left": {
+                  "kind": "EventHistory",
+                  "args": {
+                    "event": {
+                      "Player": {
+                        "event": "GainsLife",
+                        "players": {
+                          "kind": "One",
+                          "args": {
+                            "kind": "AbilityController"
+                          }
+                        },
+                        "objects": null
+                      }
+                    },
+                    "window": "ThisTurn",
+                    "measure": "Occurrences"
+                  }
+                },
+                "test": {
+                  "kind": "Compare",
+                  "args": {
+                    "comparison": "GreaterOrEqual",
+                    "value": {
+                      "kind": "Constant",
+                      "args": 1
+                    }
+                  }
+                }
+              }
+            },
+            "limits": {
+              "per_turn": null,
+              "total": null
+            },
+            "announcement": {
+              "targets": [],
+              "modes": null
+            },
+            "body": {
+              "instructions": [
+                {
+                  "kind": "Effect",
+                  "args": {
+                    "result": 0,
+                    "operation": {
+                      "kind": "ExileLibraryUntil",
+                      "args": {
+                        "actor": {
+                          "kind": "AbilityController"
+                        },
+                        "library": {
+                          "kind": "AbilityController"
+                        },
+                        "stop": {
+                          "Matching": {
+                            "filter": {
+                              "kind": "Not",
+                              "args": {
+                                "kind": "CardType",
+                                "args": "Land"
+                              }
+                            },
+                            "count": {
+                              "kind": "Constant",
+                              "args": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "If",
+                  "args": {
+                    "condition": {
+                      "kind": "ObjectMatches",
+                      "args": {
+                        "object": {
+                          "kind": "Query",
+                          "args": {
+                            "objects": {
+                              "kind": "ExileUntilMatches",
+                              "args": 0
+                            },
+                            "index": 0
+                          }
+                        },
+                        "filter": {
+                          "kind": "Property",
+                          "args": {
+                            "property": "ManaValue",
+                            "test": {
+                              "kind": "Compare",
+                              "args": {
+                                "comparison": "LessOrEqual",
+                                "value": {
+                                  "kind": "EventHistory",
+                                  "args": {
+                                    "event": {
+                                      "Player": {
+                                        "event": "GainsLife",
+                                        "players": {
+                                          "kind": "One",
+                                          "args": {
+                                            "kind": "AbilityController"
+                                          }
+                                        },
+                                        "objects": null
+                                      }
+                                    },
+                                    "window": "ThisTurn",
+                                    "measure": "TotalAmount"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "then": {
+                      "instructions": [
+                        {
+                          "kind": "Optional",
+                          "args": {
+                            "decider": {
+                              "kind": "AbilityController"
+                            },
+                            "body": {
+                              "instructions": [
+                                {
+                                  "kind": "Effect",
+                                  "args": {
+                                    "result": 4294967295,
+                                    "operation": {
+                                      "kind": "PlayCards",
+                                      "args": {
+                                        "actor": {
+                                          "kind": "One",
+                                          "args": {
+                                            "kind": "AbilityController"
+                                          }
+                                        },
+                                        "action": "CastSpell",
+                                        "cards": {
+                                          "kind": "ExileUntilMatches",
+                                          "args": 0
+                                        },
+                                        "count": {
+                                          "Exactly": {
+                                            "kind": "Constant",
+                                            "args": 1
+                                          }
+                                        },
+                                        "terms": {
+                                          "limit": null,
+                                          "during": null,
+                                          "cost": "Free",
+                                          "spend_as": null,
+                                          "into_exile": false,
+                                          "condition": null,
+                                          "effects": [],
+                                          "flash": false,
+                                          "may_look": false,
+                                          "then": null,
+                                          "face_down": null,
+                                          "cast_filter": null
+                                        },
+                                        "group": null
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "otherwise": {
+                      "instructions": []
+                    }
+                  }
+                },
+                {
+                  "kind": "Effect",
+                  "args": {
+                    "result": 4294967294,
+                    "operation": {
+                      "kind": "Move",
+                      "args": {
+                        "objects": {
+                          "kind": "InZone",
+                          "args": {
+                            "objects": {
+                              "kind": "One",
+                              "args": {
+                                "kind": "Query",
+                                "args": {
+                                  "objects": {
+                                    "kind": "ExileUntilMatches",
+                                    "args": 0
+                                  },
+                                  "index": 0
+                                }
+                              }
+                            },
+                            "zone": "Exile"
+                          }
+                        },
+                        "destination": {
+                          "OwnersHand": {
+                            "counters": [],
+                            "states": []
+                          }
+                        },
+                        "qualifiers": []
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "exact": true,
+      "default": true
     }
   ]
 }
