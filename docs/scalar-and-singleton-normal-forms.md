@@ -1,4 +1,4 @@
-# Immediate scalar parameters and one-object choices
+# Immediate scalar parameters and one-object receipts
 
 A pure scalar capture immediately preceding its only consumer can share that
 consumer's parameter evaluation point. Comparison inlines it for one Draw,
@@ -39,19 +39,22 @@ The next Move, Reveal, Destroy, DiscardObjects or SetTapped selector can express
 in both forms. The result ID and its origin move intact, with no zone query or
 incarnation change. Before, nonzero indices, plural/dynamic choices, nonadjacent
 definitions and gathered loop results provide no such proof. A local choice and
-consumer within one loop iteration retain that local result context; exported
-gathered sets cannot acquire a scalar result reference.
+consumer within one loop iteration retain that local result context. Exported
+gathered sets retain their cardinality.
 
-Both proofs require strict lossless native instruction shapes; captures also
-require the complete typed result-use context. They introduce no first-match
-semantic choice. Every printed edited value must still reparse from its current
-operands, independently
-of exact wording or agreement with the reference.
+An immediately preceding `ExileLibraryUntil` that stops after one match also
+proves a singleton receipt for `PlayCards.cards`. The cast can be the next
+instruction or the first action in its conditional or optional continuation.
+`One(Query(ExileUntilMatches(result), 0))` then compares as the whole matching
+receipt, including beneath a cast's filter. The scalar query remains available
+for other operands, and casts from plural or gathered receipts retain explicit
+indices.
 
-Printing also tries at most three inverse views: immediate scalar captures,
-one-object choice receipts, and their combination. The same operation and
-cardinality proofs govern both directions. Synthesized captures use fresh IDs
-outside every original typed result ID, including nested scopes and unresolved
-references; at most 64 captures are introduced per view. A view must normalize
-to the input before it is offered to the printer. The original forms remain
-available, and every candidate text still requires a verified reparse.
+These proofs require lossless native operands. Captures also require the
+complete typed result-use context. Printing uses the same operation and
+cardinality proofs to reconstruct one-object references and immediate captures
+from their current operands. Synthesized captures use fresh IDs outside every
+original typed result ID, including nested scopes and unresolved references.
+Each view introduces at most 64 captures and must normalize to the input
+before the printer uses it. Every printed candidate still requires a verified
+reparse, independently of exact wording or reference agreement.

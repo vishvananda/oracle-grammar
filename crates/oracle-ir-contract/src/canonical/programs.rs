@@ -95,6 +95,7 @@ impl Visit for Normalize {
             self.changed |= super::observed_top::program(value, self.tracing)?;
             if !self.keep_order {
                 self.changed |= super::single_choices::program(value, self.tracing);
+                self.changed |= super::single_exile_matches::program(value, self.tracing);
                 self.changed |= super::token_goad::recipient_goad(value, self.tracing);
                 if let Some(items) = value.get_mut("instructions").and_then(Value::as_array_mut) {
                     self.changed |= super::player_life::declined_target(items, self.tracing);

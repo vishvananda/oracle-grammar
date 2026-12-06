@@ -1,6 +1,6 @@
 //! Bounded inverse views using the same immediate-operation proofs as comparison.
 use super::{
-    immediate_values, scalar_reads, single_choices, target_stats,
+    immediate_values, scalar_reads, single_choices, single_exile_matches, target_stats,
     walk::{Visit, Walker, lossless},
 };
 use crate::value::{Value, node};
@@ -35,7 +35,8 @@ impl Visit for Inputs {
             && let Some(items) = value["instructions"].as_array()
         {
             self.scalar |= items.iter().any(|item| capture_parameter(item).is_some());
-            self.choices |= single_choices::may_print(items);
+            self.choices |=
+                single_choices::may_print(items) || single_exile_matches::may_print(items);
         }
         Ok(())
     }
@@ -133,6 +134,7 @@ impl Visit for View {
         }
         if self.choices {
             self.changed |= single_choices::print_program(value);
+            self.changed |= single_exile_matches::print_program(value);
         }
         if self.scalar
             && let Some(items) = value.get_mut("instructions").and_then(Value::as_array_mut)

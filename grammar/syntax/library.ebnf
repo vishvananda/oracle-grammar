@@ -888,9 +888,7 @@ budget_graveyard_scope ::= graveyard_scope | budget_graveyard_that_player
 /* @sem ObjectFilter::InZone(Players{zone:Graveyard, players:One(@that_player)}) */
 budget_graveyard_that_player ::= ("from" | "in") "that" "player's" "graveyard"
 
-/* "Exile cards from the top of your library until you exile a nonland card": the reveal
-   stops on one card and the next instruction exiles every card it showed. The card it stopped on is the
-   receipt the next instruction names. */
+/* The matched exile arrival supplies the next clause’s singular card. */
 /* @sem Instruction::[Effect{result:@next, operation:Operation::@exiled_card_result(Operation::ExileLibraryUntil{actor:AbilityController, library:AbilityController, stop:Matching{filter:$card_filter, count:Constant(1)}})}] */
 clause_exile_until_card ::= "exile" "cards" "from" "the" "top" "of" "your" "library" "until" "you" "exile" ("a" | "an") card_filter "card"
 
@@ -4305,7 +4303,7 @@ chosen_player_or_planeswalker_body ::= "reveal" "cards" "from" "the" "top" "of" 
 
 /* The exile arrival feeds both permission and delayed cleanup. The cleanup's
    graveyard move, in turn, supplies the counted token receipt. */
-/* @sem Vec<Instruction>::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:EndOfTurn, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, intervening_if:Compare{left:CountObjects(Matching{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:Any}), filter:InSet(Transition{result:@back(3), phase:After})}), test:Compare{comparison:Greater, value:Constant(0)}}, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Transition{result:@back(4), phase:After}, zone:Exile}, destination:OwnersGraveyard{}}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:CountObjects(Transition{result:@prior, phase:Before}), words:CreatingEffect, recipe:@token_abilities($token_recipe_base, $token_abilities_quoted)}], entry:_{}}}]}}}] */
+/* @sem Vec<Instruction>::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:EndOfTurn, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, intervening_if:Compare{left:CountObjects(Matching{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:Any}), filter:InSet(Transition{result:@back(3), phase:After})}), test:Compare{comparison:Greater, value:Constant(0)}}, body:_{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Transition{result:@back(4), phase:After}, zone:Exile}, destination:OwnersGraveyard{}}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:CountObjects(TransitionWhere{result:@prior, phase:Before, from:Exile, to:Graveyard}), words:CreatingEffect, recipe:@token_abilities($token_recipe_base, $token_abilities_quoted)}], entry:_{}}}]}}}] */
 exile_play_graveyard_counted_tokens ::= exile_top_cards_of_your_library "." "you" "may" "play" "those" "cards" "this" "turn" "." "at" "the" "beginning" "of" "the" "next" "end" "step" "," "if" "any" "of" "those" "cards" "remain" "exiled" "," "put" "them" "into" "your" "graveyard" "," "then" "create" "a" token_recipe_base "for" "each" "card" "put" "into" "your" "graveyard" "this" "way" "." "those" "tokens" "have" token_abilities_quoted
 
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$exile_play_graveyard_counted_tokens}} */
@@ -8197,8 +8195,8 @@ spell_top_exile_play_one ::= clause_top_exile_play_one_trailing "."
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(One($exiled_that_card)), kind:$counter_kind, amount:$counter_amount}]} */
 put_exile_until_card_counters ::= "put" counter_amount counter_kind "counters" "on" exiled_that_card
 
-/* @sem Instruction::[...$clause_exile_until_card, Effect{result:@next, operation:$put_exile_until_card_counters}, ...$clause_exiled_card_suspend_grant] */
-exile_until_counter_suspend ::= clause_exile_until_card "." put_exile_until_card_counters "." clause_exiled_card_suspend_grant
+/* @sem Instruction::[...$clause_exile_until_card, Effect{result:@next, operation:$put_exile_until_card_counters}, ...$clause_exiled_card_suspend_if_missing] */
+exile_until_counter_suspend ::= clause_exile_until_card "." put_exile_until_card_counters "." clause_exiled_card_suspend_if_missing
 
 /* A conditional replacement changes the cast count while each branch keeps the
    same revealing player, observed library slice, filter, and remainder. */
@@ -9364,7 +9362,7 @@ dig_reveal_bounded_entry_rest ::= "you" "may" "reveal" "a" filter_phrase "card" 
 spell_look_reveal_bounded_entry ::= look_top_spelled_count "." dig_reveal_bounded_entry_rest "."
 
 /* The graveyard move and its counted token reward share one producer contract. */
-/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:$search_filter_many}, count:AnyNumber, constraints:[CanMoveTo{destination:OwnersHand(CardArrival{counters:[], states:[]})}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(Transition{result:@prior, phase:Before}), words:Rules, recipe:$token_named_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:$search_filter_many}, count:AnyNumber, constraints:[CanMoveTo{destination:OwnersHand(CardArrival{counters:[], states:[]})}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(TransitionWhere{result:@prior, phase:Before, from:Library, to:Graveyard}), words:Rules, recipe:$token_named_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
 dig_reveal_graveyard_named_tokens ::= reveal_top "." "put" "any" "number" "of" search_filter_many "from" "among" "them" "into" "your" "hand" "and" "the" "rest" "into" "your" "graveyard" "." "create" "a" token_named_recipe "token" "for" "each" "card" "put" "into" "your" "graveyard" "this" "way"
 
 /* The conditional keeps both uses of the actual selected and moved cards. */
@@ -9605,8 +9603,8 @@ spell_counter_graveyard_types_search ::= "counter" target_stack_spell "." spell_
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(One(@exiled_card_reference)), kind:$counter_kind, amount:$counter_amount}]} */
 put_exile_until_it_counters ::= "put" counter_amount counter_kind "counters" "on" "it"
 
-/* @sem Instruction::[...$clause_exile_until_card, Effect{result:@next, operation:$put_exile_until_it_counters}, ...$clause_exiled_card_suspend_grant] */
-exile_until_it_counter_suspend ::= clause_exile_until_card "." put_exile_until_it_counters "." clause_exiled_card_suspend_grant
+/* @sem Instruction::[...$clause_exile_until_card, Effect{result:@next, operation:$put_exile_until_it_counters}, ...$clause_exiled_card_suspend_if_missing] */
+exile_until_it_counter_suspend ::= clause_exile_until_card "." put_exile_until_it_counters "." clause_exiled_card_suspend_if_missing
 
 /* A singleton from the damage recipient's library supplies the cast receipt. */
 /* @sem Operation::Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:Any}, count:Constant(1), from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]} */

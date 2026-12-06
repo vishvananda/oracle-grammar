@@ -53,6 +53,7 @@ mod sets;
 mod single_choices;
 #[cfg(test)]
 mod single_choices_tests;
+mod single_exile_matches;
 mod source_events;
 #[cfg(test)]
 mod source_events_tests;

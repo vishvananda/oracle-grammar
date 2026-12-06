@@ -86,10 +86,30 @@ fn the_card_an_exile_until_stopped_on_can_be_cast_free() {
          library until you exile a nonland card. You may cast that card without paying its \
          mana cost.",
     );
-    let text = reading.to_string();
-    assert!(text.contains(r#""cost":"Free""#), "{text}");
-    assert!(text.contains(r#""kind":"ExileUntilMatches""#), "{text}");
+    let body = &reading[0]["args"]["body"]["instructions"];
+    let operation = &body[1]["args"]["body"]["instructions"][0]["args"]["operation"];
+    let receipt = node!({"kind":"ExileUntilMatches","args":body[0]["args"]["result"]});
+    assert_eq!(operation["args"]["cards"], receipt);
+    assert_eq!(operation["args"]["terms"]["cost"], "Free");
     printed_types(&reading, &["Enchantment"]);
+
+    let mut legacy = reading.clone();
+    let instructions = &mut legacy[0]["args"]["body"]["instructions"];
+    let indexed = node!({"kind":"One","args":{"kind":"Query","args":{
+        "objects":receipt,"index":0
+    }}});
+    instructions[1]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["cards"] =
+        indexed.clone();
+    assert_eq!(canonical_abilities(&legacy).unwrap(), reading);
+
+    legacy[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["stop"]["Matching"]
+        ["count"]["args"] = node!(2);
+    let canonical = canonical_abilities(&legacy).unwrap();
+    assert_eq!(
+        canonical[0]["args"]["body"]["instructions"][1]["args"]["body"]["instructions"][0]["args"]
+            ["operation"]["args"]["cards"],
+        indexed
+    );
 }
 
 #[test]

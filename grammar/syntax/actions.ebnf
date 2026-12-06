@@ -2434,7 +2434,7 @@ note_prevalent_opponent_library ::= "the" "most" "prevalent" "creature" "type" "
 /* @sem Operation::CreateReplacement{event:$temporary_graveyard_event, limit:UntilExpired, duration:$this_duration, body:$temporary_graveyard_redirect_body} */
 temporary_graveyard_redirect ::= "if" temporary_graveyard_event this_duration "," temporary_graveyard_redirect_body "instead"
 
-/* @sem EventSpec::ZoneChange{objects:AllOf([$temporary_graveyard_card, OwnedBy(One(AbilityController)), Not(Token)]), to:Graveyard} */
+/* @sem EventSpec::ZoneChange{objects:AllOf([$temporary_graveyard_card, OwnedBy(One(AbilityController)), IsCard]), to:Graveyard} */
 temporary_graveyard_event ::= temporary_graveyard_card "would" "be" "put" "into" "your" "graveyard" "from" "anywhere"
 
 temporary_graveyard_card ::= a_card_any | temporary_graveyard_creature_card
@@ -20520,17 +20520,12 @@ attachment_source_event ::= attachment_source_attack_or_block | source_foretell_
 /* @sem Ability::Triggered{event:$attachment_source_event, limits:TriggerLimits{}, announcement:@announcement, body:$program_optional_event_attachments} */
 triggered_optional_event_attachments ::= attachment_source_event "," program_optional_event_attachments
 
-/* Granting suspend to a card that already has it is redundant; the written
-   guard is represented by the same grant in this phrase's native convention. */
-/* @sem Instruction::[Effect{result:@next, operation:EffectOn{subject:Objects(One(@it)), effects:[Term{family:ExiledCardEffect, form:AddAbility, operands:[Ability(Mechanic{mechanic:BasicSuspend})]}]}}] */
-clause_exiled_card_suspend_grant ::= "if" "it" "doesn't" "have" "suspend" "," "it" "gains" "suspend"
-
 /* The named exile link establishes the card for the following grant. */
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(One($linked_exiled_card)), kind:$counter_kind, amount:$counter_amount}]} */
 put_linked_exile_counters ::= "put" counter_amount counter_kind "counters" "on" linked_exiled_card
 
-/* @sem Instruction::[Effect{result:@next, operation:$put_linked_exile_counters}, ...$clause_exiled_card_suspend_grant] */
-instructions_counters_suspend_grant ::= put_linked_exile_counters "." clause_exiled_card_suspend_grant
+/* @sem Instruction::[Effect{result:@next, operation:$put_linked_exile_counters}, ...$clause_exiled_card_suspend_if_missing] */
+instructions_counters_suspend_grant ::= put_linked_exile_counters "." clause_exiled_card_suspend_if_missing
 
 /* The tested and copied object is the arrival of this player's own hand selection. */
 /* @sem Instruction::[Effect{result:@next, operation:Draw{players:One($target_player_ref), amount:$card_count}}, Effect{result:@next, operation:ChooseObjects{player:Target{slot:@last_slot, index:0}, objects:Zone{scope:Players{zone:Hand, players:One(Target{slot:@last_slot, index:0})}, kind:Card, filter:Any}, count:AsManyAsCan(Constant(1))}}, Effect{result:@mark, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, If{condition:ObjectMatches{object:Result{result:@marked, phase:After, index:0}, filter:$single_exile_arrival_filter}, then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(Target{slot:@last_slot, index:0}), tokens:[TokenSpec{amount:$token_copy_single, words:CreatingEffect, recipe:Copy{object:Result{result:@marked, phase:After, index:0}, exceptions:[]}}], entry:BattlefieldArrival{}}}]}, otherwise:Program{}}] */
