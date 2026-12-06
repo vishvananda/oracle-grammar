@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 pub mod legacy;
 pub use legacy::{EntrySpec, EntryState};
 mod destination;
-mod transfer;
 pub use destination::{
     ArrivalView, DestinationView, battlefield_from_parts, battlefield_state_from_parts,
     battlefield_state_view, can_move_plain, can_move_to, conjure_from_parts, conjure_to,
@@ -15,12 +14,6 @@ pub use destination::{
     destination_view, entry_destination_view, move_plain, move_to, move_top_card,
 };
 
-/// Grammar entry flags end here. Validated operations carry destination-specific arrivals.
-/// Unknown source material remains an invalid draft instead of being
-/// discarded or accepted as a complete typed arrival.
-pub fn entry_from_source(flags: &[Operand]) -> EntrySpec {
-    transfer::entry_from_source(flags)
-}
 /// Decode a legacy/source face-down shape once; semantic consumers use the
 /// resulting numeric expressions and creature-type vocabulary directly.
 pub fn face_down_from_source(

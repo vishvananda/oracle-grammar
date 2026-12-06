@@ -1,7 +1,6 @@
 //! Rules-derived contracts shared by all Oracle IR producers and consumers.
 use crate::ir::*;
 use crate::keyword_actions::KeywordKind;
-use crate::movement::legacy::EntryState;
 
 pub(crate) mod subtype_edits;
 
@@ -772,12 +771,11 @@ use self::stack_filter::{event_filter, stack_filter, with_bindings};
 mod event_bindings_case_2;
 use self::event_bindings_case_2::{
     card_term, color_form, copy_of, event_bindings_case_2, gain_abilities, objects_filter,
-    perpetual_changes, reduce_card_layer, reduce_layer, vocabulary_form,
+    reduce_card_layer, reduce_layer, vocabulary_form,
 };
 pub use self::event_bindings_case_2::{delayed_reads_event, with_replacement};
 
 mod reduce_object_static;
-pub use self::reduce_object_static::reduce_entry_flag;
 use self::reduce_object_static::{
     keyword_for, mana_cost, mana_terms, reduce_object_static, settable_color, vocabulary_value,
 };

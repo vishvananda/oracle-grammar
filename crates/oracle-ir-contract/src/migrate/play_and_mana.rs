@@ -1,5 +1,5 @@
 //! Schema-239 consolidation of play operations, permissions and mana edits.
-use super::{entry_payloads::Region, *};
+use super::*;
 
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     match owner {

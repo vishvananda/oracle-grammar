@@ -1,5 +1,5 @@
 //! Schema-238 upgrades for creature subtype edits, base stats and damage.
-use super::{entry_payloads::Region, *};
+use super::*;
 
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     match owner {

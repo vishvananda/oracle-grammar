@@ -431,7 +431,8 @@ player's first turn, and differs from LastTurn and SinceLastTurnOf. A put-action
 history event records the actor; entering under a player's control records the
 controller. Reference preparation uses the owned frozen-schema migration before
 current-epoch amendments, with both parent and face headers upgraded explicitly.
-The immutable source reference and its extraction provenance retain epoch 190.
+The immutable source reference and its extraction provenance retain epoch 190,
+the oldest saved AST schema accepted by the versioned reader.
 The owned model and native outputs use the schema in the model pin. Frozen
 reference migrations and evidence-backed amendments supply the current
 comparison contract.

@@ -1,14 +1,7 @@
 //! Immutable input descriptors, independent of whichever IR compiles today.
-use crate::ir_schema::{Fields, Schema, Ty, TypeDef};
+use crate::ir_schema::Schema;
 use std::sync::OnceLock;
 
-fn load_180() -> Schema {
-    let value: crate::value::Value =
-        serde_json::from_str(crate::ir_schema::frozen_json(180).expect("frozen descriptor exists"))
-            .expect("frozen schema-180 descriptors");
-    assert_eq!(value["schema_version"], 180);
-    crate::value::from_value(&value["schema"]).expect("typed schema-180 descriptors")
-}
 const FIRST_FROZEN_EPOCH: u32 = 194;
 const FROZEN_EPOCH_COUNT: usize = (crate::ir::SCHEMA_VERSION - FIRST_FROZEN_EPOCH) as usize;
 
@@ -43,113 +36,12 @@ pub(super) fn legacy_authoring() -> &'static Schema {
 }
 
 pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
-    static OLD: OnceLock<Schema> = OnceLock::new();
     static NAMED_TURNS: OnceLock<Schema> = OnceLock::new();
     static LINKED_HISTORY: OnceLock<Schema> = OnceLock::new();
-    static ENTRY: OnceLock<Schema> = OnceLock::new();
-    static COPY: OnceLock<Schema> = OnceLock::new();
-    static PAYLOAD: OnceLock<Schema> = OnceLock::new();
-    static KEYWORD: OnceLock<Schema> = OnceLock::new();
-    static MODES: OnceLock<Schema> = OnceLock::new();
-    static MOVEMENT: OnceLock<Schema> = OnceLock::new();
-    static FACTS: OnceLock<Schema> = OnceLock::new();
-    static PREDICATES: OnceLock<Schema> = OnceLock::new();
-    static CAPTURE: OnceLock<Schema> = OnceLock::new();
     static CURRENT: OnceLock<Schema> = OnceLock::new();
     static RECEIPTS_192: OnceLock<Schema> = OnceLock::new();
     static MANA_REPLACEMENTS_193: OnceLock<Schema> = OnceLock::new();
     match version {
-        180 => Ok(OLD.get_or_init(load_180)),
-        181 => Ok(COPY.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(181).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-181 descriptors");
-            assert_eq!(value["schema_version"], 181);
-            crate::value::from_value(&value["schema"]).expect("typed schema-181 descriptors")
-        })),
-        182 => Ok(PAYLOAD.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(182).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-182 descriptors");
-            assert_eq!(value["schema_version"], 182);
-            crate::value::from_value(&value["schema"]).expect("typed schema-182 descriptors")
-        })),
-        183 => Ok(KEYWORD.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(183).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-183 descriptors");
-            assert_eq!(value["schema_version"], 183);
-            crate::value::from_value(&value["schema"]).expect("typed schema-183 descriptors")
-        })),
-        184 => Ok(MODES.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(184).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-184 descriptors");
-            assert_eq!(value["schema_version"], 184);
-            crate::value::from_value(&value["schema"]).expect("typed schema-184 descriptors")
-        })),
-        185 => Ok(legacy_authoring()),
-        186 => Ok(MOVEMENT.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(186).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-186 descriptors");
-            assert_eq!(value["schema_version"], 186);
-            crate::value::from_value(&value["schema"]).expect("typed schema-186 descriptors")
-        })),
-        187 => Ok(FACTS.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(187).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-187 descriptors");
-            assert_eq!(value["schema_version"], 187);
-            crate::value::from_value(&value["schema"]).expect("typed schema-187 descriptors")
-        })),
-        188 => Ok(PREDICATES.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(188).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-188 descriptors");
-            crate::value::from_value(&value["schema"]).expect("typed schema-188 descriptors")
-        })),
-        189 => Ok(CAPTURE.get_or_init(|| {
-            let value: crate::value::Value = serde_json::from_str(
-                crate::ir_schema::frozen_json(189).expect("frozen descriptor exists"),
-            )
-            .expect("frozen schema-189 descriptors");
-            crate::value::from_value(&value["schema"]).expect("typed schema-189 descriptors")
-        })),
-        179 => Ok(ENTRY.get_or_init(|| {
-            // This is the exact reviewed 179->180 delta applied to an immutable
-            // snapshot, not a reconstruction from the current compiled model.
-            let mut schema = load_180();
-            let TypeDef::Enum { variants, .. } = schema.types.get_mut("Operation").unwrap() else {
-                unreachable!()
-            };
-            for (name, fields) in variants {
-                if super::ENTRY_OPERATIONS.contains(&name.as_str()) {
-                    let Fields::Named(fields) = fields else {
-                        unreachable!()
-                    };
-                    fields
-                        .iter_mut()
-                        .find(|(name, _)| name == "entry")
-                        .unwrap()
-                        .1 = Ty::Vec(Box::new(Ty::Named("Operand".into())));
-                }
-            }
-            let TypeDef::Struct(Fields::Named(fields)) = schema.types.get_mut("EntrySpec").unwrap()
-            else {
-                unreachable!()
-            };
-            fields.retain(|(name, _)| name != "controller");
-            schema.types.remove("EntryController");
-            schema
-        })),
         190 => Ok(NAMED_TURNS.get_or_init(|| {
             let value: crate::value::Value = serde_json::from_str(
                 crate::ir_schema::frozen_json(190).expect("frozen descriptor exists"),
@@ -185,23 +77,5 @@ pub(super) fn input(version: u32) -> Result<&'static Schema, String> {
             Ok(CURRENT.get_or_init(|| Schema::of_ir().expect("current IR descriptors")))
         }
         _ => Err("unsupported schema epoch for typed migration origins".into()),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn historical_entry_descriptors_match_the_frozen_179_contract() {
-        let schema = super::input(179).unwrap();
-        let mut names: Vec<_> = schema.types.keys().collect();
-        names.sort();
-        let mut signature = String::from("schema_version=179\n");
-        for name in names {
-            signature.push_str(&format!("{name}: {:?}\n", schema.types[name]));
-        }
-        assert_eq!(
-            signature,
-            crate::ir_schema::frozen_signature(179).expect("frozen signature exists")
-        );
     }
 }

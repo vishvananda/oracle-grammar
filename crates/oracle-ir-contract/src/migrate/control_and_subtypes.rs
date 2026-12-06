@@ -1,5 +1,5 @@
 //! Schema-238 upgrades for literal edits and control conditions.
-use super::{entry_payloads::Region, *};
+use super::*;
 use crate::semantics::subtype_edits;
 
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {

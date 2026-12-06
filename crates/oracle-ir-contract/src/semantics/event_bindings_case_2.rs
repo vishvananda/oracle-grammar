@@ -117,50 +117,6 @@ pub(super) fn hand_filter(operand: &Operand) -> Option<ObjectFilter> {
     }
 }
 
-/// A power or toughness change a `ModX` term spells, given X.
-pub(super) fn mod_x(term: &Operand, x: &Expr) -> Option<Expr> {
-    match term {
-        Operand::Term { form, operands, .. } => match (form.as_str(), operands.as_slice()) {
-            ("PlusX", []) => Some(x.clone()),
-            ("MinusX", []) => Some(Expr::multiply(Expr::Constant(-1), x.clone())),
-            ("Zero", []) => Some(Expr::Constant(0)),
-            ("Integer", [Operand::Integer(n)]) => Some(Expr::Constant(*n)),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// A base power and toughness a `PT` term spells.
-pub(super) fn set_pt(term: &Operand) -> Option<Change> {
-    use Operand::{Integer, Number, Term};
-    let Term { form, operands, .. } = term else {
-        return None;
-    };
-    let (power, toughness) = match (form.as_str(), operands.as_slice()) {
-        ("PT", [Integer(power), Integer(toughness)]) => {
-            (Expr::Constant(*power), Expr::Constant(*toughness))
-        }
-        ("PTX", [power, toughness, Number(x)]) => {
-            let component = |term: &Operand| match term {
-                Term { form, operands, .. } => match (form.as_str(), operands.as_slice()) {
-                    ("X", []) => Some(x.clone()),
-                    ("Integer", [Integer(n)]) => Some(Expr::Constant(*n)),
-                    _ => None,
-                },
-                _ => None,
-            };
-            (component(power)?, component(toughness)?)
-        }
-        ("ManualPT", [Number(power), Number(toughness)]) => (power.clone(), toughness.clone()),
-        _ => return None,
-    };
-    Some(Change::SetBasePowerToughness {
-        power: Some(power),
-        toughness: Some(toughness),
-    })
-}
-
 /// The enclosing scope plus what a would-be event binds, for its own amount.
 pub fn with_replacement(outer: &EventBindings, event: &ReplacementEvent) -> EventBindings {
     with_bindings(outer, &replacement_bindings(event))
@@ -591,40 +547,6 @@ pub(super) fn card_term(operand: &Operand) -> Option<ObjectFilter> {
         },
         other => hand_filter(other),
     }
-}
-
-pub(super) fn perpetual_changes(effects: &[Operand]) -> Option<Vec<Change>> {
-    let mut changes = Vec::new();
-    for effect in effects {
-        let Operand::Term { form, operands, .. } = effect else {
-            return None;
-        };
-        let reduced = match (form.as_str(), operands.as_slice()) {
-            ("AdjustPT", [Operand::Integer(power), Operand::Integer(toughness)]) => {
-                vec![Change::Pump {
-                    power: Expr::Constant(*power),
-                    toughness: Expr::Constant(*toughness),
-                }]
-            }
-            ("AddAbility", [Operand::Ability(ability)]) => {
-                vec![Change::grant((**ability).clone())]
-            }
-            ("AdjustPTX", [power, toughness, Operand::Number(x)]) => vec![Change::Pump {
-                power: mod_x(power, x)?,
-                toughness: mod_x(toughness, x)?,
-            }],
-            ("SetPT", [pt]) => vec![set_pt(pt)?],
-            _ => reduce_changes(format!("LayerEffect::{form}"), operands.clone()),
-        };
-        if reduced
-            .iter()
-            .any(|change| matches!(change, Change::Primitive { .. }))
-        {
-            return None;
-        }
-        changes.extend(reduced);
-    }
-    Some(changes)
 }
 
 pub(super) fn vocabulary_form(operand: &Operand) -> Option<&str> {

@@ -1,16 +1,9 @@
-//! Explicit upgrades for persisted normalized JSON. Source grammar flags are
-//! decoded only at this input boundary; current validated IR is fully typed.
+//! Explicit upgrades for persisted normalized JSON and compact authoring payloads.
 use crate::movement::legacy::{EntrySpec, EntryState};
 use crate::value::{Value, node};
 use crate::{ir::*, validate};
-mod api_names;
-mod coin_payloads;
 mod control_and_subtypes;
-mod entry_payloads;
-mod keyword_payloads;
-mod mode_payloads;
 mod movement_payloads;
-mod number_tests;
 mod play_and_mana;
 pub(crate) mod schema;
 mod stats_and_damage;
@@ -29,27 +22,27 @@ pub fn input_sites(
     ))
 }
 
-const ENTRY_OPERATIONS: &[&str] = &[
-    "Conjure",
-    "MoveTopCard",
-    "Manifest",
-    "Meld",
-    "CounterWith",
-    "Populate",
-];
+const MIN_MIGRATION_SCHEMA: u32 = 190;
 
-/// Load exact current JSON or explicitly upgrade the preceding wire contract.
-/// Unknown fields and unsupported epochs are errors, including during upgrade.
+struct Region {
+    source: String,
+    moves: Vec<(String, String)>,
+}
+
+/// Load current JSON or explicitly upgrade a saved schema from 190 onward.
 pub fn read_json(input: &str) -> Result<UnifiedCard, String> {
     let value = crate::json_input::value(input)?;
     match value.get("schema_version").and_then(Value::as_u64) {
-        Some(version) if version == u64::from(SCHEMA_VERSION) => (),
-        Some(version) if (179..u64::from(SCHEMA_VERSION)).contains(&version) => {
-            return Ok(typed::upgrade(value, false)?.card);
+        Some(version) if version == u64::from(SCHEMA_VERSION) => checked(value),
+        Some(version)
+            if (u64::from(MIN_MIGRATION_SCHEMA)..u64::from(SCHEMA_VERSION)).contains(&version) =>
+        {
+            Ok(typed::upgrade(value, false)?.card)
         }
-        _ => return Err("unsupported AST schema version for migration".into()),
+        _ => Err(format!(
+            "saved AST migration requires schema {MIN_MIGRATION_SCHEMA} through {SCHEMA_VERSION}"
+        )),
     }
-    checked(value)
 }
 
 fn checked(value: Value) -> Result<UnifiedCard, String> {

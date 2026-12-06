@@ -1,5 +1,5 @@
 //! Bottom-up destination migration with explicit origins for every old ID leaf.
-use super::{entry_payloads::Region, *};
+use super::*;
 pub(super) fn variant(owner: &str, value: &mut Value, path: &str) -> Result<Vec<Region>, String> {
     if owner == "EventChange::Entry" {
         let state: EntryState =

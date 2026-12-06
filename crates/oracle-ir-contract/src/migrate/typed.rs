@@ -15,16 +15,16 @@ pub struct MappedMigration {
     pub map: SiteMap,
 }
 
-/// Origins address the exact supplied epoch. The older 179 entry-vector
-/// migration remains available through `read_json`, but never masquerades as
-/// an identity mapping from those vectors to the later authoring structures.
+/// Upgrade a saved AST and map the binding sites from its original schema.
 pub fn mapped_read_json(input: &str) -> Result<MappedMigration, String> {
     mapped_read_value(crate::json_input::value(input)?)
 }
 
 pub(crate) fn mapped_read_value(value: Value) -> Result<MappedMigration, String> {
     match value["schema_version"].as_u64() {
-        Some(v) if (180..u64::from(SCHEMA_VERSION)).contains(&v) => upgrade(value, true),
+        Some(v) if (u64::from(MIN_MIGRATION_SCHEMA)..u64::from(SCHEMA_VERSION)).contains(&v) => {
+            upgrade(value, true)
+        }
         Some(v) if v == u64::from(SCHEMA_VERSION) => {
             let card = super::checked(value.clone())?;
             let sites = binding_map::sites(
@@ -42,7 +42,7 @@ pub(crate) fn mapped_read_value(value: Value) -> Result<MappedMigration, String>
             })
         }
         _ => Err(format!(
-            "mapped migration requires schema 180 through {SCHEMA_VERSION}"
+            "mapped migration requires schema {MIN_MIGRATION_SCHEMA} through {SCHEMA_VERSION}"
         )),
     }
 }
@@ -50,7 +50,7 @@ pub(super) fn upgrade(mut value: Value, track: bool) -> Result<MappedMigration, 
     let version = value["schema_version"]
         .as_u64()
         .ok_or("legacy IR requires a schema version")? as u32;
-    if !matches!(version, 179..SCHEMA_VERSION)
+    if !matches!(version, MIN_MIGRATION_SCHEMA..SCHEMA_VERSION)
         || value["faces"]
             .as_array()
             .ok_or("legacy IR requires faces")?
@@ -74,19 +74,18 @@ pub(super) fn upgrade(mut value: Value, track: bool) -> Result<MappedMigration, 
         map,
         version,
         work: 0,
-        coin_calls: BTreeSet::new(),
     };
     walker.node(&ty, &mut value, "")?;
-    let mut card = super::checked(value.clone())?;
-    if version <= 185 {
-        crate::coin_policies::infer(&mut card, false, walker.coin_calls.clone())?;
-    }
-    value = crate::value::to_value(&card).map_err(|e| e.to_string())?;
+    let card = super::checked(value)?;
     let map = walker.map.unwrap_or_default();
     if track {
         map.validate(
             &before,
-            &binding_map::sites(super::schema::input(SCHEMA_VERSION)?, &ty, &value),
+            &binding_map::sites(
+                super::schema::input(SCHEMA_VERSION)?,
+                &ty,
+                &crate::value::to_value(&card).map_err(|e| e.to_string())?,
+            ),
         )?;
     }
     Ok(MappedMigration {
@@ -113,7 +112,6 @@ fn upgrade_abilities(source: &Value, version: u32) -> Result<Value, String> {
         map: None,
         version,
         work: 0,
-        coin_calls: BTreeSet::new(),
     };
     walker.node(
         &Ty::Vec(Box::new(Ty::Named("Ability".into()))),
@@ -135,7 +133,6 @@ struct Walker<'a> {
     map: Option<SiteMap>,
     version: u32,
     work: usize,
-    coin_calls: BTreeSet<String>,
 }
 impl Walker<'_> {
     fn node(&mut self, ty: &Ty, value: &mut Value, path: &str) -> Result<(), String> {
@@ -175,29 +172,12 @@ impl Walker<'_> {
                 };
                 match descriptor {
                     TypeDef::Struct(fields) => {
-                        if self.version <= 184 && name == "UnifiedCard" {
-                            let layout = value["layout"]
-                                .as_str()
-                                .ok_or("legacy layout requires a string")?;
-                            Layout::from_name(layout)?;
-                        }
                         self.fields(fields, value, path)?;
                         if matches!(name.as_str(), "Card" | "UnifiedCard") {
                             value["schema_version"] = node!(SCHEMA_VERSION);
                         }
                         if self.version <= 194 && name == "PlayTerms" {
                             value["cast_filter"] = Value::Null;
-                        }
-                        if self.version <= 183 {
-                            let regions = super::mode_payloads::structure(name, value, path)?;
-                            self.regions(regions);
-                        }
-                        if self.version == 179 && name == "EntrySpec" {
-                            value["controller"] = Value::Null;
-                        }
-                        if self.version <= 181 {
-                            let regions = super::entry_payloads::structure(name, value, path)?;
-                            self.regions(regions);
                         }
                     }
                     TypeDef::Enum { adjacent, variants } => {
@@ -223,14 +203,6 @@ impl Walker<'_> {
                                 || !*adjacent && !value.is_string()
                             {
                                 return Err(format!("{path}: unexpected unit-variant fields"));
-                            }
-                            if self.version <= 184 {
-                                let regions = super::api_names::variant(
-                                    &format!("{name}::{variant}"),
-                                    value,
-                                    path,
-                                )?;
-                                self.regions(regions);
                             }
                             if self.version <= 238 {
                                 let owner = format!("{name}::{variant}");
@@ -270,47 +242,6 @@ impl Walker<'_> {
                             let origin = fields.remove("from").ok_or("play permission origin")?;
                             fields.insert("origins".into(), Value::Array(vec![origin]));
                         }
-                        if self.version <= 180
-                            && let Some((field, single)) = copy_field(&owner)
-                        {
-                            self.copy(args, &at, field, single)?;
-                        }
-                        if self.version == 179
-                            && name == "Operation"
-                            && super::ENTRY_OPERATIONS.contains(&variant.as_str())
-                        {
-                            let flags: Vec<Operand> = crate::value::from_value(&args["entry"])
-                                .map_err(|e| e.to_string())?;
-                            args["entry"] =
-                                crate::value::to_value(crate::movement::entry_from_source(&flags))
-                                    .map_err(|e| e.to_string())?;
-                        }
-                        if self.version <= 181 {
-                            let regions = super::entry_payloads::variant(&owner, value, path)?;
-                            self.regions(regions);
-                        }
-                        if self.version <= 182 {
-                            let regions = super::keyword_payloads::variant(&owner, value, path)?;
-                            self.regions(regions);
-                        }
-                        if self.version <= 184 {
-                            let regions = super::api_names::variant(&owner, value, path)?;
-                            self.regions(regions);
-                        }
-                        if self.version <= 185 {
-                            let (regions, forced) =
-                                super::coin_payloads::variant(&owner, value, path)?;
-                            self.regions(regions);
-                            if forced {
-                                self.coin_calls.insert(path.into());
-                            }
-                            let regions = super::movement_payloads::variant(&owner, value, path)?;
-                            self.regions(regions);
-                        }
-                        if self.version <= 188 {
-                            let regions = super::number_tests::variant(&owner, value, path)?;
-                            self.regions(regions);
-                        }
                         if self.version <= 238 {
                             self.regions(super::play_and_mana::variant(&owner, value, path)?);
                             self.regions(super::control_and_subtypes::variant(
@@ -349,74 +280,12 @@ impl Walker<'_> {
         }
         Ok(())
     }
-    fn regions(&mut self, regions: Vec<super::entry_payloads::Region>) {
-        for region in regions {
-            self.remap(&region.source, &region.moves);
-        }
-    }
-    fn remap(&mut self, source: &str, moves: &[(String, String)]) {
+    fn regions(&mut self, regions: Vec<Region>) {
         if let Some(map) = &mut self.map {
-            remap(map, source, moves);
+            for region in regions {
+                remap(map, &region.source, &region.moves);
+            }
         }
-        // Explicit calls are semantic evidence, so they must travel through
-        // exactly the same structural rewrites as binding origins.
-        let mut calls = SiteMap {
-            sites: self
-                .coin_calls
-                .iter()
-                .map(|p| (p.clone(), vec![p.clone()]))
-                .collect(),
-            introduced: vec![],
-        };
-        remap(&mut calls, source, moves);
-        self.coin_calls = calls.sites.into_values().flatten().collect();
-    }
-    fn copy(
-        &mut self,
-        args: &mut Value,
-        path: &str,
-        field: &str,
-        single: bool,
-    ) -> Result<(), String> {
-        let raw = args
-            .get(field)
-            .ok_or("missing legacy copy payload")?
-            .clone();
-        let input = if single { node!([raw]) } else { raw };
-        let operands: Vec<Operand> =
-            crate::value::from_value(&input).map_err(|e| format!("{path}/{field}: {e}"))?;
-        if crate::value::to_value(&operands).map_err(|e| e.to_string())? != input {
-            return Err("unknown or missing fields in legacy copy exceptions".into());
-        }
-        let converted =
-            crate::copying::convert(&operands).map_err(|e| format!("{path}/{field}: {e}"))?;
-        let source = binding_map::pointer(path, field);
-        let target = binding_map::pointer(path, "exceptions");
-        {
-            let moves = converted
-                .moves
-                .iter()
-                .map(|(a, b)| {
-                    let a = if single {
-                        a.strip_prefix("/0")
-                            .ok_or("invalid single-payload origin")?
-                    } else {
-                        a.as_str()
-                    };
-                    Ok((format!("{source}{a}"), format!("{target}{b}")))
-                })
-                .collect::<Result<Vec<_>, String>>()?;
-            self.remap(&source, &moves);
-        }
-        let fields = args
-            .as_object_mut()
-            .ok_or("copy arguments require a record")?;
-        fields.remove(field);
-        fields.insert(
-            "exceptions".into(),
-            crate::value::to_value(converted.exceptions).map_err(|e| e.to_string())?,
-        );
-        Ok(())
     }
 }
 fn remap(map: &mut SiteMap, source: &str, moves: &[(String, String)]) {
@@ -436,16 +305,5 @@ fn remap(map: &mut SiteMap, source: &str, moves: &[(String, String)]) {
         next.sort();
         next.dedup();
         *destinations = next;
-    }
-}
-fn copy_field(owner: &str) -> Option<(&'static str, bool)> {
-    match owner {
-        "TokenRecipe::Copy"
-        | "TokenRecipe::CopyEach"
-        | "TokenRecipe::CopyOne"
-        | "TokenRecipe::CopyNamed" => Some(("adjustments", false)),
-        "Change::CopyOf" | "EntryState::CopyOf" => Some(("effects", true)),
-        "Operation::CopyOnStack" => Some(("effects", false)),
-        _ => None,
     }
 }
