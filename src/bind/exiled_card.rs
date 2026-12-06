@@ -1,9 +1,9 @@
-//! Opt-in scalar focus for the actual exile receipt of a single top-library card or of
-//! one chosen card.
+//! Scalar focus for one top-library card, one chosen card or the matching
+//! arrival of a single-card exile stop.
 use super::{Scope, Step, at_path, transitions};
 use crate::model::ir::{
-    Count, EventZone, Expr, MovementDestination, ObjectFilter, ObjectKind, ObjectPhase, ObjectRef,
-    ObjectSet, Operation, PlayerSet, ResultId, SequenceEnd, ZoneScope,
+    Count, EventZone, ExileLibraryStop, Expr, MovementDestination, ObjectFilter, ObjectKind,
+    ObjectPhase, ObjectRef, ObjectSet, Operation, PlayerSet, ResultId, SequenceEnd, ZoneScope,
 };
 use crate::model::value::Value;
 
@@ -12,35 +12,48 @@ pub(super) struct Receipt {
     result: ResultId,
     sequence: Vec<Step>,
     instruction: usize,
-    /// "Exile cards ... until you exile a nonland card": the one exiled card the reveal
-    /// stopped on, among every card that exile moved.
-    until: Option<Value>,
+    selection: Selection,
+}
+
+#[derive(Clone)]
+enum Selection {
+    Single,
+    StopMatch,
+    RevealedMatch(Value),
 }
 
 impl Receipt {
     fn scalar(&self) -> Value {
-        if let Some(filter) = &self.until {
-            return crate::model::value::node!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
-                "objects":{"kind":"Transition","args":{"result":self.result.0,"phase":"After"}},
-                "filter":filter,
-            }},"index":0}});
-        }
-        crate::model::value::to_value(ObjectRef::Result {
-            result: self.result.clone(),
-            phase: ObjectPhase::After,
-            index: 0,
-        })
-        .expect("typed reference serializes")
+        let objects = match &self.selection {
+            Selection::Single => {
+                return crate::model::value::to_value(ObjectRef::Result {
+                    result: self.result.clone(),
+                    phase: ObjectPhase::After,
+                    index: 0,
+                })
+                .expect("typed reference serializes");
+            }
+            Selection::StopMatch => crate::model::value::node!({
+                "kind":"ExileUntilMatches","args":self.result.0
+            }),
+            Selection::RevealedMatch(filter) => {
+                crate::model::value::node!({"kind":"Matching","args":{
+                    "objects":{"kind":"Transition","args":{"result":self.result.0,"phase":"After"}},
+                    "filter":filter,
+                }})
+            }
+        };
+        crate::model::value::node!({"kind":"Query","args":{"objects":objects,"index":0}})
     }
 
     fn visible(&self, path: &[Step]) -> bool {
         let Some(next) = self.instruction.checked_add(1) else {
             return false;
         };
-        let in_window = if self.until.is_some() {
-            matches!(path.get(self.sequence.len()), Some(Step::Index(index)) if *index >= next)
-        } else {
+        let in_window = if matches!(self.selection, Selection::Single) {
             matches!(path.get(self.sequence.len()), Some(Step::Index(index)) if *index == next)
+        } else {
+            matches!(path.get(self.sequence.len()), Some(Step::Index(index)) if *index >= next)
         };
         path.starts_with(&self.sequence)
             && in_window
@@ -108,20 +121,32 @@ pub(super) fn marker(
     }).ok_or("exiled card needs a lexical instruction sequence")?;
     let operation: Operation = crate::model::value::from_value(&plain)
         .map_err(|why| format!("exiled card operation: {why}"))?;
-    let (sequence, instruction, until) = if single_top_card(&operation)
+    let selection = if single_top_card(&operation)
         || single_choice_exile(root, &path[..depth], instruction, &plain)
     {
-        (path[..depth].to_vec(), instruction, None)
+        Selection::Single
+    } else if matches!(
+        operation,
+        Operation::ExileLibraryUntil {
+            stop: ExileLibraryStop::Matching {
+                count: Expr::Constant(1),
+                ..
+            },
+            ..
+        }
+    ) {
+        Selection::StopMatch
     } else {
-        let filter = until_exiled(root, &path[..depth], instruction, &plain)
-            .ok_or("exiled card needs one top card of one library moved to exile")?;
-        (path[..depth].to_vec(), instruction, Some(filter))
+        Selection::RevealedMatch(
+            until_exiled(root, &path[..depth], instruction, &plain)
+                .ok_or("exiled card needs a single-card exile receipt")?,
+        )
     };
     let receipt = Receipt {
         result: ResultId(u32::try_from(result).map_err(|_| "exiled card result address")?),
-        sequence,
+        sequence: path[..depth].to_vec(),
         instruction,
-        until,
+        selection,
     };
     let reference = receipt.scalar();
     scope.exiled_card = Some(receipt);
@@ -204,7 +229,7 @@ fn until_exiled(
 }
 
 /// "Exile cards ... until you exile a nonland card. You may cast that card": with the
-/// receipt for the card the reveal stopped on, the exile's first result names no
+/// receipt for the card the procedure stopped on, the exile's first result names no
 /// particular card of those it moved.
 pub(super) fn names_first_exiled(ability: &Value, scope: &Scope) -> bool {
     fn mentions(value: &Value, wanted: &Value) -> bool {
@@ -218,7 +243,7 @@ pub(super) fn names_first_exiled(ability: &Value, scope: &Scope) -> bool {
     scope
         .exiled_card
         .as_ref()
-        .filter(|receipt| receipt.until.is_some())
+        .filter(|receipt| !matches!(receipt.selection, Selection::Single))
         .is_some_and(|receipt| {
             let first = crate::model::value::node!({"kind":"Result","args":{
                 "result":receipt.result.0,"phase":"After","index":0}});
@@ -350,7 +375,7 @@ pub(super) fn surface(ability: &mut Value) -> bool {
             result: ResultId(result),
             sequence: Vec::new(),
             instruction: index,
-            until: None,
+            selection: Selection::Single,
         }
         .scalar();
         let next = &instructions[index + 1];
@@ -410,7 +435,7 @@ mod tests {
             result: ResultId(7),
             sequence: sequence.clone(),
             instruction: 0,
-            until: None,
+            selection: Selection::Single,
         });
         let reference = scope.exiled_card.as_ref().unwrap().scalar();
         scope.objects.push(reference.clone());
@@ -466,7 +491,7 @@ mod tests {
             result: ResultId(2),
             sequence: sequence.clone(),
             instruction: 0,
-            until: None,
+            selection: Selection::Single,
         };
         let mut local = sequence;
         local.push(Step::Index(1));

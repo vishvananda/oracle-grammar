@@ -188,6 +188,7 @@ impl<'a> Scope<'a> {
             | ObjectFilter::Color(_)
             | ObjectFilter::Colorless
             | ObjectFilter::IsCard
+            | ObjectFilter::HasBasicLandType
             | ObjectFilter::Name(_)
             | ObjectFilter::Token
             | ObjectFilter::HasReminderText

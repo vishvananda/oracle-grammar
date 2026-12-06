@@ -232,11 +232,15 @@ impl Walker<'_> {
                                 )?;
                                 self.regions(regions);
                             }
-                            let owner = format!("{name}::{variant}");
-                            self.regions(super::control_and_subtypes::variant(
-                                &owner, value, path,
-                            )?);
-                            self.regions(super::stats_and_damage::variant(&owner, value, path)?);
+                            if self.version <= 238 {
+                                let owner = format!("{name}::{variant}");
+                                self.regions(super::control_and_subtypes::variant(
+                                    &owner, value, path,
+                                )?);
+                                self.regions(super::stats_and_damage::variant(
+                                    &owner, value, path,
+                                )?);
+                            }
                             return Ok(());
                         }
                         if *adjacent && value.as_object().is_none_or(|o| o.len() != 2) {
@@ -248,6 +252,13 @@ impl Walker<'_> {
                         let owner = format!("{name}::{variant}");
                         let at = args_path(path, *adjacent, &variant);
                         self.fields(fields, args, &at)?;
+                        if self.version <= 239 {
+                            match owner.as_str() {
+                                "Operation::AddPhases" => args["anchor"] = Value::Null,
+                                "Operation::DistributeCounters" => args["required"] = Value::Null,
+                                _ => {}
+                            }
+                        }
                         if self.version < 236 && owner == "Operation::Retarget" {
                             args["suppress_triggers"] = Value::Null;
                         }
@@ -300,9 +311,13 @@ impl Walker<'_> {
                             let regions = super::number_tests::variant(&owner, value, path)?;
                             self.regions(regions);
                         }
-                        self.regions(super::play_and_mana::variant(&owner, value, path)?);
-                        self.regions(super::control_and_subtypes::variant(&owner, value, path)?);
-                        self.regions(super::stats_and_damage::variant(&owner, value, path)?);
+                        if self.version <= 238 {
+                            self.regions(super::play_and_mana::variant(&owner, value, path)?);
+                            self.regions(super::control_and_subtypes::variant(
+                                &owner, value, path,
+                            )?);
+                            self.regions(super::stats_and_damage::variant(&owner, value, path)?);
+                        }
                     }
                 }
             }

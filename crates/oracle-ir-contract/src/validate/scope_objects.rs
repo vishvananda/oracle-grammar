@@ -510,7 +510,9 @@ impl<'a> Scope<'a> {
     #[inline]
     pub(super) fn expr_dispatch_2(&self, expression: &Expr) -> Result {
         match expression {
-            Expr::CountCounters { .. } | Expr::CastX(_) => self.expr_case_2(expression),
+            Expr::CountCounters { .. } | Expr::CastX(_) | Expr::ConvokeCount(_) => {
+                self.expr_case_2(expression)
+            }
             _ => unreachable!("all current variants were dispatched"),
         }
     }
@@ -779,7 +781,7 @@ impl<'a> Scope<'a> {
                 }
                 self.recipients(recipients)
             }
-            Expr::CastX(object) => self.object(object),
+            Expr::CastX(object) | Expr::ConvokeCount(object) => self.object(object),
             _ => unreachable!("validated dispatch"),
         }
     }

@@ -88,9 +88,10 @@ fn exile_until_cast_uses_the_destroyed_objects_before_controller_after_a_prefix(
     let controller = node!({"kind":"ControllerOf","args":{"kind":"Result","args":{
         "result":result,"phase":"Before","index":0
     }}});
-    let mut reveal = Vec::new();
-    visit(reading, "RevealUntil", &mut reveal);
-    assert_eq!(reveal[0]["library"], controller);
+    let mut exile = Vec::new();
+    visit(reading, "ExileLibraryUntil", &mut exile);
+    assert_eq!(exile[0]["library"], controller);
+    assert_eq!(exile[0]["actor"], controller);
     let mut optional = Vec::new();
     visit(reading, "Optional", &mut optional);
     assert_eq!(optional[0]["decider"], controller);

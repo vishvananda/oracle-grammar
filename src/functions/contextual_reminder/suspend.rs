@@ -26,7 +26,10 @@ pub(super) fn mentions(ability: &Value, mut visit: impl FnMut(&'static str) -> b
         let prefix = &steps[..i];
         let arrival = after_result(subject)
             .and_then(|result| producer(prefix, result))
-            .filter(|op| op["kind"] == "Move" && op["args"]["destination"]["Exile"].is_object());
+            .filter(|op| {
+                op["kind"] == "ExileLibraryUntil"
+                    || (op["kind"] == "Move" && op["args"]["destination"]["Exile"].is_object())
+            });
         let cost = owned_cost_arrival(subject, frame);
         if arrival.is_none() && !cost {
             continue;
@@ -126,6 +129,9 @@ fn after_result(subject: &Value) -> Option<&Value> {
     let object = if subject["kind"] == "One" && subject["args"]["kind"] == "Result" {
         &subject["args"]
     } else if let Some(query) = subject_query(subject) {
+        if query["kind"] == "ExileUntilMatches" {
+            return query.get("args");
+        }
         if query["kind"] == "Matching" {
             &query["args"]["objects"]
         } else {
@@ -163,6 +169,15 @@ fn owned_cost_arrival(subject: &Value, frame: &Value) -> bool {
 }
 
 fn owned_nonland_move(op: &Value, subject: &Value, steps: &[Value], frame: &Value) -> bool {
+    if op["kind"] == "ExileLibraryUntil" {
+        return op["args"]["library"]["kind"] == "AbilityController"
+            && filter_proves(
+                &op["args"]["stop"]["Matching"]["filter"],
+                &nonland,
+                0,
+                &mut 256,
+            );
+    }
     let objects = &op["args"]["objects"];
     match objects["kind"].as_str() {
         Some("One") => {

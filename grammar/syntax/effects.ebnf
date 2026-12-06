@@ -1555,7 +1555,7 @@ instructions_damage_instead_group ::= instructions_damage_instead_group_paragrap
 instructions_damage_instead_group_paragraph ::= damage_source_ref "deals" number "damage" "to" recipients_each_of_targets "." spell_paragraph_join damage_source_ref "deals" number "damage" "to" "each" "of" "those" "permanents" "and" "/" "or" "players" "instead" "if" condition
 
 /* Additional combat phases begin after the current main phase. */
-/* @sem Operation::AddPhases{actor:One(AbilityController), phases:Combat, count:$number} */
+/* @sem Operation::AddPhases{actor:One(Active), phases:Combat, count:$number, anchor:AfterCurrentMainPhase} */
 additional_combat_phases ::= "after" "this" "main" "phase" "," "there" "are" number "additional" "combat" "phases"
 
 /* The temporary trigger owns its nested instruction and the written turn event. */
@@ -2037,7 +2037,7 @@ each_other_same_controller ::= "each" "other" "creature" "that" "player" "contro
 /* @sem Operation::DealDamage{source:$goad_opponent_target, recipients:Objects($another_target_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 opponent_target_power_damage ::= goad_opponent_target "deals" "damage" "equal" "to" "its" "power" "to" another_target_same_controller
 
-/* @sem Instruction::[Effect{result:@next, operation:DealDamage{source:$fight_excess_opponent_target, recipients:Objects($each_other_same_controller), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]}}, Effect{result:@next, operation:DealDamageFromEach{sources:$each_other_same_controller, recipients:Objects(One(Target{slot:0, index:0})), amount:ObjectProperty{object:Affected, property:Power, information:CurrentOrLastKnown}}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:NoteObjects{objects:$each_other_same_controller}}, Effect{result:@next, operation:DealDamage{source:$fight_excess_opponent_target, recipients:Objects(Recorded(@marked)), amount:ObjectProperty{object:Target{slot:0, index:0}, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]}}, Effect{result:@next, operation:DealDamageFromEach{sources:Recorded(@marked), recipients:Objects(One(Target{slot:0, index:0})), amount:ObjectProperty{object:Affected, property:Power, information:CurrentOrLastKnown}}}] */
 opponent_population_mutual_damage ::= fight_excess_opponent_target "deals" "damage" "equal" "to" "its" "power" "to" each_other_same_controller "," "then" "each" "of" "those" "creatures" "deals" "damage" "equal" "to" "its" "power" "to" "that" "creature"
 
 /* The condition tests the before receipt of this exact single-target destruction. */

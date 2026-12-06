@@ -2062,7 +2062,7 @@ spell_cast_conditional_counter_modes ::= "choose" "one" "." "if" condition "as" 
 /* @sem Instruction::[Effect{result:@mark, operation:$excess_damage_producer}, If{condition:Compare{left:ExcessDamage{result:@marked, to:$excess_damage_recipient}, test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}] */
 instructions_damage_excess_followup ::= excess_damage_producer "." "if" "excess" "damage" "was" "dealt" "to" excess_damage_recipient "this" "way" "," program
 
-/* @sem ObjectFilter::Any */
+/* @sem ObjectFilter::CardType(Creature) */
 excess_damage_any_creature ::= "a" "creature"
 
 excess_damage_recipient ::= excess_damage_any_creature | event_referenced_subject
@@ -2170,8 +2170,8 @@ perpetual_quote_random_duplicate_program ::= instructions_random_duplicate_grant
 /* @sem Ability::Scoped{zones:[Stack], ability:@scope(Ability::Triggered{event:$repeat_cast_header, intervening_if:$cast_subject_history_condition, limits:TriggerLimits{}, announcement:@announcement, body:$cast_subject_trigger_body})} */
 cast_subject_history_trigger ::= repeat_cast_header "," "if" cast_subject_history_condition "," cast_subject_trigger_body
 
-/* The extra combat carries its own start program, inside the first-combat window. */
-/* @sem Instruction::[If{condition:Window(BeforeFirstCombat), then:_{instructions:[Effect{result:@next, operation:AddPhases{actor:One(AbilityController), phases:Combat, count:Constant(1), at_start:Program($added_combat_start_program)}}]}, otherwise:_{}}] */
+/* The first-combat anchor remains available until that phase ends. */
+/* @sem Instruction::[Effect{result:@next, operation:AddPhases{actor:One(Active), phases:Combat, count:Constant(1), anchor:AfterFirstCombat, at_start:Program($added_combat_start_program)}}] */
 instructions_first_combat_extra ::= "after" "the" "first" "combat" "phase" "this" "turn" "," "there's" "an" "additional" "combat" "phase" "." added_combat_start_program
 
 source_cast_body ::= cast_event_copy_x_may_retarget | program_sentence | source_cast_counter_unless_sentence | cast_subject_copy_counter_kinds | cast_subject_copy_history_program | cast_event_copy_it | cast_subject_copy_times | cast_subject_conditional_copy_retarget

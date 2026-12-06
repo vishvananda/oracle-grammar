@@ -789,6 +789,8 @@ pub enum ObjectFilter {
     /// to a hidden zone without being revealed fails this test (CR 701.9c);
     /// knowing the card's identity privately does not supply characteristics.
     HasDefinedCharacteristics,
+    /// A member of the fixed rules category, independent of text-changing effects.
+    HasBasicLandType,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

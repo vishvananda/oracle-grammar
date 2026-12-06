@@ -1727,7 +1727,7 @@ replacement_revealed_source ::= self_ref_named
 /* @sem Ability::Replacement{active:Battlefield, event:$enchanted_player_card_event, body:_{instructions:[Effect{result:@next, operation:Reveal{objects:One(EventSubject)}}, Effect{result:@next, operation:ModifyEvent{change:$enchanted_owner_library_change}}]}} */
 replacement_enchanted_player_card_reveal ::= "if" enchanted_player_card_event "," "instead" "that" "card" "is" "revealed" "and" enchanted_owner_library_change "."
 
-/* @sem EventSpec::ZoneChange{objects:AllOf([$temporary_graveyard_card, OwnedBy(One(EnchantedBy(Source))), Not(Token)]), to:$enchanted_player_card_zone} */
+/* @sem EventSpec::ZoneChange{objects:AllOf([$temporary_graveyard_card, OwnedBy(One(EnchantedBy(Source))), IsCard]), to:$enchanted_player_card_zone} */
 enchanted_player_card_event ::= temporary_graveyard_card "would" "be" "put" "into" "enchanted" "player's" enchanted_player_card_zone "from" "anywhere"
 
 enchanted_player_card_zone ::= ordered_graveyard | shuffle_own_hand
@@ -1955,14 +1955,14 @@ replacement_owned_battlefield_graveyard ::= "a" replacement_owned_graveyard_filt
 /* @sem ReplacementEvent::ZoneChange{objects:AllOf([Not(Token), $filter_phrase, ControlledBy(OpponentsOf(AbilityController))]), from:Battlefield, to:Graveyard} */
 replacement_death_controlled ::= "a" "nontoken" filter_phrase "an" "opponent" "controls" "would" "die"
 
-/* @sem ReplacementEvent::Either([ZoneChange{objects:AllOf([Not(Token), $filter_phrase, OwnedBy(OpponentsOf(AbilityController))]), from:Battlefield, to:Graveyard}, ZoneChange{objects:AllOf([$filter_phrase_2, OwnedBy(OpponentsOf(AbilityController)), Not(InZone(Shared(Battlefield)))]), to:Graveyard}]) */
+/* @sem ReplacementEvent::Either([ZoneChange{objects:AllOf([Not(Token), $filter_phrase, OwnedBy(OpponentsOf(AbilityController))]), from:Battlefield, to:Graveyard}, ZoneChange{objects:AllOf([$filter_phrase_2, IsCard, OwnedBy(OpponentsOf(AbilityController)), Not(InZone(Shared(Battlefield)))]), to:Graveyard}]) */
 replacement_owned_death_or_card ::= "a" "nontoken" filter_phrase "an" "opponent" "owns" "would" "die" "or" "a" filter_phrase "card" "not" "on" "the" "battlefield" "would" "be" "put" "into" "an" "opponent's" "graveyard"
 
 /* @sem ReplacementEvent::ZoneChange{objects:AllOf([Any, OwnedBy(All)]), from:Battlefield, to:Graveyard} */
 replacement_permanent_graveyard ::= "a" "permanent" "would" "be" "put" "into" "a" "graveyard"
 
 /* @prefer always */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf([Any, OwnedBy(OpponentsOf(AbilityController)), Not(Token)]), to:Graveyard} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf([Any, OwnedBy(OpponentsOf(AbilityController)), IsCard]), to:Graveyard} */
 replacement_opponent_card_graveyard ::= "a" "card" "would" "be" "put" "into" "an" "opponent's" "graveyard" "from" "anywhere"
 
 replacement_zone_program ::= replacement_exile_card_counter_an | replacement_exile_card_counter_a | replacement_exile_card_counters | replacement_return_owner_hand | replacement_put_owner_library_top | replacement_exile_it | replacement_exile_that_card | replacement_exile_gain_life | replacement_exile_card_and_operation | replacement_exile_with_counter
@@ -3223,7 +3223,7 @@ redirect_unblocked_combat_timed ::= "all" unblocked_combat_damage_to_you this_du
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:Multiply($value, $entry_convoke_count)})}}]} */
 entry_convoked_counters ::= "with" value counter_kind "counters" "on" "it" "for" entry_convoke_count
 
-/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:History{event:Convoked(EventSubject), window:ThisGame}}) */
+/* @sem Expr::ConvokeCount(@event_subject) */
 entry_convoke_count ::= "each" "creature" "that" "convoked" "it"
 
 /* Both placements modify the same entry event. */
@@ -3272,7 +3272,7 @@ replacement_enchanted_life_factor ::= "if" "enchanted" "player" "would" "lose" "
 replacement_exile_card_and_operation ::= "instead" "exile" "that" "card" "and" operation
 
 /* The card descriptor and the owner of its destination remain independent operands. */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf([$replacement_card_descriptor, OwnedBy(One(AbilityController)), Not(Token)]), to:$enchanted_player_card_zone} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf([$replacement_card_descriptor, OwnedBy(One(AbilityController)), IsCard]), to:$enchanted_player_card_zone} */
 replacement_your_card_graveyard ::= "a" replacement_card_descriptor "would" "be" "put" "into" "your" enchanted_player_card_zone "from" "anywhere"
 
 replacement_card_descriptor ::= hand_one_any | replacement_creature_card | replacement_land_card
@@ -3285,12 +3285,12 @@ replacement_land_card ::= noun_land "card"
 
 /* The controller at the event and the graveyard's owner are independent. */
 /* @prefer always */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf(@unordered([$replacement_card_controller, $replacement_graveyard_owner, Not(Token)])), to:Graveyard} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf(@unordered([$replacement_card_controller, $replacement_graveyard_owner, IsCard])), to:Graveyard} */
 replacement_controlled_card_graveyard ::= "a" "card" replacement_card_controller "would" "be" "put" "into" replacement_graveyard_owner "graveyard" "from" "anywhere"
 
 replacement_card_controller ::= replacement_card_not_yours | replacement_card_yours
 
-/* @sem ObjectFilter::ControlledBy(OthersThan(AbilityController)) */
+/* @sem ObjectFilter::Not(ControlledBy(One(AbilityController))) */
 replacement_card_not_yours ::= "you" "didn't" "control"
 
 /* @sem ObjectFilter::ControlledBy(One(AbilityController)) */
@@ -3650,7 +3650,7 @@ replacement_other_equipped_combat ::= "if" other_equipped_combat_event "," equip
 /* @sem ObjectFilter::AnyOf([$spell_type_after_an, $spell_type_after_or]) */
 replacement_card_type_union ::= spell_type_after_an "or" spell_type_after_or
 
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf([$replacement_card_type_union, OwnedBy(All), Not(Token)]), to:Graveyard} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf([$replacement_card_type_union, OwnedBy(All), IsCard]), to:Graveyard} */
 replacement_typed_card_graveyard ::= "an" replacement_card_type_union "card" "would" "be" "put" "into" "a" "graveyard" "from" "anywhere"
 
 /* The counter is part of the replacement destination, not a separate action. */
@@ -3725,7 +3725,7 @@ replacement_poison_receive_limit ::= "if" replacement_you_receive_poison_event "
 
 /* Cards and tokens headed for the named player's zone retain their owner;
    the replacement outcome is shared with other singular zone events. */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf([Any, OwnedBy(One(AbilityController))]), to:$enchanted_player_card_zone} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf([AnyOf([IsCard, Token]), OwnedBy(One(AbilityController))]), to:$enchanted_player_card_zone} */
 replacement_card_or_token_your_zone ::= "a" "card" "or" "token" "would" "be" "put" "into" "your" enchanted_player_card_zone "from" "anywhere"
 
 /* A coin replacement keeps the affected player set on the event. */
@@ -3772,7 +3772,7 @@ replacement_extra_count ::= count_plural
 replacement_extra_outcome ::= replacement_create_extra_outcome | replacement_create_extra_many_outcome
 
 /* Cards and tokens share the owner and destination of the impending event. */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf([Any, OwnedBy(All)]), to:$enchanted_player_card_zone} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf([AnyOf([IsCard, Token]), OwnedBy(All)]), to:$enchanted_player_card_zone} */
 replacement_card_or_token_zone ::= "a" "card" "or" "token" "would" "be" "put" "into" "a" enchanted_player_card_zone "from" "anywhere"
 
 /* The prevention and its consumed receipt stay within the same replacement. */
@@ -3788,7 +3788,7 @@ replacement_colored_permanent_spell_card_graveyard ::= "a" replacement_color_uni
 
 /* A card's activated ability, owner, destination and history independently
    qualify the pending zone change. */
-/* @sem ReplacementEvent::ZoneChange{objects:AllOf(@unordered([$replacement_card_ability, $replacement_graveyard_owner, $replacement_card_history])), to:$enchanted_player_card_zone} */
+/* @sem ReplacementEvent::ZoneChange{objects:AllOf(@unordered([$replacement_card_ability, $replacement_graveyard_owner, $replacement_card_history, IsCard])), to:$enchanted_player_card_zone} */
 replacement_history_qualified_card_zone ::= "a" "card" replacement_card_ability "would" "be" "put" "into" replacement_graveyard_owner enchanted_player_card_zone "from" "anywhere" "and" replacement_card_history
 
 /* @sem ObjectFilter::$cycling_ability_filter */

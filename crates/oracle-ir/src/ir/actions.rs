@@ -136,6 +136,25 @@ pub enum AddedPhases {
     End,
 }
 
+/// The insertion point in the active player's turn. A numbered anchor may
+/// name an upcoming or current phase. Once it ends, no insertion occurs
+/// (500.8–9).
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, bincode::Encode, bincode::Decode,
+)]
+pub enum TurnPartAnchor {
+    /// Insert inside the current phase, immediately after the current step.
+    AfterCurrentStep,
+    /// Insert after the current phase, even if it contains steps.
+    AfterCurrentPhase,
+    /// Insert after the current phase if it is a main phase.
+    AfterCurrentMainPhase,
+    /// Insert after the first combat phase of the turn.
+    AfterFirstCombat,
+    /// Insert after the second main phase of the turn.
+    AfterSecondMainPhase,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
 pub enum AsCastAction {
     Revealed(ObjectFilter),

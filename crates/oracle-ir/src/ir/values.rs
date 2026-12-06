@@ -394,6 +394,10 @@ pub enum Expr {
     /// replacement. A later incarnation does not inherit the amount. Zero
     /// when unavailable, including before entry (CR 208.2a).
     EntryLifePaid(ObjectRef),
+    /// Distinct creatures tapped to convoke this spell, from its own casting
+    /// payment. Includes participants that have since left the battlefield
+    /// (702.51c). A spell copy that was never cast has no such payment.
+    ConvokeCount(ObjectRef),
 }
 
 /// Mana a number or filter reads that did not pay for a whole spell.

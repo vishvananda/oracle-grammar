@@ -68,13 +68,13 @@ fn an_exile_until_names_the_card_it_stopped_on() {
          you exile a nonland card. You may cast that card this turn.",
     );
     let body = &reading[0]["args"]["body"]["instructions"];
-    // The canonical reading flattens the reveal-and-exile group.
-    assert_eq!(kinds(body), ["Effect", "Effect", "Effect"]);
-    let exile = body[1]["args"]["result"].clone();
-    let text = body[2].to_string();
-    let receipt = node!({"kind":"Query","args":{"objects":{"kind":"Matching","args":{
-        "objects":{"kind":"Transition","args":{"result":exile,"phase":"After"}},
-        "filter":{"kind":"Not","args":{"kind":"CardType","args":"Land"}}}},"index":0}});
+    assert_eq!(kinds(body), ["Effect", "Effect"]);
+    assert_eq!(body[0]["args"]["operation"]["kind"], "ExileLibraryUntil");
+    let exile = body[0]["args"]["result"].clone();
+    let text = body[1].to_string();
+    let receipt = node!({"kind":"Query","args":{
+        "objects":{"kind":"ExileUntilMatches","args":exile},"index":0
+    }});
     assert!(text.contains(&receipt.to_string()), "{text}");
     printed(&reading);
 }
@@ -88,7 +88,7 @@ fn the_card_an_exile_until_stopped_on_can_be_cast_free() {
     );
     let text = reading.to_string();
     assert!(text.contains(r#""cost":"Free""#), "{text}");
-    assert!(text.contains(r#""kind":"Transition""#), "{text}");
+    assert!(text.contains(r#""kind":"ExileUntilMatches""#), "{text}");
     printed_types(&reading, &["Enchantment"]);
 }
 

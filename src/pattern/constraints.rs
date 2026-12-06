@@ -64,10 +64,15 @@ pub(super) fn refers_to(name: &str, value: &Value) -> bool {
                 // The card an exile-until stopped on; reparsing proves the producer.
                 "Query" => {
                     value["args"]["index"] == 0
-                        && objects["kind"] == "Matching"
-                        && exiled["kind"] == "Transition"
-                        && exiled["args"]["phase"] == "After"
-                        && exiled["args"]["result"].is_u64()
+                        && match objects["kind"].as_str() {
+                            Some("ExileUntilMatches") => objects["args"].is_u64(),
+                            Some("Matching") => {
+                                exiled["kind"] == "Transition"
+                                    && exiled["args"]["phase"] == "After"
+                                    && exiled["args"]["result"].is_u64()
+                            }
+                            _ => false,
+                        }
                 }
                 _ => false,
             }

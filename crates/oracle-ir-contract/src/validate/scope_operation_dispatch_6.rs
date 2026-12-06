@@ -513,10 +513,16 @@ impl<'a> Scope<'a> {
                 self.filter(filter)
             }
             Operation::DistributeCounters {
-                amount, objects, ..
+                amount,
+                objects,
+                required,
+                ..
             } => {
                 self.expr(amount)?;
-                self.objects(objects)
+                self.objects(objects)?;
+                required
+                    .iter()
+                    .try_for_each(|objects| self.objects(objects))
             }
             _ => unreachable!("validated dispatch"),
         }

@@ -788,6 +788,9 @@ pub enum Operation {
         phases: AddedPhases,
         count: Expr,
         at_start: Option<Box<Operand>>,
+        /// Legacy records can omit the anchor. If the specified phase has
+        /// already passed, the operation inserts nothing.
+        anchor: Option<TurnPartAnchor>,
     },
     /// Choose any number of objects and pay `cost` for each.
     ChooseAndPay {
@@ -801,6 +804,9 @@ pub enum Operation {
         kind: crate::counter::CounterKind,
         objects: ObjectSet,
         any_number: bool,
+        /// Eligible members of the recipient pool that must receive at least
+        /// one counter whenever the amount is positive.
+        required: Option<ObjectSet>,
     },
     /// `amount` is read for each object, and may be fewer if `up_to`.
     PutCountersEach {
