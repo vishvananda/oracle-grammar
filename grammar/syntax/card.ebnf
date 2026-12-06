@@ -2889,8 +2889,8 @@ condition_event_subject_not_a_filter_pref ::= condition_event_subject_not_a_filt
 condition_event_subject_not_a_filter ::= "it's" "not" "a" filter_phrase
 
 /* The intervening linked-card condition supplies the antecedent and the move
-   supplies the counted before-receipt; the damage source and recipients are independent. */
-/* @sem Ability::Triggered{event:$turn_event, intervening_if:ObjectMatches{object:$linked_exile_card_source, filter:Property{property:ExiledCount, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:@zone_members(ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($linked_exile_card_source)}), destination:OwnersGraveyard(CardArrival{}), qualifiers:[]}}, Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:$recipients, amount:CountObjects(Transition{result:@prior, phase:Before}), preventable:true, additional:[]}}]}} */
+   counts only departures from exile that arrive in a graveyard. */
+/* @sem Ability::Triggered{event:$turn_event, intervening_if:ObjectMatches{object:$linked_exile_card_source, filter:Property{property:ExiledCount, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:@zone_members(ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($linked_exile_card_source)}), destination:OwnersGraveyard(CardArrival{}), qualifiers:[]}}, Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:$recipients, amount:CountObjects(TransitionWhere{result:@prior, phase:Before, from:Exile, to:Graveyard}), preventable:true, additional:[]}}]}} */
 triggered_linked_exile_move_damage ::= "at" turn_event "," "if" "there" "are" linked_exile_card_source "," "put" "them" "into" "their" "owner's" "graveyard" "," "then" object_ref "deals" "that" "much" "damage" "to" recipients "."
 
 /* An optional equal-base-stat effect retains the controller as decider. */

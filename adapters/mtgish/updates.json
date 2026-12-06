@@ -161662,6 +161662,379 @@
           ]
         }
       ]
+    },
+    {
+      "id": "U0283",
+      "kind": "correction",
+      "summary": "Count linked exile cards only when their move reaches a graveyard.",
+      "evidence": "Valakut Exploration ties damage to cards put into their owners’ graveyards. A replacement can redirect the move. https://github.com/vishvananda/oracle-grammar/issues/56 https://magic.wizards.com/en/news/feature/zendikar-rising-release-notes-2020-09-10 https://mtg.wtf/help/rules#r614-6",
+      "changes": [
+        {
+          "face": "Valakut Exploration",
+          "path": [
+            1,
+            "args",
+            "body",
+            "instructions",
+            1,
+            "args",
+            "operation",
+            "args",
+            "amount",
+            "args"
+          ],
+          "from": {
+            "kind": "Transition",
+            "args": {
+              "result": 0,
+              "phase": "Before"
+            }
+          },
+          "to": {
+            "kind": "TransitionWhere",
+            "args": {
+              "result": 0,
+              "phase": "Before",
+              "from": "Exile",
+              "to": "Graveyard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "U0284",
+      "kind": "correction",
+      "summary": "Gather both player action choices and count the resulting graveyard arrivals.",
+      "evidence": "Eumidian Wastewaker resolves the chosen discards and sacrifices together under CR 101.4. Only land cards in the recorded graveyard arrivals count. https://github.com/vishvananda/oracle-grammar/issues/57 https://mtg.wtf/card/eoc/28/Eumidian-Wastewaker#rulings https://mtg.wtf/help/rules#r101-4",
+      "changes": [
+        {
+          "face": "Eumidian Wastewaker",
+          "path": [
+            0,
+            "args",
+            "body",
+            "instructions"
+          ],
+          "from": [
+            {
+              "kind": "ForEachPlayer",
+              "args": {
+                "players": {
+                  "kind": "Union",
+                  "args": [
+                    {
+                      "kind": "One",
+                      "args": {
+                        "kind": "AbilityController"
+                      }
+                    },
+                    {
+                      "kind": "One",
+                      "args": {
+                        "kind": "DefendingPlayerOf",
+                        "args": {
+                          "kind": "EventSubject"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "binding": 0,
+                "starting_with": null,
+                "in_chosen_direction": false,
+                "body": {
+                  "instructions": [
+                    {
+                      "kind": "ChooseOne",
+                      "args": {
+                        "decider": {
+                          "kind": "Bound",
+                          "args": 0
+                        },
+                        "options": [
+                          {
+                            "instructions": [
+                              {
+                                "kind": "Effect",
+                                "args": {
+                                  "result": 0,
+                                  "operation": {
+                                    "kind": "Discard",
+                                    "args": {
+                                      "players": {
+                                        "kind": "One",
+                                        "args": {
+                                          "kind": "Bound",
+                                          "args": 0
+                                        }
+                                      },
+                                      "amount": {
+                                        "kind": "Constant",
+                                        "args": 1
+                                      },
+                                      "random": false
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "instructions": [
+                              {
+                                "kind": "Effect",
+                                "args": {
+                                  "result": 1,
+                                  "operation": {
+                                    "kind": "Sacrifice",
+                                    "args": {
+                                      "players": {
+                                        "kind": "One",
+                                        "args": {
+                                          "kind": "Bound",
+                                          "args": 0
+                                        }
+                                      },
+                                      "objects": {
+                                        "kind": "Zone",
+                                        "args": {
+                                          "scope": {
+                                            "Shared": "Battlefield"
+                                          },
+                                          "kind": "Permanent",
+                                          "filter": {
+                                            "kind": "Any"
+                                          }
+                                        }
+                                      },
+                                      "choose": {
+                                        "AsManyAsCan": {
+                                          "kind": "Constant",
+                                          "args": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "offered": null
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "Effect",
+              "args": {
+                "result": 2,
+                "operation": {
+                  "kind": "Draw",
+                  "args": {
+                    "players": {
+                      "kind": "One",
+                      "args": {
+                        "kind": "AbilityController"
+                      }
+                    },
+                    "amount": {
+                      "kind": "Earlier",
+                      "args": {
+                        "what": "PutInGraveyard",
+                        "measure": "Count",
+                        "result": null,
+                        "filter": {
+                          "kind": "CardType",
+                          "args": "Land"
+                        },
+                        "by": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "to": [
+            {
+              "kind": "ForEachPlayer",
+              "args": {
+                "players": {
+                  "kind": "Union",
+                  "args": [
+                    {
+                      "kind": "One",
+                      "args": {
+                        "kind": "AbilityController"
+                      }
+                    },
+                    {
+                      "kind": "One",
+                      "args": {
+                        "kind": "DefendingPlayerOf",
+                        "args": {
+                          "kind": "EventSubject"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "binding": 0,
+                "starting_with": null,
+                "in_chosen_direction": false,
+                "body": {
+                  "instructions": [
+                    {
+                      "kind": "ChooseOne",
+                      "args": {
+                        "decider": {
+                          "kind": "Bound",
+                          "args": 0
+                        },
+                        "options": [
+                          {
+                            "instructions": [
+                              {
+                                "kind": "Effect",
+                                "args": {
+                                  "result": 0,
+                                  "operation": {
+                                    "kind": "Discard",
+                                    "args": {
+                                      "players": {
+                                        "kind": "One",
+                                        "args": {
+                                          "kind": "Bound",
+                                          "args": 0
+                                        }
+                                      },
+                                      "amount": {
+                                        "kind": "Constant",
+                                        "args": 1
+                                      },
+                                      "random": false
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "instructions": [
+                              {
+                                "kind": "Effect",
+                                "args": {
+                                  "result": 1,
+                                  "operation": {
+                                    "kind": "Sacrifice",
+                                    "args": {
+                                      "players": {
+                                        "kind": "One",
+                                        "args": {
+                                          "kind": "Bound",
+                                          "args": 0
+                                        }
+                                      },
+                                      "objects": {
+                                        "kind": "Zone",
+                                        "args": {
+                                          "scope": {
+                                            "Shared": "Battlefield"
+                                          },
+                                          "kind": "Permanent",
+                                          "filter": {
+                                            "kind": "Any"
+                                          }
+                                        }
+                                      },
+                                      "choose": {
+                                        "AsManyAsCan": {
+                                          "kind": "Constant",
+                                          "args": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "offered": null
+                      }
+                    },
+                    {
+                      "kind": "Effect",
+                      "args": {
+                        "result": 2,
+                        "operation": {
+                          "kind": "JoinResults",
+                          "args": {
+                            "results": [
+                              0,
+                              1
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "Effect",
+              "args": {
+                "result": 3,
+                "operation": {
+                  "kind": "Draw",
+                  "args": {
+                    "players": {
+                      "kind": "One",
+                      "args": {
+                        "kind": "AbilityController"
+                      }
+                    },
+                    "amount": {
+                      "kind": "CountObjects",
+                      "args": {
+                        "kind": "Matching",
+                        "args": {
+                          "objects": {
+                            "kind": "TransitionWhere",
+                            "args": {
+                              "result": 2,
+                              "phase": "After",
+                              "from": null,
+                              "to": "Graveyard"
+                            }
+                          },
+                          "filter": {
+                            "kind": "AllOf",
+                            "args": [
+                              {
+                                "kind": "IsCard"
+                              },
+                              {
+                                "kind": "CardType",
+                                "args": "Land"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

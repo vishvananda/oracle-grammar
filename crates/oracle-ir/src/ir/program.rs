@@ -41,7 +41,11 @@ pub enum Instruction {
     /// do not escape. This is a repeatable process, not a fixed-count action.
     Repeatable(Program),
     /// Each player, as `binding`, does `body`: choices in APNAP order, and the
-    /// actions then happen together (101.4). A choice made in `body` can be read
+    /// actions then happen together (101.4). A `ChooseOne` with one action per
+    /// option is one phase: each player chooses a legal option and its objects,
+    /// then the chosen actions happen together even across different options.
+    /// A subsequent `JoinResults` collects the chosen action's receipt from
+    /// each player without adding an event. A choice made in `body` can be read
     /// after the loop as a set of every player's picks. An immediate observation
     /// exports the union of the observed cards. Each player's contribution
     /// preserves its original card incarnations and order. Empty observations

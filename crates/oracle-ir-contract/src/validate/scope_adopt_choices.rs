@@ -32,6 +32,7 @@ impl<'a> Scope<'a> {
                             | Operation::Mill { .. }
                             | Operation::Draw { .. }
                             | Operation::DrawUpTo { .. }
+                            | Operation::JoinResults { .. }
                     );
                     self.results.insert(
                         result.0,

@@ -7014,9 +7014,9 @@ put_crafted_card_attacking ::= "put" counter_amount exiled_card_used_to_craft "o
 /* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:$put_crafted_card_attacking}}] */
 instructions_then_optional_crafted_card ::= "then" "you" "may" put_crafted_card_attacking
 
-/* Both branches feed the graveyard count in the following sentence. Keeping
-   the choice and its consumer together bounds the meaning of "this way". */
-/* @sem Program::Program{instructions:[ForEachPlayer{players:Union([One(AbilityController), One(DefendingPlayerOf(@self))]), binding:0, body:_{instructions:[ChooseOne{decider:Bound(0), options:[_{instructions:[Effect{result:@next, operation:Discard{players:One(Bound(0)), amount:$card_count_one}}]}, _{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$noun}, choose:AsManyAsCan(Constant(1))})}]}]}]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:Earlier{what:PutInGraveyard, measure:Count, filter:$noun_2}}}]} */
+/* The player loop collects the alternative action choices before moving any
+   objects. The joined receipt gathers the actual arrivals from both players. */
+/* @sem Program::Program{instructions:[ForEachPlayer{players:Union([One(AbilityController), One(DefendingPlayerOf(@self))]), binding:0, body:_{instructions:[ChooseOne{decider:Bound(0), options:[_{instructions:[Effect{result:@next, operation:Discard{players:One(Bound(0)), amount:$card_count_one}}]}, _{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$noun}, choose:AsManyAsCan(Constant(1))})}]}]}, Effect{result:@mark, operation:JoinResults{results:[@back(3), @back(2)]}}]}}, Effect{result:@next, operation:Draw{players:One(AbilityController), amount:CountObjects(Matching{objects:TransitionWhere{result:@marked, phase:After, to:Graveyard}, filter:AllOf([IsCard, $noun_2])})}}]} */
 defending_choice_graveyard_draw ::= "you" "and" "defending" "player" "each" "discard" card_count_one "or" "sacrifice" "a" noun "." "you" "draw" "a" "card" "for" "each" noun "card" "put" "into" "a" "graveyard" "this" "way" "."
 
 /* The producer and its test are one bounded program, so the receipt is
