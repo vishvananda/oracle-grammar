@@ -8,9 +8,10 @@ use super::path::{self, WireRef, WireStep};
 use super::presentation;
 use super::vocabulary::Vocabulary;
 use super::{DisplayError, DisplayNode, DisplayNodeKind, DisplayRole, DisplaySpan, FaceTemplate};
-use crate::grammar::{Class, Grammar, Sym};
+use crate::grammar::{Class, Grammar, Rule, Sym};
 use crate::model::{ir_schema::Ty, value::Value};
 use crate::parse::{Parser, arena::ValueId, source_trace::TraceId};
+use crate::pattern::Pattern;
 use crate::tokens::{Span, Token};
 use rustc_hash::FxHashMap;
 use std::{ops::Range, rc::Rc};
@@ -342,7 +343,7 @@ impl<'a, 'g> Project<'a, 'g> {
                 }
             }
         }
-        self.local_marks(id, rule.ty.as_ref(), &mut marks);
+        self.local_marks(id, display_type(rule), &mut marks);
         if rule.name == "subtype_plural" {
             for mark in &mut marks {
                 if let Role::Text(role) = &mut mark.role {
@@ -600,6 +601,25 @@ impl<'a, 'g> Project<'a, 'g> {
         }
         tokens
     }
+}
+
+fn display_type(rule: &Rule) -> Option<&Ty> {
+    let ty = rule.ty.as_ref()?;
+    if matches!(ty, Ty::Opaque)
+        && let Some(Pattern::Symbol(symbol, args)) = &rule.sem
+        && symbol == "scope"
+        && let [Pattern::Object(fields)] = args.as_slice()
+        && ["announcement", "body", "weight"]
+            .iter()
+            .all(|name| fields.iter().any(|(field, _)| field == name))
+    {
+        // Older declarations put the Mode type inside @scope. The mode
+        // shape is untagged, and its destination still has to be a typed Mode.
+        static MODE: std::sync::LazyLock<Ty> =
+            std::sync::LazyLock::new(|| Ty::Named("Mode".into()));
+        return Some(&MODE);
+    }
+    Some(ty)
 }
 
 fn display_node_type(ty: &Ty) -> bool {
