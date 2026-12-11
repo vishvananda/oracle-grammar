@@ -50,4 +50,29 @@ fn full_table_preserves_rule_ids_and_verified_printing() {
             Some(text.to_owned()),
         );
     }
+
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    let text = "Protection from blue";
+    let context = source
+        .card_input_context(
+            name,
+            text,
+            &empty_card_characteristics(),
+            PrintedPowerToughness::Absent,
+        )
+        .unwrap();
+    let reading = source
+        .parse_card_with_source(name, text, &context)
+        .unwrap()
+        .readings
+        .remove(0);
+    assert_eq!(
+        compiled
+            .display_source(name, text, &context, &reading)
+            .unwrap(),
+        source
+            .display_source(name, text, &context, &reading)
+            .unwrap()
+    );
+    assert_eq!(compiled.display_vocabulary(), source.display_vocabulary());
 }

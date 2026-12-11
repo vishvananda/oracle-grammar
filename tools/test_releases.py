@@ -224,7 +224,8 @@ class ReleaseTests(unittest.TestCase):
             releases.prepare(code, faces, tag, reuse_results=receipt)
         build.assert_called_once_with()
         spec.assert_called_once_with(grammar_tag=tag, meta=self.meta)
-        face_export.assert_called_once_with(faces, bundle, self.meta, binaries)
+        face_export.assert_called_once_with(faces, bundle, self.meta, binaries,
+                                             print_quality=False, prior_print_bundle=None)
         staging = package.call_args.args[1]
         package.assert_called_once_with(self.meta, staging)
         families.assert_called_once_with(binaries, reuse_results=receipt)

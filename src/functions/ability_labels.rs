@@ -2,6 +2,7 @@
 use crate::model::ir_schema::{Schema, Ty};
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, UnifyCtx, elaborate};
+use crate::semantic_values::SemanticValues;
 
 pub(crate) fn is_symbol(name: &str) -> bool {
     matches!(
@@ -55,45 +56,79 @@ pub(crate) fn checked_call(
     Ok(Pattern::Symbol(name.into(), arguments))
 }
 
-pub(crate) fn fill(name: &str, args: &[Value]) -> Result<Value, String> {
+pub(crate) fn fill<S: SemanticValues>(
+    values: &mut S,
+    name: &str,
+    args: &[S::Item],
+) -> Result<S::Item, S::Error> {
     match (name, args) {
         (
             "optional_ability_label" | "optional_ability_reminder" | "optional_cost_reminder",
             [ability, decoration],
-        ) if ability["kind"] != "WithPresentation" => {
-            optional_presentation(name, ability, decoration)
+        ) if tag(values, ability) != Some("WithPresentation") => {
+            optional_presentation(values, name, ability, decoration)
         }
-        ("unlabelled_instructions", [spell]) => ordinary(spell)
-            .cloned()
-            .ok_or_else(|| "a labelled paragraph needs the complete spell".into()),
-        _ => Err("ability label needs one underlying ability".into()),
+        ("unlabelled_instructions", [spell]) => {
+            let instructions = ordinary(values, spell);
+            instructions
+                .cloned()
+                .ok_or_else(|| S::refused("a labelled paragraph needs the complete spell"))
+        }
+        _ => Err(S::refused("ability label needs one underlying ability")),
     }
 }
 
-fn optional_presentation(name: &str, ability: &Value, decoration: &Value) -> Result<Value, String> {
-    if decoration.is_null() {
+fn tag<'a, S: SemanticValues>(values: &'a S, item: &'a S::Item) -> Option<&'a str> {
+    values.field(item, "kind").and_then(|kind| values.str(kind))
+}
+
+fn optional_presentation<S: SemanticValues>(
+    values: &mut S,
+    name: &str,
+    ability: &S::Item,
+    decoration: &S::Item,
+) -> Result<S::Item, S::Error> {
+    let null = values.null();
+    if values.equal(decoration, &null) {
         return Ok(ability.clone());
     }
     let (label, reminder) = match name {
-        "optional_ability_label" if decoration.is_string() => (decoration, false),
-        "optional_ability_reminder" if decoration == true => (&Value::Null, true),
+        "optional_ability_label" if values.str(decoration).is_some() => (decoration.clone(), false),
+        "optional_ability_reminder" if values.boolean(decoration) == Some(true) => (null, true),
         "optional_cost_reminder"
-            if ability["kind"] == "CostBranch" && ability["args"]["cost"] == *decoration =>
+            if tag(values, ability) == Some("CostBranch")
+                && values
+                    .field(ability, "args")
+                    .and_then(|args| values.field(args, "cost"))
+                    .is_some_and(|cost| values.equal(cost, decoration)) =>
         {
-            (&Value::Null, true)
+            (null, true)
         }
-        _ => return Err("invalid optional ability presentation".into()),
+        _ => return Err(S::refused("invalid optional ability presentation")),
     };
-    Ok(node!({"kind":"WithPresentation","args":{
-        "label":label, "reminder":reminder, "ability":ability
-    }}))
+    let kind = values.text("WithPresentation")?;
+    let reminder = values.flag(reminder)?;
+    let args = values.object([
+        ("label", label),
+        ("reminder", reminder),
+        ("ability", ability.clone()),
+    ])?;
+    values.object([("kind", kind), ("args", args)])
 }
 
-fn ordinary(spell: &Value) -> Option<&Value> {
-    let args = &spell["args"];
-    let instructions = &args["body"]["instructions"];
-    (spell["kind"] == "Spell" && args["announcement"]["modes"].is_null() && instructions.is_array())
-        .then_some(instructions)
+fn ordinary<'a, S: SemanticValues>(values: &'a S, spell: &'a S::Item) -> Option<&'a S::Item> {
+    if tag(values, spell) != Some("Spell") {
+        return None;
+    }
+    let fields = values.field(spell, "args")?;
+    let modes = values
+        .field(fields, "announcement")
+        .and_then(|a| values.field(a, "modes"));
+    if modes.is_some_and(|m| !values.equal(m, &values.null())) {
+        return None;
+    }
+    let instructions = values.field(values.field(fields, "body")?, "instructions")?;
+    values.items(instructions).map(|_| instructions)
 }
 
 pub(crate) fn unify<'p, 'v>(

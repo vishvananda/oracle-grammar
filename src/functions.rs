@@ -26,6 +26,7 @@ pub(crate) mod payment;
 pub(crate) mod unordered;
 pub(crate) use branches::{
     Choice, beheld_kind, branch_bounds, casting_branch, gift_independent_modal, unify_branch,
+    value_bounds,
 };
 pub(crate) use costs::{guard_cost, guard_counter_price, unify_cost_guard, unify_counter_price};
 mod contracts;
@@ -59,12 +60,9 @@ pub(crate) use continuous::{
 pub(crate) use contracts::checked_call;
 pub(crate) use events::{either_event, unify_either_event};
 pub(crate) use keywords::{keyword_list, keyword_list_type, unify_keyword_list};
-pub(crate) use objects::{unify_zone, zone_card_members, zone_members};
+pub(crate) use objects::{unify_zone, zone_card_operand, zone_members};
 pub(crate) use repeated::unify_agree;
-pub(crate) use tokens::{
-    append_token_abilities, unify_appended_token_abilities, unify_token_abilities,
-    with_token_abilities,
-};
+pub(crate) use tokens::{unify_appended_token_abilities, unify_token_abilities};
 
 pub(crate) fn conjuncts(value: Value, out: &mut Vec<Value>) {
     crate::semantic_values::conjuncts(&crate::semantic_values::OwnedValues, value, out);
@@ -92,15 +90,6 @@ pub(crate) fn constant(value: &Value) -> Option<i64> {
         .flatten()
 }
 
-/// `@times`: N of something, where one of it is the thing itself.
-pub(crate) fn product(factor: &Value, count: &Value) -> Value {
-    if constant(factor) == Some(1) {
-        count.clone()
-    } else {
-        crate::model::value::node!({"kind": "Multiply", "args": [factor, count]})
-    }
-}
-
 pub(crate) fn unify_times<'p, 'v>(
     args: &'p [Pattern],
     value: &'v Value,
@@ -124,29 +113,6 @@ pub(crate) fn unify_times<'p, 'v>(
         solutions.extend(count.unify(value, b));
     }
     solutions
-}
-
-pub(crate) fn is_subject(value: &Value) -> bool {
-    value.get("$sym").and_then(Value::as_str) == Some("subject")
-}
-
-/// `@apply`: a verb phrase's `@subject` positions take the clause's subject.
-pub(crate) fn applied(subject: &Value, mut body: Value) -> Value {
-    fn walk(value: &mut Value, subject: &Value) {
-        match value {
-            Value::Object(object) => object.values_mut().for_each(|v| {
-                if is_subject(v) {
-                    *v = subject.clone();
-                } else {
-                    walk(v, subject);
-                }
-            }),
-            Value::Array(items) => items.iter_mut().for_each(|v| walk(v, subject)),
-            _ => {}
-        }
-    }
-    walk(&mut body, subject);
-    body
 }
 
 /// A subject as a value: the mention that introduces a target and one that
@@ -269,60 +235,92 @@ pub(crate) fn is_x(value: &Value) -> bool {
 }
 
 /// `@where`: a sentence's `X` is the value its `where X is` clause names.
-pub(crate) fn substituted(mut body: Value, value: &Value) -> Value {
-    fn definition(value: &mut Value) {
-        use crate::traverse::{Boundary, Visit};
-        crate::traverse::rewrite(value, &mut |node| {
-            if matches!(
-                crate::traverse::boundary(node),
-                Boundary::Filter
-                    | Boundary::Holder
-                    | Boundary::Lexical
-                    | Boundary::Reflexive
-                    | Boundary::Target
-            ) {
-                return Visit::Skip;
-            }
-            let name = match node.get("$sym").and_then(Value::as_str) {
-                Some("it") => Some("defined_it"),
-                Some("that_object") => Some("defined_object"),
-                Some("named_object") => Some("defined_named_object"),
-                Some("that_player" | "that_player_literal") => Some("defined_player"),
-                _ => None,
-            };
-            if let Some(name) = name {
-                node["$sym"] = Value::from(name);
-            }
-            Visit::Children
-        });
+pub(crate) fn substituted(body: Value, value: &Value) -> Value {
+    substituted_value(&mut crate::semantic_values::OwnedValues, &body, value)
+        .expect("owned X operands can be edited")
+}
+
+fn substituted_value<S: crate::semantic_values::SemanticValues>(
+    values: &mut S,
+    body: &S::Item,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    // The definition's references remain outside any filter receiving X.
+    let marked = definition_reference(values, value)?;
+    let value = marked.as_ref().unwrap_or(value);
+    Ok(values
+        .children_edit(body, |values, child, _| replace_x(values, child, value))?
+        .unwrap_or_else(|| body.clone()))
+}
+
+fn definition_reference<S: crate::semantic_values::SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<Option<S::Item>, S::Error> {
+    use crate::traverse::Boundary;
+    let name = values.tag(value, "$sym");
+    if matches!(
+        crate::traverse::boundary_of(name, values.tag(value, "kind"), false),
+        Boundary::Filter
+            | Boundary::Holder
+            | Boundary::Lexical
+            | Boundary::Reflexive
+            | Boundary::Target
+    ) {
+        return Ok(None);
     }
-    // Substitution moves an expression structurally, not lexically. Keep the
-    // definition's references outside the context of the filter receiving X.
-    let mut value = value.clone();
-    definition(&mut value);
-    // This production substitutes operands, not the body node itself.
-    crate::traverse::children(&mut body, |child| {
-        crate::traverse::rewrite(child, &mut |node| {
-            if is_x(node) {
-                *node = if number_condition::was_written_x(node) {
-                    number_condition::written_amount(value.clone())
-                } else {
-                    value.clone()
-                };
-                crate::traverse::Visit::Skip
-            } else {
-                crate::traverse::Visit::Children
-            }
-        });
-    });
-    body
+    let name = match name {
+        Some("it") => Some("defined_it"),
+        Some("that_object") => Some("defined_object"),
+        Some("named_object") => Some("defined_named_object"),
+        Some("that_player" | "that_player_literal") => Some("defined_player"),
+        _ => None,
+    };
+    let edited = values.children_edit(value, |values, child, _| {
+        definition_reference(values, child)
+    })?;
+    if let Some(name) = name {
+        let name = values.text(name)?;
+        return values
+            .set_field(edited.as_ref().unwrap_or(value), "$sym", name)
+            .map(Some);
+    }
+    Ok(edited)
+}
+
+fn replace_x<S: crate::semantic_values::SemanticValues>(
+    values: &mut S,
+    node: &S::Item,
+    value: &S::Item,
+) -> Result<Option<S::Item>, S::Error> {
+    if values.tag(node, "kind") == Some("AnnouncedX") {
+        let value = if number_condition::written_x(values, node) {
+            number_condition::written_amount_value(values, value)?
+        } else {
+            value.clone()
+        };
+        return Ok(Some(value));
+    }
+    values.children_edit(node, |values, child, _| replace_x(values, child, value))
 }
 
 pub(crate) fn sets_both_base_stats(change: &Value) -> bool {
-    let args = &change["args"];
-    change["kind"] == "SetBasePowerToughness"
-        && !args["power"].is_null()
-        && !args["toughness"].is_null()
+    sets_base_stats(&crate::semantic_values::OwnedValues, change)
+}
+
+fn sets_base_stats<S: crate::semantic_values::SemanticValues>(
+    values: &S,
+    change: &S::Item,
+) -> bool {
+    let Some(args) = values.field(change, "args") else {
+        return false;
+    };
+    values.tag(change, "kind") == Some("SetBasePowerToughness")
+        && ["power", "toughness"].into_iter().all(|field| {
+            values
+                .field(args, field)
+                .is_some_and(|item| !values.equal(item, &values.null()))
+        })
 }
 
 /// The typed `Expr` operands of one node that a `where X is` clause can name.

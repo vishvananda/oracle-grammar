@@ -7,6 +7,7 @@ use crate::parse::{Counters, Parser, RuleSet};
 use crate::tokens::Names;
 use std::collections::HashSet;
 
+mod display;
 const MAX_ROOMS: usize = 32;
 const MAX_ROOM_NAME: usize = 256;
 const PATH: &str = " (Leads to: ";
@@ -108,8 +109,12 @@ impl Engine {
         let mut counters = Counters::default();
         let mut readings = vec![Vec::new()];
         if lines.peek().is_some_and(|line| !line.contains(" — ")) {
-            let (header, work) =
-                self.parse_dungeon_entry(lines.next().unwrap_or_default(), context, off)?;
+            let (header, work) = self.parse_dungeon_entry(
+                lines.next().unwrap_or_default(),
+                context,
+                off,
+                self.limits.steps,
+            )?;
             charge(&mut counters, work, self.limits.steps)?;
             readings = vec![vec![header]];
         }
@@ -180,6 +185,7 @@ impl Engine {
         text: &str,
         context: &Characteristics,
         off: &RuleSet,
+        steps: u64,
     ) -> Result<(Value, Counters), Refusal> {
         if !matches!(context.subtypes.as_slice(), [SubType::Undercity]) {
             return Err(Refusal::Binding(
@@ -195,7 +201,9 @@ impl Engine {
         let tokens = self
             .tokenize_oracle(text, &Names::for_card("", &[]))
             .map_err(Refusal::Lexical)?;
-        let mut parser = Parser::new(&self.grammar, &tokens, self.limits).without(off);
+        let mut limits = self.limits;
+        limits.steps = steps.min(limits.steps);
+        let mut parser = Parser::new(&self.grammar, &tokens, limits).without(off);
         let values = parser.whole(root).map_err(Refusal::Limit)?;
         let [value] = values.as_slice() else {
             return Err(Refusal::Binding(

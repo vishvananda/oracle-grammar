@@ -1,6 +1,8 @@
 //! A closed explanatory sentence needs a matching operand in its own ability.
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues};
+use smallvec::SmallVec;
 use std::sync::LazyLock;
 
 mod cascade_notes;
@@ -785,7 +787,16 @@ pub(crate) fn check_bound_claims(
     Ok(())
 }
 
-pub(crate) fn attach(name: &str, value: &Value, explanation: &Value) -> Result<Value, String> {
+pub(crate) enum Attachment {
+    Unchanged,
+    Present(Option<Value>),
+}
+
+pub(crate) fn attachment(
+    name: &str,
+    value: &Value,
+    explanation: &Value,
+) -> Result<Attachment, String> {
     let ability = last_ability(value).ok_or("reminder needs a bounded nonempty ability line")?;
     let inner = if ability["kind"] == "WithPresentation" {
         &ability["args"]["ability"]
@@ -846,35 +857,81 @@ pub(crate) fn attach(name: &str, value: &Value, explanation: &Value) -> Result<V
     // The chapter list is a list of triggers. The owning Saga can carry a
     // presentation wrapper, but the individual chapter is kept as a trigger.
     if name == "chapter_reminder" {
-        return Ok(value.clone());
+        return Ok(Attachment::Unchanged);
     }
-    let mut result = if ability["kind"] == "WithPresentation" {
-        let mut attached = ability.clone();
-        attached["args"]["reminder"] = Value::Bool(true);
-        attached
-    } else {
-        node!({"kind":"WithPresentation","args":{"ability":ability,"label":null,"reminder":true}})
-    };
-    if deferred {
-        let args = result["args"]
-            .as_object_mut()
-            .ok_or("reminder presentation")?;
-        let list = args
-            .entry(BOUND_CLAIMS)
-            .or_insert_with(|| Value::Array(Vec::new()));
-        let list = list.as_array_mut().ok_or("invalid bound reminder list")?;
-        if list.len() >= 8 {
-            return Err("bound reminder limit".into());
+    Ok(Attachment::Present(deferred.then(|| match name {
+        "cost_symbol_reminder" => node!({"$cost_symbol":explanation}),
+        "single_token_description" | "plural_token_description" => {
+            node!({"$token_description":explanation, "plural":name == "plural_token_description"})
         }
-        list.push(match name {
-            "cost_symbol_reminder" => node!({"$cost_symbol":explanation}),
-            "single_token_description" | "plural_token_description" => {
-                node!({"$token_description":explanation, "plural":name == "plural_token_description"})
-            }
-            _ => explanation.clone(),
-        });
+        _ => explanation.clone(),
+    })))
+}
+
+pub(crate) fn attach(name: &str, value: &Value, explanation: &Value) -> Result<Value, String> {
+    match attachment(name, value, explanation)? {
+        Attachment::Unchanged => Ok(value.clone()),
+        Attachment::Present(claim) => apply_attachment(&mut OwnedValues, value, claim),
     }
-    Ok(replace_last(value, result))
+}
+
+/// Change only the presentation wrapper after its claim has been checked.
+/// On the forward arena path, the written ability's semantic handles survive.
+pub(crate) fn apply_attachment<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+    deferred: Option<S::Item>,
+) -> Result<S::Item, S::Error> {
+    let ability = if let Some(items) = values.items(value) {
+        items
+            .last()
+            .ok_or_else(|| S::refused("empty reminder ability list"))?
+    } else {
+        value
+    }
+    .clone();
+    let previous = values
+        .field(&ability, "kind")
+        .and_then(|kind| values.str(kind))
+        == Some("WithPresentation");
+    let reminder = values.flag(true)?;
+    let mut args = if previous {
+        let args = values
+            .field(&ability, "args")
+            .cloned()
+            .ok_or_else(|| S::refused("reminder presentation"))?;
+        values.set_field(&args, "reminder", reminder)?
+    } else {
+        let label = values.null();
+        values.object([
+            ("ability", ability),
+            ("label", label),
+            ("reminder", reminder),
+        ])?
+    };
+    if let Some(deferred) = deferred {
+        let mut claims = if let Some(claims) = values.field(&args, BOUND_CLAIMS) {
+            let claims = values
+                .items(claims)
+                .ok_or_else(|| S::refused("invalid bound reminder list"))?;
+            if claims.len() >= 8 {
+                return Err(S::refused("bound reminder limit"));
+            }
+            SmallVec::<[S::Item; 4]>::from_iter(claims.iter().cloned())
+        } else {
+            SmallVec::new()
+        };
+        claims.push(deferred);
+        let claims = values.list(claims)?;
+        args = values.set_field(&args, BOUND_CLAIMS, claims)?;
+    }
+    let kind = values.text("WithPresentation")?;
+    let result = values.object([("kind", kind), ("args", args)])?;
+    let Some((_, prefix)) = values.items(value).and_then(|items| items.split_last()) else {
+        return Ok(result);
+    };
+    let list = SmallVec::<[S::Item; 4]>::from_iter(prefix.iter().cloned().chain([result]));
+    values.list(list)
 }
 
 pub(crate) fn unify<'p, 'v>(

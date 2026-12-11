@@ -4,6 +4,8 @@
 use crate::model::ir_schema::{Schema, Ty};
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, Syntax, UnifyCtx, elaborate};
+use crate::semantic_values::{OwnedValues, SemanticValues};
+use smallvec::SmallVec;
 
 const DEFINITION: &str = "$where_x_definition";
 const CONDITION: &str = "$number_condition";
@@ -41,15 +43,26 @@ pub(crate) fn unify_definition<'p, 'v>(
 
 /// The operative expression may have replaced a literal X before a reminder
 /// is checked. Keep the spelling witness private to the derivation.
-pub(crate) fn written_amount(mut amount: Value) -> Value {
-    if let Some(fields) = amount.as_object_mut() {
-        fields.insert(WRITTEN_AMOUNT.into(), Value::Bool(true));
-    }
-    amount
+pub(crate) fn written_amount(amount: Value) -> Value {
+    written_amount_value(&mut OwnedValues, &amount).expect("owned X operand can be marked")
+}
+
+pub(super) fn written_amount_value<S: SemanticValues>(
+    values: &mut S,
+    amount: &S::Item,
+) -> Result<S::Item, S::Error> {
+    flag(values, amount, WRITTEN_AMOUNT)
 }
 
 pub(super) fn was_written_x(amount: &Value) -> bool {
-    amount[WRITTEN_AMOUNT] == true
+    written_x(&OwnedValues, amount)
+}
+
+pub(super) fn written_x<S: SemanticValues>(values: &S, amount: &S::Item) -> bool {
+    values
+        .field(amount, WRITTEN_AMOUNT)
+        .and_then(|value| values.boolean(value))
+        == Some(true)
 }
 
 pub(super) fn same_unmarked_amount(amount: &Value, expected: &Value) -> bool {
@@ -63,78 +76,143 @@ pub(super) fn same_unmarked_amount(amount: &Value, expected: &Value) -> bool {
     })
 }
 
-pub(crate) fn mark_keyword_amounts(body: &mut Value) {
-    use crate::traverse::{Visit, rewrite};
-    rewrite(body, &mut |node| {
-        if matches!(node["kind"].as_str(), Some("Keyword" | "KeywordEach"))
-            && let Some((name, action)) = node
-                .pointer_mut("/args/action")
-                .and_then(Value::as_object_mut)
-                .and_then(|actions| actions.iter_mut().next())
-            && matches!(
-                name.as_str(),
-                "Earthbend" | "Amass" | "Bolster" | "Connive" | "Monstrosity"
-            )
-            && let Some(amount) = action.get_mut("amount")
-            && super::is_x(amount)
-        {
-            *amount = written_amount(amount.take());
-        }
-        Visit::Children
-    });
+fn mark_keyword_amounts<S: SemanticValues>(
+    values: &mut S,
+    body: &S::Item,
+) -> Result<Option<S::Item>, S::Error> {
+    let edited =
+        values.children_edit(body, |values, child, _| mark_keyword_amounts(values, child))?;
+    let current = edited.as_ref().unwrap_or(body);
+    let Some((name, amount)) =
+        (matches!(values.tag(current, "kind"), Some("Keyword" | "KeywordEach")))
+            .then(|| {
+                values
+                    .fields(values.path(current, &["args", "action"])?)?
+                    .next()
+            })
+            .flatten()
+            .filter(|(name, _)| {
+                matches!(
+                    *name,
+                    "Earthbend" | "Amass" | "Bolster" | "Connive" | "Monstrosity"
+                )
+            })
+            .and_then(|(name, action)| values.field(action, "amount").map(|amount| (name, amount)))
+            .filter(|(_, amount)| values.tag(amount, "kind") == Some("AnnouncedX"))
+            .map(|(name, amount)| (name.to_owned(), amount.clone()))
+    else {
+        return Ok(edited);
+    };
+    let amount = written_amount_value(values, &amount)?;
+    values
+        .replace_at(current, &["args", "action", &name, "amount"], amount)
+        .map(Some)
 }
 
 pub(crate) fn define_where(body: &Value, amount: &Value, at: usize) -> Result<Value, String> {
-    let mut written = body.clone();
-    mark_keyword_amounts(&mut written);
     if super::value_snapshot::required(body, amount)? {
-        return super::value_snapshot::snapshot(&written, amount, at).map(definition);
+        return snapshot_where(body, amount, at);
     }
-    let substituted = super::substituted(written, amount);
-    if unresolved_direct_payment(&substituted) {
-        return Err("a where-definition must supply the resolution-time X payment".into());
+    inline_where(&mut OwnedValues, body, amount)
+}
+
+pub(crate) fn snapshot_where(body: &Value, amount: &Value, at: usize) -> Result<Value, String> {
+    let written = mark_keyword_amounts(&mut OwnedValues, body)?;
+    super::value_snapshot::snapshot(written.as_ref().unwrap_or(body), amount, at).map(definition)
+}
+
+pub(crate) fn inline_where<S: SemanticValues>(
+    values: &mut S,
+    body: &S::Item,
+    amount: &S::Item,
+) -> Result<S::Item, S::Error> {
+    let written = mark_keyword_amounts(values, body)?;
+    let substituted = super::substituted_value(values, written.as_ref().unwrap_or(body), amount)?;
+    if unresolved_direct_payment(values, &substituted) {
+        return Err(S::refused(
+            "a where-definition must supply the resolution-time X payment",
+        ));
     }
-    Ok(definition(substituted))
+    definition_value(values, &substituted)
 }
 
 // The printed definition governs any direct payment in this same program.
 // A cost that has a price already, or owns a separate scope, retains it.
-fn unresolved_direct_payment(program: &Value) -> bool {
-    let instructions = program["instructions"]
-        .as_array()
-        .or_else(|| program.as_array());
+fn unresolved_direct_payment<S: SemanticValues>(values: &S, program: &S::Item) -> bool {
+    let instructions = values
+        .field(program, "instructions")
+        .and_then(|items| values.items(items))
+        .or_else(|| values.items(program));
     instructions.is_some_and(|items| {
         items.iter().any(|item| {
-            let operation = &item["args"]["operation"];
-            item["kind"] == "Effect"
-                && operation["kind"] == "PayCost"
-                && operation["args"]["cost"]["parts"]
-                    .as_array()
+            let Some(operation) = values.path(item, &["args", "operation"]) else {
+                return false;
+            };
+            values.tag(item, "kind") == Some("Effect")
+                && values.tag(operation, "kind") == Some("PayCost")
+                && values
+                    .path(operation, &["args", "cost", "parts"])
+                    .and_then(|parts| values.items(parts))
                     .is_some_and(|parts| {
                         parts.iter().any(|part| {
-                            part["Mana"]
-                                .as_array()
-                                .is_some_and(|symbols| symbols.iter().any(|symbol| symbol == "X"))
+                            values
+                                .field(part, "Mana")
+                                .and_then(|symbols| values.items(symbols))
+                                .is_some_and(|symbols| {
+                                    symbols.iter().any(|symbol| values.str(symbol) == Some("X"))
+                                })
                         })
                     })
         })
     })
 }
 
-pub(crate) fn definition(mut value: Value) -> Value {
-    let node = if value.get("instructions").is_some() {
-        value["instructions"]
-            .as_array_mut()
-            .and_then(|items| items.first_mut())
-    } else if value.is_array() {
-        value.as_array_mut().and_then(|items| items.first_mut())
-    } else {
-        Some(&mut value)
-    };
-    if let Some(fields) = node.and_then(Value::as_object_mut) {
-        fields.insert(DEFINITION.into(), node!(true));
+pub(crate) fn definition(value: Value) -> Value {
+    definition_value(&mut OwnedValues, &value).expect("owned where definition can be marked")
+}
+
+fn definition_value<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    if let Some(instructions) = values.field(value, "instructions").cloned() {
+        if let Some(list) = mark_first(values, &instructions)? {
+            return values.set_field(value, "instructions", list);
+        }
+        return Ok(value.clone());
     }
-    value
+    if values.items(value).is_some() {
+        return Ok(mark_first(values, value)?.unwrap_or_else(|| value.clone()));
+    }
+    flag(values, value, DEFINITION)
+}
+
+fn mark_first<S: SemanticValues>(
+    values: &mut S,
+    list: &S::Item,
+) -> Result<Option<S::Item>, S::Error> {
+    let Some(items) = values.items(list).filter(|items| {
+        items
+            .first()
+            .is_some_and(|item| values.fields(item).is_some())
+    }) else {
+        return Ok(None);
+    };
+    let mut edited = items.iter().cloned().collect::<SmallVec<[_; 8]>>();
+    edited[0] = flag(values, &edited[0], DEFINITION)?;
+    values.list(edited).map(Some)
+}
+
+fn flag<S: SemanticValues>(
+    values: &mut S,
+    item: &S::Item,
+    field: &str,
+) -> Result<S::Item, S::Error> {
+    if values.fields(item).is_none() {
+        return Ok(item.clone());
+    }
+    let flag = values.flag(true)?;
+    values.set_field(item, field, flag)
 }
 
 pub(crate) fn annotate(mut condition: Value) -> Result<Value, String> {

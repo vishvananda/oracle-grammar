@@ -5,33 +5,50 @@ use crate::model::ir::{
 };
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 const MARKER: &str = "return_grant_set";
 
 /// Preserve word provenance only for bare it and the current that-card spelling.
-fn implicit(objects: &Value) -> bool {
-    let reference = &objects["args"];
-    let ordinary=reference["$sym"]=="member_count_it"
-        && reference["args"].as_array().is_some_and(|args|matches!(args.as_slice(),[inner] if inner["$sym"]=="it" && inner["args"]==node!([])));
-    objects["kind"] == "One"
-        && (ordinary
-            || reference["$sym"] == "current_named_object" && reference["args"] == node!([]))
+fn implicit<S: SemanticValues>(values: &S, objects: &S::Item) -> bool {
+    let Some(reference) = values.field(objects, "args") else {
+        return false;
+    };
+    let args = |item| values.items(values.field(item, "args")?);
+    values.tag(objects, "kind") == Some("One")
+        && match (values.tag(reference, "$sym"), args(reference)) {
+            (Some("current_named_object"), Some([])) => true,
+            (Some("member_count_it"), Some([inner])) => {
+                values.tag(inner, "$sym") == Some("it") && matches!(args(inner), Some([]))
+            }
+            _ => false,
+        }
 }
 
 /// Only keyword snapshots enter the new contract. Other continuous effects
 /// retain their exact old constructor and do not acquire binding metadata.
-pub(crate) fn annotate(operation: &Value, at: usize, lexical: bool) -> Result<Value, String> {
-    if !keyword_grant(operation) || lexical && !implicit(&operation["args"]["affected"]["Objects"])
+pub(crate) fn annotate<S: SemanticValues>(
+    values: &mut S,
+    operation: &S::Item,
+    at: usize,
+    lexical: bool,
+) -> Result<S::Item, S::Error> {
+    let path = ["args", "affected", "Objects"];
+    let objects = values.path(operation, &path);
+    if !is_keyword_grant(values, operation)
+        || lexical && !objects.is_some_and(|objects| implicit(values, objects))
     {
         return Ok(operation.clone());
     }
-    crate::functions::branch_bounds(operation)?;
-    let mut marked = operation.clone();
-    let objects = &mut marked["args"]["affected"]["Objects"];
-    *objects = node!({"$sym":MARKER,"args":[objects.take()],"at":at});
-    Ok(marked)
+    crate::functions::value_bounds(values, operation)?;
+    let objects = objects.cloned().unwrap_or_else(|| values.null());
+    let symbol = values.text(MARKER)?;
+    let args = values.list([objects])?;
+    let at = values.number(at as i64)?;
+    let marker = values.object([("$sym", symbol), ("args", args), ("at", at)])?;
+    values.replace_at(operation, &path, marker)
 }
 
 #[derive(Clone, Default)]
@@ -148,13 +165,25 @@ impl Context {
 }
 
 fn keyword_grant(value: &Value) -> bool {
-    value["kind"] == "CreateContinuousEffect"
-        && value["args"]["evaluation"] == "Snapshot"
-        && value["args"]["changes"].as_array().is_some_and(|changes| {
-            !changes.is_empty()
-                && changes.len() <= 4096
-                && changes.iter().all(|c| c["kind"] == "GrantKeyword")
-        })
+    is_keyword_grant(&OwnedValues, value)
+}
+
+fn is_keyword_grant<S: SemanticValues>(values: &S, value: &S::Item) -> bool {
+    let Some(args) = values.field(value, "args") else {
+        return false;
+    };
+    values.tag(value, "kind") == Some("CreateContinuousEffect")
+        && values.tag(args, "evaluation") == Some("Snapshot")
+        && values
+            .field(args, "changes")
+            .and_then(|changes| values.items(changes))
+            .is_some_and(|changes| {
+                !changes.is_empty()
+                    && changes.len() <= 4096
+                    && changes
+                        .iter()
+                        .all(|c| values.tag(c, "kind") == Some("GrantKeyword"))
+            })
 }
 
 fn has_marker(value: &Value) -> bool {
@@ -365,7 +394,7 @@ mod tests {
     }
     fn grant(result: u32, objects: Value, source: Value) -> Value {
         let op = node!({"kind":"CreateContinuousEffect","args":{"source":source,"affected":{"Objects":objects},"changes":[{"kind":"GrantKeyword","args":{"kind":"Haste"}}],"duration":"Indefinite","evaluation":"Snapshot"}});
-        node!({"kind":"Effect","args":{"result":result,"operation":annotate(&op,20,false).unwrap()}})
+        node!({"kind":"Effect","args":{"result":result,"operation":annotate(&mut OwnedValues,&op,20,false).unwrap()}})
     }
     fn spell(instructions: Vec<Value>) -> Value {
         node!({"kind":"Spell","args":{"announcement":{"targets":[],"modes":null},"body":{"instructions":instructions}}})
@@ -437,8 +466,9 @@ mod tests {
     #[test]
     fn only_implicit_keyword_action_operands_are_annotated_and_scalar_reads_stay_scalar() {
         let raw = node!({"kind":"One","args":{"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":3}],"at":3}});
-        assert!(implicit(&raw));
+        assert!(implicit(&OwnedValues, &raw));
         assert!(implicit(
+            &OwnedValues,
             &node!({"kind":"One","args":{"$sym":"current_named_object","args":[],"at":3}})
         ));
         for reference in [
@@ -450,7 +480,10 @@ mod tests {
             node!({"kind":"Query","args":{"objects":group(7),"index":0}}),
             node!({"kind":"Query","args":{"objects":{"kind":"Selected","args":7},"index":0}}),
         ] {
-            assert!(!implicit(&node!({"kind":"One","args":reference})));
+            assert!(!implicit(
+                &OwnedValues,
+                &node!({"kind":"One","args":reference})
+            ));
         }
         let mut value = spell(vec![
             exile(4),
@@ -465,11 +498,14 @@ mod tests {
         let mut pump = grant(8, raw, node!({"kind":"Source"}))["args"]["operation"].clone();
         pump["args"]["affected"]["Objects"] = one(7, 0);
         pump["args"]["changes"] = node!([{"kind":"Pump","args":{"power":{"kind":"Constant","args":1},"toughness":{"kind":"Constant","args":1}}}]);
-        assert_eq!(annotate(&pump, 3, true).unwrap(), pump);
+        assert_eq!(annotate(&mut OwnedValues, &pump, 3, true).unwrap(), pump);
         let indexed = grant(8, one(7, 0), node!({"kind":"Source"}))["args"]["operation"].clone();
         let mut indexed = indexed;
         indexed["args"]["affected"]["Objects"] = one(7, 0);
-        assert_eq!(annotate(&indexed, 3, true).unwrap(), indexed);
+        assert_eq!(
+            annotate(&mut OwnedValues, &indexed, 3, true).unwrap(),
+            indexed
+        );
     }
 
     #[test]

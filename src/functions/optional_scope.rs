@@ -2,6 +2,7 @@
 use crate::model::canonical::resolution_payments::hand_discard;
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern, UnifyCtx, bind};
+use crate::semantic_values::{OwnedValues, SemanticValues};
 use std::borrow::Cow;
 
 fn controller() -> Value {
@@ -178,7 +179,7 @@ const THEN_BYTES: usize = 256 * 1024;
 
 /// Fast upper bound on serialized JSON byte length; avoids allocating a JSON
 /// buffer unless the value might actually exceed `limit`.
-fn json_size_upper_bound(value: &Value, limit: usize) -> usize {
+pub(crate) fn json_size_upper_bound(value: &Value, limit: usize) -> usize {
     fn walk(value: &Value, acc: &mut usize, limit: usize) {
         if *acc > limit {
             return;
@@ -214,40 +215,59 @@ fn json_size_upper_bound(value: &Value, limit: usize) -> usize {
     acc
 }
 
-fn then_parts(value: &Value) -> Result<&[Value], String> {
-    let items = instructions(value)?;
-    if items.is_empty()
-        || items.len() > THEN_ACTIONS
-        || (json_size_upper_bound(value, THEN_BYTES) > THEN_BYTES
-            && value.encoded_len() > THEN_BYTES)
-    {
-        return Err("then composition work bound".into());
+fn then_parts<'a, S: SemanticValues>(
+    values: &'a S,
+    value: &'a S::Item,
+) -> Result<&'a [S::Item], S::Error> {
+    let items = values
+        .items(value)
+        .ok_or_else(|| S::refused("expected instruction list"))?;
+    if items.is_empty() || items.len() > THEN_ACTIONS || !values.fits_bytes(value, THEN_BYTES) {
+        return Err(S::refused("then composition work bound"));
     }
     Ok(items)
 }
 
-fn then_allowed(head: &[Value], tail: &[Value], inside: bool) -> bool {
-    let new_choice = tail.first().is_some_and(|i| i["kind"] == "Optional");
-    // `If you do, draw a card, then you may search`: the condition reaches the full stop.
-    if head.last().is_some_and(|i| i["kind"] == "If") {
+fn then_allowed<S: SemanticValues>(
+    values: &S,
+    head: &[S::Item],
+    tail: &[S::Item],
+    inside: bool,
+) -> bool {
+    let tag = |item| values.field(item, "kind").and_then(|kind| values.str(kind));
+    let new_choice = tail.first().and_then(tag) == Some("Optional");
+    // A condition governs to the full stop.
+    if head.last().and_then(tag) == Some("If") {
         return false;
     }
     if inside {
         !new_choice
     } else {
-        head.last().is_none_or(|i| i["kind"] != "Optional") || new_choice
+        head.last().and_then(tag) != Some("Optional") || new_choice
     }
 }
 
-pub(crate) fn then_sequence(head: &Value, tail: &Value, inside: bool) -> Result<Value, String> {
-    let left = then_parts(head)?;
-    let right = then_parts(tail)?;
-    if left.len() + right.len() > THEN_ACTIONS || !then_allowed(left, right, inside) {
-        return Err("then keeps one optional action but starts an explicit new choice".into());
+pub(crate) fn then_sequence_values<S: SemanticValues>(
+    values: &mut S,
+    head: &S::Item,
+    tail: &S::Item,
+    inside: bool,
+) -> Result<S::Item, S::Error> {
+    let left = then_parts(values, head)?;
+    let right = then_parts(values, tail)?;
+    if left.len() + right.len() > THEN_ACTIONS || !then_allowed(values, left, right, inside) {
+        return Err(S::refused(
+            "then keeps one optional action but starts an explicit new choice",
+        ));
     }
-    let joined = Value::Array(left.iter().chain(right).cloned().collect());
-    then_parts(&joined)?;
+    let joined: smallvec::SmallVec<[S::Item; 8]> = left.iter().chain(right).cloned().collect();
+    let joined = values.list(joined)?;
+    then_parts(values, &joined)?;
     Ok(joined)
+}
+
+pub(crate) fn then_sequence(head: &Value, tail: &Value, inside: bool) -> Result<Value, String> {
+    then_sequence_values(&mut OwnedValues, head, tail, inside)
 }
 
 type SplitBounds<'a> = (
@@ -314,7 +334,7 @@ fn unify_then<'p, 'v>(
     let [head, tail] = args else {
         return Vec::new();
     };
-    let Ok(items) = then_parts(value) else {
+    let Ok(items) = then_parts(&OwnedValues, value) else {
         return Vec::new();
     };
     let Some((lo, hi, head_shape, tail_shape)) = split_bounds(head, tail, items.len(), 1, ctx)
@@ -324,7 +344,7 @@ fn unify_then<'p, 'v>(
     let tags = ctx.map(|c| c.tags.slice_tags(items));
     let mut result = Vec::new();
     for split in lo..=hi {
-        if !then_allowed(&items[..split], &items[split..], inside) {
+        if !then_allowed(&OwnedValues, &items[..split], &items[split..], inside) {
             continue;
         }
         if let Some(t) = tags.as_deref()

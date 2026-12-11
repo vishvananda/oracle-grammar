@@ -989,3 +989,5 @@ mod vizier_surface;
 
 mod payment_batches;
 mod reported_target_domains;
+
+mod display_templates;

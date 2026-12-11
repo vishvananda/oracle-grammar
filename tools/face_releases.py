@@ -132,7 +132,8 @@ def standard_faces(record):
     return record
 
 
-def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter=None):
+def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter=None,
+                  print_quality=False, prior_print_bundle=None):
     with tempfile.TemporaryDirectory() as directory:
         directory = Path(directory)
         source = directory/'oracle.source'
@@ -144,6 +145,8 @@ def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter
         subprocess.run([str(binaries/'native-export'), str(input_path), str(output_path)],
                        cwd=directory, env=releases.environment(), check=True)
         rows = [json.loads(line) for line in output_path.read_text().splitlines()]
+        print_rows = releases.measure_print_quality(print_quality or prior_print_bundle, binaries, output_path, directory,
+                                                    rows=rows, grammar=meta['grammar'], prior_dir=prior_print_bundle)
         if len(rows) != expected:
             raise ValueError('missing input face outcomes')
         releases.unchanged(meta, checkout)
@@ -153,13 +156,14 @@ def export_bundle(out, spec, meta, binaries, *, checkout=releases.ROOT, exporter
             releases.unchanged(export_meta, root)
             exporter_commit = export_meta['grammar']['commit']
         releases.bundle(out, rows, meta, spec['source'], spec['revision'], exporter_commit, source,
-                        features=releases.build_features(checkout))
+                        features=releases.build_features(checkout), print_rows=print_rows,
+                        prior_print_bundle=prior_print_bundle)
         if releases.verify(out)['tag'] != tag_for(spec, meta):
             raise ValueError('export identity differs from requested tag')
 
 
-def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT):
+def export(out, *, tag=None, grammar_tag=None, root=releases.ROOT, **print_options):
     exporter = releases.metadata(root)
     spec = specification(tag, grammar_tag, root)
     with producer(spec['grammar_tag'], root) as (checkout, meta):
-        export_bundle(out, spec, meta, releases.build(checkout), checkout=checkout, exporter=(root, exporter))
+        export_bundle(out, spec, meta, releases.build(checkout), checkout=checkout, exporter=(root, exporter), **print_options)

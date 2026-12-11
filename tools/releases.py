@@ -305,7 +305,7 @@ def code(out, tag, reuse_results=None, record_results=None):
         code_bundle(out, tag, meta, binaries, archives, staging)
 
 
-def prepare(out, faces_out, tag, **family_options):
+def prepare(out, faces_out, tag, *, print_quality=False, prior_print_bundle=None, **family_options):
     from face_releases import export_bundle, specification
     meta = code_metadata(tag)
     spec = specification(grammar_tag=tag, meta=meta)
@@ -313,7 +313,8 @@ def prepare(out, faces_out, tag, **family_options):
     with tempfile.TemporaryDirectory() as directory, ThreadPoolExecutor(max_workers=1) as pool:
         staging = Path(directory)
         archives = pool.submit(package_archives, meta, staging)
-        export_bundle(faces_out, spec, meta, binaries)
+        export_bundle(faces_out, spec, meta, binaries, print_quality=print_quality,
+                      prior_print_bundle=prior_print_bundle)
         check_families(binaries, **family_options)
         code_bundle(out, tag, meta, binaries, archives.result(), staging)
 
@@ -362,12 +363,19 @@ def face_source_identity(spec):
     }
 
 
-def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *, features=FACE_FEATURES):
+def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *,
+           features=FACE_FEATURES, print_rows=None, prior_print_bundle=None):
     if revision < 1:
         raise ValueError('export revision must be positive')
     identities = [json_bytes(row['identity']) for row in rows]
     if len(identities) != len(set(identities)):
         raise ValueError('duplicate source occurrence identity')
+    if print_rows is not None:
+        from print_quality import bundle_comparison, validate as validate_print
+        print_counts = validate_print(print_rows, rows, record_reading_ids=True)
+        print_comparison = bundle_comparison(prior_print_bundle, print_rows) if prior_print_bundle else None
+    elif prior_print_bundle:
+        raise ValueError('a prior print comparison requires current print measurements')
     counts = {key: 0 for key in ('unique', 'ambiguous', 'refused', 'limit')}
     for row in rows:
         version = row['format_version']
@@ -408,6 +416,16 @@ def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *
     coverage = {'input_faces': len(rows), 'counts': counts,
                 'gates': {'whole_input_native_parse': True, 'typed_validation': True,
                           'reference_agreement': 'not_run', 'print_reparse': 'not_run', 'exact_wording': 'not_run'}}
+    if print_rows is not None:
+        coverage['print_quality'] = print_counts
+        coverage['gates']['print_reparse'] = 'measured_default_profile'
+        coverage['gates']['exact_wording'] = 'measured_default_profile'
+        print_rows = sorted(print_rows, key=lambda r: (r['identity']['record_index'], r['identity']['face_index']))
+        gzip_rows(out/'print-quality.jsonl.gz', print_rows)
+        if print_comparison is not None:
+            (out/'print-changes.json').write_bytes(json_bytes(print_comparison))
+            coverage['print_comparison'] = {k: v for k, v in print_comparison.items()
+                                            if k not in ('changes', 'availability_changes')}
     (out/'coverage.json').write_bytes(json_bytes(coverage))
     tag = f"faces-oracle-{spec['snapshot_id']}-s{meta['model']['schema_version']}-g{meta['grammar']['version']}-r{revision}"
     finish(out, {'format_version': 1, 'kind': 'oracle-grammar-native-faces', 'tag': tag, **meta,
@@ -417,7 +435,7 @@ def bundle(out, rows, meta, spec, revision, exporter_commit=None, source=None, *
                              'parser_limits': 'crate defaults', 'all_readings': True}, 'counts': coverage})
 
 
-def faces(source, spec_path, out, revision):
+def faces(source, spec_path, out, revision, *, print_quality=False, prior_print_bundle=None):
     meta = metadata()
     producer = json.loads(json.dumps(meta))
     # Data releases can only use a reviewed, immutable code-release commit.
@@ -442,10 +460,22 @@ def faces(source, spec_path, out, revision):
         subprocess.run([str(binaries/'native-export'), str(selected), str(output)], cwd=directory,
                        env=environment(), check=True)
         rows = [json.loads(line) for line in output.read_text().splitlines()]
+        print_rows = measure_print_quality(print_quality or prior_print_bundle, binaries, output, Path(directory),
+                                           rows=rows, grammar=meta['grammar'], prior_dir=prior_print_bundle)
+
     if len(rows) != expected:
         raise ValueError('missing input face outcomes')
     unchanged(producer)
-    bundle(out, rows, meta, spec, revision, exporter_commit, source, features=build_features(ROOT))
+    bundle(out, rows, meta, spec, revision, exporter_commit, source, features=build_features(ROOT),
+           print_rows=print_rows, prior_print_bundle=prior_print_bundle)
+
+
+def measure_print_quality(enabled, binaries, outcomes, directory, *, rows, grammar, prior_dir):
+    if not enabled:
+        return None
+    from print_quality import measure
+    return measure(binaries/'native-export', outcomes, directory/'print-quality.jsonl',
+                   cwd=directory, env=environment(), rows=rows, grammar=grammar, prior_dir=prior_dir)
 
 
 def registry_checksum(package, version):
@@ -553,6 +583,23 @@ def publication_complete(tag, repository, root):
     return True
 
 
+def github_notes(manifest):
+    commit = manifest['grammar']['commit']
+    notes = f"{manifest['kind']} from {commit}. See manifest.json for versions, source scope and checksums."
+    comparison = manifest.get('counts', {}).get('print_comparison')
+    if comparison:
+        notes += (f"\n\nDefault printed wording changed on {comparison['changed_faces']} of "
+                  f"{comparison['comparable_faces']} comparable faces with unchanged Oracle text "
+                  f"since {comparison['prior_tag']}.")
+        newly_verified = comparison.get('newly_verified_faces', 0)
+        no_longer_verified = comparison.get('no_longer_verified_faces', 0)
+        if newly_verified or no_longer_verified:
+            notes += (f" Verified print became available for {newly_verified} faces and became "
+                      f"unavailable for {no_longer_verified} faces.")
+        notes += " See print-changes.json for affected faces."
+    return notes
+
+
 def github(out, repository, draft=True):
     manifest = verify(out)
     tag, commit = manifest['tag'], manifest['grammar']['commit']
@@ -566,7 +613,7 @@ def github(out, repository, draft=True):
             raise ValueError(f'published bundle {tag} differs from the prepared release')
         print(f'{tag} is already published and verified')
         return
-    notes = f"{manifest['kind']} from {commit}. See manifest.json for versions, source scope and checksums."
+    notes = github_notes(manifest)
     subprocess.run(['gh', 'release', 'create', tag, '--repo', repository, '--target', target,
                     '--draft', '--title', tag, '--notes', notes,
                     *map(str, sorted(Path(out).iterdir()))], check=True)
@@ -596,9 +643,14 @@ def face_spec(tag, root=ROOT):
     return specification(tag=tag, root=root)
 
 
-def faces_tag(tag, out):
+def faces_tag(tag, out, **print_options):
     from face_releases import export
-    export(out, tag=tag)
+    export(out, tag=tag, **print_options)
+
+
+def print_options(parser):
+    parser.add_argument('--print-quality', action='store_true', help='measure default verified print wording per face')
+    parser.add_argument('--prior-print-bundle', help='verified prior faces bundle with print-quality evidence')
 
 
 def main():
@@ -610,11 +662,15 @@ def main():
         p.add_argument('--record-family-results', help='write a receipt for subsequent identical checks')
         if command == 'prepare':
             p.add_argument('--faces-out', required=True)
+            print_options(p)
     p = subs.add_parser('face-tag-route'); p.add_argument('--tag', required=True)
     p = subs.add_parser('faces-code'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
+    print_options(p)
     p = subs.add_parser('faces-tag'); p.add_argument('--tag', required=True); p.add_argument('--out', required=True)
+    print_options(p)
     p = subs.add_parser('faces'); p.add_argument('--source', required=True); p.add_argument('--source-manifest', required=True)
     p.add_argument('--out', required=True); p.add_argument('--revision', type=int, default=1)
+    print_options(p)
     p = subs.add_parser('fetch'); p.add_argument('--url', required=True); p.add_argument('--out', required=True); p.add_argument('--sha256', required=True)
     p = subs.add_parser('verify'); p.add_argument('directory')
     p = subs.add_parser('publish-crates'); p.add_argument('directory')
@@ -626,19 +682,20 @@ def main():
     p.add_argument('--tag', required=True); p.add_argument('--repo', required=True)
     p.add_argument('--root', type=Path, required=True, help='exact tagged producer checkout')
     args = parser.parse_args()
+    quality = {k: getattr(args, k) for k in ('print_quality', 'prior_print_bundle') if hasattr(args, k)}
     if args.command == 'code':
         code(args.out, args.tag, reuse_results=args.reuse_family_results, record_results=args.record_family_results)
     elif args.command == 'prepare':
         prepare(args.out, args.faces_out, args.tag,
-                reuse_results=args.reuse_family_results, record_results=args.record_family_results)
+                reuse_results=args.reuse_family_results, record_results=args.record_family_results, **quality)
     elif args.command == 'face-tag-route':
         from face_releases import pushed_tag_route
         print(pushed_tag_route(args.tag))
     elif args.command == 'faces-code':
         from face_releases import export
-        export(args.out, grammar_tag=args.tag)
-    elif args.command == 'faces-tag': faces_tag(args.tag, args.out)
-    elif args.command == 'faces': faces(args.source, args.source_manifest, args.out, args.revision)
+        export(args.out, grammar_tag=args.tag, **quality)
+    elif args.command == 'faces-tag': faces_tag(args.tag, args.out, **quality)
+    elif args.command == 'faces': faces(args.source, args.source_manifest, args.out, args.revision, **quality)
     elif args.command == 'fetch': fetch(args.url, args.out, args.sha256)
     elif args.command == 'verify': verify(args.directory)
     elif args.command == 'publish-crates': publish_crates(args.directory, args.root.resolve())

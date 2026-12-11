@@ -480,8 +480,34 @@ pub(crate) fn tokenize_with_headings(
     labels: &[String],
     meld: Option<&MeldNames>,
 ) -> Result<Vec<Token>, String> {
+    tokenize_impl::<false>(text, names, vocabulary, labels, meld, &mut Vec::new())
+}
+
+/// Byte ranges in the untouched input. Scanner-only markers have empty ranges.
+pub(crate) type Span = std::ops::Range<usize>;
+
+pub(crate) fn tokenize_spanned(
+    text: &str,
+    names: &Names,
+    vocabulary: &HashSet<String>,
+    labels: &[String],
+    meld: Option<&MeldNames>,
+) -> Result<(Vec<Token>, Vec<Span>), String> {
+    let mut spans = Vec::with_capacity(text.len() / 4);
+    let tokens = tokenize_impl::<true>(text, names, vocabulary, labels, meld, &mut spans)?;
+    Ok((tokens, spans))
+}
+
+fn tokenize_impl<const SPANS: bool>(
+    text: &str,
+    names: &Names,
+    vocabulary: &HashSet<String>,
+    labels: &[String],
+    meld: Option<&MeldNames>,
+    spans: &mut Vec<Span>,
+) -> Result<Vec<Token>, String> {
     let labels = if text.contains(" — ") { labels } else { &[] };
-    let tokens = scan(text, names, vocabulary, labels, meld)?;
+    let tokens = scan::<SPANS>(text, names, vocabulary, labels, meld, spans)?;
     let rendered = detokenize(&tokens, names);
     if rendered == text || spacing::matches_sentence_spacing(text, &rendered, |_| {}) {
         crate::print_trace::tokens(&tokens);
@@ -571,17 +597,20 @@ fn ordinal_literal(rest: &str, end: usize, vocabulary: &HashSet<String>) -> Opti
     .then_some(length)
 }
 
-fn scan(
+fn scan<const SPANS: bool>(
     text: &str,
     names: &Names,
     vocabulary: &HashSet<String>,
     labels: &[String],
     meld: Option<&MeldNames>,
+    spans: &mut Vec<Span>,
 ) -> Result<Vec<Token>, String> {
     let mut tokens = Vec::with_capacity(text.len() / 4);
     let mut at = 0;
     let mut heading_end = 0;
     while at < text.len() {
+        let start = at;
+        let before = tokens.len();
         let rest = &text[at..];
         if !labels.is_empty() && (at == 0 || text.as_bytes()[at - 1] == b'\n') {
             let end = rest.find('\n').unwrap_or(rest.len());
@@ -597,6 +626,9 @@ fn scan(
         {
             tokens.push(Token::MeldName(name.to_string()));
             at += name.len();
+            if SPANS {
+                spans.push(start..at);
+            }
             continue;
         }
         // The literal heading owns its spelling, even when it contains the card name.
@@ -612,13 +644,22 @@ fn scan(
         {
             tokens.push(Token::SelfName(index));
             at += length;
+            if SPANS {
+                spans.push(start..at);
+            }
             if text[at..].starts_with(POSSESSIVE) {
                 tokens.push(Token::Word(POSSESSIVE.to_string()));
+                if SPANS {
+                    spans.push(at..at + POSSESSIVE.len());
+                }
                 at += POSSESSIVE.len();
             } else if name_ends_sentence(names, index)
                 && self_name_ends_sentence(&text[at..], &tokens, vocabulary)
             {
                 tokens.push(Token::Mark('.'));
+                if SPANS {
+                    spans.push(at..at);
+                }
             }
             continue;
         }
@@ -655,6 +696,9 @@ fn scan(
                 {
                     tokens.push(Token::Word(decimal.to_owned()));
                     at += decimal.len();
+                    if SPANS {
+                        spans.push(start..at);
+                    }
                     continue;
                 }
                 if tail.is_some_and(char::is_alphanumeric) {
@@ -662,6 +706,9 @@ fn scan(
                         .ok_or_else(|| format!("number glued to a word at {at}"))?;
                     tokens.push(Token::Word(rest[..length].to_owned()));
                     at += length;
+                    if SPANS {
+                        spans.push(start..at);
+                    }
                     continue;
                 }
                 let value = rest[..end].parse().map_err(|_| "number too large")?;
@@ -714,29 +761,33 @@ fn scan(
             }
             _ => return Err(format!("unexpected character {c:?} at {at}")),
         }
+        if SPANS && tokens.len() != before {
+            spans.resize(tokens.len() - 1, start..start);
+            spans.push(start..at);
+        }
     }
     Ok(tokens)
+}
+
+/// The article for a vocabulary spelling, shared by the printer and pack builder.
+pub fn indefinite_article(word: &str) -> &'static str {
+    let vowel_sound = (word.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U', 'X'])
+        || word.starts_with("hour"))
+        && !word.starts_with("one")
+        && !word.starts_with("Uni")
+        && !word.starts_with("uni");
+    if vowel_sound { "an" } else { "a" }
 }
 
 /// English spelling the grammar leaves open: `a` or `an` agrees with the next word's
 /// sound. Oracle writes `an X/X` and `an hour`, but `a one-time` and `a unity counter`.
 pub fn agree_articles(tokens: &[Token]) -> Vec<Token> {
-    let vowel_sound = |word: &str| {
-        (word.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U', 'X'])
-            || word.starts_with("hour"))
-            && !word.starts_with("one")
-            && !word.starts_with("Uni")
-            && !word.starts_with("uni")
-    };
     tokens
         .iter()
         .enumerate()
         .map(|(index, token)| match (token, tokens.get(index + 1)) {
-            (Token::Word(word), Some(Token::Word(next))) if word == "a" && vowel_sound(next) => {
-                Token::Word("an".to_string())
-            }
-            (Token::Word(word), Some(Token::Word(next))) if word == "an" && !vowel_sound(next) => {
-                Token::Word("a".to_string())
+            (Token::Word(word), Some(Token::Word(next))) if word == "a" || word == "an" => {
+                Token::Word(indefinite_article(next).to_owned())
             }
             _ => token.clone(),
         })
@@ -851,5 +902,32 @@ fn needs_space(previous: Option<&Token>, token: &Token, quotes: Quotes) -> bool 
         (Token::Mark('\''), _) => !quotes.single,
         (_, Token::Mark('\'')) => !quotes.single,
         _ => true,
+    }
+}
+
+#[cfg(test)]
+mod source_span_tests {
+    use super::*;
+
+    #[test]
+    fn spanned_tokens_share_scanner_and_use_original_utf8_byte_ranges() {
+        let grammar = &crate::test_support::engine().grammar;
+        let name = Names::of("Éowyn");
+        let text = "Whenever Éowyn’s power becomes 1,000, draw a card.";
+        // Use Oracle's actual scanner apostrophe and case contracts.
+        let text = text.replace('’', "'");
+        let base = tokenize(&text, &name, &grammar.vocabulary).unwrap();
+        let (tokens, spans) =
+            tokenize_spanned(&text, &name, &grammar.vocabulary, &[], None).unwrap();
+        assert_eq!(tokens, base);
+        assert_eq!(tokens.len(), spans.len());
+        let pairs: Vec<_> = tokens
+            .iter()
+            .zip(&spans)
+            .map(|(token, span)| (token, &text[span.clone()]))
+            .collect();
+        assert!(pairs.contains(&(&Token::SelfName(0), "Éowyn")));
+        assert!(pairs.contains(&(&Token::Grouped(1000), "1,000")));
+        assert!(spans.windows(2).all(|pair| pair[0].end <= pair[1].start));
     }
 }

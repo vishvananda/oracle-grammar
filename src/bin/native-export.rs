@@ -2,10 +2,22 @@
 use oracle_ir_grammar::{corpus, engine::Engine, export, vocabulary::CustomVocabulary};
 use std::ffi::OsString;
 use std::io::{BufWriter, Write};
+use std::path::Path;
+
+#[path = "native_export/display.rs"]
+mod display;
+#[path = "native_export/quality.rs"]
+mod quality;
+#[path = "native_export/sidecar.rs"]
+mod sidecar;
 
 fn load(options: &[OsString]) -> Result<Engine, String> {
     match options {
         [] => Engine::load(),
+        [flag, path] if flag == "--custom-vocabulary" => {
+            let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+            Engine::load_custom(&CustomVocabulary::from_json(file)?)
+        }
         #[cfg(feature = "compiled-grammar")]
         [flag, path] if flag == "--compiled-table" => {
             let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
@@ -17,14 +29,26 @@ fn load(options: &[OsString]) -> Result<Engine, String> {
 
 fn usage() -> &'static str {
     if cfg!(feature = "compiled-grammar") {
-        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]"
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]\n       native-export <print-quality|display-templates> <outcomes.jsonl> <sidecar.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]"
     } else {
-        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--custom-vocabulary <file>]"
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--custom-vocabulary <file>]\n       native-export <print-quality|display-templates> <outcomes.jsonl> <sidecar.jsonl> [--custom-vocabulary <file>]"
     }
 }
 
 fn run() -> Result<(), String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [command, input, output, options @ ..] = args.as_slice()
+        && (command == "print-quality" || command == "display-templates")
+    {
+        let engine = load(options)?;
+        let mut output = output_file(output)?;
+        if command == "print-quality" {
+            quality::write(&engine, Path::new(input), &mut output)?;
+        } else {
+            display::write(&engine, Path::new(input), &mut output)?;
+        }
+        return output.flush().map_err(|e| e.to_string());
+    }
     let [input, output, options @ ..] = args.as_slice() else {
         return Err(usage().into());
     };
@@ -44,18 +68,22 @@ fn run() -> Result<(), String> {
         _ => (load(options)?, export::scryfall(&records)?),
     };
     let outcomes = corpus::parallel(&faces, |face| export::outcome(&engine, face))?;
-    let file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(output)
-        .map_err(|e| e.to_string())?;
-    let mut stream = BufWriter::new(file);
+    let mut stream = output_file(output)?;
     for row in outcomes {
         serde_json::to_writer(&mut stream, &row).map_err(|e| e.to_string())?;
         stream.write_all(b"\n").map_err(|e| e.to_string())?;
     }
     stream.flush().map_err(|e| e.to_string())
 }
+fn output_file(path: impl AsRef<Path>) -> Result<BufWriter<std::fs::File>, String> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map(BufWriter::new)
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("{error}");

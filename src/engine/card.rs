@@ -11,6 +11,8 @@ use crate::parse::{Counters, Parser, RuleSet};
 use crate::tokens::Names;
 use serde::{Deserialize, Serialize};
 
+mod display;
+mod display_print;
 mod dungeon;
 mod land_mana;
 mod printed_stats;
@@ -373,7 +375,7 @@ impl Engine {
                 context,
                 source,
                 &mut counters,
-                permanent_source,
+                (permanent_source, self.limits.steps),
             ) {
                 Ok(bound) => {
                     for reading in bound {
@@ -445,7 +447,7 @@ impl Engine {
         context: &Characteristics,
         source: Option<&CardInputContext>,
         counters: &mut Counters,
-        permanent_source: bool,
+        (permanent_source, step_limit): (bool, u64),
     ) -> Result<Vec<CardReading>, Refusal> {
         let mut value = value.clone();
         let station_notes =
@@ -511,7 +513,7 @@ impl Engine {
             let mut slots = Vec::new();
             for (slot, symbol) in cost.iter().enumerate() {
                 counters.steps += 1;
-                if counters.steps > self.limits.steps {
+                if counters.steps > step_limit {
                     return Err(Refusal::Limit("card note work limit".into()));
                 }
                 if *symbol == note {
@@ -530,7 +532,7 @@ impl Engine {
                         return Err(Refusal::Limit("card note candidate limit".into()));
                     }
                     counters.steps = counters.steps.saturating_add(prior.len() as u64 + 1);
-                    if counters.steps > self.limits.steps {
+                    if counters.steps > step_limit {
                         return Err(Refusal::Limit("card note work limit".into()));
                     }
                     let mut notes = prior.clone();

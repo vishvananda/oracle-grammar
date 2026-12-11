@@ -1,35 +1,50 @@
 //! A Saga's explanatory sacrifice clause repeats the final chapter number.
 use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues};
 
-fn last_chapter(chapters: &Value) -> Option<u64> {
-    let chapters = chapters.as_array()?;
+fn last_chapter<S: SemanticValues>(values: &S, chapters: &S::Item) -> Option<u64> {
+    let chapters = values.items(chapters)?;
     if chapters.is_empty() || chapters.len() > 256 {
         return None;
     }
     let mut last = 0;
     for chapter in chapters {
-        let chapter = if chapter["$sym"] == "scope" {
-            &chapter["args"][0]
+        let chapter = if values
+            .field(chapter, "$sym")
+            .and_then(|tag| values.str(tag))
+            == Some("scope")
+        {
+            values.items(values.field(chapter, "args")?)?.first()?
         } else {
             chapter
         };
-        if chapter["kind"] != "Triggered" {
+        if values
+            .field(chapter, "kind")
+            .and_then(|tag| values.str(tag))
+            != Some("Triggered")
+        {
             return None;
         }
-        let number = chapter["args"]["event"]["SagaChapter"]
-            .as_u64()
+        let args = values.field(chapter, "args")?;
+        let event = values.field(args, "event")?;
+        let number = values
+            .unsigned(values.field(event, "SagaChapter")?)
             .filter(|n| *n != 0 && u32::try_from(*n).is_ok())?;
         last = last.max(number);
     }
     Some(last)
 }
 
-pub(crate) fn agree(chapters: &Value, printed: &Value) -> Result<Value, String> {
-    if last_chapter(chapters).is_some_and(|last| printed.as_u64() == Some(last)) {
+pub(crate) fn agree<S: SemanticValues>(
+    values: &S,
+    chapters: &S::Item,
+    printed: &S::Item,
+) -> Result<S::Item, S::Error> {
+    if last_chapter(values, chapters).is_some_and(|last| values.unsigned(printed) == Some(last)) {
         Ok(chapters.clone())
     } else {
-        Err("Saga reminder disagrees with the final chapter".into())
+        Err(S::refused("Saga reminder disagrees with the final chapter"))
     }
 }
 
@@ -38,7 +53,7 @@ pub(crate) fn unify<'p, 'v>(
     value: &'v Value,
     bindings: Bindings<'p, 'v>,
 ) -> Vec<Bindings<'p, 'v>> {
-    let ([chapters, printed], Some(last)) = (args, last_chapter(value)) else {
+    let ([chapters, printed], Some(last)) = (args, last_chapter(&OwnedValues, value)) else {
         return Vec::new();
     };
     chapters

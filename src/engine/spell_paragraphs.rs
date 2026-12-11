@@ -5,7 +5,7 @@ const MAX_SPLIT_INSTRUCTIONS: usize = 16;
 
 /// Ordinary spell paragraphs share a resolution. A modal announcement owns
 /// its selected programs; neighboring unconditional instructions remain separate.
-fn ordinary_instructions(value: &Value) -> Option<&Vec<Value>> {
+pub(crate) fn ordinary_instructions(value: &Value) -> Option<&Vec<Value>> {
     let ability = if value["kind"] == "WithPresentation" {
         &value["args"]["ability"]
     } else {

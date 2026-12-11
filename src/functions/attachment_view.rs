@@ -20,9 +20,15 @@ pub(crate) fn resolution(ability: &mut Value) -> Result<(), String> {
 /// Expose attachment words to the phrase printer. Its verified reparse
 /// must recover the resolution view of the supplied ability.
 pub(crate) fn projection(ability: &Value) -> Result<Option<Value>, String> {
+    use crate::bind::presentation::{core, core_mut};
+    if !matches!(
+        core(ability)["kind"].as_str(),
+        Some("Activated" | "Triggered")
+    ) {
+        return Ok(None);
+    }
     let mut surface = ability.clone();
-    if matches!(surface["kind"].as_str(), Some("Activated" | "Triggered"))
-        && let Some(body) = surface.pointer_mut("/args/body")
+    if let Some(body) = core_mut(&mut surface).pointer_mut("/args/body")
         && change_view(body, RESOLUTION, LIVE, 0, &mut 131_072)?
     {
         return Ok(Some(surface));

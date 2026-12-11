@@ -25,7 +25,7 @@ mod ability_joins;
 mod presentation;
 mod print_audit;
 mod printing;
-mod spell_paragraphs;
+pub(crate) mod spell_paragraphs;
 mod stickers;
 mod vocabulary_hint;
 pub use printing::Enumerated;
@@ -144,6 +144,7 @@ fn syntax(replaced: &[(String, String)]) -> Result<Vec<(String, String)>, String
 pub struct Engine {
     pub grammar: Grammar,
     style: Model,
+    display_vocabulary: std::sync::OnceLock<crate::display::vocabulary::Vocabulary>,
     root: u32,
     pub limits: Limits,
     /// Distinct validated meanings; independent of the parser's unbound values.
@@ -267,6 +268,7 @@ impl Engine {
         Ok(Self {
             grammar,
             style,
+            display_vocabulary: std::sync::OnceLock::new(),
             root,
             limits: Limits::default(),
             reading_limit: 256,

@@ -2,18 +2,6 @@
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
 
-pub(crate) fn with_token_abilities(base: &Value, abilities: &Value) -> Result<Value, String> {
-    let mut recipe = base.clone();
-    let field = recipe
-        .pointer_mut("/Defined/abilities")
-        .ok_or("intrinsic abilities need a defined token recipe")?;
-    if !field.as_array().is_some_and(Vec::is_empty) || !abilities.is_array() {
-        return Err("intrinsic abilities need an empty base and an ability list".into());
-    }
-    *field = abilities.clone();
-    Ok(recipe)
-}
-
 pub(crate) fn unify_token_abilities<'p, 'v>(
     args: &'p [Pattern],
     value: &'v Value,
@@ -33,24 +21,7 @@ pub(crate) fn unify_token_abilities<'p, 'v>(
         .collect()
 }
 
-/// Append abilities while preserving the exact intrinsic prefix. Bounded split
-/// enumeration keeps every supported inverse rather than choosing a first fit.
-pub(crate) fn append_token_abilities(base: &Value, added: &Value) -> Result<Value, String> {
-    let mut recipe = base.clone();
-    let field = recipe
-        .pointer_mut("/Defined/abilities")
-        .ok_or("abilities require a defined token")?;
-    let prefix = field
-        .as_array_mut()
-        .ok_or("token abilities must be a list")?;
-    let suffix = added.as_array().ok_or("added abilities must be a list")?;
-    if prefix.len().saturating_add(suffix.len()) > 16 {
-        return Err("too many token abilities".into());
-    }
-    prefix.extend(suffix.iter().cloned());
-    Ok(recipe)
-}
-
+/// Enumerate bounded splits while preserving the exact intrinsic prefix.
 pub(crate) fn unify_appended_token_abilities<'p, 'v>(
     args: &'p [Pattern],
     value: &'v Value,
@@ -84,6 +55,15 @@ pub(crate) fn unify_appended_token_abilities<'p, 'v>(
 mod tests {
     use super::*;
     use crate::model::ir_schema::Ty;
+    use crate::semantic_values::{OwnedValues, token_abilities};
+
+    fn with_token_abilities(base: &Value, added: &Value) -> Result<Value, String> {
+        token_abilities(&mut OwnedValues, false, base, added)
+    }
+
+    fn append_token_abilities(base: &Value, added: &Value) -> Result<Value, String> {
+        token_abilities(&mut OwnedValues, true, base, added)
+    }
 
     #[test]
     fn appended_abilities_keep_the_exact_intrinsic_prefix() {

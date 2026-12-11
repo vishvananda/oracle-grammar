@@ -1,6 +1,7 @@
 //! A singular query keeps its declared zone when used as an action operand.
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues, tagged};
 
 fn query_zone(objects: &Value) -> Option<&Value> {
     match objects["kind"].as_str()? {
@@ -82,26 +83,45 @@ fn unify_zone_members<'p, 'v>(
 
 /// The zone of one announced card target, when its domain is a single zone
 /// other than the battlefield.
-fn targeted_card_zone(objects: &Value) -> Option<&Value> {
-    let reference = &objects["args"];
-    let slot = &reference["args"]["slot"];
-    if objects["kind"] != "One" || reference["kind"] != "Target" || slot["$sym"] != "target" {
+fn targeted_card_zone<'a, S: SemanticValues>(
+    values: &'a S,
+    objects: &'a S::Item,
+) -> Option<&'a S::Item> {
+    let reference = values.field(objects, "args")?;
+    let slot = values.path(reference, &["args", "slot"])?;
+    let text = |value, field| values.str(values.field(value, field)?);
+    if text(objects, "kind") != Some("One")
+        || text(reference, "kind") != Some("Target")
+        || text(slot, "$sym") != Some("target")
+    {
         return None;
     }
-    let domain = slot.pointer("/args/0/kind/Object")?;
-    let [zone] = domain["zones"].as_array()?.as_slice() else {
+    let spec = values.items(values.field(slot, "args")?)?.first()?;
+    let domain = values.path(spec, &["kind", "Object"])?;
+    let [zone] = values.items(values.field(domain, "zones")?)? else {
         return None;
     };
-    (domain["kind"] == "Card" && zone != "Battlefield").then_some(zone)
+    (text(domain, "kind") == Some("Card") && values.str(zone) != Some("Battlefield"))
+        .then_some(zone)
 }
 
 /// A change to one card target in a hidden or public zone applies to that
 /// card only while it remains in the zone it was targeted in.
-pub(crate) fn zone_card_members(objects: &Value) -> Value {
-    match targeted_card_zone(objects) {
-        Some(zone) => node!({"kind":"InZone","args":{"objects":objects,"zone":zone}}),
-        None => objects.clone(),
+pub(crate) fn zone_card_operand<S: SemanticValues>(
+    values: &mut S,
+    objects: &S::Item,
+) -> Result<S::Item, S::Error> {
+    match targeted_card_zone(values, objects).cloned() {
+        Some(zone) => {
+            let args = values.object([("objects", objects.clone()), ("zone", zone)])?;
+            tagged(values, "InZone", Some(args))
+        }
+        None => Ok(objects.clone()),
     }
+}
+
+fn zone_card_members(objects: &Value) -> Value {
+    zone_card_operand(&mut OwnedValues, objects).expect("owned record construction cannot fail")
 }
 
 /// The inverse of either zone-keeping operand function.

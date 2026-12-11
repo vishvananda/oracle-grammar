@@ -239,3 +239,23 @@ default release pins the same reviewed scope by listing the excluded
 `oracle_id` values from `ignored` in `excluded_oracle_ids`. The source
 checksum still covers the full original snapshot. A release with
 `require_unique` enabled fails if any included face lacks a unique parse.
+
+### Optional display print quality
+
+Pass `--print-quality` to a faces preparation command to include
+`print-quality.jsonl.gz`. It measures the current default verified card print
+once per exported reading and compares its UTF-8 bytes to the original Oracle
+text. It is separate from parse coverage, which is already available in
+`semantic_readings`. A reading can have exact wording, different wording, no
+verified spelling, or an error. The sidecar counts unmeasured faces separately.
+Print measurements are opt-in to preserve the fast faces build.
+
+Pass `--prior-print-bundle DIRECTORY` to compare with a checksum-verified
+earlier faces bundle that also has print measurements. The comparison uses
+provider face identity and unchanged Oracle text, independent of the current
+schema version and source record order. `print-changes.json` lists wording
+changes and faces that gained or lost a verified print. GitHub release notes
+include those counts.
+Measurements are reused only when the producer and the exact face printing
+inputs match. A new producer prints again. Comparisons also check spelling for
+the same reading identity, even if two readings happen to exchange spellings.

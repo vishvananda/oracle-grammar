@@ -13,8 +13,10 @@ pub(crate) mod arena;
 mod literals;
 mod memo;
 mod prefix;
+pub(crate) mod source_trace;
 use arena::{Arena, FillError, ValueId};
 pub use memo::ParseMemo;
+use source_trace::{ChildId, Forest, TraceId};
 
 #[derive(Clone)]
 struct LocalMemo {
@@ -78,11 +80,23 @@ pub struct Reading {
 struct StoredReading {
     end: usize,
     value: ValueId,
+    origin: TraceId,
+}
+
+impl StoredReading {
+    fn new(end: usize, value: ValueId) -> Self {
+        Self {
+            end,
+            value,
+            origin: TraceId::default(),
+        }
+    }
 }
 
 type Readings = Rc<Vec<StoredReading>>;
 
-pub struct Parser<'a> {
+pub struct Parser<'a, const TRACE: bool = false> {
+    source: Forest,
     grammar: &'a Grammar,
     tokens: &'a [Token],
     /// Each token as the alternative tables read it, then the end of the text.
@@ -231,7 +245,7 @@ pub fn take_tags(value: &mut Value, out: &mut Vec<String>) {
     }
 }
 
-impl Drop for Parser<'_> {
+impl<const TRACE: bool> Drop for Parser<'_, TRACE> {
     fn drop(&mut self) {
         crate::print_trace::parse_work(self.counters.steps, self.deepest);
     }
@@ -241,6 +255,7 @@ impl Drop for Parser<'_> {
 #[derive(Clone)]
 struct Partial {
     at: usize,
+    children: ChildId,
     bindings: SmallVec<[(usize, ValueId); 2]>,
 }
 
@@ -253,11 +268,12 @@ fn semantic_limit(_: FillError) -> String {
     "semantic arena limit".into()
 }
 
-fn push_reading(
+fn push_reading<const TRACE: bool>(
     readings: &mut Vec<StoredReading>,
     candidate: StoredReading,
     audit: bool,
     arena: &Arena,
+    source: &mut Forest,
 ) {
     let end = candidate.end;
     if !readings.iter().any(|r| r.end == end) {
@@ -283,6 +299,9 @@ fn push_reading(
             arena.same(reading.value, candidate.value)
         };
         if same {
+            if TRACE {
+                source.merge(reading.origin, candidate.origin);
+            }
             return;
         }
     }
@@ -291,7 +310,30 @@ fn push_reading(
 
 impl<'a> Parser<'a> {
     pub fn new(grammar: &'a Grammar, tokens: &'a [Token], limits: Limits) -> Self {
+        Self::create(grammar, tokens, limits, Forest::default())
+    }
+}
+
+impl<'a> Parser<'a, true> {
+    pub(crate) fn traced(
+        grammar: &'a Grammar,
+        tokens: &'a [Token],
+        limits: Limits,
+        edges: usize,
+    ) -> Self {
+        Self::create(
+            grammar,
+            tokens,
+            limits,
+            Forest::bounded(edges.min(1_048_576)),
+        )
+    }
+}
+
+impl<'a, const TRACE: bool> Parser<'a, TRACE> {
+    fn create(grammar: &'a Grammar, tokens: &'a [Token], limits: Limits, source: Forest) -> Self {
         Self {
+            source,
             grammar,
             tokens,
             looks: (0..=tokens.len())
@@ -418,6 +460,15 @@ impl<'a> Parser<'a> {
 
     /// Every distinct value that consumes all the tokens from `rule`.
     pub fn whole(&mut self, rule: RuleId) -> Result<Vec<Rc<Value>>, String> {
+        let readings = self.whole_readings(rule)?;
+        Ok(readings
+            .iter()
+            .filter(|r| r.end == self.tokens.len())
+            .map(|r| Rc::new(self.values.materialize(r.value)))
+            .collect())
+    }
+
+    fn whole_readings(&mut self, rule: RuleId) -> Result<Readings, String> {
         if self.tokens.len() > self.limits.tokens {
             return Err("token limit".into());
         }
@@ -446,9 +497,7 @@ impl<'a> Parser<'a> {
         self.values
             .limit_materialization(whole_readings().map(|reading| reading.value))
             .map_err(semantic_limit)?;
-        Ok(whole_readings()
-            .map(|r| Rc::new(self.values.materialize(r.value)))
-            .collect())
+        Ok(readings)
     }
 
     fn lookup_shared(&mut self, rule: RuleId, at: usize, depth: usize) -> Option<Readings> {
@@ -633,7 +682,10 @@ impl<'a> Parser<'a> {
             }
             return Ok(Rc::clone(&self.nothing));
         }
-        if !whole && let Some(readings) = self.lookup_shared(rule, at, depth) {
+        if !TRACE
+            && !whole
+            && let Some(readings) = self.lookup_shared(rule, at, depth)
+        {
             return Ok(readings);
         }
         self.counters.rule_calls += 1;
@@ -658,7 +710,8 @@ impl<'a> Parser<'a> {
             return Ok(self.finish_rule((rule, at, depth, whole), saved, Rc::new(readings)));
         }
         // Direct zero-copy fast path for a single-candidate pass-through rule.
-        if definition.sem.is_none()
+        if !TRACE
+            && definition.sem.is_none()
             && !self.audit
             && let [only] = candidates
             && let [Sym::Rule(child)] = definition.alternatives[*only as usize].syms.as_slice()
@@ -710,15 +763,27 @@ impl<'a> Parser<'a> {
                     if whole && reading.end != self.tokens.len() {
                         continue;
                     }
-                    let candidate = if tag_seeded {
-                        StoredReading {
-                            end: reading.end,
-                            value: self.tag_value(reading.value, &definition.name)?,
-                        }
+                    let mut candidate = if tag_seeded {
+                        StoredReading::new(
+                            reading.end,
+                            self.tag_value(reading.value, &definition.name)?,
+                        )
                     } else {
                         *reading
                     };
-                    push_reading(&mut readings, candidate, self.audit, &self.values);
+                    if TRACE {
+                        let kids = self.source.extend(ChildId::default(), 0, reading.origin)?;
+                        candidate =
+                            self.source
+                                .rule(rule, *index, at..reading.end, candidate, kids)?;
+                    }
+                    push_reading::<TRACE>(
+                        &mut readings,
+                        candidate,
+                        self.audit,
+                        &self.values,
+                        &mut self.source,
+                    );
                 }
                 if readings.len() > self.limits.readings {
                     return Err(format!("reading limit at {} token {at}", definition.name));
@@ -730,6 +795,7 @@ impl<'a> Parser<'a> {
             };
             let mut partials: SmallVec<[Partial; 2]> = smallvec![Partial {
                 at: at + consumed,
+                children: ChildId::default(),
                 bindings: SmallVec::new(),
             }];
             for (sym_idx, sym) in alternative.syms.iter().enumerate().skip(consumed) {
@@ -756,7 +822,7 @@ impl<'a> Parser<'a> {
                             .collect::<SmallVec<[arena::Hole<'_>; 8]>>();
                         // A semantic constraint refuses this derivation. Other
                         // readings still count; only search limits abort them.
-                        match self.values.fill(pattern, &bindings, at) {
+                        match self.values.fill::<TRACE>(pattern, &bindings, at) {
                             Ok(value) => value,
                             Err(FillError::Refused) => continue,
                             Err(limit) => return Err(semantic_limit(limit)),
@@ -772,14 +838,22 @@ impl<'a> Parser<'a> {
                 } else {
                     value
                 };
-                push_reading(
+                let mut candidate = StoredReading::new(partial.at, value);
+                if TRACE {
+                    candidate = self.source.rule(
+                        rule,
+                        *index,
+                        at..partial.at,
+                        candidate,
+                        partial.children,
+                    )?;
+                }
+                push_reading::<TRACE>(
                     &mut readings,
-                    StoredReading {
-                        end: partial.at,
-                        value,
-                    },
+                    candidate,
                     self.audit,
                     &self.values,
+                    &mut self.source,
                 );
             }
             if readings.len() > self.limits.readings {
@@ -825,6 +899,11 @@ impl<'a> Parser<'a> {
                         Ok(partials)
                     }
                     [reading] => {
+                        if TRACE {
+                            partials[0].children =
+                                self.source
+                                    .extend(partials[0].children, index, reading.origin)?;
+                        }
                         partials[0].at = reading.end;
                         if need_binding {
                             partials[0].bindings.push((index, reading.value));
@@ -840,6 +919,11 @@ impl<'a> Parser<'a> {
                             } else {
                                 base.as_ref().expect("partial").clone()
                             };
+                            if TRACE {
+                                extended.children =
+                                    self.source
+                                        .extend(extended.children, index, reading.origin)?;
+                            }
                             extended.at = reading.end;
                             if need_binding {
                                 extended.bindings.push((index, reading.value));
@@ -887,6 +971,11 @@ impl<'a> Parser<'a> {
                     } else {
                         base.as_ref().expect("partial").clone()
                     };
+                    if TRACE {
+                        extended.children =
+                            self.source
+                                .extend(extended.children, index, reading.origin)?;
+                    }
                     extended.at = reading.end;
                     if need_binding {
                         extended.bindings.push((index, reading.value));

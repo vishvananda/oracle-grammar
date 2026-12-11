@@ -1,62 +1,89 @@
 //! Source-entry replacement "you" uses the incoming prospective controller.
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues, tagged};
 
-fn controller() -> Value {
-    node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
+fn controller<S: SemanticValues>(values: &mut S) -> Result<S::Item, S::Error> {
+    let subject = tagged(values, "EventSubject", None)?;
+    tagged(values, "ControllerOf", Some(subject))
 }
 
-fn walk(value: &mut Value, inverse: bool) {
-    if value["kind"] == "AbilityController" && !inverse {
-        *value = controller();
-        return;
+fn walk<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+    inverse: bool,
+) -> Result<Option<S::Item>, S::Error> {
+    let kind = values.tag(value, "kind");
+    if kind == Some("AbilityController") && !inverse {
+        return controller(values).map(Some);
     }
-    if inverse && value["kind"] == "ControllerOf" && value["args"] == node!({"kind":"EventSubject"})
+    if inverse
+        && kind == Some("ControllerOf")
+        && let Some(subject) = values.field(value, "args")
+        && values.tag(subject, "kind") == Some("EventSubject")
+        && values
+            .fields(subject)
+            .is_some_and(|fields| fields.count() == 1)
     {
-        *value = node!({"kind":"AbilityController"});
-        return;
+        return tagged(values, "AbilityController", None).map(Some);
     }
-    if !inverse && value["$sym"] == "subject" {
-        *value = node!({"kind":"One","args":controller()});
-        return;
+    let symbol = values.tag(value, "$sym");
+    if !inverse && symbol == Some("subject") {
+        let controller = controller(values)?;
+        return tagged(values, "One", Some(controller)).map(Some);
     }
     // New ability holders/owning frames keep their own meaning of "you".
     // Scope markers for lexical programs do not themselves introduce a holder.
-    if value["$sym"] == "holder"
-        || matches!(
-            crate::traverse::boundary(value),
-            crate::traverse::Boundary::Ability
-        )
-        || value["kind"] == "GrantAbility"
+    if symbol == Some("holder")
+        || crate::traverse::boundary_of(symbol, kind, false) == crate::traverse::Boundary::Ability
+        || kind == Some("GrantAbility")
     {
-        return;
+        return Ok(None);
     }
-    if matches!(
-        value["kind"].as_str(),
-        Some("CreateTrigger" | "CreateReplacement")
-    ) {
+    if matches!(kind, Some("CreateTrigger" | "CreateReplacement")) {
+        let mut edited = None;
         for field in ["event", "duration"] {
-            if let Some(header) = value["args"].get_mut(field) {
-                walk(header, inverse);
+            if let Some(header) = values.path(value, &["args", field]).cloned()
+                && let Some(header) = walk(values, &header, inverse)?
+            {
+                let current = edited.as_ref().unwrap_or(value);
+                edited = Some(values.replace_at(current, &["args", field], header)?);
             }
         }
-        return;
+        return Ok(edited);
     }
-    crate::traverse::children(value, |child| walk(child, inverse));
+    values.children_edit(value, |values, child, _| walk(values, child, inverse))
 }
 
-fn transform(value: &Value, inverse: bool) -> Result<Value, String> {
-    if value["kind"] != "Replacement" || value["args"]["active"] != "SourceEntering" {
-        return Err("@entering_controller needs a source-entry replacement".into());
+fn transform<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+    inverse: bool,
+) -> Result<S::Item, S::Error> {
+    let Some(body) = values.path(value, &["args", "body"]).cloned().filter(|_| {
+        values.tag(value, "kind") == Some("Replacement")
+            && values
+                .path(value, &["args", "active"])
+                .and_then(|item| values.str(item))
+                == Some("SourceEntering")
+    }) else {
+        return Err(S::refused(
+            "@entering_controller needs a source-entry replacement",
+        ));
+    };
+    super::value_bounds(values, value)?;
+    if let Some(body) = walk(values, &body, inverse)? {
+        values.replace_at(value, &["args", "body"], body)
+    } else {
+        Ok(value.clone())
     }
-    super::branch_bounds(value)?;
-    let mut output = value.clone();
-    walk(&mut output["args"]["body"], inverse);
-    Ok(output)
 }
 
-pub(crate) fn bind(value: &Value) -> Result<Value, String> {
-    transform(value, false)
+pub(crate) fn bind<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    transform(values, value, false)
 }
 
 fn same_native_meaning(left: &Value, right: &Value) -> bool {
@@ -73,7 +100,7 @@ pub(crate) fn unify<'p, 'v>(
     bindings: Bindings<'p, 'v>,
 ) -> Vec<Bindings<'p, 'v>> {
     let [inner] = args else { return Vec::new() };
-    let Ok(surface) = transform(value, true) else {
+    let Ok(surface) = transform(&mut OwnedValues, value, true) else {
         return Vec::new();
     };
     // Native canonicalization reduces the incoming controller outside event
@@ -81,10 +108,12 @@ pub(crate) fn unify<'p, 'v>(
     // implementation, including unbinding markers, rather than a local alias.
     // Edited history/closure operands still cannot silently print as entry "you".
     let mut out = Vec::new();
-    if bind(value).is_ok_and(|bound| same_native_meaning(&bound, value)) {
+    if bind(&mut OwnedValues, value).is_ok_and(|bound| same_native_meaning(&bound, value)) {
         out.extend(inner.unify(value, bindings.clone()));
     }
-    if surface != *value && bind(&surface).is_ok_and(|bound| same_native_meaning(&bound, value)) {
+    if surface != *value
+        && bind(&mut OwnedValues, &surface).is_ok_and(|bound| same_native_meaning(&bound, value))
+    {
         out.extend(inner.unify_made(&surface, &bindings));
     }
     out

@@ -35,11 +35,13 @@ pub struct Enumerated {
     /// Whether a beam dropped anything, so that a wider one could find more.
     pub cut: bool,
     pub work: Work,
+    pub(crate) work_exhausted: bool,
 }
 
 impl Enumerated {
     fn append(&mut self, other: Self) {
         self.cut |= other.cut;
+        self.work_exhausted |= other.work_exhausted;
         self.work.add(&other.work);
         let mut seen: rustc_hash::FxHashMap<_, _> = self
             .texts
@@ -578,8 +580,35 @@ impl Engine {
         &self,
         root: u32,
         surfaces: &[Value],
-        (name, types): (&str, &[String]),
+        context: (&str, &[String]),
         (cap, key, native): (usize, &[String], bool),
+        memo: Option<&mut FaceMemo>,
+    ) -> Result<Enumerated, String> {
+        self.enumerated_impl::<false>(root, surfaces, context, (cap, key, native, None), memo)
+    }
+
+    pub(super) fn enumerate_bounded(
+        &self,
+        root: u32,
+        surfaces: &[Value],
+        context: (&str, &[String]),
+        (cap, key, native, work): (usize, &[String], bool, u64),
+    ) -> Result<Enumerated, String> {
+        self.enumerated_impl::<true>(
+            root,
+            surfaces,
+            context,
+            (cap, key, native, Some(work)),
+            None,
+        )
+    }
+
+    fn enumerated_impl<const BOUNDED: bool>(
+        &self,
+        root: u32,
+        surfaces: &[Value],
+        (name, types): (&str, &[String]),
+        (cap, key, native, work_limit): (usize, &[String], bool, Option<u64>),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Enumerated, String> {
         let names = Names::for_card(name, types);
@@ -591,11 +620,17 @@ impl Engine {
             })
             .collect();
         let mut printed: Vec<(f32, Vec<tokens::Token>, Option<Rc<Node>>)> = Vec::new();
-        let mut renderer = Renderer::new(&self.grammar, &self.style, cap, types.to_vec())
-            .with_literal_inverses(native)
-            .with_key(named)
-            .with_name(name)
-            .with_self_name(names.printed(types));
+        let mut renderer = Renderer::<BOUNDED>::configured(
+            &self.grammar,
+            &self.style,
+            cap,
+            types.to_vec(),
+            work_limit,
+        )
+        .with_literal_inverses(native)
+        .with_key(named)
+        .with_name(name)
+        .with_self_name(names.printed(types));
         let saved_parse = memo
             .as_deref_mut()
             .map(|face| std::mem::take(&mut face.parse));
@@ -604,6 +639,9 @@ impl Engine {
         }
         for surface in surfaces {
             let found = renderer.render(root, surface);
+            if BOUNDED && renderer.work_exhausted {
+                break;
+            }
             for derivation in found.iter() {
                 let tokens = renderer.tokens_of(derivation);
                 let spelled = tokens::agree_articles(&tokens);
@@ -613,6 +651,7 @@ impl Engine {
             }
         }
         let cut = renderer.truncated;
+        let work_exhausted = renderer.work_exhausted;
         let work = renderer.work;
         if let Some(face) = memo {
             *face = renderer.into_face_memo(saved_parse.unwrap_or_default());
@@ -635,6 +674,7 @@ impl Engine {
             trees,
             cut,
             work,
+            work_exhausted,
         })
     }
 

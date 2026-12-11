@@ -3,58 +3,107 @@
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
 
-fn creature_animation(change: &Value) -> bool {
-    (change["kind"] == "AddCardType" && change["args"] == "Creature")
-        || (change["kind"] == "SetCardTypes" && change["args"] == node!(["Creature"]))
+use crate::semantic_values::{OwnedValues, SemanticValues, tagged};
+use smallvec::SmallVec;
+
+fn creature_animation<S: SemanticValues>(values: &S, change: &S::Item) -> bool {
+    let Some(args) = values.field(change, "args") else {
+        return false;
+    };
+    match values.tag(change, "kind") {
+        Some("AddCardType") => values.str(args) == Some("Creature"),
+        Some("SetCardTypes") => matches!(values.items(args), Some([kind])
+            if values.str(kind) == Some("Creature")),
+        _ => false,
+    }
+}
+
+fn creature_changes<'a, S: SemanticValues>(
+    values: &'a S,
+    change: &'a S::Item,
+) -> Option<&'a [S::Item]> {
+    if values.tag(change, "kind") != Some("Subtypes") {
+        return None;
+    }
+    let edit = values.field(change, "args")?;
+    values
+        .path(edit, &["Replace", "Creature"])
+        .and_then(|types| values.items(types))
+        .or_else(|| {
+            values
+                .field(edit, "Add")
+                .and_then(|types| values.items(types))
+                .filter(|types| {
+                    types
+                        .iter()
+                        .all(|kind| crate::model::subtype::creature_subtype(&values.owned(kind)))
+                })
+        })
 }
 
 pub(super) fn listed_creature_types(change: &Value) -> Option<&[Value]> {
-    if change["kind"] != "Subtypes" {
-        return None;
-    }
-    let edit = &change["args"];
-    edit["Replace"]["Creature"]
-        .as_array()
-        .map(Vec::as_slice)
-        .or_else(|| {
-            edit["Add"]
-                .as_array()
-                .map(Vec::as_slice)
-                .filter(|types| types.iter().all(crate::model::subtype::creature_subtype))
-        })
+    creature_changes(&OwnedValues, change)
 }
 
 /// CR 205.1b: an explicit retention phrase adds the animation's creature types.
 /// Only the immediate animation changes are visited.
-pub(crate) fn retain_animation_types(value: &Value) -> Result<Value, String> {
-    let changes = value.as_array().ok_or("retained animation needs changes")?;
+pub(crate) fn retain_animation_types<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    let changes = values
+        .items(value)
+        .ok_or_else(|| S::refused("retained animation needs changes"))?;
     if changes.len() > 64
         || changes
             .iter()
-            .filter(|c| super::sets_both_base_stats(c))
+            .filter(|c| super::sets_base_stats(values, c))
             .count()
             != 1
-        || changes.iter().filter(|c| creature_animation(c)).count() != 1
         || changes
             .iter()
-            .filter(|c| listed_creature_types(c).is_some() || c["kind"] == "AllCreatureTypes")
+            .filter(|c| creature_animation(values, c))
+            .count()
+            != 1
+        || changes
+            .iter()
+            .filter(|c| {
+                creature_changes(values, c).is_some()
+                    || values.tag(c, "kind") == Some("AllCreatureTypes")
+            })
             .count()
             > 8
     {
-        return Err("retained animation needs one creature animation".into());
+        return Err(S::refused(
+            "retained animation needs one creature animation",
+        ));
     }
-    let mut output = changes.clone();
-    for change in &mut output {
-        if change["kind"] == "SetCardTypes" && creature_animation(change) {
-            *change = node!({"kind":"AddCardType","args":"Creature"});
-        }
-        if change["kind"] == "Subtypes"
-            && let Some(types) = change["args"]["Replace"]["Creature"].as_array()
-        {
-            change["args"] = node!({"Add":types});
-        }
+    let changes = changes.iter().cloned().collect::<SmallVec<[_; 8]>>();
+    let output = changes
+        .into_iter()
+        .map(|change| retained_change(values, change))
+        .collect::<Result<SmallVec<[_; 8]>, _>>()?;
+    values.list(output)
+}
+
+fn retained_change<S: SemanticValues>(
+    values: &mut S,
+    change: S::Item,
+) -> Result<S::Item, S::Error> {
+    if values.tag(&change, "kind") == Some("SetCardTypes") && creature_animation(values, &change) {
+        let creature = values.text("Creature")?;
+        return tagged(values, "AddCardType", Some(creature));
     }
-    Ok(Value::Array(output))
+    if values.tag(&change, "kind") == Some("Subtypes")
+        && let Some(types) = values
+            .path(&change, &["args", "Replace", "Creature"])
+            .filter(|types| values.items(types).is_some())
+            .cloned()
+    {
+        let args = values.object([("Add", types)])?;
+        return values.set_field(&change, "args", args);
+    }
+    Ok(change)
 }
 
 pub(crate) fn unify_retained_animation_types<'p, 'v>(
@@ -65,7 +114,7 @@ pub(crate) fn unify_retained_animation_types<'p, 'v>(
     let [inner] = args else {
         return Vec::new();
     };
-    if !retain_animation_types(value).is_ok_and(|retained| retained == *value) {
+    if !retain_animation_types(&mut OwnedValues, value).is_ok_and(|retained| retained == *value) {
         return Vec::new();
     }
     retained_preimages(value)
@@ -86,7 +135,7 @@ fn retained_preimages(value: &Value) -> Vec<Value> {
         .as_array()
         .unwrap()
         .iter()
-        .position(creature_animation)
+        .position(|change| creature_animation(&OwnedValues, change))
         .expect("validated retained creature animation");
     // At most eight subtype changes and one card-type choice: 512 preimages.
     (0..1usize << (indices.len() + 1))
@@ -106,14 +155,20 @@ fn retained_preimages(value: &Value) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn retain_animation(value: &Value) -> Result<Value, String> {
-    if value["kind"] != "CreateContinuousEffect" {
-        return Err("retention needs a continuous animation".into());
+pub(crate) fn retain_animation<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    if values.tag(value, "kind") != Some("CreateContinuousEffect") {
+        return Err(S::refused("retention needs a continuous animation"));
     }
-    let changes = retain_animation_types(&value["args"]["changes"])?;
-    let mut output = value.clone();
-    output["args"]["changes"] = changes;
-    Ok(output)
+    let path = &["args", "changes"];
+    let changes = values
+        .path(value, path)
+        .cloned()
+        .unwrap_or_else(|| values.null());
+    let changes = retain_animation_types(values, &changes)?;
+    values.replace_at(value, path, changes)
 }
 
 pub(crate) fn unify_retained_animation<'p, 'v>(
@@ -124,7 +179,7 @@ pub(crate) fn unify_retained_animation<'p, 'v>(
     let [inner] = args else {
         return Vec::new();
     };
-    if !retain_animation(value).is_ok_and(|retained| retained == *value) {
+    if !retain_animation(&mut OwnedValues, value).is_ok_and(|retained| retained == *value) {
         return Vec::new();
     }
     retained_preimages(&value["args"]["changes"])
@@ -253,7 +308,10 @@ mod tests {
         let actual: std::collections::BTreeSet<_> = retained_preimages(&changes)
             .iter()
             .map(|v| {
-                assert_eq!(retain_animation_types(v).unwrap(), changes);
+                assert_eq!(
+                    retain_animation_types(&mut OwnedValues, v).unwrap(),
+                    changes
+                );
                 (
                     v[2]["args"]["Add"].is_array(),
                     v[3]["args"]["Add"].is_array(),
@@ -268,10 +326,10 @@ mod tests {
         for _ in 0..6 {
             changes.as_array_mut().unwrap().push(extra.clone());
         }
-        assert!(retain_animation_types(&changes).is_ok());
+        assert!(retain_animation_types(&mut OwnedValues, &changes).is_ok());
         assert_eq!(retained_preimages(&changes).len(), 512);
         changes.as_array_mut().unwrap().push(extra);
-        assert!(retain_animation_types(&changes).is_err());
+        assert!(retain_animation_types(&mut OwnedValues, &changes).is_err());
     }
 
     #[test]
@@ -281,16 +339,19 @@ mod tests {
             {"kind":"Subtypes","args":{"Replace":{"Creature":["Dragon"]}}},
             {"kind":"SetCardTypes","args":["Creature"]}
         ]);
-        let kept = retain_animation_types(&original).unwrap();
+        let kept = retain_animation_types(&mut OwnedValues, &original).unwrap();
         assert_eq!(kept[1]["args"], node!({"Add":["Dragon"]}));
         assert_eq!(kept[2], node!({"kind":"AddCardType","args":"Creature"}));
         assert!(retained_preimages(&kept).contains(&original));
         for candidate in retained_preimages(&kept) {
-            assert_eq!(retain_animation_types(&candidate).unwrap(), kept);
+            assert_eq!(
+                retain_animation_types(&mut OwnedValues, &candidate).unwrap(),
+                kept
+            );
         }
         let mut unsupported = original;
         unsupported[2]["args"] = node!(["Creature", "Planeswalker"]);
-        assert!(retain_animation_types(&unsupported).is_err());
+        assert!(retain_animation_types(&mut OwnedValues, &unsupported).is_err());
     }
 
     #[test]
@@ -300,7 +361,10 @@ mod tests {
             {"kind":"AddCardType","args":"Creature"},
             {"kind":"AllCreatureTypes"}
         ]);
-        assert_eq!(retain_animation_types(&changes).unwrap(), changes);
+        assert_eq!(
+            retain_animation_types(&mut OwnedValues, &changes).unwrap(),
+            changes
+        );
         let preimages = retained_preimages(&changes);
         assert_eq!(preimages.len(), 2);
         assert!(preimages.contains(&changes));

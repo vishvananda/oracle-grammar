@@ -169,6 +169,26 @@ fn condition(
     Ok(value.clone())
 }
 
+/// Prove a constant choice test before following a written branch operand.
+pub(crate) fn selected_condition(value: &Value, paid: bool, kind: Choice) -> Option<bool> {
+    if value["kind"] == "ObjectMatches"
+        && value["args"]["object"]["$sym"] == "self"
+        && value["args"]["object"]["args"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+    {
+        // This probe operates on the lexical spell before scope binding.
+        let mut test = value.clone();
+        test["args"]["object"] = node!({"kind":"Source"});
+        return condition(&test, paid, kind, &mut 0).ok()?.as_bool();
+    }
+    if kind == Choice::Additional && value["$sym"] == "beheld" {
+        // The selected bound reading already passed resolve_beheld's cost check.
+        return Some(paid);
+    }
+    condition(value, paid, kind, &mut 0).ok()?.as_bool()
+}
+
 fn specialize(
     program: &Value,
     paid: bool,

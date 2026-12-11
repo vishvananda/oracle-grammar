@@ -2,37 +2,42 @@
 //! or for overload the ordinary spell itself.
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues};
+use smallvec::SmallVec;
 
 pub(crate) fn branch_bounds(value: &Value) -> Result<(), String> {
-    let mut pending = vec![(value, 0)];
+    value_bounds(&OwnedValues, value)
+}
+
+pub(crate) fn value_bounds<S: SemanticValues>(values: &S, value: &S::Item) -> Result<(), S::Error> {
+    const LIMIT: usize = 16_384;
+    let limit_error = || S::refused("branch semantic work bound");
+    let mut pending: SmallVec<[_; 24]> = smallvec::smallvec![(value, 0)];
     let mut nodes = 0;
     let mut bytes = 0;
     while let Some((value, depth)) = pending.pop() {
         nodes += 1;
-        if nodes > 16_384 || depth > 128 || bytes > 1024 * 1024 {
-            return Err("branch semantic work bound".into());
+        if nodes > LIMIT || depth > 128 {
+            return Err(limit_error());
         }
-        match value {
-            Value::Object(items) => {
-                if pending.len() + nodes + items.len() > 16_384 {
-                    return Err("branch semantic work bound".into());
+        if let Some(fields) = values.fields(value) {
+            for (key, child) in fields {
+                if pending.len() + nodes >= LIMIT {
+                    return Err(limit_error());
                 }
-                for (key, child) in items {
-                    bytes += key.len();
-                    pending.push((child, depth + 1));
-                }
+                bytes += key.len();
+                pending.push((child, depth + 1));
             }
-            Value::Array(items) => {
-                if pending.len() + nodes + items.len() > 16_384 {
-                    return Err("branch semantic work bound".into());
-                }
-                pending.extend(items.iter().map(|v| (v, depth + 1)));
+        } else if let Some(items) = values.items(value) {
+            if pending.len() + nodes + items.len() > LIMIT {
+                return Err(limit_error());
             }
-            Value::String(text) => bytes += text.len(),
-            _ => {}
+            pending.extend(items.iter().map(|child| (child, depth + 1)));
+        } else if let Some(text) = values.str(value) {
+            bytes += text.len();
         }
         if bytes > 1024 * 1024 {
-            return Err("branch semantic work bound".into());
+            return Err(limit_error());
         }
     }
     Ok(())

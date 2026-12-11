@@ -1,14 +1,22 @@
 //! A binary union of current filters, with every nonempty inverse partition.
-use crate::model::value::{Value, node};
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::{OwnedValues, SemanticValues, tagged};
+use smallvec::SmallVec;
 
-pub(crate) fn join(parts: Vec<Value>) -> Result<Value, String> {
-    let mut items = Vec::new();
+pub(crate) fn join<S: SemanticValues>(
+    values: &mut S,
+    parts: impl IntoIterator<Item = S::Item>,
+) -> Result<S::Item, S::Error> {
+    let mut items = SmallVec::<[S::Item; 4]>::new();
     for part in parts {
-        super::branch_bounds(&part)?;
-        if part["kind"] == "AnyOf" {
-            let Some(inner) = part["args"].as_array() else {
-                return Err("filter union needs a filter list".into());
+        super::value_bounds(values, &part)?;
+        if values.tag(&part, "kind") == Some("AnyOf") {
+            let Some(inner) = values
+                .field(&part, "args")
+                .and_then(|args| values.items(args))
+            else {
+                return Err(S::refused("filter union needs a filter list"));
             };
             items.extend(inner.iter().cloned());
         } else {
@@ -16,11 +24,12 @@ pub(crate) fn join(parts: Vec<Value>) -> Result<Value, String> {
         }
     }
     let result = if items.len() == 1 {
-        items.remove(0)
+        items.pop().expect("one union member")
     } else {
-        node!({"kind":"AnyOf","args":items})
+        let args = values.list(items)?;
+        tagged(values, "AnyOf", Some(args))?
     };
-    super::branch_bounds(&result)?;
+    super::value_bounds(values, &result)?;
     Ok(result)
 }
 
@@ -54,7 +63,7 @@ pub(crate) fn unify<'p, 'v>(
                 b.push(item.clone());
             }
         }
-        let (Ok(a), Ok(b)) = (join(a), join(b)) else {
+        let (Ok(a), Ok(b)) = (join(&mut OwnedValues, a), join(&mut OwnedValues, b)) else {
             return Vec::new();
         };
         for found in left.unify_made(&a, &bindings) {

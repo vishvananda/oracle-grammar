@@ -63,6 +63,16 @@ pub struct Work {
 }
 
 impl Work {
+    pub(crate) fn effort(&self) -> u64 {
+        self.nodes
+            .saturating_add(self.unified)
+            .saturating_add(self.walked)
+            .saturating_add(self.joined)
+            .saturating_add(self.ranked)
+            .saturating_add(self.read)
+            .saturating_add(self.branch_nodes)
+    }
+
     pub fn add(&mut self, other: &Self) {
         self.nodes += other.nodes;
         self.unified += other.unified;
@@ -76,8 +86,10 @@ impl Work {
     }
 }
 
-pub struct Renderer<'a> {
+pub struct Renderer<'a, const BOUNDED: bool = false> {
     pub work: Work,
+    work_limit: Option<u64>,
+    pub(crate) work_exhausted: bool,
     grammar: &'a Grammar,
     style: &'a Model,
     /// Alternatives a card's key names. A rule it names takes no others.
@@ -135,9 +147,23 @@ pub struct Renderer<'a> {
 
 impl<'a> Renderer<'a> {
     pub fn new(grammar: &'a Grammar, style: &'a Model, cap: usize, context: Vec<String>) -> Self {
+        Self::configured(grammar, style, cap, context, None)
+    }
+}
+
+impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
+    pub(crate) fn configured(
+        grammar: &'a Grammar,
+        style: &'a Model,
+        cap: usize,
+        context: Vec<String>,
+        work_limit: Option<u64>,
+    ) -> Self {
         let context = words::card_context(context);
         Self {
             work: Work::default(),
+            work_limit,
+            work_exhausted: false,
             grammar,
             style,
             key: HashSet::default(),
@@ -172,6 +198,17 @@ impl<'a> Renderer<'a> {
             dyn_words: Vec::new(),
             dyn_ids: HashMap::default(),
         }
+    }
+
+    fn out_of_work(&mut self) -> bool {
+        if BOUNDED
+            && let Some(limit) = self.work_limit
+            && (self.work_exhausted || self.work.effort() >= limit || self.depth >= 256)
+        {
+            self.work_exhausted = true;
+            return true;
+        }
+        false
     }
 
     /// Print the card's name as this entry of its [`crate::tokens::Names`].
@@ -342,7 +379,14 @@ impl<'a> Renderer<'a> {
     /// grammar has no text for the value.
     pub fn render(&mut self, rule: RuleId, value: &Value) -> Found {
         let found = self.derive(rule, value);
-        Rc::new(self.ranked(found.to_vec()))
+        if self.out_of_work() {
+            return Rc::clone(&self.nothing);
+        }
+        let ranked = self.ranked(found.to_vec());
+        if self.out_of_work() {
+            return Rc::clone(&self.nothing);
+        }
+        Rc::new(ranked)
     }
 
     /// Whether any rule's own pattern prints this value, whatever rule asked for it.
@@ -364,6 +408,9 @@ impl<'a> Renderer<'a> {
 
     /// Derivations in no order, which only a cut or the finished text needs.
     fn derive(&mut self, rule: RuleId, value: &Value) -> Found {
+        if self.out_of_work() {
+            return Rc::clone(&self.nothing);
+        }
         let (id, reach) = self.values.id(&self.grammar.net, value);
         self.render_id(rule, value, (id, &reach))
     }
@@ -565,6 +612,9 @@ impl<'a> Renderer<'a> {
         value: &Value,
         (id, reach): (u32, &Reach),
     ) -> Found {
+        if self.out_of_work() {
+            return Rc::clone(&self.nothing);
+        }
         crate::print_trace::rule(rule);
         if !self.grammar.net.reaches(reach, rule) {
             return Rc::clone(&self.nothing);
@@ -624,6 +674,9 @@ impl<'a> Renderer<'a> {
                         })
                         .collect();
                     for (index, alternative) in definition.alternatives.iter().enumerate() {
+                        if self.out_of_work() {
+                            break;
+                        }
                         if self.allowed(rule, index) {
                             let found = solutions
                                 .iter()
@@ -640,6 +693,9 @@ impl<'a> Renderer<'a> {
             }
             None => {
                 for index in grammar.net.alternatives(reach, rule) {
+                    if self.out_of_work() {
+                        break;
+                    }
                     let index = *index as usize;
                     if self.allowed(rule, index) {
                         let alternative = &definition.alternatives[index];
@@ -651,7 +707,11 @@ impl<'a> Renderer<'a> {
             }
         }
         self.sub_cap_min = self.sub_cap_min.max(all.len());
-        let found = Rc::new(self.best_of_each(rule, all, &opens));
+        let found = if self.out_of_work() {
+            Rc::clone(&self.nothing)
+        } else {
+            Rc::new(self.best_of_each(rule, all, &opens))
+        };
         self.open.remove(&key);
         self.open_stack.pop();
         self.open_bloom = outer_open_bloom;
@@ -912,6 +972,9 @@ impl<'a> Renderer<'a> {
         bindings: &Bindings<'_, '_>,
         contexts: &[(&str, Vec<String>)],
     ) -> Vec<Derivation> {
+        if self.out_of_work() {
+            return Vec::new();
+        }
         self.work.walked += 1;
         let mut partial = vec![Derivation::default()];
         if let Some(steps) = self

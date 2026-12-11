@@ -1,10 +1,11 @@
 //! Parse-local semantic values. Tuples and records hold handles to shared
 //! children, so filling a structural pattern copies no child subtree.
 use crate::model::value::Value;
-use crate::pattern::{Item, Pattern, fill_symbol};
+use crate::pattern::{Item, Pattern, fill_extended_symbol};
 use crate::semantic_values::{SemanticValues, structural_symbol};
 use rustc_hash::{FxHashMap, FxHasher};
 use smallvec::SmallVec;
+use std::borrow::Cow;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -18,6 +19,27 @@ const SHARED: u32 = 1 << 31;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct ValueId(u32);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum OwnedPlace {
+    Field(*const Value),
+    Text(*const u8),
+}
+
+impl OwnedPlace {
+    fn of(value: &Value) -> Option<Self> {
+        match value {
+            Value::Object(fields) => fields
+                .values()
+                .next()
+                .map(|v| Self::Field(std::ptr::from_ref(v))),
+            Value::String(text) if !text.is_empty() => Some(Self::Text(text.as_ptr())),
+            _ => None,
+        }
+    }
+}
+
+type OwnedOrigins = FxHashMap<OwnedPlace, ValueId>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct TextId(u32);
@@ -319,6 +341,17 @@ impl Arena {
     }
 
     pub(crate) fn import(&mut self, value: &Value) -> Result<ValueId, FillError> {
+        self.import_owned::<false>(value, &OwnedOrigins::default())
+    }
+
+    fn import_owned<const TRACE: bool>(
+        &mut self,
+        value: &Value,
+        origins: &OwnedOrigins,
+    ) -> Result<ValueId, FillError> {
+        if TRACE && let Some(id) = OwnedPlace::of(value).and_then(|place| origins.get(&place)) {
+            return Ok(*id);
+        }
         match value {
             Value::Null => Ok(ValueId::default()),
             Value::Bool(value) => self.push(Node::Bool(*value), hash((5u8, value)), Weight::LEAF),
@@ -346,22 +379,61 @@ impl Arena {
             Value::Array(items) => {
                 let children = items
                     .iter()
-                    .map(|item| self.import(item))
+                    .map(|item| self.import_owned::<TRACE>(item, origins))
                     .collect::<Result<SmallVec<[ValueId; 8]>, _>>()?;
                 self.list(&children)
             }
             Value::Object(fields) => {
                 let fields = fields
                     .iter()
-                    .map(|(name, child)| Ok((self.intern(name)?, self.import(child)?)))
+                    .map(|(name, child)| {
+                        Ok((
+                            self.intern(name)?,
+                            self.import_owned::<TRACE>(child, origins)?,
+                        ))
+                    })
                     .collect::<Result<SmallVec<[(TextId, ValueId); 8]>, _>>()?;
                 self.record(&fields)
             }
         }
     }
 
+    /// Copy one shared literal into occurrence-local handles. The resulting
+    /// parse trace can distinguish equal spellings at different positions
+    /// without roundtripping through owned values or reinterning field names.
+    pub(super) fn literal_occurrence(&mut self, value: ValueId) -> Result<ValueId, FillError> {
+        match self.node(value) {
+            Node::List(span) => {
+                let children = SmallVec::<[ValueId; 8]>::from_slice(self.children(span));
+                let children = children
+                    .into_iter()
+                    .map(|child| self.literal_occurrence(child))
+                    .collect::<Result<SmallVec<[_; 8]>, _>>()?;
+                self.list(&children)
+            }
+            Node::Record(span) => {
+                let fields = SmallVec::<[(TextId, ValueId); 8]>::from_slice(self.fields(span));
+                let fields = fields
+                    .into_iter()
+                    .map(|(field, child)| Ok((field, self.literal_occurrence(child)?)))
+                    .collect::<Result<SmallVec<[_; 8]>, _>>()?;
+                self.record(&fields)
+            }
+            Node::Null => Ok(ValueId::default()),
+            leaf => self.push(leaf, self.digest(value), self.weight(value)),
+        }
+    }
+
     pub(super) fn materialize(&self, id: ValueId) -> Value {
-        match self.node(id) {
+        self.materialize_owned::<false>(id, &mut OwnedOrigins::default())
+    }
+
+    fn materialize_owned<const TRACE: bool>(
+        &self,
+        id: ValueId,
+        origins: &mut OwnedOrigins,
+    ) -> Value {
+        let value = match self.node(id) {
             Node::Null => Value::Null,
             Node::Bool(value) => Value::Bool(value),
             Node::Signed(value) => Value::from(value),
@@ -371,16 +443,66 @@ impl Arena {
             Node::List(items) => Value::Array(
                 self.children(items)
                     .iter()
-                    .map(|&index| self.materialize(index))
+                    .map(|&index| self.materialize_owned::<TRACE>(index, origins))
                     .collect(),
             ),
             Node::Record(fields) => Value::Object(
                 self.fields(fields)
                     .iter()
-                    .map(|&(key, child)| (self.word(key).to_owned(), self.materialize(child)))
+                    .map(|&(key, child)| {
+                        (
+                            self.word(key).to_owned(),
+                            self.materialize_owned::<TRACE>(child, origins),
+                        )
+                    })
                     .collect(),
             ),
+        };
+        if TRACE && let Some(place) = OwnedPlace::of(&value) {
+            origins.insert(place, id);
         }
+        value
+    }
+
+    pub(super) fn source_handle(
+        &self,
+        mut id: ValueId,
+        path: &[crate::display::path::WireStep],
+    ) -> Option<ValueId> {
+        use crate::display::path::WireStep;
+        for step in path {
+            id = match (self.node(id), step) {
+                (Node::List(span), WireStep::Index(index)) => *self.children(span).get(*index)?,
+                (Node::Record(span), WireStep::Field(field)) => {
+                    let field = self.word_id(field)?;
+                    self.fields(span).iter().find(|(key, _)| *key == field)?.1
+                }
+                _ => return None,
+            };
+        }
+        Some(id)
+    }
+
+    pub(super) fn source_children<'a, E>(
+        &'a self,
+        id: ValueId,
+        mut emit: impl FnMut(crate::display::path::WireRef<'a>, ValueId) -> Result<(), E>,
+    ) -> Result<(), E> {
+        use crate::display::path::WireRef;
+        match self.node(id) {
+            Node::List(span) => {
+                for (index, &child) in self.children(span).iter().enumerate() {
+                    emit(WireRef::Index(index), child)?;
+                }
+            }
+            Node::Record(span) => {
+                for &(field, child) in self.fields(span) {
+                    emit(WireRef::Field(self.word(field)), child)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     fn lookup(holes: &[Hole<'_>], name: &str) -> Result<ValueId, FillError> {
@@ -392,7 +514,7 @@ impl Arena {
             .ok_or(FillError::Refused)
     }
 
-    pub(super) fn fill(
+    pub(super) fn fill<const TRACE: bool>(
         &mut self,
         pattern: &Pattern,
         holes: &[Hole<'_>],
@@ -405,7 +527,7 @@ impl Arena {
                 let mut filled = SmallVec::<[(TextId, ValueId); 8]>::new();
                 for (name, child) in fields {
                     let name = self.intern(name)?;
-                    let child = self.fill(child, holes, at)?;
+                    let child = self.fill::<TRACE>(child, holes, at)?;
                     if let Some(previous) =
                         filled.iter_mut().find(|(previous, _)| *previous == name)
                     {
@@ -416,18 +538,18 @@ impl Arena {
                 }
                 self.record(&filled)
             }
-            Pattern::List(items) => self.fill_list(items, holes, at),
+            Pattern::List(items) => self.fill_list::<TRACE>(items, holes, at),
             Pattern::Symbol(name, args) => {
                 let children = args
                     .iter()
-                    .map(|arg| self.fill(arg, holes, at))
+                    .map(|arg| self.fill::<TRACE>(arg, holes, at))
                     .collect::<Result<SmallVec<[ValueId; 4]>, _>>()?;
-                self.symbol(name, children, at)
+                self.symbol::<TRACE>(name, children, at)
             }
         }
     }
 
-    fn fill_list(
+    fn fill_list<const TRACE: bool>(
         &mut self,
         items: &[Item],
         holes: &[Hole<'_>],
@@ -436,7 +558,7 @@ impl Arena {
         let mut filled = SmallVec::<[ValueId; 8]>::new();
         for item in items {
             match item {
-                Item::One(child) => filled.push(self.fill(child, holes, at)?),
+                Item::One(child) => filled.push(self.fill::<TRACE>(child, holes, at)?),
                 Item::Splice(name, _) => {
                     let Node::List(list) = self.node(Self::lookup(holes, name)?) else {
                         return Err(FillError::Refused);
@@ -451,30 +573,71 @@ impl Arena {
         self.list(&filled)
     }
 
-    fn symbol(
+    fn symbol<const TRACE: bool>(
         &mut self,
         name: &str,
         mut args: SmallVec<[ValueId; 4]>,
         at: usize,
     ) -> Result<ValueId, FillError> {
         if crate::pattern::binding_marker(name) {
-            let symbol = self.text(name)?;
-            let args = self.list(&args)?;
-            let at = self.signed(at as i64)?;
-            let fields = [
-                (self.intern("$sym")?, symbol),
-                (self.intern("args")?, args),
-                (self.intern("at")?, at),
-            ];
-            return self.record(&fields);
+            return self.deferred(name, &args, at);
         }
-        if let Some(value) = structural_symbol(self, name, &mut args)? {
+        if let Some(value) = structural_symbol(self, name, &mut args, at)? {
             return Ok(value);
         }
         self.limit_materialization(args.iter().copied())?;
-        let args = args.iter().map(|&arg| self.materialize(arg)).collect();
-        let result = fill_symbol(name, args, at).map_err(|_| FillError::Refused)?;
-        self.import(&result)
+        if let [value, explanation] = args.as_slice()
+            && crate::functions::contextual_reminder::is_symbol(name)
+        {
+            use crate::functions::contextual_reminder::{Attachment, apply_attachment, attachment};
+            return match attachment(
+                name,
+                &self.materialize(*value),
+                &self.materialize(*explanation),
+            )
+            .map_err(|_| FillError::Refused)?
+            {
+                Attachment::Unchanged => Ok(*value),
+                Attachment::Present(claim) => {
+                    let claim = claim.as_ref().map(|claim| self.import(claim)).transpose()?;
+                    apply_attachment(self, value, claim)
+                }
+            };
+        }
+        let mut origins = OwnedOrigins::default();
+        let operands: SmallVec<[_; 4]> = args
+            .iter()
+            .map(|&arg| self.materialize_owned::<TRACE>(arg, &mut origins))
+            .collect();
+        let result = if let ("where", [body, amount], [body_id, amount_id]) =
+            (name, operands.as_slice(), args.as_slice())
+        {
+            use crate::functions::{number_condition, value_snapshot};
+            if !value_snapshot::required(body, amount).map_err(|_| FillError::Refused)? {
+                return number_condition::inline_where(self, body_id, amount_id);
+            }
+            Some(number_condition::snapshot_where(body, amount, at))
+        } else {
+            fill_extended_symbol(name, &operands, at)
+        };
+        if let Some(result) = result {
+            // The input allocations are still alive here. Unchanged records
+            // share their backing fields through Arc clones, and edited
+            // records use copy-on-write. Reuse the source handle only when
+            // the callback retained that storage, even for equal operands.
+            let result =
+                self.import_owned::<TRACE>(&result.map_err(|_| FillError::Refused)?, &origins);
+            drop(operands);
+            return result;
+        }
+        self.deferred(name, &args, at)
+    }
+
+    fn deferred(&mut self, name: &str, args: &[ValueId], at: usize) -> Result<ValueId, FillError> {
+        let symbol = self.text(name)?;
+        let args = self.list(args)?;
+        let at = self.signed(at as i64)?;
+        self.object([("$sym", symbol), ("args", args), ("at", at)])
     }
 }
 
@@ -524,6 +687,21 @@ impl SemanticValues for Arena {
         Some(self.children(items).iter().copied())
     }
 
+    fn unsigned(&self, item: &ValueId) -> Option<u64> {
+        match self.node(*item) {
+            Node::Unsigned(value) => Some(value),
+            Node::Signed(value) => value.try_into().ok(),
+            _ => None,
+        }
+    }
+
+    fn boolean(&self, item: &ValueId) -> Option<bool> {
+        match self.node(*item) {
+            Node::Bool(flag) => Some(flag),
+            _ => None,
+        }
+    }
+
     fn str<'a>(&'a self, item: &'a ValueId) -> Option<&'a str> {
         let Node::Text(word) = self.node(*item) else {
             return None;
@@ -535,12 +713,40 @@ impl SemanticValues for Arena {
         self.same(*a, *b)
     }
 
+    fn owned<'a>(&self, item: &'a ValueId) -> Cow<'a, Value> {
+        Cow::Owned(self.materialize(*item))
+    }
+
     fn null(&self) -> ValueId {
         ValueId::default()
     }
 
+    fn flag(&mut self, flag: bool) -> Result<ValueId, FillError> {
+        self.push(Node::Bool(flag), hash((5u8, flag)), Weight::LEAF)
+    }
+
     fn number(&mut self, number: i64) -> Result<ValueId, FillError> {
         self.signed(number)
+    }
+
+    fn set_field(
+        &mut self,
+        object: &ValueId,
+        field: &str,
+        replacement: ValueId,
+    ) -> Result<ValueId, FillError> {
+        let Node::Record(span) = self.node(*object) else {
+            return Err(FillError::Refused);
+        };
+        let key = self.intern(field)?;
+        let mut fields: SmallVec<[(TextId, ValueId); 12]> =
+            self.fields(span).iter().copied().collect();
+        if let Some((_, value)) = fields.iter_mut().find(|(name, _)| *name == key) {
+            *value = replacement;
+        } else {
+            fields.push((key, replacement));
+        }
+        self.record(&fields)
     }
 
     fn text(&mut self, text: &str) -> Result<ValueId, FillError> {
@@ -561,6 +767,45 @@ impl SemanticValues for Arena {
             .map(|(name, value)| Ok((self.intern(name)?, value)))
             .collect::<Result<SmallVec<[(TextId, ValueId); 4]>, _>>()?;
         self.record(&interned)
+    }
+
+    fn children_edit(
+        &mut self,
+        item: &ValueId,
+        mut edit: impl FnMut(&mut Self, &ValueId, bool) -> Result<Option<ValueId>, FillError>,
+    ) -> Result<Option<ValueId>, FillError> {
+        match self.node(*item) {
+            Node::List(span) => {
+                let mut updated = None;
+                for index in 0..span.len as usize {
+                    let child = self.children(span)[index];
+                    if let Some(next) = edit(self, &child, false)? {
+                        let items: &mut SmallVec<[ValueId; 8]> = updated
+                            .get_or_insert_with(|| self.children(span).iter().copied().collect());
+                        items[index] = next;
+                    }
+                }
+                updated.map(|items| self.list(&items)).transpose()
+            }
+            Node::Record(span) => {
+                let mut updated = None;
+                for index in 0..span.len as usize {
+                    let (_, child) = self.fields(span)[index];
+                    if let Some(next) = edit(self, &child, true)? {
+                        let fields: &mut SmallVec<[(TextId, ValueId); 8]> = updated
+                            .get_or_insert_with(|| self.fields(span).iter().copied().collect());
+                        fields[index].1 = next;
+                    }
+                }
+                updated.map(|fields| self.record(&fields)).transpose()
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn fits_bytes(&self, item: &ValueId, limit: usize) -> bool {
+        let weight = self.weight(*item).bytes as usize;
+        weight.saturating_mul(6) <= limit || self.materialize(*item).encoded_len() <= limit
     }
 
     fn refused(_: &'static str) -> FillError {

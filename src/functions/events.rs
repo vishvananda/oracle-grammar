@@ -1,9 +1,15 @@
 //! Event alternatives have no semantic order; their written order is grammar data.
-use crate::model::value::{Value, node};
+use crate::model::value::Value;
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::SemanticValues;
 
-pub(crate) fn either_event(left: &Value, right: &Value) -> Value {
-    node!({"AnyOf":[left, right]})
+pub(crate) fn either_event<S: SemanticValues>(
+    values: &mut S,
+    left: &S::Item,
+    right: &S::Item,
+) -> Result<S::Item, S::Error> {
+    let events = values.list([left.clone(), right.clone()])?;
+    values.object([("AnyOf", events)])
 }
 
 /// Two alternatives admit at most two assignments, both retained. This is not

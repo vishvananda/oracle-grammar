@@ -6,6 +6,7 @@ use crate::model::ir::{
 };
 use crate::model::value::{Value, node};
 use crate::pattern::{Bindings, Pattern};
+use crate::semantic_values::SemanticValues;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -14,32 +15,48 @@ const MARKER: &str = "exile_followup";
 /// Action-only implicit card, holder and ordinary pronoun spellings retain
 /// their lexical provenance. Explicit indexed/selected queries stay scalar;
 /// the bound operand still needs the exact earlier exile receipt proof.
-pub(crate) fn lexical(objects: &Value, at: usize) -> Value {
-    let reference = &objects["args"];
-    // The post-move grant grammar guards its return pronoun with return_ref.
-    // Inspect that one known annotation without changing the bound operand.
-    let reference = if super::symbol_name(reference) == Some("return_ref") {
-        &reference["args"][0]
-    } else {
-        reference
+pub(crate) fn lexical_operand<S: SemanticValues>(
+    values: &mut S,
+    objects: &S::Item,
+    at: usize,
+) -> Result<S::Item, S::Error> {
+    let Some(reference) = values.field(objects, "args") else {
+        return Ok(objects.clone());
     };
-    let ordinary_it = super::symbol_name(reference) == Some("member_count_it")
-        && super::symbol_name(&reference["args"][0]) == Some("it");
-    if objects["kind"] == "One"
-        && (matches!(
-            super::symbol_name(reference),
-            Some("current_named_object" | "self" | "it" | "current_it")
-        ) || ordinary_it)
-    {
-        let same_antecedent = ordinary_it
-            || matches!(
-                super::symbol_name(reference),
-                Some("current_named_object" | "it" | "current_it")
-            );
-        node!({"$sym":MARKER,"args":[objects],"at":at,"same_antecedent":same_antecedent})
+    // The post-move grant grammar guards its return pronoun with return_ref.
+    let first = |item| values.items(values.field(item, "args")?)?.first();
+    let reference = if values.tag(reference, "$sym") == Some("return_ref") {
+        first(reference)
     } else {
-        objects.clone()
+        Some(reference)
+    };
+    let symbol = reference.and_then(|r| values.tag(r, "$sym"));
+    let ordinary_it = symbol == Some("member_count_it")
+        && reference
+            .and_then(first)
+            .and_then(|r| values.tag(r, "$sym"))
+            == Some("it");
+    let same_antecedent =
+        ordinary_it || matches!(symbol, Some("current_named_object" | "it" | "current_it"));
+    if values.tag(objects, "kind") == Some("One") && (same_antecedent || symbol == Some("self")) {
+        let symbol = values.text(MARKER)?;
+        let args = values.list([objects.clone()])?;
+        let at = values.number(at as i64)?;
+        let same_antecedent = values.flag(same_antecedent)?;
+        values.object([
+            ("$sym", symbol),
+            ("args", args),
+            ("at", at),
+            ("same_antecedent", same_antecedent),
+        ])
+    } else {
+        Ok(objects.clone())
     }
+}
+
+pub(super) fn lexical(objects: &Value, at: usize) -> Value {
+    lexical_operand(&mut crate::semantic_values::OwnedValues, objects, at)
+        .expect("owned marker construction cannot fail")
 }
 
 #[derive(Clone, Copy)]

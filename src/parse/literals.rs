@@ -1,9 +1,9 @@
 //! Evaluate a compiled terminal-only rule in grammar order.
-use super::{Parser, StoredReading, ValueId, prefix::PrefixProgress};
+use super::{ChildId, Parser, StoredReading, ValueId, prefix::PrefixProgress, push_reading};
 use crate::grammar::{Class, Rule, RuleId, Sym};
 use crate::tokens::Token;
 
-impl Parser<'_> {
+impl<const TRACE: bool> Parser<'_, TRACE> {
     pub(super) fn literal_rule(
         &mut self,
         id: RuleId,
@@ -41,9 +41,33 @@ impl Parser<'_> {
             }
             if pos - at == rule.alternatives[*index as usize].syms.len()
                 && (!whole || pos == self.tokens.len())
-                && !readings.iter().any(|reading| reading.end == pos)
+                && (TRACE || !readings.iter().any(|reading| reading.end == pos))
             {
-                readings.push(StoredReading { end: pos, value });
+                if TRACE {
+                    // Compiled constants share one value across positions in a
+                    // normal parse. A source trace needs occurrence handles.
+                    let value = if let Some(prior) = readings.iter().find(|prior| prior.end == pos)
+                    {
+                        prior.value
+                    } else {
+                        self.values
+                            .literal_occurrence(value)
+                            .map_err(super::semantic_limit)?
+                    };
+                    let reading = StoredReading::new(pos, value);
+                    let reading =
+                        self.source
+                            .rule(id, *index, at..pos, reading, ChildId::default())?;
+                    push_reading::<true>(
+                        &mut readings,
+                        reading,
+                        false,
+                        &self.values,
+                        &mut self.source,
+                    );
+                } else {
+                    readings.push(StoredReading::new(pos, value));
+                }
                 if readings.len() > self.limits.readings {
                     return Err(format!("reading limit at {} token {at}", rule.name));
                 }

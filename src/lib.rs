@@ -2,6 +2,7 @@
 pub mod bind;
 pub mod corpus;
 pub mod derivation;
+pub mod display;
 pub mod engine;
 pub mod export;
 pub mod functions;

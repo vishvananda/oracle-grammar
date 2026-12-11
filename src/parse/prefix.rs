@@ -8,7 +8,7 @@ pub(super) struct PrefixProgress<'g> {
     matched: usize,
 }
 
-impl<'g> Parser<'g> {
+impl<'g, const TRACE: bool> Parser<'g, TRACE> {
     pub(super) fn prefix_spans(&self, rule: RuleId) -> &'g [PrefixSpan] {
         if self.audit || self.diagnostics || self.off.is_some() {
             return &[];

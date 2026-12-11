@@ -509,6 +509,23 @@ target token any partial inverse derivation reached and the rules that failed
 there, the counterpart of the parse frontier. `score --render` records it on
 non-exact rows and `corpus.py print-gaps` clusters them.
 
+## Display templates
+
+Display attribution is opt-in. It uses the ordinary AST and a traced parse.
+A source template belongs to one selected reading and retains the original
+UTF-8 bytes. It identifies operands by guarded typed field and list paths,
+using the source derivation as evidence. Equal readings may supply
+additional provenance. Contradictory attribution produces an error.
+Context binding can move a written operand into its owning announcement.
+The output keeps that address and distinguishes a holder's own name from the
+granting object's name or a protected proper name. Exact print quality is a
+separate export measurement.
+
+A source-less display template uses a bounded inverse and verifies from the
+current operands. Contextual nodes print and verify in their owner. The
+display format has its own version and the public AST enums stay exhaustive.
+See [display templates](docs/display-templates.md).
+
 ## Validation and reference inputs
 
 The model and validation reference have separate provenance. `Cargo.lock` owns

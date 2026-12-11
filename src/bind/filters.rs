@@ -2,31 +2,39 @@
 //! functions (notably `@where`) have substituted their expressions.
 use super::symbol_name;
 use crate::model::value::Value;
+use crate::semantic_values::SemanticValues;
 
 /// A closed operand needs no marker. Keep the marker around unresolved pronouns
 /// and X, which a surrounding `@where` can still replace with such a pronoun.
-pub(crate) fn operand(value: &Value) -> Value {
-    if needs_context(value) {
-        crate::model::value::node!({"$sym":"in_filter","args":[value]})
+pub(crate) fn operand<S: SemanticValues>(
+    values: &mut S,
+    value: &S::Item,
+) -> Result<S::Item, S::Error> {
+    if needs_context(values, value) {
+        let symbol = values.text("in_filter")?;
+        let args = values.list([value.clone()])?;
+        values.object([("$sym", symbol), ("args", args)])
     } else {
-        value.clone()
+        Ok(value.clone())
     }
 }
 
-fn needs_context(value: &Value) -> bool {
-    match symbol_name(value) {
+fn needs_context<S: SemanticValues>(values: &S, value: &S::Item) -> bool {
+    let text = |field| values.str(values.field(value, field)?);
+    match text("$sym") {
         Some("it") => return true,
         Some("in_filter" | "holder" | "scope" | "reflexive") => return false,
         _ => {}
     }
-    if value["kind"] == "AnnouncedX" {
+    if text("kind") == Some("AnnouncedX") {
         return true;
     }
-    match value {
-        Value::Object(fields) => fields.values().any(needs_context),
-        Value::Array(items) => items.iter().any(needs_context),
-        _ => false,
-    }
+    values
+        .fields(value)
+        .is_some_and(|mut fields| fields.any(|(_, child)| needs_context(values, child)))
+        || values
+            .items(value)
+            .is_some_and(|items| items.iter().any(|child| needs_context(values, child)))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -155,10 +163,12 @@ mod tests {
 
     #[test]
     fn closed_operands_are_shared_but_x_waits_for_substitution() {
+        let mut values = crate::semantic_values::OwnedValues;
         let constant = node!({"kind":"Constant","args":3});
-        assert_eq!(operand(&constant), constant);
+        assert_eq!(operand(&mut values, &constant).unwrap(), constant);
         let x = node!({"kind":"AnnouncedX"});
-        assert_eq!(operand(&x)["$sym"], "in_filter");
-        assert_eq!(operand(&x)["args"][0], x);
+        let annotated = operand(&mut values, &x).unwrap();
+        assert_eq!(annotated["$sym"], "in_filter");
+        assert_eq!(annotated["args"][0], x);
     }
 }

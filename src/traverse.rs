@@ -17,7 +17,15 @@ pub(crate) enum Boundary {
 }
 
 pub(crate) fn boundary(value: &Value) -> Boundary {
-    match value.get("$sym").and_then(Value::as_str) {
+    boundary_of(
+        value.get("$sym").and_then(Value::as_str),
+        value.get("kind").and_then(Value::as_str),
+        value.get("weight").is_some() && value.get("announcement").is_some(),
+    )
+}
+
+pub(crate) fn boundary_of(symbol: Option<&str>, kind: Option<&str>, mode: bool) -> Boundary {
+    match symbol {
         Some("in_filter") => return Boundary::Filter,
         Some("target") => return Boundary::Target,
         Some("holder") => return Boundary::Holder,
@@ -30,11 +38,11 @@ pub(crate) fn boundary(value: &Value) -> Boundary {
         _ => {}
     }
     if matches!(
-        value.get("kind").and_then(Value::as_str),
+        kind,
         Some("Spell" | "Activated" | "Triggered" | "Replacement" | "Static")
     ) {
         Boundary::Ability
-    } else if value.get("weight").is_some() && value.get("announcement").is_some() {
+    } else if mode {
         Boundary::Mode
     } else {
         Boundary::Transparent
