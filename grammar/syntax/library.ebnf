@@ -660,8 +660,6 @@ clause_hand_on_top_any_order ::= "put" count_plural "cards" "from" "your" "hand"
 /* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:Any}, count:AsManyAsCan($count_plural)}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Library{position:Bottom, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}] */
 clause_hand_on_bottom_any_order ::= "put" count_plural "cards" "from" "your" "hand" "on" "the" "bottom" "of" "your" "library" "in" "any" "order"
-/* @sem CostPart::PlayerAction{player:AbilityController, body:Program{instructions:$clause_hand_on_top}} */
-cost_hand_on_top ::= clause_hand_on_top
 /* Any number of cards from your hand: you choose them, then they enter together. */
 /* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:$card_filter}, count:AnyNumber, constraints:[]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}] */
@@ -1258,8 +1256,6 @@ clause_owner_library_depth_choice ::= library_choice_owner_object "puts" affecte
 /* @sem Operation::Move{objects:Zone{scope:Players{zone:Hand, players:$players_singular}, kind:Card, filter:Any}, destination:Library{position:$hand_library_placement, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]} */
 player_hand_to_library ::= players_singular hand_library_placement
 
-/* @sem Operation::Move{objects:Zone{scope:Players{zone:Hand, players:@subject}, kind:Card, filter:Any}, destination:Library{position:$hand_library_placement, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]} */
-hand_to_library_third ::= hand_library_placement
 /* @sem LibraryPosition::Bottom */
 hand_library_bottom ::= "puts" "the" "cards" "in" "their" "hand" "on" "the" "bottom" "of" "their" "library" "in" "any" "order"
 /* @sem LibraryPosition::Shuffled */
@@ -2560,8 +2556,6 @@ reveal_until_prior_prefix ::= reveal_until_prior_library "until" "they" "reveal"
 
 /* @sem PlayerRef::ControllerOf(Result{result:@prior, phase:Before, index:0}) */
 reveal_until_prior_library ::= "its" "controller" "reveals" "cards" "from" "the" "top" "of" "their" "library"
-
-reveal_until_your_prefix ::= reveal_until_your_library | reveal_until_it_library
 
 /* @sem () */
 reveal_until_your_library ::= "reveal" "cards" "from" "the" "top" "of" "your" "library" "until" "you" "reveal"
@@ -9435,10 +9429,6 @@ search_choice_filtered_or_named ::= "a" filter_phrase "card" "or" "a" "card" "na
 /* Both the selected card and remainder come from the marked library observation. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:AllOf([$a_card, Shares{property:CreatureTypes, with:$object_ref}])}, count:UpTo(Constant(1)), constraints:[CanMoveTo{destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:$library_order}}] */
 look_shared_entry_remainder ::= "you" "may" "put" a_card "that" "shares" "a" "creature" "type" "with" object_ref "from" "among" "them" "onto" "the" "battlefield" "," "then" "you" "put" "the" "rest" "of" "those" "cards" "on" "the" "bottom" "of" "your" "library" library_order
-
-/* A conditional replacement changes the search limit while retaining the complete split-destination episode. Both written filters and the replaced limit must agree. */
-/* @sem Vec<Instruction>::@unlabelled_instructions($conditional_search_split_paragraph) */
-conditional_search_split ::= conditional_search_split_paragraph
 
 /* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[If{condition:$split_search_condition, then:Program{instructions:[Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[_{filter:@agree($card_filter, $card_filter_2), count:UpTo($number_2)}]}}, Effect{result:@next, operation:Reveal{objects:Selected(@prior)}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Selected(@back(3)), count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:$search_option_entry}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:Selected(@back(5)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[_{filter:@agree($card_filter, $card_filter_2), count:UpTo(@agree($number, $split_search_replaced_count))}]}}, Effect{result:@next, operation:Reveal{objects:Selected(@prior)}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Selected(@back(3)), count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:$search_option_entry}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:Selected(@back(5)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}}]}}, $spell_paragraph_break) */
 conditional_search_split_paragraph ::= "search" "your" "library" "for" "up" "to" number card_filter "cards" "," "reveal" "those" "cards" "," "and" "put" "one" search_option_entry "and" "the" "rest" "into" "your" "hand" "." "then" "shuffle" "." spell_paragraph_break "if" split_search_condition "," "search" "your" "library" "for" "up" "to" number card_filter "cards" "instead" "of" split_search_replaced_count "."

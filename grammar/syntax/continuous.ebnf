@@ -6041,22 +6041,6 @@ top_creature_graveyard_battlefield ::= "return" "the" "top" "creature" "card" "o
 /* @sem Instruction::[Effect{result:@mark, operation:$top_creature_graveyard_battlefield}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:$static_changes, duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}] */
 clause_top_creature_grant_exile ::= top_creature_graveyard_battlefield "." "that" "creature" static_changes duration "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step"
 
-/* Land type choice shares the change operand, including additive and set forms. */
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:BasicLandType, terms:_{count:Exactly(Constant(1))}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[$chosen_land_type_change], duration:$duration, evaluation:Snapshot}}] */
-chosen_land_type_prefix ::= duration "," affected "becomes" "the" "basic" "land" "type" "of" "your" "choice" chosen_land_type_change
-
-/* @sem Change::ChosenType{kind:LandType, mode:Add} */
-chosen_land_type_change ::= "in" "addition" "to" "its" "other" "types"
-
-/* A player and an object use different continuous-effect recipient kinds. */
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players($player_rule_you), changes:[PlayerRule(GrantKeyword(Protection(Objects(_{kind:Any, filter:Chosen(Color)}))))], duration:$duration, evaluation:LiveObjects}}] */
-chosen_color_player_protection ::= player_rule_you "gain" "protection" "from" "the" "color" "of" "your" "choice" duration
-
-/* The pronoun is bound to the sole target, so the choice exclusion and the
-   affected set cannot name different objects on the inverse path. */
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{except:[Object($target_object)], random:true, count:Exactly(Constant(1))}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members(ObjectSet::One($target_object))), changes:[$random_color_protection_change], duration:$duration, evaluation:Snapshot}}] */
-random_color_protection_target ::= duration "," target_object "gains" random_color_protection_change
-
 /* @sem Change::GrantKeyword(Protection(Objects(_{kind:Any, filter:Chosen(Color)}))) */
 random_color_protection_change ::= "protection" "from" "a" "color" "chosen" "at" "random" "from" "colors" "it" "doesn't" "have" "protection" "from"
 

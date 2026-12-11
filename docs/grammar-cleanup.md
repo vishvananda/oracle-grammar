@@ -49,6 +49,15 @@ that span multiple faces and include a required singleton. For example,
 Sovereign Okinec Ahau and Giant Oyster use a creature filter with the same
 production as the one used by Ram Through and other excess-damage cards.
 
+The first retirement pass removed 25 unobserved declarations from nine
+syntax modules. In the loaded grammar graph, each declaration had either
+no caller or only callers in that same batch. The batch also had no references
+in tracked code, fixtures or style tables. This leaves reachable wording
+variants available for separate evaluation and preserves all source outcomes
+on the audited snapshot byte for byte. All 34,933 readings still reproduce
+their exact Oracle wording with a key or trail, and every empty-key print
+matches its baseline.
+
 ## Earlier incidence census
 
 The first exact-duplicate cleanup shares 797 closed leaf declarations in 455

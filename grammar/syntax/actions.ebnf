@@ -240,10 +240,6 @@ attach_loop_matching ::= "for" "each" filter_phrase
 
 attach_loop_actor ::= player_rule_you | player_one
 
-/* Old instruction-level declarations share the same operation and result. */
-/* @sem Instruction::[Effect{result:@next, operation:$attach_each_host}] */
-clause_attach_each ::= attach_each_host
-
 /* @sem Operation::SetTapped{objects:$tap_object_set, tapped:true} */
 tap_objects ::= "tap" tap_object_set
 /* @sem Operation::SetTapped{objects:$object_set} */
@@ -4373,9 +4369,6 @@ perpetual_graveyard_unearth ::= graveyard_without_unearth_target "perpetually" p
 
 /* @sem Change::[GrantAbility(Mechanic{mechanic:Unearth, cost:_{parts:[ManaCostOf(Source)]}})] */
 perpetual_unearth_own_cost ::= "gains" "unearth" "." "the" "unearth" "cost" "is" "equal" "to" "its" "mana" "cost"
-
-/* @sem Operation::CreatePerpetualEffect{objects:One($graveyard_perpetual_target), changes:$perpetual_card_type_change} */
-perpetual_graveyard_card_type ::= graveyard_perpetual_target "perpetually" perpetual_card_type_change
 
 /* The permission refers to the same announced target. */
 /* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:One($graveyard_perpetual_target), changes:$perpetual_card_type_change}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($graveyard_perpetual_target), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}] */
@@ -10475,9 +10468,6 @@ timed_spell_population ::= other_controlled_spell_population | other_typed_contr
 /* @sem ObjectFilter::@and(ObjectFilter::Not(SameObject(Source)), $modifier_you_control) */
 other_controlled_spell_population ::= "other" "spells" modifier_you_control
 
-/* @sem $modifier_you_control */
-controlled_spell_population ::= "spells" modifier_you_control
-
 /* @sem ObjectFilter::@and(ObjectFilter::Not(SameObject(Source)), $spell_type_head, $modifier_you_control) */
 other_typed_controlled_spell_population ::= "other" spell_type_head "spells" modifier_you_control
 
@@ -13503,11 +13493,6 @@ instructions_optional_paid_self_exile_return_him ::= "you" "may" "exile" self_ex
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Result{result:@back(4), phase:After, index:0})})}]}}}] */
 entered_creature_timed_grant_sacrifice ::= "that" "creature" "gains" keyword_name duration "." "sacrifice" "it" "at" "the" "beginning" "of" "the" "next" "end" "step"
 
-/* A trailing conditional change applies to the controlled fighter before the fight.
-   Both announced targets and the condition remain independent operands. */
-/* @sem Vec<Instruction>::@unlabelled_instructions($controlled_fight_before_conditional_change_paragraph) */
-controlled_fight_before_conditional_change ::= controlled_fight_before_conditional_change_paragraph
-
 /* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[If{condition:$fight_before_condition, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0})), changes:$singular_pump, duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}, Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Fight{first:Target{slot:0, index:0}, second:$target_permanent}}}]}}, $spell_paragraph_break) */
 controlled_fight_before_conditional_change_paragraph ::= "target" "creature" "you" "control" "fights" target_permanent "." spell_paragraph_break "the" "creature" "you" "control" singular_pump duration "before" "it" "fights" "if" fight_before_condition
 
@@ -13838,10 +13823,6 @@ shared_it_becomes_vowel_type ::= "it" "becomes" "an" vowel_card_type "."
 /* @prefer always */
 /* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$graveyard_three_card_types}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Library{position:Top, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}]}}] */
 optional_graveyard_top ::= "you" "may" "put" "an" graveyard_three_card_types "card" "from" "your" "graveyard" "on" "top" "of" "your" "library"
-
-/* @prefer always */
-/* @sem Instruction::$optional_graveyard_top */
-then_optional_graveyard_top ::= "then" optional_graveyard_top
 
 /* @prefer always */
 /* @sem ObjectFilter::@or($spell_instant, @or($spell_sorcery, $card_word)) */
@@ -22291,10 +22272,6 @@ instructions_separate_nontoken_piles_destroy_tap ::= players_singular "separates
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([$filter_phrase, InSet(Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)})])}, count:AsManyAsCan($counter_amount)}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref_2)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
 instructions_return_filtered_linked_and_others ::= "return" counter_amount filter_phrase "card" "exiled" "with" object_ref "to" "the" "battlefield" "under" "your" "control" "." "return" "each" "other" "card" "exiled" "with" object_ref "to" "its" "owner's" "hand"
 
-/* Standalone named-card conjure onto battlefield tapped and attacking (scoped to program so multi-sentence delayed-return triggers like Kari Zev do not split). */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Named($referenced_card_name), count:$card_count, destination:Battlefield(BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]})}}]} */
-program_conjure_named_battlefield_tapped_attacking ::= "conjure" card_count "named" referenced_card_name "onto" "the" "battlefield" "tapped" "and" "attacking"
-
 /* Unrestricted number choice scoped with battlefield destruction and hand reveal-discard so choose_a_number (Greater(0)) cannot collide. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Number, terms:_{count:Exactly(Constant(1)), options:[]}}}, Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:ChosenNumber}}])}, regeneration:true}}, Effect{result:@next, operation:Reveal{objects:Zone{scope:Players{zone:Hand, players:One($player_ref)}, kind:Card, filter:Any}}}, Effect{result:@next, operation:DiscardObjects{objects:Zone{scope:Players{zone:Hand, players:One($player_ref)}, kind:Card, filter:AllOf([$adjective_nontype, Property{property:$stat_2, test:NumberTest::Compare{comparison:$stat_comparison_2, value:ChosenNumber}}])}}}] */
 instructions_choose_number_destroy_reveal_discard ::= "choose" "a" "number" "." "destroy" "all" filter_plural "with" stat stat_comparison "that" "number" "." "then" player_ref "reveals" "their" "hand" "and" "discards" "all" adjective_nontype "cards" "with" stat stat_comparison "the" "number"
@@ -22638,14 +22615,6 @@ paired_pump_chosen_hand ::= chosen_type_hand_cards
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, count:AnyNumber}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Selected(@prior)), changes:[Rule(RequireCombat{action:Block(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects}}]} */
 program_choose_blocking_population ::= "choose" "any" "number" "of" filter_plural "." "they" "block" this_duration "if" "able" "."
 
-/* A named choice can precede a separately ordered action sequence. */
-/* @prefer always */
-/* @sem Instruction::[Effect{result:@next, operation:$choose_a_card_name}, ...$own_top_exile_then_sequence] */
-named_choice_then_sequence ::= choose_a_card_name "." own_top_exile_then_sequence
-
-/* @sem Vec<Instruction>::@then_sequence([Instruction::Effect{result:@next, operation:$exile_top_cards_of_your_library}], $instructions) */
-own_top_exile_then_sequence ::= exile_top_cards_of_your_library "," "then" instructions
-
 /* Copy a counter-qualified owned exile population, preserving the counter kind. */
 /* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:AllOf([OwnedBy(One(AbilityController)), Counters{kind:$counter_kind, comparison:Greater, value:Constant(0)}])} */
 owned_exiled_card_with_counter ::= "each" "exiled" "card" "you" "own" "with" "a" counter_kind "counter" "on" "it"
@@ -22688,11 +22657,6 @@ instructions_optional_pay_copy_event_ability ::= "you" "may" "pay" cost "." "if"
 /* @prefer always */
 /* @sem Instruction::[...$clause_davriel_offer, ...$clause_davriel_condition] */
 instructions_davriel_offer_then_condition ::= clause_davriel_offer "," "then" clause_davriel_condition
-
-/* Both branches destroy the same population, and the final sentence qualifies
-   that destruction rather than the token creation. */
-/* @sem Vec<Instruction>::@unlabelled_instructions($instructions_destroy_replaced_by_destroy_tokens_paragraph) */
-instructions_destroy_replaced_by_destroy_tokens ::= instructions_destroy_replaced_by_destroy_tokens_paragraph
 
 /* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[If{condition:$condition_one, then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, @agree($filter_plural_2, $filter_plural_3))}, regeneration:false}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:$token_groups, entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, @agree($filter_plural_2, $filter_plural_3))}, regeneration:false}}]}}]}}, $spell_paragraph_break) */
 instructions_destroy_replaced_by_destroy_tokens_paragraph ::= "destroy" "all" filter_plural "." "they" "can't" "be" "regenerated" "." spell_paragraph_break "if" condition_one "," "instead" "destroy" "all" filter_plural "," "then" "create" token_groups "." filter_plural "destroyed" "this" "way" "can't" "be" "regenerated"
@@ -24702,9 +24666,6 @@ program_exile_batch_return_owner ::= "exile" exile_batch_population "." "return"
 exile_batch_return_tapped ::= "tapped" "under" "their" "owner's" "control"
 
 exile_batch_return_arrival ::= exile_batch_return_tapped | return_their_owner_control
-
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$program_exile_batch_return_owner} */
-triggered_exile_batch_return_owner ::= event_clause "," program_exile_batch_return_owner
 
 /* @sem Ability::Triggered{event:$event_holder_attacks_for_defender_choice, limits:TriggerLimits{}, announcement:@announcement, body:$program_exile_batch_return_owner} */
 /* @prefer always */
