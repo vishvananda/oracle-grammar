@@ -1,6 +1,7 @@
 //! A bounded print path for an ordinary trigger with separate guarded sentences.
 use super::{Engine, FaceMemo, Names, Renderer, Sym, canonical_abilities, tokens};
 use crate::model::value::Value;
+use crate::style::PrintRanking;
 
 /// The clauses in this form can each be rendered from one instruction. The
 /// trigger's first clause needs the postposed-condition production because a
@@ -53,12 +54,13 @@ impl Engine {
         &self,
         abilities: &Value,
         card: (&str, &[String]),
+        ranking: PrintRanking,
         memo: Option<&mut FaceMemo>,
     ) -> Option<String> {
         guarded_body(abilities)?;
         let wanted = canonical_abilities(abilities).ok()?;
         let (event, instructions) = guarded_body(&wanted)?;
-        let text = self.emit_guarded_trigger(card, event, instructions)?;
+        let text = self.emit_guarded_trigger(card, event, instructions, ranking)?;
         self.reads_as_memo(memo, card, &text, &wanted)
             .then_some(text)
     }
@@ -68,6 +70,7 @@ impl Engine {
         (name, types): (&str, &[String]),
         event: &Value,
         instructions: &[Value],
+        ranking: PrintRanking,
     ) -> Option<String> {
         let rule = |name| self.grammar.names.get(name).copied();
         let event_when = rule("event_when")?;
@@ -94,6 +97,7 @@ impl Engine {
         };
         let names = Names::for_card(name, types);
         let mut renderer = Renderer::new(&self.grammar, &self.style, 4, types.to_vec())
+            .with_ranking(ranking)
             .with_name(name)
             .with_self_name(names.printed(types));
         let header = renderer.render(event_when, event);

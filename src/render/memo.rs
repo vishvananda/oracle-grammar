@@ -5,8 +5,8 @@
 //! records the exact sorted set of rules consulted (with a 64-bit bloom prefilter),
 //! whether any consulted rule has a native literal/conjunction inverse, and the
 //! beam-cap range `[cap_min, cap_max]` over which its derivations are exact.
-//! A later print reuses an entry when its cap fits, its native mode fits, none of
-//! the consulted rules are keyed, and none are currently open on the recursion stack.
+//! A later print reuses an entry when it has the same ranking policy, its cap
+//! and native mode fit, and no consulted rule is keyed or open on the stack.
 use crate::derivation::Derivation;
 use crate::grammar::RuleId;
 use crate::heads::Values;
@@ -14,6 +14,8 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::rc::Rc;
 
 pub(crate) type Found = Rc<Vec<Derivation>>;
+/// Rule, value ID, context ID, and whether bundled default weights were used.
+pub(crate) type SharedKey = (RuleId, u32, usize, bool);
 
 /// Cap on tracked consulted rules per cached subtree; larger roots skip key-disjoint
 /// and nested-stack sharing while remaining shareable at the top level when unkeyed.
@@ -84,8 +86,7 @@ pub struct FaceMemo {
     pub(crate) best: Vec<u32>,
     pub(crate) dyn_words: Vec<String>,
     pub(crate) dyn_ids: HashMap<String, u32>,
-    /// Keyed by `(rule, value_id, context_id)`.
-    pub(crate) unkeyed: HashMap<(RuleId, u32, usize), SharedEntry>,
+    pub(crate) unkeyed: HashMap<SharedKey, SharedEntry>,
     pub(crate) parse: crate::parse::ParseMemo,
     pub(crate) card_name: Option<String>,
     pub(crate) self_name: u8,

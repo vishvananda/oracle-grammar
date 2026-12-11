@@ -1,8 +1,10 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardReading, Characteristics, Engine, dungeon};
+use super::{CardReading, Characteristics, Engine, dungeon, loyalty};
 use crate::engine::Enumerated;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
 use crate::model::value::Value;
+use crate::render::FaceMemo;
+use crate::style::PrintRanking;
 
 impl Engine {
     pub fn enumerate_card(
@@ -38,8 +40,7 @@ impl Engine {
             &self.card_surfaces(reading, context, !key.is_empty())?,
             name,
             &types,
-            cap,
-            key,
+            (cap, key, PrintRanking::Default),
         )
     }
 
@@ -61,7 +62,20 @@ impl Engine {
         let split_retry = key.is_empty() && can_split_reminded_spell(&wanted.abilities);
         let verify = |text: &str| self.reads_as_card(name, text, &wanted, context);
         if reading.notes.is_empty() {
-            let printed = self.print_keyed(name, &reading.abilities, &types, key)?;
+            let mut memo = FaceMemo::new();
+            let printed = self.print_keyed_ranked(
+                &mut memo,
+                name,
+                &reading.abilities,
+                &types,
+                (key, self.style.print_rankings(key)),
+            )?;
+            if loyalty::prefers_bare(&types, key)
+                && let Some(text) = printed.as_deref().and_then(loyalty::bare_headings)
+                && verify(&text)
+            {
+                return Ok(Some(text));
+            }
             if printed.is_some() || !split_retry {
                 return Ok(printed);
             }
@@ -85,13 +99,22 @@ impl Engine {
         mut verifies: impl FnMut(&str) -> bool,
     ) -> Result<Option<String>, String> {
         let root = self.card_root()?;
-        for cap in [8, 32, 128] {
-            let found = self.enumerated_surfaces(root, surfaces, name, types, cap, key)?;
-            if let Some(text) = found.texts.into_iter().find(|text| verifies(text)) {
-                return Ok(Some(text));
-            }
-            if !found.cut {
-                break;
+        let bare = loyalty::prefers_bare(types, key);
+        for &ranking in self.style.print_rankings(key) {
+            for cap in [8, 32, 128] {
+                let found =
+                    self.enumerated_surfaces(root, surfaces, name, types, (cap, key, ranking))?;
+                if let Some(text) = found
+                    .texts
+                    .into_iter()
+                    .flat_map(|text| loyalty::spellings(text, bare))
+                    .find(|text| verifies(text))
+                {
+                    return Ok(Some(text));
+                }
+                if !found.cut {
+                    break;
+                }
             }
         }
         Ok(None)

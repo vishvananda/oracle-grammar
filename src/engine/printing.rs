@@ -7,6 +7,7 @@ use crate::model::value::Value;
 use crate::model::{canonical, value::Input};
 use crate::render::{Blame, FaceMemo, Matcher, Renderer, Work};
 use crate::replay::Replay;
+use crate::style::PrintRanking;
 use crate::tokens::{self, Names};
 use std::rc::Rc;
 
@@ -243,7 +244,14 @@ impl Engine {
     ) -> Result<Vec<String>, String> {
         let semantic = abilities.semantic();
         let abilities = semantic.as_ref();
-        self.verified(name, abilities, types, (cap, cap), key, None)
+        self.verified(
+            name,
+            abilities,
+            types,
+            (cap, cap),
+            (key, &[PrintRanking::Base]),
+            None,
+        )
     }
 
     /// The text a card prints, which is the best one that reparses to the same IR. Nothing
@@ -269,13 +277,29 @@ impl Engine {
         key: &[String],
     ) -> Result<Option<String>, String> {
         let semantic = abilities.semantic();
-        let abilities = semantic.as_ref();
-        let mut texts = self.verified(name, abilities, types, (8, 1), key, Some(memo))?;
+        self.print_keyed_ranked(
+            memo,
+            name,
+            semantic.as_ref(),
+            types,
+            (key, &[PrintRanking::Base]),
+        )
+    }
+
+    pub(super) fn print_keyed_ranked(
+        &self,
+        memo: &mut FaceMemo,
+        name: &str,
+        abilities: &Value,
+        types: &[String],
+        settings: (&[String], &[PrintRanking]),
+    ) -> Result<Option<String>, String> {
+        let mut texts = self.verified(name, abilities, types, (8, 1), settings, Some(memo))?;
         // A schema's canonical operand order can change which equivalent
         // spellings crowd the beam. Keep the common search cheap, then use
         // the already bounded wider renderer only when no text verifies.
         if texts.is_empty() {
-            texts = self.verified(name, abilities, types, (32, 1), key, Some(memo))?;
+            texts = self.verified(name, abilities, types, (32, 1), settings, Some(memo))?;
         }
         Ok(texts.into_iter().next())
     }
@@ -311,7 +335,7 @@ impl Engine {
             abilities,
             types,
             (8, 1),
-            (key, &WIDTHS[..1]),
+            (key, &WIDTHS[..1], &[PrintRanking::Base]),
             Some(memo),
         )?;
         Ok(texts.into_iter().next())
@@ -324,14 +348,15 @@ impl Engine {
         abilities: &Value,
         types: &[String],
         limits: (usize, usize),
-        key: &[String],
+        (key, rankings): (&[String], &[PrintRanking]),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Vec<String>, String> {
         super::validate_abilities(abilities)?;
         if limits.1 == 1
             && key.is_empty()
+            && let Some(&ranking) = rankings.first()
             && let Some(text) =
-                self.print_guarded_trigger(abilities, (name, types), memo.as_deref_mut())
+                self.print_guarded_trigger(abilities, (name, types), ranking, memo.as_deref_mut())
         {
             return Ok(vec![text]);
         }
@@ -340,14 +365,19 @@ impl Engine {
             abilities,
             types,
             limits,
-            (key, &WIDTHS),
+            (key, &WIDTHS, rankings),
             memo.as_deref_mut(),
         )?;
         if !texts.is_empty() {
             return Ok(texts);
         }
-        let apart =
-            self.verified_apart(name, abilities, types, limits.0, key, memo.as_deref_mut())?;
+        let apart = self.verified_apart(
+            name,
+            abilities,
+            types,
+            (limits.0, key, rankings),
+            memo.as_deref_mut(),
+        )?;
         if let Some(text) = apart {
             return Ok(vec![text]);
         }
@@ -363,14 +393,14 @@ impl Engine {
             &canonical,
             types,
             limits,
-            (key, &WIDTHS),
+            (key, &WIDTHS, rankings),
             memo.as_deref_mut(),
         )?;
         if !texts.is_empty() {
             return Ok(texts);
         }
         Ok(self
-            .verified_apart(name, &canonical, types, limits.0, key, memo)?
+            .verified_apart(name, &canonical, types, (limits.0, key, rankings), memo)?
             .into_iter()
             .collect())
     }
@@ -382,7 +412,7 @@ impl Engine {
         abilities: &Value,
         types: &[String],
         (cap, most): (usize, usize),
-        (key, widths): (&[String], &[usize]),
+        (key, widths, rankings): (&[String], &[usize], &[PrintRanking]),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Vec<String>, String> {
         let wanted = canonical_abilities(abilities)?;
@@ -391,7 +421,10 @@ impl Engine {
         // wider beam prints most of the same texts, and a text that failed still fails.
         // Keep native inverse views in their own pass: extra guesses must not
         // consume the lexical pass's reparse allowance or hide a verified text.
-        for native in [true, false] {
+        for (ranking, native) in rankings
+            .iter()
+            .flat_map(|&ranking| [true, false].map(|native| (ranking, native)))
+        {
             let mut failed = rustc_hash::FxHashSet::default();
             let surfaces = if native {
                 Self::native_surfaces(abilities, written)?
@@ -403,7 +436,7 @@ impl Engine {
                     self.root,
                     &surfaces,
                     (name, types),
-                    (cap * width, key, native),
+                    (cap * width, key, native, ranking),
                     memo.as_deref_mut(),
                 )?;
                 let mut out = Vec::new();
@@ -449,8 +482,7 @@ impl Engine {
         name: &str,
         abilities: &Value,
         types: &[String],
-        cap: usize,
-        key: &[String],
+        (cap, key, rankings): (usize, &[String], &[PrintRanking]),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Option<String>, String> {
         let Some(items) = abilities.as_array().filter(|items| items.len() > 1) else {
@@ -468,7 +500,7 @@ impl Engine {
                     &stretch,
                     types,
                     (cap, 1),
-                    (key, &WIDTHS),
+                    (key, &WIDTHS, rankings),
                     memo.as_deref_mut(),
                 )?;
                 if let Some(text) = texts.into_iter().next() {
@@ -559,7 +591,7 @@ impl Engine {
             self.root,
             &surfaces,
             (name, types),
-            (cap, key, native),
+            (cap, key, native, PrintRanking::Base),
             memo,
         )
     }
@@ -570,10 +602,15 @@ impl Engine {
         surfaces: &[Value],
         name: &str,
         types: &[String],
-        cap: usize,
-        key: &[String],
+        (cap, key, ranking): (usize, &[String], PrintRanking),
     ) -> Result<Enumerated, String> {
-        self.enumerated_settings(root, surfaces, (name, types), (cap, key, true), None)
+        self.enumerated_settings(
+            root,
+            surfaces,
+            (name, types),
+            (cap, key, true, ranking),
+            None,
+        )
     }
 
     fn enumerated_settings(
@@ -581,10 +618,16 @@ impl Engine {
         root: u32,
         surfaces: &[Value],
         context: (&str, &[String]),
-        (cap, key, native): (usize, &[String], bool),
+        (cap, key, native, ranking): (usize, &[String], bool, PrintRanking),
         memo: Option<&mut FaceMemo>,
     ) -> Result<Enumerated, String> {
-        self.enumerated_impl::<false>(root, surfaces, context, (cap, key, native, None), memo)
+        self.enumerated_impl::<false>(
+            root,
+            surfaces,
+            context,
+            (cap, key, native, None, ranking),
+            memo,
+        )
     }
 
     pub(super) fn enumerate_bounded(
@@ -592,13 +635,13 @@ impl Engine {
         root: u32,
         surfaces: &[Value],
         context: (&str, &[String]),
-        (cap, key, native, work): (usize, &[String], bool, u64),
+        (cap, key, native, work, ranking): (usize, &[String], bool, u64, PrintRanking),
     ) -> Result<Enumerated, String> {
         self.enumerated_impl::<true>(
             root,
             surfaces,
             context,
-            (cap, key, native, Some(work)),
+            (cap, key, native, Some(work), ranking),
             None,
         )
     }
@@ -608,7 +651,13 @@ impl Engine {
         root: u32,
         surfaces: &[Value],
         (name, types): (&str, &[String]),
-        (cap, key, native, work_limit): (usize, &[String], bool, Option<u64>),
+        (cap, key, native, work_limit, ranking): (
+            usize,
+            &[String],
+            bool,
+            Option<u64>,
+            PrintRanking,
+        ),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Enumerated, String> {
         let names = Names::for_card(name, types);
@@ -619,6 +668,7 @@ impl Engine {
                 Some((*self.grammar.names.get(rule)?, index.parse().ok()?))
             })
             .collect();
+        let use_defaults = ranking.use_defaults(named.is_empty());
         let mut printed: Vec<(f32, Vec<tokens::Token>, Option<Rc<Node>>)> = Vec::new();
         let mut renderer = Renderer::<BOUNDED>::configured(
             &self.grammar,
@@ -628,6 +678,7 @@ impl Engine {
             work_limit,
         )
         .with_literal_inverses(native)
+        .with_ranking(ranking)
         .with_key(named)
         .with_name(name)
         .with_self_name(names.printed(types));
@@ -646,7 +697,7 @@ impl Engine {
                 let tokens = renderer.tokens_of(derivation);
                 let spelled = tokens::agree_articles(&tokens);
                 let weight = renderer.weight(derivation, &tokens);
-                let score = weight + self.style.score(&spelled, true);
+                let score = weight + self.style.score_for_print(&spelled, true, use_defaults);
                 printed.push((score, spelled, derivation.node.clone()));
             }
         }

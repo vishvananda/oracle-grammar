@@ -7,7 +7,7 @@ use crate::heads::{Reach, Values};
 use crate::model::value::Value;
 use crate::pattern::Bindings;
 use crate::rtoken::{CompiledStep, RToken};
-use crate::style::Model;
+use crate::style::{Model, PrintRanking};
 use crate::tokens::Token;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::hash::{Hash, Hasher};
@@ -92,6 +92,7 @@ pub struct Renderer<'a, const BOUNDED: bool = false> {
     pub(crate) work_exhausted: bool,
     grammar: &'a Grammar,
     style: &'a Model,
+    ranking: PrintRanking,
     /// Alternatives a card's key names. A rule it names takes no others.
     key: HashSet<(RuleId, usize)>,
     keyed_rules: HashSet<RuleId>,
@@ -121,7 +122,7 @@ pub struct Renderer<'a, const BOUNDED: bool = false> {
     consult_seen: Vec<u32>,
     consult_gen: u32,
     /// Shared unkeyed cache carried across prints of the same face.
-    shared: Option<HashMap<(RuleId, u32, usize), memo::SharedEntry>>,
+    shared: Option<HashMap<memo::SharedKey, memo::SharedEntry>>,
     nothing: Found,
     /// Set when a cap dropped a derivation, so a count is a lower bound.
     pub truncated: bool,
@@ -166,6 +167,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             work_exhausted: false,
             grammar,
             style,
+            ranking: PrintRanking::Base,
             key: HashSet::default(),
             keyed_rules: HashSet::default(),
             key_index: HashMap::default(),
@@ -227,6 +229,15 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
     pub(crate) fn with_literal_inverses(mut self, enabled: bool) -> Self {
         self.literal_inverses = enabled;
         self
+    }
+
+    pub(crate) fn with_ranking(mut self, ranking: PrintRanking) -> Self {
+        self.ranking = ranking;
+        self
+    }
+
+    fn use_default_weights(&self) -> bool {
+        self.ranking.use_defaults(self.key.is_empty())
     }
 
     /// Hold every rule the key names to the alternatives it names.
@@ -340,6 +351,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
                 &self.grammar.word_table,
                 &self.dyn_words,
                 false,
+                self.use_default_weights(),
             ) + self.weight_rtokens(&derivation, &self.tok_buf);
             let alternative = opens.partition_point(|open| *open <= at);
             scored.push((score, hash, alternative, derivation));
@@ -468,8 +480,14 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             self.record_consulted(consulted.as_deref());
             return Some(found);
         }
+        let (rule, value, context) = key;
         if let Some(shared) = &self.shared
-            && let Some(entry) = shared.get(&key)
+            && let Some(entry) = shared.get(&(
+                rule,
+                value,
+                context,
+                self.style.uses_default_weights(self.use_default_weights()),
+            ))
             && entry.fits_cap(self.cap)
             && entry.fits_native(self.literal_inverses)
             && entry.disjoint_from(self.key_bloom, &self.keyed_rules)
@@ -568,6 +586,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         (sub_trunc, my_cap_min, my_native_dep): (bool, usize, bool),
         (consulted, bloom): (Option<Rc<[RuleId]>>, u64),
     ) {
+        let default_weights = self.style.uses_default_weights(self.use_default_weights());
         let Some(shared) = &mut self.shared else {
             return;
         };
@@ -578,6 +597,8 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         if !unkeyed {
             return;
         }
+        let (rule, value, context) = key;
+        let key = (rule, value, context, default_weights);
         let native = my_native_dep.then_some(self.literal_inverses);
         let replace = match shared.get(&key) {
             None => true,

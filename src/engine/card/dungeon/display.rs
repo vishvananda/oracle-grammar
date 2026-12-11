@@ -11,6 +11,7 @@ use crate::engine::card::display_print::PrintBudget;
 use crate::engine::{CardInputContext, CardReading, Refusal};
 use crate::model::value::Value;
 use crate::parse::RuleSet;
+use crate::style::PrintRanking;
 use crate::tokens::{Names, tokenize_spanned};
 use std::ops::Range;
 
@@ -97,7 +98,7 @@ impl Engine {
                     root,
                     std::slice::from_ref(header),
                     ("", &[]),
-                    (budget.beam, &[], true, budget.render),
+                    (budget.beam, &[], true, budget.render, PrintRanking::Default),
                 )
                 .map_err(DisplayError::UnsupportedAttribution)?;
             budget.rendered(&printed)?;

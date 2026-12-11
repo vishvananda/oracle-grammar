@@ -1,5 +1,5 @@
 //! A bounded inverse uses the same forward attribution pass for verification.
-use super::{CardInputContext, CardReading, Engine, dungeon};
+use super::{CardInputContext, CardReading, Engine, dungeon, loyalty};
 use crate::display::{
     AstPath, DisplayError, DisplayPrintLimits, FaceTemplate, NodeTemplate, PathStep,
 };
@@ -167,14 +167,21 @@ impl Engine {
         let types = self
             .card_context(&context.characteristics)
             .map_err(DisplayError::LimitExceeded)?;
+        let bare = loyalty::prefers_bare(&types, key);
         let mut tried = rustc_hash::FxHashSet::default();
         let mut cut = false;
         let mut attribution_failure = None;
-        for &written in if key.is_empty() {
+        let written_forms = if key.is_empty() {
             &[false, true][..]
         } else {
             &[true][..]
-        } {
+        };
+        for (ranking, written) in self
+            .style
+            .print_rankings(key)
+            .iter()
+            .flat_map(|&ranking| written_forms.iter().map(move |&written| (ranking, written)))
+        {
             let surfaces = self
                 .card_surfaces_with_source(wanted, context, written)
                 .map_err(DisplayError::UnsupportedAttribution)?;
@@ -183,12 +190,16 @@ impl Engine {
                     root,
                     &surfaces,
                     (name, &types),
-                    (budget.beam, key, true, budget.render),
+                    (budget.beam, key, true, budget.render, ranking),
                 )
                 .map_err(DisplayError::UnsupportedAttribution)?;
             budget.rendered(&printed)?;
             cut |= printed.cut;
-            for text in printed.texts {
+            for text in printed
+                .texts
+                .into_iter()
+                .flat_map(|text| loyalty::spellings(text, bare))
+            {
                 if tried.contains(&text) {
                     continue;
                 }

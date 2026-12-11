@@ -2,6 +2,137 @@ use crate::style::Model;
 use crate::tokens::Token;
 
 #[test]
+fn planeswalker_defaults_use_bare_loyalty_headings_and_replay_bracketed_keys() {
+    use crate::display::DisplayPrintLimits;
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    use crate::model::mtg_types::CardType;
+
+    let engine = crate::test_support::engine();
+    let name = "Example";
+    let bare = "+2: Draw a card.\n−1: You gain 2 life.";
+    let bracketed = "[+2]: Draw a card.\n[−1]: You gain 2 life.";
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(CardType::Planeswalker);
+    let context = engine
+        .card_input_context(name, bare, &characteristics, PrintedPowerToughness::Absent)
+        .unwrap();
+    let parsed = engine.parse_card_with_source(name, bare, &context).unwrap();
+    let reading = &parsed.readings[0];
+
+    assert_eq!(
+        engine
+            .print_card_keyed_with_source(name, reading, &context, &[])
+            .unwrap()
+            .as_deref(),
+        Some(bare),
+    );
+    assert_eq!(
+        engine
+            .print_card_keyed(name, reading, &characteristics, &[])
+            .unwrap()
+            .as_deref(),
+        Some(bare),
+    );
+    let template = engine
+        .print_display(name, reading, &context, &[], DisplayPrintLimits::default())
+        .unwrap();
+    assert_eq!(template.text, bare);
+
+    let trail = engine
+        .card_key_of_with_source(name, reading, &context, bracketed, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail_with_source(name, reading, &context, &trail)
+            .unwrap()
+            .as_deref(),
+        Some(bracketed)
+    );
+}
+
+#[test]
+fn default_print_combines_effects_on_the_same_attachment() {
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    use crate::model::mtg_types::CardType;
+
+    let engine = crate::test_support::engine();
+    let name = "Sky Tether";
+    let oracle = "Enchant creature\nEnchanted creature has defender and loses flying.";
+    let split =
+        "Enchant creature\nEnchanted creature has defender.\nEnchanted creature loses flying.";
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(CardType::Enchantment);
+    let context = engine
+        .card_input_context(
+            name,
+            oracle,
+            &characteristics,
+            PrintedPowerToughness::Absent,
+        )
+        .unwrap();
+    let parsed = engine
+        .parse_card_with_source(name, oracle, &context)
+        .unwrap();
+    let reading = &parsed.readings[0];
+
+    assert_eq!(
+        engine
+            .print_card_keyed_with_source(name, reading, &context, &[])
+            .unwrap()
+            .as_deref(),
+        Some(oracle),
+    );
+    let key = engine
+        .card_key_of_with_source(name, reading, &context, split, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail_with_source(name, reading, &context, &key)
+            .unwrap()
+            .as_deref(),
+        Some(split),
+    );
+}
+
+#[test]
+fn default_print_verifies_a_kicked_modal_spell_with_a_quantity_clause() {
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    use crate::model::mtg_types::CardType;
+
+    let engine = crate::test_support::engine();
+    let name = "Inscription of Abundance";
+    let oracle = "Kicker {2}{G}\n\
+        Choose one. If this spell was kicked, choose any number instead.\n\
+        • Put two +1/+1 counters on target creature.\n\
+        • Target player gains X life, where X is the greatest power among creatures they control.\n\
+        • Target creature you control fights target creature you don't control.";
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(CardType::Instant);
+    let context = engine
+        .card_input_context(
+            name,
+            oracle,
+            &characteristics,
+            PrintedPowerToughness::Absent,
+        )
+        .unwrap();
+    let parsed = engine
+        .parse_card_with_source(name, oracle, &context)
+        .unwrap();
+    let reading = &parsed.readings[0];
+    let printed = engine
+        .print_card_keyed_with_source(name, reading, &context, &[])
+        .unwrap()
+        .unwrap();
+    let reparsed = engine
+        .parse_card_with_source(name, &printed, &context)
+        .unwrap();
+    assert!(reparsed.readings.contains(reading));
+}
+
+#[test]
 fn precomputed_print_weights_keep_backoff_and_learned_scores() {
     let mut model = Model::parse("$ $ x 2\n$ $ x 4\n$ $ y 6\nq x z 8\nq x x 2\n");
     let x = Token::Word("x".into());
@@ -19,6 +150,26 @@ fn precomputed_print_weights_keep_backoff_and_learned_scores() {
         (-14.0 + x_unigram + z_bigram).to_bits()
     );
 
-    model.learn("$ $ x 0.25\n");
-    assert_eq!(model.score(&[x], true).to_bits(), (start + 0.25).to_bits());
+    let tokens = [x];
+    let correction = "$ $ x 0.25\n! ! x 0.75\n";
+    model.learn_defaults(correction);
+    assert_eq!(
+        model.score(&tokens, true).to_bits(),
+        (start + 0.25).to_bits()
+    );
+    assert_eq!(
+        model.score_for_print(&tokens, true, false).to_bits(),
+        start.to_bits()
+    );
+    let backed_off = [Token::Mark('!'), Token::Mark('!'), tokens[0].clone()];
+    assert_eq!(
+        model.score(&backed_off, false).to_bits(),
+        (-28.0 + (x_unigram + 0.75)).to_bits()
+    );
+
+    model.learn(correction);
+    assert_eq!(
+        model.score_for_print(&tokens, true, false).to_bits(),
+        (start + 0.25).to_bits()
+    );
 }

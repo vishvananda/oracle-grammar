@@ -878,8 +878,22 @@ pub struct Model {
     three: HashMap<u64, f32>,
     pairs: HashMap<u64, f32>,
     last: Vec<f32>,
-    /// What printing Oracle's cards taught about each trigram, on top of its likelihood.
-    learned: HashMap<u64, f32>,
+    /// Base trigrams with the spelling corrections folded into their scores.
+    learned: Option<HashMap<u64, f32>>,
+    defaults_only: bool,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum PrintRanking {
+    #[default]
+    Default,
+    Base,
+}
+
+impl PrintRanking {
+    pub(crate) fn use_defaults(self, unkeyed: bool) -> bool {
+        self == Self::Default && unkeyed
+    }
 }
 
 impl Model {
@@ -942,7 +956,15 @@ impl Model {
 
     /// Replace what was learned with a table of `a b c weight` lines.
     pub fn learn(&mut self, table: &str) {
-        self.learned.clear();
+        self.load_weights(table, false);
+    }
+
+    pub(crate) fn learn_defaults(&mut self, table: &str) {
+        self.load_weights(table, true);
+    }
+
+    fn load_weights(&mut self, table: &str, defaults_only: bool) {
+        let mut learned = None;
         for line in table.lines() {
             let mut fields = line.split(' ');
             let (Some(a), Some(b), Some(c), Some(weight)) =
@@ -953,9 +975,14 @@ impl Model {
             let Ok(weight) = weight.parse::<f32>() else {
                 continue;
             };
-            let gram = pack_tri(self.id(a), self.id(b), self.id(c));
-            self.learned.insert(gram, weight);
+            let (a, b, c) = (self.id(a), self.id(b), self.id(c));
+            let base = self.step(&self.three, Some(a), Some(b), Some(c));
+            learned
+                .get_or_insert_with(|| self.three.clone())
+                .insert(pack_tri(a, b, c), base + weight);
         }
+        self.learned = learned;
+        self.defaults_only = defaults_only;
     }
 
     #[inline]
@@ -963,15 +990,25 @@ impl Model {
         self.ids.get(key).copied()
     }
 
-    #[inline]
-    fn correction(&self, a: Option<u32>, b: Option<u32>, c: Option<u32>) -> f32 {
-        if self.learned.is_empty() {
-            return 0.0;
+    fn print_weights(&self, unkeyed: bool) -> &HashMap<u64, f32> {
+        if unkeyed || !self.defaults_only {
+            self.learned.as_ref().unwrap_or(&self.three)
+        } else {
+            &self.three
         }
-        let (Some(a), Some(b), Some(c)) = (a, b, c) else {
-            return 0.0;
-        };
-        self.learned.get(&pack_tri(a, b, c)).copied().unwrap_or(0.0)
+    }
+
+    pub(crate) fn uses_default_weights(&self, unkeyed: bool) -> bool {
+        unkeyed && self.defaults_only && self.learned.is_some()
+    }
+
+    /// Retain the base beam as a retry when a better-ranked spelling cannot verify.
+    pub(crate) fn print_rankings(&self, key: &[String]) -> &'static [PrintRanking] {
+        if self.uses_default_weights(key.is_empty()) {
+            &[PrintRanking::Default, PrintRanking::Base]
+        } else {
+            &[PrintRanking::Default]
+        }
     }
 
     /// What [`key_of`] gives, looked up without building it.
@@ -993,12 +1030,18 @@ impl Model {
     }
 
     #[inline]
-    fn step(&self, a: Option<u32>, b: Option<u32>, c: Option<u32>) -> f32 {
+    fn step(
+        &self,
+        three: &HashMap<u64, f32>,
+        a: Option<u32>,
+        b: Option<u32>,
+        c: Option<u32>,
+    ) -> f32 {
         let Some(c) = c else {
             return UNSEEN;
         };
         if let (Some(a), Some(b)) = (a, b)
-            && let Some(weight) = self.three.get(&pack_tri(a, b, c))
+            && let Some(weight) = three.get(&pack_tri(a, b, c))
         {
             return *weight;
         }
@@ -1012,12 +1055,17 @@ impl Model {
 
     /// The log likelihood of a run of tokens, given the two before it when there are any.
     pub fn score(&self, tokens: &[Token], at_start: bool) -> f32 {
+        self.score_for_print(tokens, at_start, true)
+    }
+
+    pub(crate) fn score_for_print(&self, tokens: &[Token], at_start: bool, unkeyed: bool) -> f32 {
+        let three = self.print_weights(unkeyed);
         let start = at_start.then(|| self.ids.get(LINE).copied()).flatten();
         let (mut a, mut b) = (start, start);
         let mut total = 0.0;
         for token in tokens {
             let c = self.token_id(token);
-            total += self.step(a, b, c) + self.correction(a, b, c);
+            total += self.step(three, a, b, c);
             a = b;
             b = c;
         }
@@ -1031,7 +1079,9 @@ impl Model {
         table: &WordTable,
         dyn_words: &[String],
         at_start: bool,
+        unkeyed: bool,
     ) -> f32 {
+        let three = self.print_weights(unkeyed);
         let start = if at_start {
             if table.style_bound {
                 table.line_style_id
@@ -1045,7 +1095,7 @@ impl Model {
         let mut total = 0.0;
         for &token in tokens {
             let c = table.style_id(token, dyn_words, self);
-            total += self.step(a, b, c) + self.correction(a, b, c);
+            total += self.step(three, a, b, c);
             a = b;
             b = c;
         }

@@ -645,7 +645,7 @@ pub fn validate_abilities(value: &impl crate::model::value::Input) -> Result<(),
 
 fn print_style() -> Model {
     let mut style = Model::parse(PRINT_MODEL);
-    style.learn(PRINT_WEIGHTS);
+    style.learn_defaults(PRINT_WEIGHTS);
     style
 }
 

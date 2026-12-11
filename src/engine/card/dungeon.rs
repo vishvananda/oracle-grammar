@@ -4,6 +4,7 @@ use super::{CardReading, Characteristics, Engine, ParsedCard, Refusal};
 use crate::model::mtg_types::{CardType, SubType};
 use crate::model::value::{Value, node};
 use crate::parse::{Counters, Parser, RuleSet};
+use crate::style::PrintRanking;
 use crate::tokens::Names;
 use std::collections::HashSet;
 
@@ -219,8 +220,13 @@ impl Engine {
             .names
             .get(ENTRY_RULE)
             .ok_or("no dungeon entry rule")?;
-        let found =
-            self.enumerated_surfaces(root, std::slice::from_ref(ability), "", &[], 1, &[])?;
+        let found = self.enumerated_surfaces(
+            root,
+            std::slice::from_ref(ability),
+            "",
+            &[],
+            (1, &[], PrintRanking::Default),
+        )?;
         Ok(found.texts.into_iter().next())
     }
 

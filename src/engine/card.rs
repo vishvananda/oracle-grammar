@@ -15,6 +15,7 @@ mod display;
 mod display_print;
 mod dungeon;
 mod land_mana;
+mod loyalty;
 mod printed_stats;
 mod printing;
 mod source_printing;

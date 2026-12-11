@@ -1,8 +1,9 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardInputContext, CardNote, CardReading, Engine, LayoutReminder, dungeon};
+use super::{CardInputContext, CardNote, CardReading, Engine, LayoutReminder, dungeon, loyalty};
 use crate::engine::Enumerated;
 use crate::engine::ability_joins::has_joined_events;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
+use crate::style::PrintRanking;
 
 impl Engine {
     pub fn enumerate_card_with_source(
@@ -29,8 +30,7 @@ impl Engine {
             &self.card_surfaces_with_source(reading, context, !key.is_empty())?,
             name,
             &types,
-            cap,
-            key,
+            (cap, key, PrintRanking::Default),
         )
     }
 
@@ -49,6 +49,8 @@ impl Engine {
             return Err("card name byte limit".into());
         }
         let types = self.card_context(&context.characteristics)?;
+        let bare = loyalty::prefers_bare(&types, key);
+        let apart_printing = (8, key, self.style.print_rankings(key));
         let verify = |text: &str| self.reads_as_card_with_source(name, text, &wanted, context);
         let independent = wanted.notes.is_empty()
             && wanted
@@ -56,16 +58,15 @@ impl Engine {
                 .as_array()
                 .is_some_and(|items| (2..=8).contains(&items.len()));
         let tried_apart = independent
-            && key.is_empty()
-            && types.iter().any(|ty| ty == "Planeswalker")
+            && bare
             && wanted
                 .abilities
                 .as_array()
                 .is_some_and(|items| items.iter().all(|ability| ability["kind"] == "Activated"));
         if tried_apart
-            && let Some(text) =
-                self.verified_apart(name, &wanted.abilities, &types, 8, key, None)?
-            && verify(&text)
+            && let Some(text) = self
+                .verified_apart(name, &wanted.abilities, &types, apart_printing, None)?
+                .and_then(|text| loyalty::spellings(text, bare).find(|text| verify(text)))
         {
             return Ok(Some(text));
         }
@@ -87,7 +88,13 @@ impl Engine {
         {
             let layout = crate::model::value::to_value(LayoutReminder::OngoingScheme)
                 .map_err(|error| error.to_string())?;
-            let headers = self.enumerated_surfaces(root, &[layout], name, &types, 1, &[])?;
+            let headers = self.enumerated_surfaces(
+                root,
+                &[layout],
+                name,
+                &types,
+                (1, &[], PrintRanking::Default),
+            )?;
             let body = CardReading {
                 abilities: wanted.abilities.clone(),
                 notes: Vec::new(),
@@ -104,8 +111,11 @@ impl Engine {
         // Independently printable abilities can exhaust a shared candidate
         // beam. Recheck the combined text with the original source context.
         if independent && !tried_apart {
-            let text = self.verified_apart(name, &wanted.abilities, &types, 8, key, None)?;
-            return Ok(text.filter(|text| verify(text)));
+            let text =
+                self.verified_apart(name, &wanted.abilities, &types, apart_printing, None)?;
+            return Ok(
+                text.and_then(|text| loyalty::spellings(text, bare).find(|text| verify(text)))
+            );
         }
         Ok(None)
     }
