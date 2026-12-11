@@ -37,6 +37,7 @@ pub(crate) const F_SPELL: u64 = 1 << 31;
 pub(crate) const F_PERMANENT: u64 = 1 << 32;
 pub(crate) const F_COMBAT: u64 = 1 << 33;
 pub(crate) const F_SPELLS: u64 = 1 << 34;
+pub(crate) const F_UNEARTH: u64 = 1 << 35;
 
 pub(crate) const ALL_FLAGS: u64 = u64::MAX;
 
@@ -78,6 +79,7 @@ pub(crate) fn word_flags(word: &str) -> u64 {
         "permanent" => f |= F_PERMANENT,
         "attacking" | "blocking" => f |= F_COMBAT,
         "spell's" => f |= F_SPELLS,
+        "unearth" => f |= F_UNEARTH,
         _ => {}
     }
     f

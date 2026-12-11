@@ -18,8 +18,8 @@ use view::{
     ALL_FLAGS, BreachSink, CostSum, F_ACTIVATE, F_AND, F_ARTICLE, F_ATTACH, F_CAST, F_COMBAT,
     F_COUNTED_NOUN, F_DAMAGE, F_DRAW, F_EQUAL, F_GAINS, F_HAS_HAVE, F_JOIN_VERB, F_KICKED,
     F_LBRACE, F_LPAREN, F_MAY, F_OWNER, F_PERMANENT, F_PLAIN, F_QUOTE, F_SACRIFICE, F_SLASH,
-    F_SPELL, F_SPELLS, F_SPEND, F_SUBJECT_VERB, F_THIS, F_THOUGH, F_UNTIL, F_VERB_AGREE, F_WHERE,
-    F_WITH, RTokenSlice, TokenSlice, slice_flags,
+    F_SPELL, F_SPELLS, F_SPEND, F_SUBJECT_VERB, F_THIS, F_THOUGH, F_UNEARTH, F_UNTIL, F_VERB_AGREE,
+    F_WHERE, F_WITH, RTokenSlice, TokenSlice, slice_flags,
 };
 pub(crate) use view::{F_SELF_NAME, mark_flags, word_flags};
 
@@ -153,6 +153,12 @@ fn scan<T: TokenSlice + ?Sized, S: BreachSink>(
     }
     if flags & F_LPAREN != 0 {
         reminder_wording(tokens, found);
+        if flags & F_UNEARTH != 0
+            && context.iter().any(|kind| kind == "Artifact")
+            && !context.iter().any(|kind| kind == "Creature")
+        {
+            unearth_artifact_reminder(tokens, found);
+        }
     }
     if flags & F_KICKED != 0 {
         casting::wording(tokens, context, found);
@@ -181,6 +187,34 @@ fn scan<T: TokenSlice + ?Sized, S: BreachSink>(
     if flags & F_SPELLS != 0 {
         conditions::trigger_asks_its_cost(tokens, found);
         conditions::behold_names_its_kind(tokens, found);
+    }
+}
+
+/// Oracle omits the haste sentence in a noncreature artifact's own Unearth reminder.
+fn unearth_artifact_reminder<T: TokenSlice + ?Sized, S: BreachSink>(tokens: &T, found: &mut S) {
+    for at in 0..tokens.len() {
+        if (at != 0 && !tokens.is_newline(at - 1))
+            || !tokens.is_word(at, "unearth")
+            || !tokens.is_mark(at + 1, '{')
+        {
+            continue;
+        }
+        let end = (at + 1..tokens.len())
+            .find(|&i| tokens.is_newline(i))
+            .unwrap_or(tokens.len());
+        let Some(open) = (at + 1..end).find(|&i| tokens.is_mark(i, '(')) else {
+            continue;
+        };
+        for i in (open + 1..end).take_while(|&i| !tokens.is_mark(i, ')')) {
+            if tokens.is_word(i, "it")
+                && tokens.is_word(i + 1, "gains")
+                && tokens.is_word(i + 2, "haste")
+                && tokens.is_mark(i + 3, '.')
+            {
+                found.push("noncreature artifact Unearth reminder", BROKEN, i);
+                break;
+            }
+        }
     }
 }
 

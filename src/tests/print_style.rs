@@ -72,6 +72,40 @@ fn default_print_includes_one_colorless_mana_explanation() {
 }
 
 #[test]
+fn default_print_includes_haste_in_the_unearth_reminder() {
+    assert_exact_default(
+        "Combat Courier",
+        "{2}, Sacrifice this creature: Draw a card.\n\
+         Unearth {U} ({U}: Return this card from your graveyard to the battlefield. \
+         It gains haste. Exile it at the beginning of the next end step or if it would leave \
+         the battlefield. Unearth only as a sorcery.)",
+        crate::model::mtg_types::CardType::Creature,
+    );
+}
+
+#[test]
+fn default_print_omits_the_haste_sentence_for_noncreature_artifacts() {
+    assert_exact_default(
+        "Mask of the Jadecrafter",
+        "Unearth {2}{G} ({2}{G}: Return this card from your graveyard to the battlefield. \
+         Exile it at the beginning of the next end step or if it would leave the battlefield. \
+         Unearth only as a sorcery.)",
+        crate::model::mtg_types::CardType::Artifact,
+    );
+}
+
+#[test]
+fn default_print_includes_the_full_improvise_reminder() {
+    assert_exact_default(
+        "Metallic Rebuke",
+        "Improvise (Your artifacts can help cast this spell. Each artifact you tap after \
+         you're done activating mana abilities pays for {1}.)\n\
+         Counter target spell unless its controller pays {3}.",
+        crate::model::mtg_types::CardType::Instant,
+    );
+}
+
+#[test]
 fn planeswalker_defaults_use_bare_loyalty_headings_and_replay_bracketed_keys() {
     use crate::display::DisplayPrintLimits;
     use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
