@@ -1,6 +1,76 @@
 use crate::style::Model;
 use crate::tokens::Token;
 
+fn assert_exact_default(name: &str, oracle: &str, card_type: crate::model::mtg_types::CardType) {
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+
+    let engine = crate::test_support::engine();
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(card_type);
+    let context = engine
+        .card_input_context(
+            name,
+            oracle,
+            &characteristics,
+            PrintedPowerToughness::Absent,
+        )
+        .unwrap();
+    let parsed = engine
+        .parse_card_with_source(name, oracle, &context)
+        .unwrap();
+    let [reading] = parsed.readings.as_slice() else {
+        panic!("expected one reading for {name}");
+    };
+    assert_eq!(
+        engine
+            .print_card_keyed_with_source(name, reading, &context, &[])
+            .unwrap()
+            .as_deref(),
+        Some(oracle),
+        "{name}"
+    );
+}
+
+#[test]
+fn default_print_prefers_the_crew_payment_reminder() {
+    assert_exact_default(
+        "Skybox Ferry",
+        "Flying\n\
+         Crew 2 (Tap any number of creatures you control with total power 2 or more: \
+         This Vehicle becomes an artifact creature until end of turn.)\n\
+         Cycling {2} ({2}, Discard this card: Draw a card.)",
+        crate::model::mtg_types::CardType::Artifact,
+    );
+}
+
+#[test]
+fn default_print_shares_the_verb_for_controlled_entry_triggers() {
+    assert_exact_default(
+        "Murasa Pyromancer",
+        "Whenever this creature or another Ally you control enters, you may have this creature \
+         deal damage to target creature equal to the number of Allies you control.",
+        crate::model::mtg_types::CardType::Creature,
+    );
+}
+
+#[test]
+fn default_print_uses_the_full_name_in_commander_eligibility() {
+    assert_exact_default(
+        "Freyalise, Llanowar's Fury",
+        "Freyalise, Llanowar's Fury can be your commander.",
+        crate::model::mtg_types::CardType::Planeswalker,
+    );
+}
+
+#[test]
+fn default_print_includes_one_colorless_mana_explanation() {
+    assert_exact_default(
+        "Hedron Crawler",
+        "{T}: Add {C}. ({C} represents colorless mana.)",
+        crate::model::mtg_types::CardType::Creature,
+    );
+}
+
 #[test]
 fn planeswalker_defaults_use_bare_loyalty_headings_and_replay_bracketed_keys() {
     use crate::display::DisplayPrintLimits;
