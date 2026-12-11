@@ -9,6 +9,8 @@ use crate::tokens::Names;
 use std::collections::HashSet;
 
 mod display;
+#[cfg(feature = "cli")]
+mod rule_usage;
 const MAX_ROOMS: usize = 32;
 const MAX_ROOM_NAME: usize = 256;
 const PATH: &str = " (Leads to: ";

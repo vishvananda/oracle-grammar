@@ -8,6 +8,8 @@ use std::path::Path;
 mod display;
 #[path = "native_export/quality.rs"]
 mod quality;
+#[path = "native_export/rule_usage.rs"]
+mod rule_usage;
 #[path = "native_export/sidecar.rs"]
 mod sidecar;
 
@@ -29,21 +31,23 @@ fn load(options: &[OsString]) -> Result<Engine, String> {
 
 fn usage() -> &'static str {
     if cfg!(feature = "compiled-grammar") {
-        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]\n       native-export <print-quality|display-templates> <outcomes.jsonl> <sidecar.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]"
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]\n       native-export <print-quality|display-templates|rule-usage> <outcomes.jsonl> <sidecar.jsonl> [--compiled-table <file> | --custom-vocabulary <file>]"
     } else {
-        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--custom-vocabulary <file>]\n       native-export <print-quality|display-templates> <outcomes.jsonl> <sidecar.jsonl> [--custom-vocabulary <file>]"
+        "usage: native-export <scryfall-oracle.json> <outcomes.jsonl> [--custom-vocabulary <file>]\n       native-export <print-quality|display-templates|rule-usage> <outcomes.jsonl> <sidecar.jsonl> [--custom-vocabulary <file>]"
     }
 }
 
 fn run() -> Result<(), String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [command, input, output, options @ ..] = args.as_slice()
-        && (command == "print-quality" || command == "display-templates")
+        && (command == "print-quality" || command == "display-templates" || command == "rule-usage")
     {
         let engine = load(options)?;
         let mut output = output_file(output)?;
         if command == "print-quality" {
             quality::write(&engine, Path::new(input), &mut output)?;
+        } else if command == "rule-usage" {
+            rule_usage::write(&engine, Path::new(input), &mut output)?;
         } else {
             display::write(&engine, Path::new(input), &mut output)?;
         }

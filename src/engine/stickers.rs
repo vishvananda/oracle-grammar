@@ -7,6 +7,57 @@ const MAX_TICKETS: u32 = 64;
 const MAX_TEXT_BYTES: usize = 65_536;
 
 impl Engine {
+    /// Map the phrase rules behind the rules-bearing rows of a sticker sheet.
+    #[cfg(feature = "cli")]
+    pub fn sticker_rule_usage(
+        &self,
+        name: &str,
+        text: &str,
+        expected: &[crate::model::value::Value],
+    ) -> Result<super::rule_usage::RuleUsage<'_>, Refusal> {
+        use super::rule_usage::{Usage, match_readings};
+        use crate::tokens::Names;
+        let parsed = self
+            .parse_sticker_sheet(name, text)?
+            .iter()
+            .map(crate::model::value::to_value)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|why| Refusal::Binding(why.to_string()))?;
+        match_readings(&parsed, expected)?;
+        let mut usage = Usage::default();
+        for line in text.split('\n') {
+            let (_, body) = line.split_once(" — ").ok_or_else(|| {
+                Refusal::Lexical("sticker row has no ticket cost delimiter".into())
+            })?;
+            if sticker_stats(body).is_some() {
+                continue;
+            }
+            let expected = self.parse("", body)?.readings;
+            let tokens = self
+                .tokenize_oracle(body, &Names::of(""))
+                .map_err(Refusal::Lexical)?;
+            let (found, part, _, _) = self.trace_rule_usage(
+                self.root,
+                &tokens,
+                &Default::default(),
+                self.limits.steps,
+                |value, _| {
+                    if super::card::station::requires_context(value) {
+                        return Err(Refusal::Binding(
+                            "sticker trace requires Station context".into(),
+                        ));
+                    }
+                    super::diagnostics::bind(value, "", false)
+                        .map(|reading| vec![reading])
+                        .map_err(|(_, why)| Refusal::Binding(why))
+                },
+            )?;
+            match_readings(&found, &expected)?;
+            usage.include(part);
+        }
+        Ok(usage.names(&self.grammar))
+    }
+
     /// Parse the source name stickers and all rules-bearing lines.
     pub fn parse_sticker_sheet(
         &self,
@@ -70,9 +121,7 @@ impl Engine {
     }
 
     fn read_sticker(&self, tickets: u32, text: &str) -> Result<Vec<ir::Sticker>, Refusal> {
-        if let Some((power, toughness)) = text.split_once('/')
-            && let (Ok(power), Ok(toughness)) = (power.parse(), toughness.parse())
-        {
+        if let Some((power, toughness)) = sticker_stats(text) {
             return Ok(vec![ir::Sticker::PowerToughness {
                 tickets,
                 power,
@@ -241,6 +290,11 @@ impl Engine {
             .into_iter()
             .find(|text| verifies(text)))
     }
+}
+
+fn sticker_stats(text: &str) -> Option<(i32, i32)> {
+    let (power, toughness) = text.split_once('/')?;
+    Some((power.parse().ok()?, toughness.parse().ok()?))
 }
 
 fn sheet_parts(card: &ir::UnifiedCard) -> Result<(String, &[ir::Sticker]), String> {

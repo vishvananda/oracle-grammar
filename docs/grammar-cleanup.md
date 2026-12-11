@@ -1,5 +1,56 @@
 # Grammar cleanup and rule incidence
 
+## Current source-rule map
+
+Run the incidence audit against native outcomes from the same grammar and an
+explicit, pinned Oracle snapshot. The output directory must be new.
+
+```sh
+cargo build --locked --release --features cli --bin native-export
+target/release/native-export rule-usage .cache/outcomes.jsonl .cache/rule-usage.jsonl
+python3 tools/rule_incidence.py .cache/outcomes.jsonl .cache/rule-usage.jsonl .cache/rule-incidence
+```
+
+`rule-to-faces.jsonl` includes every loaded phrase rule. Its `observed` and
+`required` arrays refer to `faces.jsonl` by row ID, which keeps names, provider
+IDs and face indexes available even when names collide. `singletons.tsv`
+names the face that requires each singleton and reports how many faces use
+the rule. `unobserved.tsv` lists rules with no accepted source derivation.
+`summary.json` pins the native outcomes digest and grammar fingerprint and
+lists every unmapped face. Source locations refer to the current checkout.
+
+The audit follows whole-input derivations that survive binding and checks
+that all source readings, including notes, agree with the native outcomes.
+A rule is observed if any accepted derivation uses it. A rule is required
+if some reading of that face has no derivation that avoids it. At each
+choice it intersects what its alternatives require, and it unions the
+requirements of the components that must occur together. Anonymous groups
+count against their declaring rule. Dungeon rooms and rules-bearing sticker
+rows contribute to their enclosing records.
+
+Review unmapped faces before acting on zero counts. Lexical declarations,
+other parser entry points, generated text and custom inputs need separate
+validation. Alternate derivations can keep a rule off the required list
+even when they share dependencies with other removal candidates. Validate
+the entire proposed removal batch with the source outcomes, keyed and
+default print audits, and affected family checks.
+
+The first full source-rule map covered 34,896 faces and 34,993 phrase rules,
+with zero unresolved faces. It found 3,562 unobserved rules, 19,524 rules
+observed on exactly one face, and 18,359 rules required by exactly one face.
+The required singletons were spread across 8,442 faces. The
+`indefinite_population_changes` report named Chance for Glory and Wargling
+as its only source dependencies, matching the independent removal audit.
+Disabling the 3,562 unobserved rules together preserved the full reading sets
+of all 34,848 card faces supported by the disable-rules entry point. The 48
+sticker sheets were traced through their sheet parser. Comparing compiled
+alternatives, semantics, types and preferences found 125 identical groups
+that span multiple faces and include a required singleton. For example,
+Sovereign Okinec Ahau and Giant Oyster use a creature filter with the same
+production as the one used by Ram Through and other excess-damage cards.
+
+## Earlier incidence census
+
 The first exact-duplicate cleanup shares 797 closed leaf declarations in 455
 groups across 28 syntax modules. A group must have identical EBNF tokens and
 all semantic and preference annotations. Quoted content is preserved. Callers'

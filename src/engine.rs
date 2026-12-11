@@ -25,6 +25,8 @@ mod ability_joins;
 mod presentation;
 mod print_audit;
 mod printing;
+#[cfg(feature = "cli")]
+pub mod rule_usage;
 pub(crate) mod spell_paragraphs;
 mod stickers;
 mod vocabulary_hint;

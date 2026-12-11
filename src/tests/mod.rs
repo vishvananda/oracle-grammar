@@ -935,6 +935,8 @@ mod raw_reminders;
 mod reference_prints;
 mod reported_corrections;
 mod reported_issue_contracts;
+#[cfg(feature = "cli")]
+mod rule_usage;
 mod spell_x;
 
 mod admission_mechanics;

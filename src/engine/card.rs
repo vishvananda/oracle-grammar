@@ -18,6 +18,8 @@ mod land_mana;
 mod loyalty;
 mod printed_stats;
 mod printing;
+#[cfg(feature = "cli")]
+mod rule_usage;
 mod source_printing;
 pub(crate) mod station;
 mod surface;
