@@ -1,5 +1,9 @@
 # Grammar cleanup and rule incidence
 
+The [December optimization analysis](grammar-optimization-20261212.md)
+uses the first retirement pass as its baseline. It measures which declarations
+can share structure and which operations dominate parsing and printing.
+
 ## Current source-rule map
 
 Run the incidence audit against native outcomes from the same grammar and an
