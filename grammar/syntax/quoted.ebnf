@@ -732,10 +732,8 @@ goaded_grant_quoted ::= "it's" "goaded" "for" "the" "rest" "of" "the" "game" "an
 clause_operation_you_create_quoted ::= operation "and" "you" "create" token_groups_quoted
 
 /* The recipient creates the emblem; the quoted ability has its own holder. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateEmblem{actor:One($emblem_target_player), abilities:[$token_quoted_sentence]}}] */
-clause_target_emblem_quoted ::= emblem_target_player "gets" "an" "emblem" "with" token_quoted_sentence
-
-emblem_target_player ::= target_opponent | target_player
+/* @sem Instruction::[Effect{result:@next, operation:CreateEmblem{actor:One($target_opponent_or_player), abilities:[$token_quoted_sentence]}}] */
+clause_target_emblem_quoted ::= target_opponent_or_player "gets" "an" "emblem" "with" token_quoted_sentence
 
 /* The recipient owns the emblem and therefore controls its quoted ability. */
 /* @sem Instruction::[Effect{result:@next, operation:CreateEmblem{actor:One($target_opponent), abilities:[$token_quoted_sentence]}}] */
@@ -808,14 +806,11 @@ closed_grant_mechanic_comma_and ::= grant_native_mechanic "," "and" closed_grant
 program_sentence_chaos ::= temporary_chaos_action "."
 
 /* The conditional tests the immediately preceding discard's actual before receipt. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$loot_draw_count}}, Effect{result:@mark, operation:Discard{players:One(AbilityController), amount:$loot_discard_count, random:false}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:$card_filter}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}]} */
-program_draw_discard_filtered_followup ::= "draw" loot_draw_count "," "then" "discard" loot_discard_count "." "if" "you" "discarded" "an" card_filter "card" "this" "way" "," program "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$loot_card_count}}, Effect{result:@mark, operation:Discard{players:One(AbilityController), amount:$loot_card_count_2, random:false}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:$card_filter}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}]} */
+program_draw_discard_filtered_followup ::= "draw" loot_card_count "," "then" "discard" loot_card_count "." "if" "you" "discarded" "an" card_filter "card" "this" "way" "," program "."
 
 /* @sem $card_count */
-loot_draw_count ::= card_count
-
-/* @sem $card_count */
-loot_discard_count ::= card_count
+loot_card_count ::= card_count
 
 /* The quoted ability belongs to the targeted creature, and the second effect
    refers to the same target as the immediately preceding change. */
@@ -912,8 +907,8 @@ return_named_timed_grant ::= "return" personal_graveyard_named_target_population
 /* @prefer always */
 token_named_following_quoted ::= token_amount named_following_token_recipe named_following_token_abilities
 
-/* @sem TokenRecipe::Defined{name:Explicit($created_name_cloud_sprite), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[$token_stat, $token_stat_2]} */
-named_following_token_recipe ::= token_stat "/" token_stat token_colors token_subtypes token_types "token" "named" created_name_cloud_sprite
+/* @sem TokenRecipe::Defined{name:Explicit($created_name_cloud_sprite), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[$signed_number, $signed_number_2]} */
+named_following_token_recipe ::= signed_number "/" signed_number token_colors token_subtypes token_types "token" "named" created_name_cloud_sprite
 
 /* A token's quoted static ability refers to the token as its own holder. */
 /* @sem Ability::[$keyword_ability, @holder(Ability::Static{kind:Ordinary, affected:Objects(One(Source)), changes:$static_changes})] */
@@ -945,10 +940,8 @@ program_sentence_leading_quoted_grant ::= leading_quoted_ability_grant
 instructions_shared_hand_cost_grant ::= hand_cards_sharing_card_type "perpetually" "gain" quoted_cost_reduction
 
 /* Each recipient creates an emblem whose quoted ability has its own holder. */
-/* @sem Instruction::[ForEachPlayer{players:$emblem_recipients, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(Bound(0)), abilities:[$token_quoted_sentence]}}]}}] */
-clause_each_player_emblem_quoted ::= emblem_recipients "gets" "an" "emblem" "with" token_quoted_sentence
-
-emblem_recipients ::= players_each_opponent | players_each | players_each_other | players_each_other_opponent
+/* @sem Instruction::[ForEachPlayer{players:$each_player_group, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(Bound(0)), abilities:[$token_quoted_sentence]}}]}}] */
+clause_each_player_emblem_quoted ::= each_player_group "gets" "an" "emblem" "with" token_quoted_sentence
 
 /* The closing quotation ends the conditional sentence. */
 /* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:$named_legendary_animation_static}]}, otherwise:Program{}}] */
@@ -1210,7 +1203,6 @@ instructions_zabu_landfall ::= "create" token_zabu_landfall
 /* The grant belongs to the arrived card; only other observed cards go below. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:RevealUntil{library:AbilityController, filter:@and($subtype_negated, ObjectFilter::CardType(Creature)), count:Constant(1)}}, Effect{result:@mark, operation:Move{objects:Matching{objects:Observed(@prior), filter:@and($subtype_negated, ObjectFilter::CardType(Creature))}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Result{result:@marked, phase:After, index:0}), changes:[GrantAbility(@holder($mechanic_cost_keyword))]}}, Effect{result:@next, operation:ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Difference{objects:Observed(@back(4)), excluding:Union([Transition{result:@marked, phase:Before}])}, zone:Library}, end:Bottom, order:Random}}]} */
 program_reveal_until_hand_perpetual_bottom ::= "reveal" "cards" "from" "the" "top" "of" "your" "library" "until" "you" "reveal" "a" subtype_negated "creature" "card" "." "put" "that" "card" "into" "your" "hand" "." "it" "perpetually" "gains" mechanic_cost_keyword "." "put" "the" "rest" "on" "the" "bottom" "of" "your" "library" "in" "a" "random" "order" "."
-
 
 /* The player who tapped the permanent receives the produced mana type. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:AddMana{players:One(EventSubject), mana:$mana_same_type_produced}}]} */

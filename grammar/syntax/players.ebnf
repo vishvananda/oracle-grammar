@@ -290,8 +290,8 @@ prohibited_spell_filter ::= modifier_chosen_color | prohibited_mana_value_singul
 /* @sem ObjectFilter::Property{property:ManaValue, test:$prohibited_mana_test} */
 prohibited_mana_value_singular ::= "with" "mana" "value" prohibited_mana_test
 
-/* @sem ObjectFilter::Property{property:ManaValue, test:$prohibited_parity} */
-prohibited_mana_value_plural ::= "with" prohibited_parity "mana" "values"
+/* @sem ObjectFilter::Property{property:ManaValue, test:$number_parity} */
+prohibited_mana_value_plural ::= "with" number_parity "mana" "values"
 
 prohibited_mana_test ::= prohibited_at_most | prohibited_turns_begun
 
@@ -301,10 +301,8 @@ prohibited_at_most ::= value "or" "less"
 /* @sem NumberTest::Compare{comparison:Greater, value:PlayerNumber{player:Affected, number:TurnsBegun}} */
 prohibited_turns_begun ::= "greater" "than" "the" "number" "of" "turns" "they" "have" "begun"
 
-prohibited_parity ::= number_even | number_odd
-
-/* @sem PlayerAction::BlockWith(@and($filter_plural, ObjectFilter::Property{property:ManaValue, test:$prohibited_parity})) */
-player_prohibit_block_qualified ::= "block" "with" filter_plural "with" prohibited_parity "mana" "values"
+/* @sem PlayerAction::BlockWith(@and($filter_plural, ObjectFilter::Property{property:ManaValue, test:$number_parity})) */
+player_prohibit_block_qualified ::= "block" "with" filter_plural "with" number_parity "mana" "values"
 
 /* The searcher and the player receiving the permission are independent.
    Keep each pronoun attached to the clause that establishes its antecedent. */
@@ -345,13 +343,11 @@ life_difference_current ::= life_difference_current_player "life" "total"
 
 life_difference_current_player ::= zone_your | life_difference_active
 
-life_difference_starting_player ::= zone_your | life_difference_active
-
 /* @sem PlayerRef::Active */
 life_difference_active ::= "the" "active" "player's"
 
-/* @sem Expr::StartingLife($life_difference_starting_player) */
-life_difference_starting ::= life_difference_starting_player "starting" "life" "total"
+/* @sem Expr::StartingLife($life_difference_current_player) */
+life_difference_starting ::= life_difference_current_player "starting" "life" "total"
 
 /* The history condition is evaluated separately for each bound player. */
 /* @sem PlayerSet::Matching{binding:0, condition:$bound_player_attack_history} */
@@ -369,10 +365,8 @@ player_prohibit_activate_nonmana ::= "activate" "abilities" "that" "aren't" "man
 
 /* The candidate pool and the comparison population are independent. The
    choice is one of the candidates tied at the stated life extreme. */
-/* @sem PlayerSet::One(OneOf(Intersection([$choice_life_candidates, Matching{binding:0, condition:Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:Equal, value:AmongPlayers{players:$choice_life_population, number:Life, aggregation:$extreme_aggregation}}}}]))) */
-players_chosen_extreme_life ::= "choose" choice_life_candidates "with" "the" extreme_aggregation "life" "total" "among" choice_life_population "." "that" "player"
-
-choice_life_candidates ::= fewer_an_opponent | event_a_player
+/* @sem PlayerSet::One(OneOf(Intersection([$replacement_event_player, Matching{binding:0, condition:Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:Equal, value:AmongPlayers{players:$choice_life_population, number:Life, aggregation:$extreme_aggregation}}}}]))) */
+players_chosen_extreme_life ::= "choose" replacement_event_player "with" "the" extreme_aggregation "life" "total" "among" choice_life_population "." "that" "player"
 
 choice_life_population ::= choice_life_your_opponents | choice_life_all_players
 
@@ -580,10 +574,8 @@ passive_prohibition_filter ::= modifier_chosen_name | prohibited_printed_name
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players($only_player_exclusions), changes:[PlayerRule(Prohibit($player_prohibited_action_2)), PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects} */
 continuous_only_player_actions ::= duration "," only_player_exclusions "can" player_prohibited_action "and" player_prohibited_action
 
-/* @sem PlayerSet::Intersection([OthersThan($only_first_player), OthersThan(Chosen)]) */
-only_player_exclusions ::= "only" only_first_player "and" "the" "chosen" "player"
-
-only_first_player ::= condition_you | active_player_ref
+/* @sem PlayerSet::Intersection([OthersThan($shared_payment_first_player), OthersThan(Chosen)]) */
+only_player_exclusions ::= "only" shared_payment_first_player "and" "the" "chosen" "player"
 
 /* @sem PlayerAction::AttackInto($recipients) */
 player_prohibit_attack_recipient ::= "attack" recipients
@@ -623,25 +615,19 @@ announced_fixed_count ::= exiled_threshold_words | number
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$distinct_opponent_prohibitions}} */
 triggered_distinct_opponent_prohibitions ::= event_clause "," distinct_opponent_prohibitions "." "you" "can't" "choose" "any" "player" "as" "a" "target" "more" "than" "once" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController)}))), changes:[PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0)]}))), changes:[PlayerRule(Prohibit($distinct_opponent_action_second))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0), DifferentFromTarget(1)]}))), changes:[PlayerRule(Prohibit($distinct_opponent_action_third))], duration:$duration, evaluation:LiveObjects}}] */
-distinct_opponent_prohibitions ::= duration "," "up" "to" "one" "target" "opponent" "can't" player_prohibited_action "," "up" "to" "one" "target" "opponent" "can't" distinct_opponent_action_second "," "and" "up" "to" "one" "target" "opponent" "can't" distinct_opponent_action_third
-
-/* @sem $player_prohibited_action */
-distinct_opponent_action_second ::= player_prohibited_action
-
-/* @sem $player_prohibited_action */
-distinct_opponent_action_third ::= player_prohibited_action
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController)}))), changes:[PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0)]}))), changes:[PlayerRule(Prohibit($prohibited_player_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0), DifferentFromTarget(1)]}))), changes:[PlayerRule(Prohibit($prohibited_player_action_2))], duration:$duration, evaluation:LiveObjects}}] */
+distinct_opponent_prohibitions ::= duration "," "up" "to" "one" "target" "opponent" "can't" player_prohibited_action "," "up" "to" "one" "target" "opponent" "can't" prohibited_player_action "," "and" "up" "to" "one" "target" "opponent" "can't" prohibited_player_action
 
 /* @sem PlayerSet::OpponentsOf(AbilityController) */
 willing_opponents ::= "any" "opponent"
 
 players_with_controlled_permanent ::= players_with_controlled_permanent_a | players_with_controlled_permanent_an
 
-/* @sem PlayerSet::Intersection([$players_unqualified_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
-players_with_controlled_permanent_a ::= players_unqualified_singular "who" "controls" "a" filter_phrase
+/* @sem PlayerSet::Intersection([$players_unqualified, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
+players_with_controlled_permanent_a ::= players_unqualified "who" "controls" "a" filter_phrase
 
-/* @sem PlayerSet::Intersection([$players_unqualified_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
-players_with_controlled_permanent_an ::= players_unqualified_singular "who" "controls" "an" filter_phrase
+/* @sem PlayerSet::Intersection([$players_unqualified, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
+players_with_controlled_permanent_an ::= players_unqualified "who" "controls" "an" filter_phrase
 
 /* Three separately announced optional opponents must be pairwise distinct.
    The final sentence constrains all three targets, not a fourth action. */
@@ -655,11 +641,11 @@ triggered_three_distinct_opponent_prohibitions ::= event_clause "," three_distin
 randomly_selected_target_player ::= "select" "target" "player" "at" "random"
 
 /* Repeated controller restrictions with the same turn window share one effect. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(Prohibit($player_prohibited_action)), PlayerRule(Prohibit($repeated_controller_action))], duration:EndOfTurn, evaluation:LiveObjects} */
-continuous_repeated_controller_prohibitions ::= "you" "can't" player_prohibited_action "this" "turn" "," "you" "can't" repeated_controller_action "this" "turn"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(Prohibit($player_prohibited_action)), PlayerRule(Prohibit($prohibited_player_action))], duration:EndOfTurn, evaluation:LiveObjects} */
+continuous_repeated_controller_prohibitions ::= "you" "can't" player_prohibited_action "this" "turn" "," "you" "can't" prohibited_player_action "this" "turn"
 
 /* @sem $player_prohibited_action */
-repeated_controller_action ::= player_prohibited_action
+prohibited_player_action ::= player_prohibited_action
 
 /* @sem Ability::Static{kind:Ordinary, affected:Players($player_rule_subject), changes:$player_prohibitions} */
 player_prohibition_ability ::= player_rule_subject "can't" player_prohibitions

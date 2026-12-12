@@ -458,17 +458,15 @@ saga_mana_cost_choice ::= saga_cost_card "card" "with" "mana" "cost" saga_generi
 saga_generic_cost ::= "{" NUMBER "}"
 
 /* Separate article shapes preserve grammatical printing for the current filter. */
-saga_cost_card ::= saga_cost_an_card | saga_cost_a_card
+saga_cost_card ::= an_artifact_or_enchantment | saga_cost_a_card
 
-/* @sem $saga_an_noun */
-saga_cost_an_card ::= "an" saga_an_noun
+/* @sem $artifact_or_enchantment_noun */
+an_artifact_or_enchantment ::= "an" artifact_or_enchantment_noun
 
-saga_an_noun ::= noun_artifact | noun_enchantment
+artifact_or_enchantment_noun ::= noun_artifact | noun_enchantment
 
-/* @sem $saga_a_noun */
-saga_cost_a_card ::= "a" saga_a_noun
-
-saga_a_noun ::= noun_creature | noun_land | noun_planeswalker | noun_battle
+/* @sem $consonant_permanent_type */
+saga_cost_a_card ::= "a" consonant_permanent_type
 
 /* @prefer always */
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_target_mill_exile_graveyard}), @scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_target_mill_exile_graveyard})] */
@@ -595,8 +593,8 @@ chapter_gain_opponent_permanent_untap ::= "gain" "control" "of" "target" "perman
 
 /* Eight takes the article an; the remaining token operands stay compositional. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:@token_abilities(TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[Expr::Constant(8), $token_stat]}), $token_ability_description)}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]} */
-chapter_create_eight_token ::= "create" "an" "8" "/" token_stat token_colors token_subtypes token_types "token" token_ability_description
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:@token_abilities(TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[Expr::Constant(8), $signed_number]}), $token_ability_description)}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]} */
+chapter_create_eight_token ::= "create" "an" "8" "/" signed_number token_colors token_subtypes token_types "token" token_ability_description
 
 /* Flavor headings are scoped to the associated action shape. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$fight_action}]} */
@@ -668,16 +666,16 @@ chapters_ring_tempts_three_pref ::= chapters_ring_tempts_three
 chapters_ring_tempts_three ::= "i" "—" "the" "Ring" "tempts" "you" "," "then" "each" "player" "mills" ring_bearer_mill_amount "." NEWLINE chapter_2 NEWLINE "III" "—" clause_each_player_graveyard_life "."
 
 /* The condition and both destinations refer to the same linked exiled card. */
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$linked_moved_card_filter}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
-chapter_linked_card_conditional_put_a ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "a" linked_moved_card_filter "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$linked_moved_card_filter}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
-chapter_linked_card_conditional_put_an ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "an" linked_moved_card_filter "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
+chapter_linked_card_conditional_put_a ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "a" filter_or_nontype_adjective "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
+chapter_linked_card_conditional_put_an ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "an" filter_or_nontype_adjective "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
 chapter_linked_card_conditional_put ::= chapter_linked_card_conditional_put_a | chapter_linked_card_conditional_put_an
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$linked_moved_card_filter}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
-chapter_turn_linked_each_life_a ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "a" linked_moved_card_filter "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$linked_moved_card_filter}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
-chapter_turn_linked_each_life_an ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "an" linked_moved_card_filter "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
+chapter_turn_linked_each_life_a ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "a" filter_or_nontype_adjective "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
+chapter_turn_linked_each_life_an ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "an" filter_or_nontype_adjective "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
 chapter_turn_linked_each_life ::= chapter_turn_linked_each_life_a | chapter_turn_linked_each_life_an
 
 /* Pair the linked face-down search, face-up turn (KeywordEach), and conditional entry chapters

@@ -7,8 +7,9 @@ problems. All 675 members of the duplicate groups together accounted for
 0.62% of completed parser evaluations and 0.19% of expanded printer
 nodes in the instrumented sample.
 
-These are experiments on isolated builds. The production grammar and runtime
-are unchanged.
+These experiments used isolated builds of the original grammar. The
+[implementation results](grammar-cleanup.md#shared-declarations-and-search-pruning)
+cover the subsequent runtime changes and combined duplicate removal.
 
 ## Recommended order
 

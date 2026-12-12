@@ -7,13 +7,12 @@ clause_word_vote ::= "starting" "with" "you" "," "each" "player" "votes" "for" v
 /* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Colors($vote_color_options)}}]}}] */
 clause_color_vote ::= "starting" "with" "you" "," "each" "player" "votes" "for" vote_color_options
 
-/* @sem ManaColor::[$vote_color, ...$vote_color_options_tail] */
-vote_color_options ::= vote_color "," vote_color_options_tail
+/* @sem ManaColor::[$mana_color_word, ...$vote_color_options_tail] */
+vote_color_options ::= mana_color_word "," vote_color_options_tail
 
 vote_color_options_tail ::= vote_color_options_last_pair | vote_color_options
-/* @sem ManaColor::[$vote_color, $vote_color_2] */
-vote_color_options_last_pair ::= vote_color "," "or" vote_color
-vote_color ::= dc_white | dc_blue | dc_black | dc_red | dc_green
+/* @sem ManaColor::[$mana_color_word, $mana_color_word_2] */
+vote_color_options_last_pair ::= mana_color_word "," "or" mana_color_word
 
 /* @prefer always */
 /* @sem Expr::Votes(Word($vote_word)) */
@@ -97,10 +96,9 @@ vote_wild ::= "wild"
 
 /* The ballot and its outcome are scoped together: the unqualified winning
    cards refer to this graveyard vote, not an arbitrary preceding vote. */
-/* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:GraveyardCards(AllOf([AnyOf([$vote_vowel_card_type, $vote_card_type, $vote_card_type_2]), InZone(Players{zone:Graveyard, players:One(AbilityController)})])), secret:false}}]}}, Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:State(MostVotes)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
-instructions_graveyard_vote_return ::= "starting" "with" "you" "," "each" "player" "votes" "for" "an" vote_vowel_card_type "," vote_card_type "," "or" vote_card_type "card" "in" "your" "graveyard" "." "return" "each" "card" "with" "the" "most" "votes" "or" "tied" "for" "most" "votes" "to" "your" "hand"
+/* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:GraveyardCards(AllOf([AnyOf([$artifact_or_enchantment_noun, $vote_card_type, $vote_card_type_2]), InZone(Players{zone:Graveyard, players:One(AbilityController)})])), secret:false}}]}}, Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:State(MostVotes)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
+instructions_graveyard_vote_return ::= "starting" "with" "you" "," "each" "player" "votes" "for" "an" artifact_or_enchantment_noun "," vote_card_type "," "or" vote_card_type "card" "in" "your" "graveyard" "." "return" "each" "card" "with" "the" "most" "votes" "or" "tied" "for" "most" "votes" "to" "your" "hand"
 
-vote_vowel_card_type ::= noun_artifact | noun_enchantment
 vote_card_type ::= noun_artifact | noun_creature | noun_enchantment | noun_land | noun_planeswalker | noun_battle
 
 /* The controller investigates once for each vote for the named option. */
@@ -131,9 +129,9 @@ vote_exile_source ::= "exile" SELF_NAME
 secret_required_object_vote ::= players_singular "secretly" "votes" "for" "a" filter_phrase "," "then" "those" "votes" "are" "revealed"
 
 /* This bounded ballot guarantees every object receiving a vote is a creature. */
-/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $vote_creature_control)}), secret:true}}]}}, Effect{result:@next, operation:RevealChoices{kind:Object}}] */
-secret_controlled_creature_vote ::= players_singular "secretly" "votes" "for" "a" "creature" vote_creature_control "," "then" "those" "votes" "are" "revealed"
-vote_creature_control ::= modifier_you_control | modifier_not_controlled
+/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $you_control_or_do_not_control)}), secret:true}}]}}, Effect{result:@next, operation:RevealChoices{kind:Object}}] */
+secret_controlled_creature_vote ::= players_singular "secretly" "votes" "for" "a" "creature" you_control_or_do_not_control "," "then" "those" "votes" "are" "revealed"
+you_control_or_do_not_control ::= modifier_you_control | modifier_not_controlled
 
 /* The consumer is used only after the creature ballot above, which proves the
    printed creature restriction for both operations on the voted population. */
@@ -274,8 +272,8 @@ vote_copy_outcome ::= "if" condition_most_votes_or_tied "," "copy" "the" "spell"
 /* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$public_creature_vote_filter})}}]}}] */
 public_creature_ballot ::= "starting" "with" "you" "," "each" "player" "votes" "for" "a" public_creature_vote_filter
 
-/* @sem @and(ObjectFilter::CardType(Creature), $vote_creature_control) */
-public_creature_vote_filter ::= "creature" vote_creature_control
+/* @sem @and(ObjectFilter::CardType(Creature), $you_control_or_do_not_control) */
+public_creature_vote_filter ::= "creature" you_control_or_do_not_control
 
 /* Only the adjacent creature ballot proves the winner's creature type. */
 /* @sem Instruction::[...$public_creature_ballot, Effect{result:@next, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$modifier_vote_winner}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */

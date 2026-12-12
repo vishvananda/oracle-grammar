@@ -225,18 +225,17 @@ bolster_note_amount ::= "choose" "a" "creature" "with" "the" "least" "toughness"
 
 /* @sem Operand::List([Text(AmassZombies), Number($amass_zombies_note_amount)]) */
 amass_zombies_measured_explanation ::= amass_zombies_note_amount
-/* @sem Operand::List([Text(AmassZombies), Number(@agree($amass_note_heading_amount, $amass_zombies_note_amount))]) */
-amass_zombies_definition_explanation ::= "to" "amass" "Zombies" amass_note_heading_amount "," amass_zombies_note_amount
+/* @sem Operand::List([Text(AmassZombies), Number(@agree($signed_number, $amass_zombies_note_amount))]) */
+amass_zombies_definition_explanation ::= "to" "amass" "Zombies" signed_number "," amass_zombies_note_amount
 /* @sem $measured_plus_one_counters */
 amass_zombies_note_amount ::= "put" measured_plus_one_counters "on" "an" "Army" "you" "control" "." "it's" "also" "a" "Zombie" "." "if" "you" "don't" "control" "an" "Army" "," "create" "a" "0" "/" "0" "black" "Zombie" "Army" "creature" "token" "first" "."
 
 /* @sem Operand::List([Text(AmassOrcs), Number($amass_orcs_note_amount)]) */
 amass_orcs_measured_explanation ::= amass_orcs_note_amount
-/* @sem Operand::List([Text(AmassOrcs), Number(@agree($amass_note_heading_amount, $amass_orcs_note_amount))]) */
-amass_orcs_definition_explanation ::= "to" "amass" "Orcs" amass_note_heading_amount "," amass_orcs_note_amount
+/* @sem Operand::List([Text(AmassOrcs), Number(@agree($signed_number, $amass_orcs_note_amount))]) */
+amass_orcs_definition_explanation ::= "to" "amass" "Orcs" signed_number "," amass_orcs_note_amount
 /* @sem $measured_plus_one_counters */
 amass_orcs_note_amount ::= "put" measured_plus_one_counters "on" "an" "Army" "you" "control" "." "it's" "also" "an" "Orc" "." "if" "you" "don't" "control" "an" "Army" "," "create" "a" "0" "/" "0" "black" "Orc" "Army" "creature" "token" "first" "."
-amass_note_heading_amount ::= number_digits | number_x
 
 /* @sem Operand::List([Text(Expend), Number(Constant(4))]) */
 expend_four_measured_explanation ::= "you" "expend" "4" "as" "you" "spend" "your" "fourth" "total" "mana" "to" "cast" "spells" "during" "a" "turn" "."
@@ -469,7 +468,7 @@ detain_explanation ::= detain_singular_subject detain_singular_restriction
 detain_permanent_explanation ::= detain_permanent_subject detain_singular_restriction
 
 /* @sem String::'DetainGroupUntilNextTurn' */
-detain_group_explanation ::= reminder_until_your_next_turn detain_group_subject detain_common_restriction "their" detain_ability_restriction
+detain_group_explanation ::= reminder_until_your_next_turn those_creatures_or_permanents detain_common_restriction "their" detain_ability_restriction
 
 /* @sem () */
 detain_singular_subject ::= reminder_until_your_next_turn "that" "creature"
@@ -481,7 +480,7 @@ detain_permanent_subject ::= reminder_until_your_next_turn "that" "permanent"
 detain_singular_restriction ::= detain_common_restriction "its" detain_ability_restriction
 
 /* @sem () */
-detain_group_subject ::= "those" detain_group_noun
+those_creatures_or_permanents ::= "those" detain_group_noun
 
 /* @sem () */
 detain_group_noun ::= "creatures" | "permanents"
@@ -1639,7 +1638,6 @@ scry_generic_x_explanation ::= "to" "scry" "X" "," "look" "at" "the" "top" "X" "
 /* @sem String::'Scry' */
 scry_generic_player_x_explanation ::= "to" "scry" "X" "," "a" "player" "looks" "at" "the" "top" "X" "cards" "of" "their" "library" "," "then" "puts" "any" "number" "of" "them" "on" "the" "bottom" "and" "the" "rest" "on" "top" "in" "any" "order" "."
 
-
 /* @sem String::'PayCostsAndTiming' */
 normal_timing_and_costs_explanation ::= "do" "this" "only" "any" "time" "you" "could" "cast" "that" "creature" "spell" "." "you" "still" "pay" "the" "spell's" "costs" "."
 /* @prefer always */
@@ -1649,7 +1647,6 @@ outlaw_and_other_creatures_explanation ::= outlaw_type_words "everyone" "else" "
 goaded_creature_next_turn ::= "a" "goaded" "creature" "attacks" "each" "combat" "if" "able" "and" "attacks" "a" "player" "other" "than" "you" "if" "able" "," "until" "your" "next" "turn" "."
 /* @sem String::'PermanentSpellCopyRule' */
 copies_of_permanent_spells_rules ::= "copies" "of" "permanent" "spells" "become" "tokens" "."
-
 
 /* The exploring subject is the creature that entered. */
 /* @sem Ability::Triggered{event:$event_self_enters, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$self_entry_explore}, Effect{result:@next, operation:$self_entry_explore}]}} */
@@ -2035,7 +2032,6 @@ all_colors_protection_keeps_aura ::= "has" "protection" "from" protectable_each_
 /* The copied abilities' self references use the receiving creature. */
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GainAbilitiesOf{objects:One($kicker_pump_creature), kinds:List([Term{family:CheckHasable, form:ActivatedAbility}])}], duration:$duration, evaluation:Snapshot}}] */
 target_creature_copied_abilities_reminded ::= self_creature "gains" "all" "activated" "abilities" "of" kicker_pump_creature duration "." "(" copied_creature_name_words ")"
-
 
 /* @sem () */
 copied_creature_name_words ::= "if" "any" "of" "the" "abilities" "use" "that" "creature's" copied_ability_holder_name
@@ -2488,8 +2484,6 @@ line_face_clue_type_reminded ::= enchanted_other_ref change_colorless_artifact_w
 /* @sem Vec<Ability>::@contextual_reminder($line_attached_restrictions, $replaced_creature_types_explanation) */
 line_attached_creature_type_loss_reminded ::= line_attached_restrictions "(" replaced_creature_types_explanation ")"
 
-
-
 /* The creatures retain their creature type line while gaining Land and Forest. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController)), Not(Token)])}), changes:[Subtypes(Add([Forest])), AddCardType(Land)]}}] */
 line_forest_creatures_reminded ::= "nontoken" "creatures" "you" "control" "are" "Forest" "lands" "in" "addition" "to" "their" "other" "types" "." "(" "they're" "still" "affected" "by" "summoning" "sickness" "." ")"
@@ -2573,7 +2567,6 @@ line_lands_mountain_reminded ::= "as" "long" "as" static_state_condition "," aff
 /* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition_event_subject_not_a_filter, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$returned_spirit_detective_reminded}} */
 return_as_spirit_detective_reminded ::= event_clause "," "if" condition_event_subject_not_a_filter "," returned_spirit_detective_reminded
 
-
 /* @sem Operand::List([Text(Toxic), Number(Constant(1))]) */
 toxic_equipped_one_explanation ::= "players" "dealt" "combat" "damage" "by" "equipped" "creature" "also" "get" "a" "poison" "counter" "."
 /* @sem Operand::List([Text(Toxic), Number($number_words)]) */
@@ -2614,7 +2607,6 @@ line_counter_grant_last_reminded ::= event_clause "," clause_target_counter_last
 line_variant_phyrexian_toxic_reminded ::= activated_ability "(" toxic_recipient_one_explanation phyrexian_note_sentence ")"
 /* @sem ManaSymbol::@agree($mana_phyrexian, $phyrexian_explanation) */
 phyrexian_note_sentence ::= mana_phyrexian "can" "be" phyrexian_explanation "."
-
 
 /* Excluding the graveyard as the source zone does not exclude the triggering cards. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_cards_leave_your_graveyard, limits:TriggerLimits{}, announcement:@announcement, body:$program_sentence}}] */
@@ -2674,7 +2666,6 @@ line_colored_reduction_spill_reminded ::= cast_spells_filter "you" "cast" "cost"
 /* The blockers, targets, and sources of damage repeat one protected-from group. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects($affected), changes:[GrantKeyword(Protection(Protection::Objects{kind:Any, filter:@agree($filter_plural, $filter_plural_2)}))]}}] */
 line_protection_group_reminded ::= affected "have" "protection" "from" filter_plural "." "(" "they" "can't" "be" "blocked" "," "targeted" "," "or" "dealt" "damage" "by" filter_plural "." ")"
-
 
 /* @sem String::'Freerunning' */
 freerunning_granted_context_explanation ::= "you" "may" "cast" "a" "spell" "for" "its" "freerunning" "cost" "if" "you" "dealt" "combat" "damage" "to" "a" "player" "this" "turn" "with" "an" "Assassin" "or" "commander" "."
@@ -2736,7 +2727,6 @@ spell_overload_replace_all_reminded ::= spell_overload_choose_copy "(" "you" "ma
 /* @sem Ability::[WithPresentation{reminder:true, ability:Activated{origin:Ordinary, cost:$activation_cost, limits:ActivationLimits{}, announcement:@announcement, body:$program_sentence_graveyard_mechanic_grant}}] */
 line_temporary_graveyard_escape_reminded ::= activation_cost ":" program_sentence_graveyard_mechanic_grant "(" escape_paid_graveyard_explanation ")"
 
-
 /* @sem String::'Demonstrate' */
 demonstrate_first_spell_explanation ::= demonstrate_first_cast_words "a" "copy" "of" "a" "permanent" "spell" "becomes" "a" "token" "."
 /* @sem String::'Demonstrate' */
@@ -2794,7 +2784,6 @@ line_static_modular_one_reminded ::= other_nontoken_controlled_union "have" "mod
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:$spell_mana_grant_subject, abilities:List([Term{family:SpellEffect, form:Ripple, operands:[Number(Expr::@agree($number_digits, $number_words))]}])})]}}] */
 line_static_ripple_reminded ::= spell_mana_grant_subject "have" "ripple" number_digits "." "(" "whenever" "you" "cast" "a" "spell" "," "you" "may" "reveal" "the" "top" number_words "cards" "of" "your" "library" "." "you" "may" "cast" "spells" "with" "the" "same" "name" "as" "that" "spell" "from" "among" "the" "revealed" "cards" "without" "paying" "their" "mana" "costs" "." "put" "the" "rest" "on" "the" "bottom" "of" "your" "library" "." ")"
 
-
 /* Each caster owns the grant from the shared rule. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(All), changes:[PlayerRule(SpellsHaveAbilities{spells:$shared_granted_spell_filter, abilities:List([$shared_spell_demonstrate])})]}}] */
 line_shared_demonstrate_reminded ::= shared_granted_spell_filter "have" shared_spell_demonstrate "." "(" demonstrate_shared_spells_explanation ")"
@@ -2829,8 +2818,8 @@ token_surveil_library_explanation ::= "look" "at" "the" "top" number_words "card
 line_descended_count_reminded ::= "at" turn_event "," "create" token_descents_group "." "(" "you" "descend" "each" "time" "a" "permanent" "card" "is" "put" "into" "your" "graveyard" "from" "anywhere" "." ")"
 
 /* The controller performs Assimilate on the announced graveyard card. */
-/* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$assimilate_trigger_header, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$assimilate_object}]}}}] */
-line_assimilate_reminded ::= assimilate_trigger_header "," assimilate_object "." "(" "put" "it" "onto" "the" "battlefield" "under" "your" "control" "with" "a" "+" "1" "/" "+" "1" "counter" "." "it's" "a" "Borg" "artifact" "creature" "and" "loses" "all" "other" "creature" "types" "." ")"
+/* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_or_turn_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$assimilate_object}]}}}] */
+line_assimilate_reminded ::= event_or_turn_clause "," assimilate_object "." "(" "put" "it" "onto" "the" "battlefield" "under" "your" "control" "with" "a" "+" "1" "/" "+" "1" "counter" "." "it's" "a" "Borg" "artifact" "creature" "and" "loses" "all" "other" "creature" "types" "." ")"
 
 /* The reveal can be empty, but the reflexive damage still includes its base amount. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$instructions_hand_reveal_reflexive_damage}}}] */
@@ -2847,7 +2836,6 @@ destroy_target_attraction_reminded ::= "destroy" "target" "Attraction" "." "(" "
 /* The announced Attraction stays restricted to the previously targeted player's control. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Spell{announcement:@announcement, body:Program{instructions:[...$instructions_hand_pick, Effect{result:@next, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:AllOf([Subtype(Attraction), $modifier_player_controls])}), index:0}), regeneration:true}}]}}}] */
 line_attraction_destroy_after_discard_reminded ::= instructions_hand_pick "." "destroy" "up" "to" "one" "target" "Attraction" modifier_player_controls "." "(" "it's" "put" "into" "their" "junkyard" "." ")"
-
 
 /* Full text retains the native card-copy operation rather than a text example. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:$static_top_graveyard_text_if}] */
@@ -2948,7 +2936,6 @@ line_snow_landwalk_reminded ::= activation_cost ":" choose_land_type "." affecte
 /* @sem Ability::[Keyword($kn_first_strike), Keyword(Landwalk(Subtype(Forest))), Keyword($kn_vigilance)] */
 line_combined_keywords_reminded ::= kn_first_strike "," "forestwalk" "," kn_vigilance "(" self_creature "deals" "combat" "damage" "before" "creatures" "without" "first" "strike" "," "it" "can't" "be" "blocked" "as" "long" "as" "defending" "player" "controls" "a" "Forest" "," "and" "attacking" "doesn't" "cause" self_creature "to" "tap" "." ")"
 
-
 /* The following infinity ability belongs to the source being harnessed. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Activated{origin:Ordinary, cost:$activation_cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:Harness{object:Source}}}]}}}, $harnessed_turn_trigger] */
 line_harness_infinity_reminded ::= activation_cost ":" "harness" SELF_NAME "." "(" "once" "harnessed" "," "its" "∞" "ability" "is" "active" "." ")" NEWLINE harnessed_turn_trigger
@@ -2993,11 +2980,9 @@ line_aggregate_discover_reminded ::= "in" "You" "," "↑" "all" "Things" "Are" "
 /* @sem Ability::[WithPresentation{reminder:true, ability:Spell{announcement:@announcement, body:Program{instructions:[...$instructions_exile_perpetual_type, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:One(AbilityController)}, start:Immediately, body:Program{instructions:@captured_targets($instructions)}}}]}}}] */
 line_perpetual_enchantment_reminded ::= instructions_exile_perpetual_type "." "at" "the" "beginning" "of" "your" "next" "end" "step" "," instructions "." "(" "it" "loses" "all" "other" "card" "types" "." ")"
 
-
 /* Only the departed holder or its attached creature acquires the grant. */
 /* @sem Ability::[Triggered{event:$named_holder_or_equipped_death, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$named_perpetual_death_granted_trigger}}] */
 line_named_perpetual_equipped_death ::= named_holder_or_equipped_death "," named_perpetual_death_granted_trigger
-
 
 /* The reminder describes the shield in either branch. */
 /* @sem Vec<Ability>::@contextual_reminder([Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$instructions_optional_hand_choice_perpetual}}], $shield_it_replacement_explanation) */
@@ -3013,7 +2998,7 @@ named_crew_token_reminded ::= token_recipe_named crew_token_abilities
 /* @sem Ability::[Keyword($kn_flying), $crew_on_token_reminded] */
 crew_token_abilities ::= "with" kn_flying "and" crew_on_token_reminded
 
-assimilate_trigger_header ::= event_clause | graveyard_local_turn
+event_or_turn_clause ::= event_clause | graveyard_local_turn
 
 /* The optional phase-ending instruction belongs to the condition. */
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$clause, If{condition:Window(Combat), then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:$end_combat_phase_reminded}}]}, otherwise:Program{}}]}} */
@@ -3044,8 +3029,8 @@ line_graveyard_card_beam_up_grant ::= "during" "your" "main" "phase" "," "each" 
 granted_beam_up_cost ::= "beam" "me" "up" "." "the" "beam" "me" "up" "cost" "is" "equal" "to" "that" "spell's" "mana" "cost" "." SELF_NAME "can't" "be" "beamed" "up" "to" "cast" "a" "spell" "this" "way" "."
 
 /* The chosen card is limited to the linked exile of this source ability. */
-/* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$assimilate_trigger_header, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[...$assimilate_linked_creature_card]}}}] */
-line_assimilate_linked_card_reminded ::= assimilate_trigger_header "," assimilate_linked_creature_card "." "(" assimilate_graveyard_reminder ")"
+/* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:$event_or_turn_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[...$assimilate_linked_creature_card]}}}] */
+line_assimilate_linked_card_reminded ::= event_or_turn_clause "," assimilate_linked_creature_card "." "(" assimilate_graveyard_reminder ")"
 
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([CardType(Creature), ExiledWith(Source)])}, count:AsManyAsCan(Constant(1)), constraints:[CanMoveTo{destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{}}}]}}, ForEachObject{objects:Selected(@prior), binding:0, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:Assimilate{object:Bound(0)}}}]}}] */
 assimilate_linked_creature_card ::= "assimilate" "a" "creature" "card" "exiled" "with" "it"
@@ -3114,8 +3099,8 @@ line_dilemma_paid_graveyard_return ::= "whenever" event_faces_dilemma "," "you" 
 
 /* The preannounced optional target is only used if no linked creature card
    can be put onto the battlefield. */
- /* @sem Ability::[WithPresentation{reminder:true,ability:Triggered{event:$assimilate_trigger_header,limits:TriggerLimits{},announcement:@announcement,body:_{instructions:[Effect{result:@mark,operation:$choose_linked_assimilate_creature},If{condition:Compare{left:CountObjects(Selected(@marked)),test:NumberTest::Compare{comparison:GreaterOrEqual,value:Constant(1)}},then:_{instructions:[ForEachObject{objects:Selected(@marked),binding:0,body:_{instructions:[Effect{result:@next,operation:Keyword{actor:One(AbilityController),action:Assimilate{object:Bound(0)}}}]}}]},otherwise:_{instructions:[Effect{result:@next,operation:$exile_optional_one_creature}]}}]}}}] */
-line_assimilate_linked_or_exile ::= assimilate_trigger_header "," choose_linked_assimilate_creature "." "if" "you" "can't" "," exile_optional_one_creature "." "(" assimilate_card_general_reminder ")"
+ /* @sem Ability::[WithPresentation{reminder:true,ability:Triggered{event:$event_or_turn_clause,limits:TriggerLimits{},announcement:@announcement,body:_{instructions:[Effect{result:@mark,operation:$choose_linked_assimilate_creature},If{condition:Compare{left:CountObjects(Selected(@marked)),test:NumberTest::Compare{comparison:GreaterOrEqual,value:Constant(1)}},then:_{instructions:[ForEachObject{objects:Selected(@marked),binding:0,body:_{instructions:[Effect{result:@next,operation:Keyword{actor:One(AbilityController),action:Assimilate{object:Bound(0)}}}]}}]},otherwise:_{instructions:[Effect{result:@next,operation:$exile_optional_one_creature}]}}]}}}] */
+line_assimilate_linked_or_exile ::= event_or_turn_clause "," choose_linked_assimilate_creature "." "if" "you" "can't" "," exile_optional_one_creature "." "(" assimilate_card_general_reminder ")"
 
 /* @sem Operation::ChooseObjects{player:AbilityController,objects:Zone{scope:Shared(Exile),kind:Card,filter:AllOf([CardType(Creature),ExiledWith(Source)])},count:AsManyAsCan(Constant(1)),constraints:[CanMoveTo{destination:Battlefield{controller:Player(AbilityController),arrival:BattlefieldArrival{}}}]} */
 choose_linked_assimilate_creature ::= "assimilate" "a" "creature" "card" "exiled" "with" "it"
@@ -3128,8 +3113,8 @@ assimilate_card_general_reminder ::= "to" "assimilate" "a" "card" "," "put" "it"
 
 /* The stopping card is the only creature card in the exile receipt; the
    other cards return to the original owner's library. */
-/* @sem Ability::[WithPresentation{reminder:true,ability:Triggered{event:$assimilate_trigger_header,limits:TriggerLimits{},announcement:@announcement,body:_{instructions:[Effect{result:@mark, operation:ExileLibraryUntil{actor:$target_opponent, library:$target_opponent, stop:Matching{filter:CardType(Creature), count:Constant(1)}}},ForEachObject{objects:InZone{objects:ExileUntilMatches(@marked), zone:Exile},binding:0,body:_{instructions:[Effect{result:@next,operation:Keyword{actor:One(AbilityController),action:Assimilate{object:Bound(0)}}}]}},Effect{result:@next,operation:Move{objects:InZone{objects:Difference{objects:Transition{result:@marked, phase:After}, excluding:ExileUntilMatches(@marked)}, zone:Exile},destination:Library{position:Bottom,order:$library_order,arrival:CardArrival{}},qualifiers:[]}}]}}}] */
-line_opponent_exile_until_assimilate ::= assimilate_trigger_header "," target_opponent "exiles" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "exile" "a" "creature" "card" "." "assimilate" "that" "card" "." "they" "put" "the" "rest" "on" "the" "bottom" library_order "." "(" assimilate_card_general_reminder ")"
+/* @sem Ability::[WithPresentation{reminder:true,ability:Triggered{event:$event_or_turn_clause,limits:TriggerLimits{},announcement:@announcement,body:_{instructions:[Effect{result:@mark, operation:ExileLibraryUntil{actor:$target_opponent, library:$target_opponent, stop:Matching{filter:CardType(Creature), count:Constant(1)}}},ForEachObject{objects:InZone{objects:ExileUntilMatches(@marked), zone:Exile},binding:0,body:_{instructions:[Effect{result:@next,operation:Keyword{actor:One(AbilityController),action:Assimilate{object:Bound(0)}}}]}},Effect{result:@next,operation:Move{objects:InZone{objects:Difference{objects:Transition{result:@marked, phase:After}, excluding:ExileUntilMatches(@marked)}, zone:Exile},destination:Library{position:Bottom,order:$library_order,arrival:CardArrival{}},qualifiers:[]}}]}}}] */
+line_opponent_exile_until_assimilate ::= event_or_turn_clause "," target_opponent "exiles" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "exile" "a" "creature" "card" "." "assimilate" "that" "card" "." "they" "put" "the" "rest" "on" "the" "bottom" library_order "." "(" assimilate_card_general_reminder ")"
 
 /* One revealed creature is chosen across all opponents. Each opponent
    independently puts their other revealed cards back in their own library. */
@@ -3321,8 +3306,8 @@ prowess_equipped_explanation ::= "whenever" "its" "controller" "casts" "a" "nonc
 /* @prefer always */
 /* @sem Ability::Triggered{event:ZoneChange{objects:SameObject(Source), to:Battlefield}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$amass_action}, Effect{result:@next, operation:Attach{attachments:One(Source), host:Result{result:@prior, phase:After, index:0}}}]}} */
 triggered_amass_attach_equipment ::= "when" self_equipment "enters" "," amass_action "," "then" "attach" "this" "Equipment" "to" "the" "amassed" "Army" "."
-/* @sem Operand::List([Text(AmassGoblins), Number(@agree($amass_note_heading_amount, $amass_goblins_note_amount))]) */
-amass_goblins_definition_explanation ::= "to" "amass" "Goblins" amass_note_heading_amount "," amass_goblins_note_amount
+/* @sem Operand::List([Text(AmassGoblins), Number(@agree($signed_number, $amass_goblins_note_amount))]) */
+amass_goblins_definition_explanation ::= "to" "amass" "Goblins" signed_number "," amass_goblins_note_amount
 /* @sem $measured_plus_one_counters */
 amass_goblins_note_amount ::= "put" measured_plus_one_counters "on" "an" "Army" "you" "control" "." "it's" "also" "a" "Goblin" "." "if" "you" "don't" "control" "an" "Army" "," "create" "a" "0" "/" "0" "black" "Goblin" "Army" "creature" "token" "first" "."
 
@@ -3386,8 +3371,8 @@ triggered_cast_entry_copy_type_group_reminded ::= "when" self_ref "enters" "," "
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:Turn{point:UpkeepBegins, players:All}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$verdant_forest_recipe}], entry:BattlefieldArrival{}}}]}}} */
 triggered_forest_token_reminded ::= "at" "the" "beginning" "of" "each" "player's" "upkeep" "," "you" "create" "a" verdant_forest_recipe "." "(" "it" "has" '"' "{" "T" "}" ":" "add" "{" "G" "}" "." '"' "it's" "affected" "by" "summoning" "sickness" "until" "your" "next" "turn" "." ")"
 
-/* @sem TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:[Land, Creature], subtypes:[Forest, Tentacle], power_toughness:[$token_stat, $token_stat_2]}) */
-verdant_forest_recipe ::= token_stat "/" token_stat token_colors "Forest" "Tentacle" "land" "creature" "token"
+/* @sem TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:[Land, Creature], subtypes:[Forest, Tentacle], power_toughness:[$signed_number, $signed_number_2]}) */
+verdant_forest_recipe ::= signed_number "/" signed_number token_colors "Forest" "Tentacle" "land" "creature" "token"
 
 /* The two entry modifications independently read the cast X. */
 /* @sem Vec<Ability>::[@contextual_reminder(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject(Source)}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters{kind:Named(StunCounter), amount:Subtract([$number_words, CastX(Source)])}}}]}}, $stun_explanation), Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject(Source)}, body:Program{instructions:[If{condition:Compare{left:CastX(Source), test:Compare{comparison:LessOrEqual, value:$number_digits}}, then:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetTapped(true)}}]}, otherwise:Program{}}]}}] */
@@ -3475,13 +3460,8 @@ random_oracle_search_advice ::= "many" "Magic" "search" "engines" "have" "random
 trigger_random_urza_definition_without_period ::= event_clause "," "choose" "a" "random" "Eternal-legal" "nonland" "card" "with" "the" "word" '"' "Urza" '"' "in" "its" "name" "." "you" "may" "cast" "a" "copy" "of" "it" "without" "paying" "its" "mana" "cost" "."
 
 /* The copy exceptions modify the granted offspring instance only. */
-/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:AllOf([State(Commander), CardType(Creature)]), abilities:List([Term{family:SpellEffect, form:Offspring, operands:[Cost(Cost{parts:[Mana([@agree($parent_offspring_amount, $parent_offspring_reminder_amount)])]}), CopyExceptions([RemoveSupertypes([Legendary])])] }])})]}}] */
-line_granted_offspring_copy_exceptions ::= "commander" "creature" "spells" "you" "cast" "gain" "offspring" parent_offspring_amount "as" "you" "cast" "them" "." "tokens" "created" "this" "way" "aren't" "legendary" "." "(" "you" "may" "pay" "an" "additional" parent_offspring_reminder_amount "generic" "mana" "as" "you" "cast" "a" "commander" "creature" "spell" "." "if" "you" "do" "," "when" "that" "creature" "enters" "," "create" "a" "1" "/" "1" "token" "copy" "of" "it" "." ")"
-
-/* @sem ManaSymbol::Generic($number) */
-parent_offspring_amount ::= NUMBER
-/* @sem ManaSymbol::Generic($number) */
-parent_offspring_reminder_amount ::= NUMBER
+/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:AllOf([State(Commander), CardType(Creature)]), abilities:List([Term{family:SpellEffect, form:Offspring, operands:[Cost(Cost{parts:[Mana([@agree($generic_mana_amount, $generic_mana_amount_2)])]}), CopyExceptions([RemoveSupertypes([Legendary])])] }])})]}}] */
+line_granted_offspring_copy_exceptions ::= "commander" "creature" "spells" "you" "cast" "gain" "offspring" generic_mana_amount "as" "you" "cast" "them" "." "tokens" "created" "this" "way" "aren't" "legendary" "." "(" "you" "may" "pay" "an" "additional" generic_mana_amount "generic" "mana" "as" "you" "cast" "a" "commander" "creature" "spell" "." "if" "you" "do" "," "when" "that" "creature" "enters" "," "create" "a" "1" "/" "1" "token" "copy" "of" "it" "." ")"
 
 /* @sem Ability::[WithPresentation{reminder:true, ability:Triggered{event:Spell{event:Cast, players:One(AbilityController), spells:AllOf([CardType(Creature), HasUnsharedCreatureTypeFrom{allowed:[Elemental, Elf, Faerie, Giant, Goblin, Kithkin, Merfolk, Treefolk], others:Zone{scope:Shared(Battlefield), kind:Permanent, filter:ControlledBy(One(AbilityController))}}])}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}}}] */
 lorwyn_new_type_reminded ::= "whenever" "you" "cast" "a" "creature" "spell" "with" "a" "Lorwyn" "creature" "type" "you" "don't" "already" "control" "," "draw" card_count "." "(" "the" "Lorwyn" "creature" "types" "are" "Elemental" "," "Elf" "," "Faerie" "," "Giant" "," "Goblin" "," "Kithkin" "," "↑" "merfolk" "," "and" "Treefolk" "." ")"

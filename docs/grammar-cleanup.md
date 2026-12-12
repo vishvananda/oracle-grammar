@@ -62,6 +62,103 @@ on the audited snapshot byte for byte. All 34,933 readings still reproduce
 their exact Oracle wording with a key or trail, and every empty-key print
 matches its baseline.
 
+## Shared declarations and search pruning
+
+The December 12 cleanup merges 435 named declarations across 236 groups.
+It removes four repeated pass-through alternatives and another 48 that
+became identical after sharing their children. The first occurrence keeps
+its place. For example, the 19 declarations for `target_player | target_opponent`
+now use `target_player_or_opponent`. The 19 declarations with the opposite
+order use `target_opponent_or_player`. Each caller still binds its own
+operands, including numbered captures of the same child.
+
+The comparison substituted child names and numbered captures by position
+and checked all 36,156 original loaded rules, including anonymous groups.
+Ordered symbols, capture positions, elaborated semantics, types and
+preferences matched after the redirects and repeated branch removals.
+Among named rules with alternatives, two equivalent pairs keep separate names.
+The subtype generator and display vocabulary distinguish `noun_room` and
+`st_room`. The keyword-specific `keyword_nonmana_mined_cost` and general
+`mined_cost` hooks can have different constituents when populated. Empty
+extension points and anonymous source occurrences keep their identities.
+Regenerate spelling keys and trails for the new grammar because they can
+refer to renamed rules and shifted alternative positions.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Named rules | 34,968 | 34,533 |
+| Loaded rules | 36,156 | 35,719 |
+| Alternatives | 65,060 | 63,878 |
+| Unobserved named rules | 3,537 | 3,490 |
+| Required by one face | 18,359 | 18,077 |
+| Required by multiple faces | 10,261 | 10,259 |
+
+The new incidence map for grammar `835e567addccfc42` resolves all 34,896
+faces on the [pinned snapshot](grammar-optimization-20261212.md#validation-and-measurement).
+It finds 19,213 rules observed on just one face. The 18,077 required
+singletons are spread across 8,444 faces.
+
+The same batch enables required-token pruning on ordinary reads and
+verification, filters incompatible inverse list shapes before following
+their parents, and remembers rejected text within a single print request.
+Only work counters changed across the 34,896 native outcomes. Among the
+34,848 faces with counters, 34,487 took fewer parser steps and 361 tied.
+The 48 sticker sheets have no comparable step counters.
+
+| Parser work | Before | After |
+| --- | ---: | ---: |
+| Steps | 259,302,110 | 22,969,061 |
+| Rule calls | 93,065,903 | 12,050,713 |
+| Median steps | 6,904 | 567 |
+| 99th percentile steps | 19,761 | 2,000 |
+| Beza, the Bounding Spring | 11,235 | 1,062 |
+
+Newly derived keys or trails reproduced Oracle exactly for all 34,933
+print readings. Each empty-key print kept its previous spelling, with
+22,828 exact matches and 12,105 verified alternate spellings. The
+34,885 non-sticker display templates matched byte for byte after accounting
+for the grammar fingerprint. The public refusal details matched on all
+754 truncated inputs and three vocabulary probes. All 43,807 family
+cases passed.
+
+### Combined performance
+
+The comparison used separate immutable builds of `953bf497` and the new
+grammar and runtime. Both used rustc 1.98.0, optimization level 3, 16 codegen
+units and the same locked release dependencies. The timing samples are
+those in the [analysis](grammar-optimization-20261212.md#validation-and-measurement).
+Each pair ran single-threaded in alternating order on a shared host. The
+table gives the median of the per-pass mean after one warm-up. The ordinary
+samples used five measured passes, the four retry cases used three and
+Beza used seven. Verified printing includes checking the chosen text.
+The separate reparse measures one further read of that spelling.
+
+| Milliseconds per face | Before | After |
+| --- | ---: | ---: |
+| Parse, 768 faces | 4.62 | 2.54 |
+| Enumerate at width 8, 128 faces | 36.94 | 30.75 |
+| Verified empty-key print, 128 faces | 69.93 | 43.53 |
+| Separate reparse, 128 faces | 4.52 | 2.82 |
+| Verified print, four frequent retry cases | 3,422.15 | 1,479.13 |
+| Beza, parse | 16.97 | 13.36 |
+| Beza, enumerate at width 8 | 85.31 | 76.81 |
+| Beza, verified print | 148.01 | 129.75 |
+| Beza, separate reparse | 20.18 | 17.18 |
+
+The print runs loaded their grammars in 3.04 and 2.96 seconds and read
+the sample in 10.64 and 8.83 ms, outside the timed loops. At width 8,
+expanded nodes fell from 1,686,384 to 887,645 and unification attempts
+from 1,561,937 to 790,028. The ordered spellings, derivation counts and
+truncation flags matched on all 128 faces. Separate instrumented builds
+measured allocations on that same sample after warm-up.
+
+| Per face | Allocations before | Allocations after | Bytes before | Bytes after |
+| --- | ---: | ---: | ---: | ---: |
+| Parse | 18,095 | 15,489 | 1,287,144 | 841,927 |
+| Enumerate at width 8 | 164,620 | 157,938 | 11,854,549 | 10,428,395 |
+| Verified empty-key print | 287,492 | 225,652 | 21,694,969 | 14,472,466 |
+| Separate reparse | 20,183 | 17,484 | 1,407,531 | 947,767 |
+
 ## Earlier incidence census
 
 The first exact-duplicate cleanup shares 797 closed leaf declarations in 455

@@ -188,12 +188,11 @@ repeat_payment_symbol ::= mana_colorless | mana_generic | mana_white | mana_blue
 
 /* The source card can function in either named zone; each zone holds its own
    copy of the ability, with its own from-zone rule. */
-/* @sem Ability::[Scoped{zones:[Graveyard], ability:@scope(Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($source_zone_card), origins:CardPlayOrigins([Graveyard]), action:$source_zone_play_action, filter:Any})]})}, Scoped{zones:[Exile], ability:@scope(Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($source_zone_card), origins:CardPlayOrigins([Exile]), action:$source_zone_play_action, filter:Any})]})}] */
-line_source_zone_permission ::= "you" "may" source_zone_play_action source_zone_card source_zone_alternatives "."
+/* @sem Ability::[Scoped{zones:[Graveyard], ability:@scope(Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($source_zone_card), origins:CardPlayOrigins([Graveyard]), action:$cast_or_play_verb, filter:Any})]})}, Scoped{zones:[Exile], ability:@scope(Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($source_zone_card), origins:CardPlayOrigins([Exile]), action:$cast_or_play_verb, filter:Any})]})}] */
+line_source_zone_permission ::= "you" "may" cast_or_play_verb source_zone_card source_zone_alternatives "."
 /* @sem ObjectRef::Source */
 source_zone_card ::= "this" "card"
 
-source_zone_play_action ::= draft_cast_verb | draft_play_verb
 /* @sem () */
 source_zone_alternatives ::= "from" "your" "graveyard" "or" "from" "exile"
 
@@ -275,11 +274,11 @@ flashback_grant_filter ::= "instant" "and" "sorcery"
 keyword_escape ::= "escape" keyword_payment
 
 /* Bind the returned graveyard card to the same singular sacrifice payment. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_sacrifice]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})}, destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $sacrifice_return_count]], states:[]}}, qualifiers:[]}}]}, otherwise:Program{}}] */
-instructions_optional_sacrifice_return ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," "return" "that" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "with" sacrifice_return_count counter_kind "counters" "on" "it"
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_sacrifice]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})}, destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $sacrifice_return_count]], states:[]}}, qualifiers:[]}}, ...$conjoined]}, otherwise:Program{}}] */
-instructions_optional_sacrifice_return_more ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," "return" "that" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "with" sacrifice_return_count counter_kind "counters" "on" "it" "and" conjoined
-sacrifice_return_count ::= n2 | n3 | n4 | n5 | n6 | n7 | n8 | n9 | n10 | n11 | n12 | n13 | n14 | n15 | n20 | n30 | number_hundred
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_sacrifice]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})}, destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $plural_count_through_hundred]], states:[]}}, qualifiers:[]}}]}, otherwise:Program{}}] */
+instructions_optional_sacrifice_return ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," "return" "that" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "with" plural_count_through_hundred counter_kind "counters" "on" "it"
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_sacrifice]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})}, destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $plural_count_through_hundred]], states:[]}}, qualifiers:[]}}, ...$conjoined]}, otherwise:Program{}}] */
+instructions_optional_sacrifice_return_more ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," "return" "that" "card" "to" "the" "battlefield" "under" "its" "owner's" "control" "with" plural_count_through_hundred counter_kind "counters" "on" "it" "and" conjoined
+plural_count_through_hundred ::= n2 | n3 | n4 | n5 | n6 | n7 | n8 | n9 | n10 | n11 | n12 | n13 | n14 | n15 | n20 | n30 | number_hundred
 
 /* A hand-to-battlefield payment and its continuation share the performed
    payment receipt; the follow-up cannot bind to an unrelated movement. */
@@ -323,8 +322,8 @@ clause_paid_program_hand_attack ::= "you" "may" payment "." "if" "you" "do" "," 
 controller_damage_unless_sentence ::= SELF_NAME "deals" number "damage" "to" "target" noun "or" noun "unless" "its" "controller" "has" SELF_NAME "deal" number "damage" "to" "them" "." "if" "they" "do" "," paid_choice_followup
 
 /* A resolution payment gates the following instruction sequence. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$discard_one_payment]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$instructions}, otherwise:Program{}}]} */
-paid_choice_followup ::= "you" "may" discard_one_payment "." "if" "you" "do" "," instructions "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$discard_one_receipt_cost]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$instructions}, otherwise:Program{}}]} */
+paid_choice_followup ::= "you" "may" discard_one_receipt_cost "." "if" "you" "do" "," instructions "."
 
 /* The active player's controller of the chosen permanent may pay an X
    amount defined by that same target. Declining runs the continuation. */
@@ -376,8 +375,8 @@ instructions_optional_reveal_hand_life ::= "you" "may" "reveal" "a" subtype "car
 /* @sem EventSpec::Object{event:LeavesBattlefield, objects:SameObject(Source)} */
 hand_holder_leaves ::= "when" "this" "permanent" "leaves" "the" "battlefield"
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}), amount:ObjectProperty{object:Source, property:$receipt_stat, information:CurrentOrLastKnown}, preventable:true, additional:[]}}]} */
-hand_holder_damage ::= "it" "deals" "damage" "equal" "to" "its" receipt_stat "to" "each" filter_phrase
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}), amount:ObjectProperty{object:Source, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown}, preventable:true, additional:[]}}]} */
+hand_holder_damage ::= "it" "deals" "damage" "equal" "to" "its" power_toughness_or_mana_value "to" "each" filter_phrase
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:One(Source)}}]} */
 hand_holder_sacrifice ::= "sacrifice" "this" "permanent"
