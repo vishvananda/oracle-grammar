@@ -72,8 +72,7 @@ two ::= "two""#
             &[("test", &source)],
             &schema,
         )
-        .err()
-        .expect("invalid template accepted");
+        .expect_err("invalid template accepted");
         assert!(msg.contains(expected), "{expected:?} in {msg:?}");
     }
 }
@@ -165,4 +164,38 @@ fn nested_backup_lines_respect_the_parser_depth_limit() {
         Parser::new(g, &tokens, limits).whole(tail).unwrap_err(),
         "depth limit"
     );
+}
+
+#[test]
+fn each_takes_a_singular_counter_in_default_prints() {
+    for (text, counter) in [
+        (
+            "This creature gets +1/+1 for each time counter on it.",
+            "time",
+        ),
+        (
+            "Enchanted creature gets +1/+1 for each +1/+1 counter on other creatures you control.",
+            "+1/+1",
+        ),
+    ] {
+        let reading = exact(text);
+        let types = ["Creature".to_owned()];
+        let plural = text.replace(" counter on ", " counters on ");
+        assert!(engine().parse_types(NAME, &plural, &types).is_err());
+        let printed = engine()
+            .print_keyed(NAME, &reading, &types, &[])
+            .unwrap()
+            .unwrap();
+        assert!(
+            printed.contains(&format!("for each {counter} counter ")),
+            "{printed}"
+        );
+        assert!(
+            engine()
+                .parse_types(NAME, &printed, &types)
+                .unwrap()
+                .readings
+                .contains(&reading)
+        );
+    }
 }
