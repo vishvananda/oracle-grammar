@@ -60,7 +60,9 @@ impl Engine {
         }
         let types = self.card_context(context)?;
         let split_retry = key.is_empty() && can_split_reminded_spell(&wanted.abilities);
-        let verify = |text: &str| self.reads_as_card(name, text, &wanted, context);
+        let mut verify = crate::render::memo::remember_rejections(|text| {
+            self.reads_as_card(name, text, &wanted, context)
+        });
         if reading.notes.is_empty() {
             let mut memo = FaceMemo::new();
             let printed = self.print_keyed_ranked(
@@ -81,7 +83,7 @@ impl Engine {
             }
         } else {
             let surfaces = self.card_surfaces(&wanted, context, !key.is_empty())?;
-            let printed = self.verify_card_surfaces(name, &types, &surfaces, key, verify)?;
+            let printed = self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?;
             if printed.is_some() || !split_retry {
                 return Ok(printed);
             }
@@ -191,7 +193,14 @@ impl Engine {
         wanted: &CardReading,
         context: &Characteristics,
     ) -> bool {
-        self.parse_card(name, text, context)
-            .is_ok_and(|parsed| parsed.readings.contains(wanted))
+        self.parse_card_surface(
+            name,
+            text,
+            context,
+            None,
+            &super::RuleSet::default(),
+            super::Search::Verify,
+        )
+        .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }
 }

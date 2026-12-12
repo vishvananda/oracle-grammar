@@ -38,7 +38,14 @@ impl Engine {
         }
         for line in lines {
             let room = Room::parse(line)?;
-            let expected = self.parse_card_surface(name, room.text, context, None, &off)?;
+            let expected = self.parse_card_surface(
+                name,
+                room.text,
+                context,
+                None,
+                &off,
+                crate::parse::Search::Read,
+            )?;
             let (found, part, work) = self.surface_rule_usage(
                 name,
                 room.text,

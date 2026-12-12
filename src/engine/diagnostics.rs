@@ -253,7 +253,13 @@ fn run(
         shared.align(name);
         parser = parser.with_memo(std::mem::take(shared));
     }
-    let values = parser.whole(engine.root);
+    let search = match recognition {
+        _ if !off.is_empty() => crate::parse::Search::Exhaustive,
+        Recognition::Diagnose { .. } => crate::parse::Search::Exhaustive,
+        Recognition::Read => crate::parse::Search::Read,
+        Recognition::Verify(_) => crate::parse::Search::Verify,
+    };
+    let values = parser.recognize(engine.root, search);
     if let Some(shared) = memo.as_deref_mut()
         && parser.has_memo()
     {

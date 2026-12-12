@@ -86,10 +86,17 @@ tracks the furthest token, and leaves child calls and reading limits in place.
 The compiler caps trie construction work and prefix length. Audit, diagnostics
 and parses with disabled productions use ordinary prefix matching.
 
-For text with successive conditional sentences, the parser can also reject
-an alternative whose required terminal cannot occur in its remaining input.
-The requirements are derived conservatively from the loaded productions.
-The normal recognizer still consumes the whole text and binds all distinct
+Ordinary reads and print verification can reject an alternative whose
+required terminal cannot occur in the remaining input. These requirements
+are derived conservatively from the loaded productions. The normal Station
+wrapper exclusion cannot add an alternative. Explicit ablations, source
+tracing, diagnostics and audits retain ordinary matching. Before reporting
+a syntax refusal, public reads recover the unpruned failure position with
+the remaining work budget. Print verification needs only the verdict.
+Proofs that depend on a missing token also depend on the end of the input
+when reused.
+
+The normal recognizer consumes the whole text and binds all distinct
 readings. Print verification may stop after binding a matching reading when
 the number of remaining syntax candidates cannot exceed the bound-reading
 limit.
@@ -489,6 +496,12 @@ may preserve surface choices only when they still describe the current meaning.
 Printed candidates pass semantic reparse before being accepted as verified
 prints. Exact preservation of the original text is a separate gate. A
 meaning-preserving canonical spelling need not be byte-identical to Oracle.
+
+Guided inverse lookup checks list length and element tags before walking
+pass-through parents. Reuse records include the dependencies of excluded
+candidates. Frontier diagnostics use the unfiltered index. A single print
+request may remember failed spellings within explicit byte and count limits.
+A new target or context gets a fresh verifier.
 
 Closed literal ability declarations also expose a checked canonical inverse
 view, derived from their sole `@sem` meaning. It preserves access to literal

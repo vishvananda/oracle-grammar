@@ -79,7 +79,7 @@ pub fn record<T>(work: impl FnOnce() -> T) -> (T, Trace) {
     (out, trace)
 }
 
-fn active() -> bool {
+pub(crate) fn active() -> bool {
     ACTIVE.with(Cell::get)
 }
 

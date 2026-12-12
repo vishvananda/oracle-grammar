@@ -4,7 +4,8 @@
 //! those through the pass-through rules gives the alternatives worth trying. Work then
 //! follows the matches and not the size of the grammar. An alternative left out could
 //! only have failed, so leaving it out changes no derivation and no order.
-use crate::grammar::{Rule, RuleId, Sym};
+use crate::grammar::{Grammar, Rule, RuleId, Sym};
+use crate::list_shapes::ListShapes;
 use crate::model::value::{Number, Value};
 use crate::pattern::{Item, Pattern};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -18,7 +19,7 @@ static NEXT_NET_ID: AtomicU64 = AtomicU64::new(1);
 const REACH_CACHE_CAP: usize = 32_768;
 
 thread_local! {
-    static REACH_CACHE: RefCell<HashMap<(u64, u128), Rc<Reach>>> =
+    static REACH_CACHE: RefCell<HashMap<(u64, u128, bool), Rc<Reach>>> =
         RefCell::new(HashMap::default());
 }
 
@@ -390,12 +391,17 @@ impl Net {
     }
 
     /// The rules that can print `value`, and the alternatives that lead to them.
-    fn reach(&self, value: &Value) -> Reach {
+    fn reach(&self, value: &Value, shapes: Option<&ListShapes>) -> Reach {
         let mut flat = Flat::default();
         self.flatten(value, &mut flat);
         let mut found = Vec::new();
         self.walk(0, 0, &flat, &mut found);
+        // Keep all seeds for provenance, including rules ruled out by a
+        // child's list shape. Frontier diagnostics need the original index.
         let fits = found.clone();
+        if let (Some(shapes), Some(items)) = (shapes, value.as_array()) {
+            shapes.filter_candidates(&mut found, items);
+        }
         found.retain(|rule| !self.always.rules.contains(rule));
         let mut reach = Reach {
             fits,
@@ -411,6 +417,33 @@ impl Net {
             }
         }
         reach
+    }
+
+    /// A reuse receipt must include the parents of filtered seeds too.
+    /// Only trace recording pays for the additional dependency walk.
+    fn trace(&self, value: &Value, reach: &Reach, filtered: bool) {
+        if !crate::print_trace::active() {
+            return;
+        }
+        crate::print_trace::lookup(value, reach.rules.iter().chain(&reach.fits));
+        if filtered {
+            let mut seen = HashSet::default();
+            // Match the unfiltered walk: only initial seeds exclude the
+            // always-reachable set. Their parents may belong to both sets.
+            let mut pending: Vec<_> = reach
+                .fits
+                .iter()
+                .copied()
+                .filter(|id| !self.always.rules.contains(id))
+                .collect();
+            while let Some(id) = pending.pop() {
+                if reach.rules.contains(&id) || !seen.insert(id) {
+                    continue;
+                }
+                crate::print_trace::rule(id);
+                pending.extend(self.parents[id as usize].iter().map(|(parent, _)| *parent));
+            }
+        }
     }
 
     /// Whether `rule` can print a value with this reach.
@@ -473,34 +506,47 @@ impl Hasher for Digest {
 /// field order may get two numbers, which costs one more lookup.
 #[derive(Debug, Default)]
 pub struct Values {
-    ids: HashMap<u128, u32>,
+    ids: HashMap<(u128, bool), u32>,
     reaches: Vec<Rc<Reach>>,
 }
 
 impl Values {
     /// The number of a value, and what it reaches.
     pub fn id(&mut self, net: &Net, value: &Value) -> (u32, Rc<Reach>) {
-        let mut state = Digest::default();
-        digest(value, &mut state);
-        let key = state.key();
-        let id = *self.ids.entry(key).or_insert_with(|| {
+        self.lookup(net, value, None)
+    }
+
+    pub(crate) fn guided_id(&mut self, grammar: &Grammar, value: &Value) -> (u32, Rc<Reach>) {
+        let shapes = value.is_array().then_some(&grammar.list_shapes);
+        self.lookup(&grammar.net, value, shapes)
+    }
+
+    fn lookup(
+        &mut self,
+        net: &Net,
+        value: &Value,
+        shapes: Option<&ListShapes>,
+    ) -> (u32, Rc<Reach>) {
+        let key = value_digest(value);
+        let filtered = shapes.is_some();
+        let id = *self.ids.entry((key, filtered)).or_insert_with(|| {
             let reach = if net.id != 0 {
                 REACH_CACHE.with(|cell| {
                     let mut cache = cell.borrow_mut();
-                    if let Some(hit) = cache.get(&(net.id, key)) {
+                    if let Some(hit) = cache.get(&(net.id, key, filtered)) {
                         return Rc::clone(hit);
                     }
-                    let computed = Rc::new(net.reach(value));
+                    let computed = Rc::new(net.reach(value, shapes));
                     if cache.len() >= REACH_CACHE_CAP {
                         cache.clear();
                     }
-                    cache.insert((net.id, key), Rc::clone(&computed));
+                    cache.insert((net.id, key, filtered), Rc::clone(&computed));
                     computed
                 })
             } else {
-                Rc::new(net.reach(value))
+                Rc::new(net.reach(value, shapes))
             };
-            crate::print_trace::lookup(value, reach.rules.iter().chain(&reach.fits));
+            net.trace(value, &reach, filtered);
             self.reaches.push(reach);
             count(self.reaches.len() - 1)
         });

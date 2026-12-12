@@ -7,7 +7,7 @@ use crate::model::ir::{Ability, Characteristics, ManaSymbol, Mechanic};
 use crate::model::ir_schema::Schema;
 use crate::model::mtg_types::{CardType, SubType, SuperType};
 use crate::model::value::{Value, node};
-use crate::parse::{Counters, Parser, RuleSet};
+use crate::parse::{Counters, Parser, RuleSet, Search};
 use crate::tokens::Names;
 use serde::{Deserialize, Serialize};
 
@@ -295,7 +295,7 @@ impl Engine {
         if dungeon::is_dungeon(context) {
             return self.parse_dungeon(name, text, context, off);
         }
-        self.parse_card_surface(name, text, context, source, off)
+        self.parse_card_surface(name, text, context, source, off, Search::Read)
     }
 
     fn parse_card_surface(
@@ -305,6 +305,7 @@ impl Engine {
         context: &Characteristics,
         source: Option<&CardInputContext>,
         off: &RuleSet,
+        search: Search,
     ) -> Result<ParsedCard, Refusal> {
         // Check before tokenization/serialization, including externally supplied
         // vectors whose lengths do not contribute to the text's token budget.
@@ -329,12 +330,19 @@ impl Engine {
         let tokens = self
             .tokenize_oracle(text, &names)
             .map_err(Refusal::Lexical)?;
+        // Only explicit ablations need the exhaustive path. The Station
+        // wrapper below is disabled as part of the normal card grammar.
+        let search = if off.is_empty() {
+            search
+        } else {
+            Search::Exhaustive
+        };
         let mut card_off = off.clone();
         if let Some(wrapper) = self.grammar.names.get("line_station_explicit") {
             card_off.insert(*wrapper);
         }
         let mut parser = Parser::new(&self.grammar, &tokens, self.limits).without(&card_off);
-        let mut values = parser.whole(root).map_err(Refusal::Limit)?;
+        let mut values = parser.recognize(root, search).map_err(Refusal::Limit)?;
         let mut counters = parser.counters.clone();
         let mut scoped_refusal = None;
         if values.is_empty()
@@ -349,7 +357,7 @@ impl Engine {
                 let mut limits = self.limits;
                 limits.steps = limits.steps.saturating_sub(counters.steps);
                 let mut retry = Parser::new(&self.grammar, &scoped, limits).without(&card_off);
-                values = retry.whole(root).map_err(Refusal::Limit)?;
+                values = retry.recognize(root, search).map_err(Refusal::Limit)?;
                 counters.steps += retry.counters.steps;
                 counters.rule_calls += retry.counters.rule_calls;
                 counters.memo_hits += retry.counters.memo_hits;

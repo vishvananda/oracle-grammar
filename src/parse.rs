@@ -308,9 +308,46 @@ fn push_reading<const TRACE: bool>(
     readings.push(candidate);
 }
 
+/// Only a public syntax refusal needs the ordinary failure frontier.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Search {
+    Read,
+    Verify,
+    Exhaustive,
+}
+
 impl<'a> Parser<'a> {
     pub fn new(grammar: &'a Grammar, tokens: &'a [Token], limits: Limits) -> Self {
         Self::create(grammar, tokens, limits, Forest::default())
+    }
+
+    /// Run on a fresh recognizer. Required bits come from the full grammar.
+    /// Disabling the explicit Station wrapper can only remove alternatives.
+    pub(crate) fn recognize(
+        &mut self,
+        rule: RuleId,
+        search: Search,
+    ) -> Result<Vec<Rc<Value>>, String> {
+        if search == Search::Exhaustive || self.diagnostics || self.audit {
+            return self.whole(rule);
+        }
+        if self.tokens.len() > self.limits.tokens {
+            return Err("token limit".into());
+        }
+        self.suffix_masks = crate::grammar::read_requirements::suffix_masks(self.tokens);
+        let found = self.whole(rule)?;
+        if !found.is_empty() || search == Search::Verify {
+            return Ok(found);
+        }
+        // Required-token checks can discard a long partial match. A public
+        // refusal needs that prefix for diagnostics and vocabulary hints.
+        // Restart without pruned memo entries and keep the entire work charge.
+        let mut plain = Self::new(self.grammar, self.tokens, self.limits);
+        plain.off = self.off;
+        plain.counters = self.counters.clone();
+        plain.deepest = self.deepest;
+        *self = plain;
+        self.whole(rule)
     }
 }
 
@@ -471,21 +508,6 @@ impl<'a, const TRACE: bool> Parser<'a, TRACE> {
     fn whole_readings(&mut self, rule: RuleId) -> Result<Readings, String> {
         if self.tokens.len() > self.limits.tokens {
             return Err("token limit".into());
-        }
-        if !self.audit
-            && !self.diagnostics
-            && self.off.is_none()
-            && self
-                .tokens
-                .windows(2)
-                .filter(
-                    |pair| matches!(pair, [Token::Mark('.'), Token::Word(word)] if word == "if"),
-                )
-                .take(2)
-                .count()
-                == 2
-        {
-            self.suffix_masks = crate::grammar::read_requirements::suffix_masks(self.tokens);
         }
         // Ordinary requests share the unrestricted memo. Only a reading-budget
         // overflow needs an EOF-constrained retry; retain its consumed work.

@@ -13,6 +13,29 @@ use crate::heads::Values;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::rc::Rc;
 
+/// Wider beams and alternative layouts can propose exactly the same text.
+/// This verifier belongs to one immutable target and source context. Once
+/// either bound is reached, new candidates are simply checked as usual.
+pub(crate) fn remember_rejections(
+    mut verify: impl FnMut(&str) -> bool,
+) -> impl FnMut(&str) -> bool {
+    let mut rejected = HashSet::default();
+    let mut remaining = 512 * 1024;
+    move |text| {
+        if rejected.contains(text) {
+            return false;
+        }
+        if verify(text) {
+            return true;
+        }
+        if rejected.len() < 1024 && text.len() <= remaining {
+            remaining -= text.len();
+            rejected.insert(text.to_owned());
+        }
+        false
+    }
+}
+
 pub(crate) type Found = Rc<Vec<Derivation>>;
 /// Rule, value ID, context ID, and whether bundled default weights were used.
 pub(crate) type SharedKey = (RuleId, u32, usize, bool);

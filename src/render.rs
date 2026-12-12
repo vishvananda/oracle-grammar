@@ -403,7 +403,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
 
     /// Whether any rule's own pattern prints this value, whatever rule asked for it.
     pub fn printable(&mut self, value: &Value) -> bool {
-        let (id, reach) = self.values.id(&self.grammar.net, value);
+        let (id, reach) = self.values.guided_id(self.grammar, value);
         let fits = reach.fits.clone();
         fits.iter()
             .any(|rule| !self.render_id(*rule, value, (id, &reach)).is_empty())
@@ -411,7 +411,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
 
     /// The rules whose own pattern prints this value.
     pub fn printers(&mut self, value: &Value) -> Vec<RuleId> {
-        let (id, reach) = self.values.id(&self.grammar.net, value);
+        let (id, reach) = self.values.guided_id(self.grammar, value);
         let fits = reach.fits.clone();
         fits.into_iter()
             .filter(|rule| !self.render_id(*rule, value, (id, &reach)).is_empty())
@@ -423,7 +423,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         if self.out_of_work() {
             return Rc::clone(&self.nothing);
         }
-        let (id, reach) = self.values.id(&self.grammar.net, value);
+        let (id, reach) = self.values.guided_id(self.grammar, value);
         self.render_id(rule, value, (id, &reach))
     }
 
@@ -1168,6 +1168,14 @@ impl<'a> Matcher<'a> {
         steps
     }
 
+    fn lookup(&mut self, value: &Value) -> (u32, Rc<Reach>) {
+        if self.track_frontier {
+            self.values.id(&self.grammar.net, value)
+        } else {
+            self.values.guided_id(self.grammar, value)
+        }
+    }
+
     fn pick(
         &mut self,
         rule: RuleId,
@@ -1176,7 +1184,7 @@ impl<'a> Matcher<'a> {
         steps: &mut Vec<(RuleId, usize)>,
         open: &mut Open,
     ) -> bool {
-        let (id, reach) = self.values.id(&self.grammar.net, value);
+        let (id, reach) = self.lookup(value);
         self.pick_id(rule, (value, id, &reach), span, steps, open)
     }
 
@@ -1279,7 +1287,7 @@ impl<'a> Matcher<'a> {
     }
 
     fn ends(&mut self, rule: RuleId, value: &Value, at: usize) -> Rc<Vec<usize>> {
-        let (id, reach) = self.values.id(&self.grammar.net, value);
+        let (id, reach) = self.lookup(value);
         self.ends_id(rule, (value, id, &reach), at)
     }
 

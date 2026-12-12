@@ -730,7 +730,9 @@ impl Engine {
     /// Whether the grammar derives these tokens, before any binding.
     pub fn recognizes(&self, tokens: &[tokens::Token]) -> Result<bool, String> {
         let mut parser = Parser::new(&self.grammar, tokens, self.limits);
-        Ok(!parser.whole(self.root)?.is_empty())
+        Ok(!parser
+            .recognize(self.root, crate::parse::Search::Verify)?
+            .is_empty())
     }
 }
 

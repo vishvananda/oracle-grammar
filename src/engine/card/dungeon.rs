@@ -131,7 +131,14 @@ impl Engine {
         Room::validate_paths(&rooms)?;
         for room in rooms {
             let parsed = self
-                .parse_card_surface(name, room.text, context, None, off)
+                .parse_card_surface(
+                    name,
+                    room.text,
+                    context,
+                    None,
+                    off,
+                    crate::parse::Search::Read,
+                )
                 .map_err(|error| match error {
                     Refusal::Limit(message) => Refusal::Limit(format!("{}: {message}", room.name)),
                     other => Refusal::Binding(format!("{}: {other}", room.name)),

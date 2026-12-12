@@ -51,7 +51,9 @@ impl Engine {
         let types = self.card_context(&context.characteristics)?;
         let bare = loyalty::prefers_bare(&types, key);
         let apart_printing = (8, key, self.style.print_rankings(key));
-        let verify = |text: &str| self.reads_as_card_with_source(name, text, &wanted, context);
+        let mut verify = crate::render::memo::remember_rejections(|text| {
+            self.reads_as_card_with_source(name, text, &wanted, context)
+        });
         let independent = wanted.notes.is_empty()
             && wanted
                 .abilities
@@ -71,14 +73,16 @@ impl Engine {
             return Ok(Some(text));
         }
         let surfaces = self.card_surfaces_with_source(&wanted, context, !key.is_empty())?;
-        let printed = self.verify_card_surfaces(name, &types, &surfaces, key, verify)?;
+        let printed = self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?;
         if printed.is_some() || !key.is_empty() {
             return Ok(printed);
         }
         if can_split_reminded_spell(&wanted.abilities) || has_joined_events(&wanted.abilities) {
             // Merged abilities can need their separate printed clauses.
             let surfaces = self.card_surfaces_with_source(&wanted, context, true)?;
-            if let Some(text) = self.verify_card_surfaces(name, &types, &surfaces, key, verify)? {
+            if let Some(text) =
+                self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?
+            {
                 return Ok(Some(text));
             }
         }
@@ -194,7 +198,14 @@ impl Engine {
         wanted: &CardReading,
         context: &CardInputContext,
     ) -> bool {
-        self.parse_card_with_source(name, text, context)
-            .is_ok_and(|parsed| parsed.readings.contains(wanted))
+        self.parse_card_surface(
+            name,
+            text,
+            &context.characteristics,
+            Some(context),
+            &super::RuleSet::default(),
+            super::Search::Verify,
+        )
+        .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }
 }

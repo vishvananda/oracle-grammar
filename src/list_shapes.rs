@@ -516,6 +516,20 @@ impl ListShapes {
         }
     }
 
+    /// Check all inverse candidates for one array before following their
+    /// pass-through parents. Compute effect and operation tags only once.
+    pub(crate) fn filter_candidates(&self, rules: &mut Vec<RuleId>, items: &[Value]) {
+        if rules.is_empty() {
+            return;
+        }
+        let tags = self.tags.slice_tags(items);
+        rules.retain(|&id| {
+            self.rule_shapes
+                .get(id as usize)
+                .is_none_or(|shape| shape.matches_tags(&tags))
+        });
+    }
+
     #[inline]
     pub(crate) fn matches_rule(&self, rule: RuleId, value: &Value) -> bool {
         let Some(items) = value.as_array() else {

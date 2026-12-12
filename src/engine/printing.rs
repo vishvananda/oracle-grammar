@@ -919,24 +919,15 @@ impl Engine {
         surfaces: Vec<Value>,
         (name, types): (&str, &[String]),
         trail: &[String],
-        mut verify: impl FnMut(&str) -> bool,
+        verify: impl FnMut(&str) -> bool,
     ) -> Option<String> {
         let trail = PrintTrail::decode(self, trail)?;
         let names = Names::for_card(name, types);
-        let mut rejected = rustc_hash::FxHashSet::default();
-        for surface in &surfaces {
-            let Some(text) = trail.render(self, root, surface, &names) else {
-                continue;
-            };
-            if rejected.contains(&text) {
-                continue;
-            }
-            if verify(&text) {
-                return Some(text);
-            }
-            rejected.insert(text);
-        }
-        None
+        let mut verify = crate::render::memo::remember_rejections(verify);
+        surfaces
+            .iter()
+            .filter_map(|surface| trail.render(self, root, surface, &names))
+            .find(|text| verify(text))
     }
 
     /// A derivation's alternatives, only for the rules where it leaves the default print.
