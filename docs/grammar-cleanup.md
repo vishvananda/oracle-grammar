@@ -4,6 +4,10 @@ The [December optimization analysis](grammar-optimization-20261212.md)
 uses the first retirement pass as its baseline. It measures which declarations
 can share structure and which operations dominate parsing and printing.
 
+The [rule removal analysis](grammar-removal-analysis-20261212.md) covers the
+remaining choices after those changes, including a trial of 45 redundant
+branches, alternate wording dependencies and synthetic counterexamples.
+
 ## Current source-rule map
 
 Run the incidence audit against native outcomes from the same grammar and an
