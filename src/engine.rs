@@ -54,6 +54,7 @@ macro_rules! syntax_module {
     }};
 }
 const SYNTAX_MODULES: &[(&str, &str, Option<&str>)] = &[
+    syntax_module!("templates", "syntax/templates.ebnf"),
     syntax_module!("card", "syntax/card.ebnf"),
     syntax_module!("card_notes", "syntax/card_notes.ebnf"),
     syntax_module!("card_names", "syntax/card_names.ebnf"),
@@ -110,8 +111,20 @@ fn read_module(path: &str) -> Result<String, String> {
     let root = std::env::var_os("ORACLE_GRAMMAR_DIR")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("grammar"));
-    let path = root.join(path);
-    std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))
+    read_module_from(&root, path)
+}
+
+fn read_module_from(root: &std::path::Path, module: &str) -> Result<String, String> {
+    let path = root.join(module);
+    match std::fs::read_to_string(&path) {
+        Ok(source) => Ok(source),
+        // Prior snapshots used only inline semantics. Missing definitions in
+        // a newer grammar still fail at the first template invocation.
+        Err(e) if module == "syntax/templates.ebnf" && e.kind() == std::io::ErrorKind::NotFound => {
+            Ok(String::new())
+        }
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
 }
 
 /// Read one declared syntax module from the current grammar input directory.
@@ -130,6 +143,10 @@ fn syntax(replaced: &[(String, String)]) -> Result<Vec<(String, String)>, String
             Some((_, text)) => text.clone(),
             None => read_module(path)?,
         };
+        // Preserve the exact module sequence and fingerprint for print reuse.
+        if *name == "templates" && text.is_empty() {
+            continue;
+        }
         modules.push((name.to_string(), text));
     }
     for (name, text) in replaced {
@@ -231,9 +248,7 @@ impl Engine {
     pub fn load_from_dir(root: &std::path::Path) -> Result<Self, String> {
         let mut modules = Vec::new();
         for (name, path, _) in SYNTAX_MODULES {
-            let path = root.join(path);
-            let text = std::fs::read_to_string(&path)
-                .map_err(|error| format!("{}: {error}", path.display()))?;
+            let text = read_module_from(root, path)?;
             modules.push(((*name).to_string(), text));
         }
         Self::load_with(&modules)

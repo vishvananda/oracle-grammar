@@ -40,7 +40,7 @@ retarget_event_spell_followup ::= retarget_event_spell_optional | retarget_event
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:$exchange_holder_event_spell}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:_{instructions:[Effect{result:@next, operation:$retarget_event_spell_followup}]}, otherwise:_{}}]} */
 optional_exchange_event_spell_followup ::= "you" "may" exchange_holder_event_spell "." "if" "you" "do" "," retarget_event_spell_followup "."
 
-/* @sem Ability::Triggered{event:$event_cast_third, limits:TriggerLimits{}, announcement:@announcement, body:$optional_exchange_event_spell_followup} */
+/* @sem %trigger($event_cast_third, $optional_exchange_event_spell_followup) */
 cast_exchange_holder_trigger ::= "whenever" event_cast_third "," optional_exchange_event_spell_followup
 
 /* Both anaphoric references name the preceding target pair; each paired
@@ -68,7 +68,7 @@ exchange_neither_battle ::= "two" "target" "battles" "controlled" "by" "differen
 /* @sem Program::Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(@self)), $possessive_permanent_filter])}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Exchange{kind:TextBoxes, first:Object(@self), second:Object(Result{result:@prior, phase:After, index:0})}}]}}]} */
 optional_exchange_his_text_box ::= "you" "may" "exchange" "his" "text" "box" "and" "another" possessive_permanent_filter
 
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($self_ref)}, body:$optional_exchange_his_text_box}) */
+/* @sem %as_enters($self_ref, $optional_exchange_his_text_box) */
 entry_optional_text_box_exchange ::= "as" self_ref "enters" "," optional_exchange_his_text_box "."
 
 /* Both choices and the exchange form one scope: the second count refers to
@@ -76,7 +76,7 @@ entry_optional_text_box_exchange ::= "as" self_ref "enters" "," optional_exchang
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree(@agree($filter_plural, $filter_plural_2), $filter_plural_3), ControlledBy(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:All}), index:0}))])}, count:UpTo(AmongPlayers{players:Union([One(Target{slot:0, index:0}), One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:OthersThan(Target{slot:0, index:0})}), index:0})]), number:Permanents($filter_plural), aggregation:Minimum})}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(Target{slot:1, index:0}))])}, count:AsManyAsCan(CountObjects(InZone{objects:Selected(@prior), zone:Battlefield}))}}, Effect{result:@next, operation:Exchange{kind:Control, first:Objects(Selected(@back(3))), second:Objects(Selected(@prior))}}] */
 instructions_equal_chosen_control_exchange ::= "choose" "any" "number" "of" filter_plural "target" "player" "controls" "." "choose" "the" "same" "number" "of" filter_plural "another" "target" "player" "controls" "." "those" "players" "exchange" "control" "of" "those" filter_plural
 
-/* @sem Ability::Spell{body:Program{instructions:$instructions_equal_chosen_control_exchange}, announcement:@announcement} */
+/* @sem %spell($instructions_equal_chosen_control_exchange) */
 spell_equal_chosen_control_exchange ::= instructions_equal_chosen_control_exchange "."
 
 /* The player-recipient exchange representation preserves the independently
@@ -84,7 +84,7 @@ spell_equal_chosen_control_exchange ::= instructions_equal_chosen_control_exchan
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree(@agree($filter_plural, $filter_plural_2), $filter_plural_3), ControlledBy(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:All}), index:0}))])}, count:UpTo(AmongPlayers{players:Union([One(Target{slot:0, index:0}), One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(1)), filter:Any, players:OthersThan(Target{slot:0, index:0})}), index:0})]), number:Permanents($filter_plural), aggregation:Minimum})}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(Target{slot:1, index:0}))])}, count:AsManyAsCan(CountObjects(InZone{objects:Selected(@prior), zone:Battlefield}))}}, Effect{result:@next, operation:Exchange{kind:Control, first:Objects(Selected(@prior)), second:Player(Target{slot:1, index:0})}}] */
 instructions_equal_chosen_player_exchange ::= "choose" "any" "number" "of" filter_plural "target" "player" "controls" "." "choose" "the" "same" "number" "of" filter_plural "another" "target" "player" "controls" "." "those" "players" "exchange" "control" "of" "those" filter_plural
 
-/* @sem Ability::Spell{body:Program{instructions:$instructions_equal_chosen_player_exchange}, announcement:@announcement} */
+/* @sem %spell($instructions_equal_chosen_player_exchange) */
 spell_equal_chosen_player_exchange ::= instructions_equal_chosen_player_exchange "."
 
 /* Exchange control of a controlled permanent that dealt combat damage to a player this combat and a permanent that player controls. */
@@ -109,5 +109,5 @@ instructions_exchange_shared_types_cleanup ::= "exchange" "control" "of" "target
 exchange_card_type ::= added_artifact | added_creature | added_enchantment | added_land | singular_planeswalker_card_type
 
 /* This root owns the target frame for the paired exchange. */
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$instructions_exchange_shared_types_cleanup}} */
+/* @sem %activate_instructions($cost, $instructions_exchange_shared_types_cleanup) */
 activated_exchange_shared_types_cleanup ::= cost ":" instructions_exchange_shared_types_cleanup "."

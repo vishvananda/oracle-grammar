@@ -12,6 +12,7 @@ mod conjunction_inverse;
 mod literal_inverse;
 mod literal_reads;
 pub(crate) mod read_requirements;
+mod templates;
 mod terminal_prefixes;
 pub(crate) use literal_reads::LiteralReads;
 pub(crate) use terminal_prefixes::{Span as PrefixSpan, TerminalPrefixes};
@@ -189,7 +190,7 @@ fn presentation_terms_match(words: &[&str], label: &str) -> bool {
 
 /// A small validated catalogue, shared by built-in and hot-loaded normalization.
 pub(crate) fn presentation_labels(source: &str) -> Result<Vec<String>, String> {
-    let (notes, _) = declarations(source)?;
+    let Declared { notes, .. } = declarations(source)?;
     let productions = tabnas_ebnf::parse_ebnf(source)
         .map_err(|error| error.to_string())?
         .productions;
@@ -266,15 +267,20 @@ struct Notes {
 }
 
 /// What a pre-pass finds: the declarations, and where each production is.
-type Declared = (HashMap<String, Notes>, Vec<Range<usize>>);
+struct Declared<'a> {
+    notes: HashMap<String, Notes>,
+    spans: Vec<Range<usize>>,
+    templates: Vec<&'a str>,
+}
 
 /// Find `/* @... */` comments and the production each precedes, honoring string
 /// literals so a quoted `/*` is not a comment. Also gives where each production's text
 /// is, without the comments between productions, which are most of the source.
-fn declarations(source: &str) -> Result<Declared, String> {
+fn declarations(source: &str) -> Result<Declared<'_>, String> {
     let bytes = source.as_bytes();
     let mut notes: HashMap<String, Notes> = HashMap::default();
     let mut spans = Vec::new();
+    let mut templates = Vec::new();
     let mut start = None;
     let mut code_end = 0;
     let mut pending = Notes::default();
@@ -303,6 +309,8 @@ fn declarations(source: &str) -> Result<Declared, String> {
                     }
                     pending.sem = Some(sem.trim().to_string());
                     has_pending = true;
+                } else if let Some(template) = body.strip_prefix("@sem-template ") {
+                    templates.push(template.trim());
                 } else if let Some(prefer) = body.strip_prefix("@prefer ") {
                     pending.prefer.push(prefer.trim().to_string());
                     has_pending = true;
@@ -351,7 +359,11 @@ fn declarations(source: &str) -> Result<Declared, String> {
     if let Some(begun) = start {
         spans.push(begun..code_end);
     }
-    Ok((notes, spans))
+    Ok(Declared {
+        notes,
+        spans,
+        templates,
+    })
 }
 
 /// Read the productions at these spans in grammar order: `tabnas-ebnf` takes every one
@@ -397,7 +409,7 @@ pub fn plain_reader_agrees(lexical: &str, syntax: &[(&str, &str)]) -> Result<usi
         source.push('\n');
         source.push_str(text);
     }
-    let (_, spans) = declarations(&source)?;
+    let Declared { spans, .. } = declarations(&source)?;
     let text: Vec<&str> = spans.iter().map(|span| &source[span.clone()]).collect();
     let general = tabnas_ebnf::parse_ebnf(&text.join("\n")).map_err(|e| e.to_string())?;
     if general.productions.len() != spans.len() {
@@ -456,7 +468,12 @@ pub(crate) fn load_with_vocabulary(
         sources.push_str(" */\n");
         sources.push_str(text);
     }
-    let (notes, spans) = declarations(&sources)?;
+    let Declared {
+        notes,
+        spans,
+        templates,
+    } = declarations(&sources)?;
+    let mut templates = templates::Templates::compile(&templates, schema)?;
     let lexical_names: HashSet<String> = tabnas_ebnf::parse_ebnf(lexical)
         .map_err(|e| e.to_string())?
         .productions
@@ -487,7 +504,7 @@ pub(crate) fn load_with_vocabulary(
     }
     let mut refused = Vec::new();
     for production in &semantic {
-        if let Err(e) = build_rule(&mut builder, production, &notes, schema) {
+        if let Err(e) = build_rule(&mut builder, production, &notes, schema, &mut templates) {
             refused.push(format!("{}: {e}", production.name));
         }
     }
@@ -562,13 +579,20 @@ fn build_rule(
     production: &tabnas_ebnf::Production,
     notes: &HashMap<String, Notes>,
     schema: &Schema,
+    templates: &mut templates::Templates,
 ) -> Result<(), String> {
     let id = builder.grammar.names[&production.name] as usize;
     builder.building.clone_from(&production.name);
     builder.anonymous = 0;
     let note = notes.get(&production.name).cloned().unwrap_or_default();
-    let (sem, ty) = match &note.sem {
-        Some(text) => declared(text, schema)?,
+    let (sem, ty) = match note.sem.as_deref() {
+        Some(text) => match text.strip_prefix('%') {
+            Some(call) => {
+                let (pattern, ty) = templates.instantiate(call)?;
+                (Some(pattern), Some(ty))
+            }
+            None => declared(text, schema)?,
+        },
         None => (None, None),
     };
     let mut alternatives = Vec::with_capacity(production.alts.len());

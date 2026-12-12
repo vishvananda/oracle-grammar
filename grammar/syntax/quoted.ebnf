@@ -19,7 +19,7 @@ ordinary_program_sentence ::= hand_exile_draw_play_program | program_counter_tar
 /* @sem $program */
 program_sentence_plain ::= program "."
 
-/* @sem Program::Program{instructions:$instructions_quoted} */
+/* @sem %program($instructions_quoted) */
 program_sentence_quoted ::= instructions_quoted
 
 instructions_quoted ::= instructions_zabu_landfall | instructions_tapped_named_land_quoted | instructions_target_perpetual_quote | instructions_returned_perpetual | instructions_target_draw_other_token | instructions_named_token_departure | instructions_conjure_perpetual | instructions_conjured_duplicate_grant | clause_quoted | instructions_before_quoted | instructions_between_quoted | instructions_closed_before_quoted | instructions_if_you_do_quoted | instructions_paid_token_quoted | instructions_chosen_hand_perpetual | instructions_opponent_tap_if_done_quoted | instructions_damage_excess_boon | instructions_named_legendary_scoped | instructions_named_artifact_token_quoted | instructions_exile_card_if_quoted_creation | instructions_then_no_counters_quoted_creation | instructions_same_name_perpetual | instructions_required_if_you_do_quoted | instructions_exile_top_grant_cast_condition | instructions_linked_duplicate_perpetual | instructions_linked_pair_duplicates_perpetual | instructions_top_exile_color_cast_quoted | instructions_prevent_tokens_quoted | instructions_shared_hand_cost_grant | instructions_if_closed_animation | instructions_action_was_attacking_quoted | instructions_if_cast_from_hand_quoted | instructions_clause_and_chosen_hand_trigger_no_inner_period | instructions_blight_copy_quoted | instructions_create_x_quoted | instructions_explicit_legendary_quoted | instructions_draft_perpetual_artifact_grant
@@ -43,24 +43,24 @@ conditional_token_grant_quoted ::= created_reference ("gains" | "gain") closed_g
 instructions_if_you_do_quoted ::= "you" "may" payment "." "if" "you" "do" "," clause_quoted
 
 /* A leading conditional sentence can precede a final quoted token ability. */
-/* @sem Instruction::[...$clause_closed, ...$instructions_quoted] */
+/* @sem %sequence($clause_closed, $instructions_quoted) */
 instructions_closed_before_quoted ::= clause_closed "." NEWLINE? instructions_quoted
 
 instructions_before_quoted ::= before_quoted_return_hand_emblem | before_quoted_reveal_split | before_quoted_choose_perpetual | before_quoted_period | before_quoted_then | conjoined_before_quoted | before_quoted_exchange_shuffle_emblem
 /* A spell can break its line before a chosen-hand perpetual grant. */
 /* @prefer always */
-/* @sem Instruction::[...$clause, ...$perpetual_quote_choose_grant] */
+/* @sem %sequence($clause, $perpetual_quote_choose_grant) */
 before_quoted_choose_perpetual ::= clause "." NEWLINE? perpetual_quote_choose_grant
 /* A spell can break its line before the final quoted grant. */
-/* @sem Instruction::[...$clause, ...$instructions_quoted] */
+/* @sem %sequence($clause, $instructions_quoted) */
 before_quoted_period ::= clause sequencer NEWLINE? instructions_quoted
-/* @sem Vec<Instruction>::@then_sequence($clause_before_then, $instructions_quoted) */
+/* @sem %then($clause_before_then, $instructions_quoted) */
 before_quoted_then ::= clause_before_then "," "then" instructions_quoted
 
-/* @sem Instruction::[...$clause_quoted, ...$instructions_quoted] */
+/* @sem %sequence($clause_quoted, $instructions_quoted) */
 instructions_between_quoted ::= clause_quoted instructions_quoted
 
-/* @sem Instruction::[...$clause_quoted, ...$instructions] */
+/* @sem %sequence($clause_quoted, $instructions) */
 instructions_after_quoted ::= clause_quoted NEWLINE? "then"? instructions
 
 clause_quoted ::= clause_perpetual_static_activation | clause_perpetual_keyword_two_quotes | clause_target_emblem_quoted | clause_operation_create_quoted | clause_perpetual_grant_quoted | clause_entry_counter_boon | clause_continuous_grant_quoted | clause_continuous_pump_grant_quoted | clause_post_move_grant_quoted | clause_imperative_quoted | clause_you_quoted | clause_third_quoted | clause_may_quoted | clause_emblem_quoted | clause_emblem_pair_quoted | clause_emblem_graveyard_permission | clause_emblem_hand_and_trigger | clause_copy_quoted | clause_emblem_single_quoted | clause_exile_grant_turn_ability | clause_named_spell_grant_quoted | clause_one_time_boon | clause_next_cast_boon | clause_copy_permanent_grants | clause_one_time_cast_perpetual_boon | clause_created_gains_quoted | clause_prior_aura_two_activations | goaded_grant_quoted | clause_operation_you_create_quoted | clause_opponent_emblem_quoted | clause_timed_type_grant_quoted | clause_opponent_entry_boon | clause_one_time_cast_boon | clause_one_time_cast_granted_boon | clause_each_player_emblem_quoted | clause_emblem_player_rule_pair | clause_create_twice_quoted_pref | clause_recipient_payment_boon | clause_copy_permanent_grants_sentence
@@ -86,7 +86,7 @@ verbs_base_quoted ::= verb_base_tapped_quoted_list | verb_base_quoted_list | ver
 /* @sem Instruction::[$verb_base_quoted] */
 verb_base_quoted_list ::= verb_base_quoted
 
-/* @sem Instruction::[...$verbs_base, ...$verb_base_quoted_list] */
+/* @sem %sequence($verbs_base, $verb_base_quoted_list) */
 verbs_base_before_quoted ::= verbs_base "and" verb_base_quoted_list
 
 /* @sem Instruction::Effect{result:@next, operation:$create_quoted_operation} */
@@ -104,7 +104,7 @@ verbs_third_quoted ::= verb_third_tapped_quoted_list | verb_third_quoted_list | 
 /* @sem Instruction::[$verb_third_quoted] */
 verb_third_quoted_list ::= verb_third_quoted
 
-/* @sem Instruction::[...$verbs_third, ...$verb_third_quoted_list] */
+/* @sem %sequence($verbs_third, $verb_third_quoted_list) */
 verbs_third_before_quoted ::= verbs_third "and" verb_third_quoted_list
 
 /* @sem Instruction::Effect{result:@next, operation:$create_third_quoted} */
@@ -137,7 +137,7 @@ token_group_quoted ::= token_plural_copy_granted_quoted | named_legendary_quoted
 token_defined_quoted ::= token_amount token_recipe_quoted
 
 /* The quoted ability's period closes the creation sentence too. */
-/* @sem TokenSpec::TokenSpec{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:$object_ref, exceptions:$copy_exceptions_closed}} */
+/* @sem %copy_token($token_copy_quantity, $object_ref, $copy_exceptions_closed) */
 token_copy_quoted ::= token_copy_quantity object_ref "," "except" copy_exceptions_closed
 
 token_recipe_quoted ::= token_recipe_quoted_standard | token_creature_recipe_quoted
@@ -276,7 +276,7 @@ clause_emblem_pair_quoted ::= "you" "get" "an" "emblem" "with" emblem_open_stati
 /* @sem Ability::@holder(Ability::Static{kind:Ordinary, affected:Objects($affected), changes:$static_changes}) */
 emblem_open_static ::= '"' affected static_changes '"'
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$perpetual_hand_casting_grants}]} */
+/* @sem %effect_program($perpetual_hand_casting_grants) */
 program_sentence_perpetual_casting_grants ::= perpetual_hand_casting_grants
 
 /* Quoted mechanics compose with any ordinary grant subject. */
@@ -345,13 +345,13 @@ program_sentence_conditional_instead ::= program "." "if" condition_control_name
 closed_grant_exhaust ::= '"' activated_exhaust '"'
 
 /* The quoted sentence supplies its own terminal period. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$hand_cards_perpetual_reduction}]} */
+/* @sem %effect_program($hand_cards_perpetual_reduction) */
 program_sentence_hand_perpetual ::= hand_cards_perpetual_reduction
 
-/* @sem Program::Program{instructions:$instructions_random_hand_grant_cast_discount} */
+/* @sem %program($instructions_random_hand_grant_cast_discount) */
 program_sentence_random_hand_perpetual ::= instructions_random_hand_grant_cast_discount
 
-/* @sem Program::Program{instructions:$instructions_choose_hand_perpetual} */
+/* @sem %program($instructions_choose_hand_perpetual) */
 program_sentence_chosen_hand_spell_perpetual ::= instructions_choose_hand_perpetual
 
 /* A quoted conjunction of player prohibitions grants each rule to the same holder. */
@@ -378,7 +378,7 @@ quoted_remove_owned_counter_draw_tokens ::= "you" "may" "remove" "a" counter_kin
 
 /* The two sentences describe one damage action with a conditional amount.
    Both branches retain the same announced target and granted holder. */
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$creature_damage_override} */
+/* @sem %activate($cost, $creature_damage_override) */
 activated_creature_damage_override ::= cost ":" creature_damage_override
 
 /* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:Source, filter:$subtype}, then:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:$noun, players:All})), amount:$number_digits_2, preventable:true, additional:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(0), amount:$number_digits, preventable:true, additional:[]}}]}}]} */
@@ -457,7 +457,7 @@ closed_grant_keyword_comma ::= grant_keyword "," closed_grants
 perpetual_quote_population_replacement ::= affected "perpetually" perpetual_gain_replacement
 
 /* The death-event subject is the object that deals this damage. */
-/* @sem Ability::Triggered{event:$event_self_dies, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$death_subject_damage}]}} */
+/* @sem %trigger_effect($event_self_dies, $death_subject_damage) */
 token_death_subject_trigger ::= "when" event_self_dies "," death_subject_damage "."
 
 /* @sem Operation::DealDamage{source:EventSubject, recipients:$recipients, amount:$number, preventable:true, additional:[]} */
@@ -492,10 +492,10 @@ program_sentence_if_quoted_type_change ::= "if" self_ref "is" "a" filter_phrase 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(AbilityController), abilities:[@scope($emblem_turn_clause), @scope($emblem_turn_clause_2)]}}]} */
 emblem_turn_pair_sentence ::= "you" "get" "an" "emblem" "with" '"' emblem_turn_clause '"' "and" '"' emblem_turn_clause "." '"'
 
-/* @sem Ability::Triggered{event:$turn_event, limits:_{}, announcement:@announcement, body:$program} */
+/* @sem %trigger($turn_event, $program) */
 emblem_turn_clause ::= "at" turn_event "," program
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$each_hand_card_perpetual_reduction}]} */
+/* @sem %effect_program($each_hand_card_perpetual_reduction) */
 program_sentence_each_hand_perpetual ::= each_hand_card_perpetual_reduction
 
 /* The payment and its later unattachment test form one activation contract. */
@@ -509,13 +509,13 @@ entry_kicked_quoted_followup ::= entry_kicked_prefix "." entry_kicked_conditiona
 
 entry_kicked_prefix ::= clause | personal_graveyard_return_clause
 
-/* @sem Instruction::[Effect{result:@next, operation:$personal_graveyard_return_hand}] */
+/* @sem %effect($personal_graveyard_return_hand) */
 personal_graveyard_return_clause ::= personal_graveyard_return_hand
 
 /* @sem Instruction::If{condition:ObjectMatches{object:Source, filter:State(Kicked)}, then:Program{instructions:$conditional_duplicate_grant}, otherwise:Program{}} */
 entry_kicked_conditional_quoted ::= "if" "this" "spell" "was" "kicked" "," conditional_duplicate_grant
 
-/* @sem Ability::Triggered{event:$event_self_enters, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$entry_kicked_quoted_followup}} */
+/* @sem %trigger_instructions($event_self_enters, $entry_kicked_quoted_followup) */
 triggered_entry_kicked_quoted_followup ::= "when" event_self_enters "," entry_kicked_quoted_followup
 
 /* The in-zone spelling is the default within this conditional duplicate phrase. */
@@ -547,10 +547,10 @@ program_exile_copy_grant ::= "exile" "target" adjective_color "," adjective_colo
 counter_target_land_followup_quoted ::= "put" "a" counter_kind "counter" "on" "target" "land" "." "for" "as" "long" "as" "that" "land" "has" "a" counter_kind "counter" "on" "it" "," "it" "loses" "all" "land" "types" "and" "abilities" "and" "has" '"' cost ":" program_sentence '"'
 
 /* The quoted final sentence supplies its own period. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$quoted_static_animation_operation}]} */
+/* @sem %effect_program($quoted_static_animation_operation) */
 program_sentence_animated_quoted_static ::= quoted_static_animation_operation
 
-/* @sem Instruction::[Effect{result:@next, operation:$topmost_library_perpetual}] */
+/* @sem %effect($topmost_library_perpetual) */
 topmost_library_perpetual_clause ::= topmost_library_perpetual
 
 /* A singular named token can state a death-triggered ability in a following sentence. */
@@ -575,10 +575,10 @@ clause_created_gains_quoted ::= created_gains_subject "gains" closed_grants
 /* @prefer always */
 token_entry_conditional_fight ::= "when" "this" "token" "enters" "," "if" "it's" "a" filter_phrase "," "it" "fights" target_up_to_one "."
 
-/* @sem Program::Program{instructions:$instructions_conditional_copy_exception} */
+/* @sem %program($instructions_conditional_copy_exception) */
 program_conditional_copy_exception ::= instructions_conditional_copy_exception
 
-/* @sem Instruction::[Effect{result:@next, operation:$prior_result_aura_two_activations}] */
+/* @sem %effect($prior_result_aura_two_activations) */
 clause_prior_aura_two_activations ::= prior_result_aura_two_activations
 
 /* @sem TokenRecipe::@token_abilities($token_recipe_quote_base, $token_description_quoted) */
@@ -596,7 +596,7 @@ token_creature_description_quoted ::= "." "those" "creatures" "have" token_abili
 create_each_defined_leading_quoted ::= "for" "each" leading_count_each "," "create" "a" token_recipe_quoted
 
 /* The quoted activation already supplies the sentence-final punctuation. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$perpetual_quoted_activation_grant}]} */
+/* @sem %effect_program($perpetual_quoted_activation_grant) */
 program_sentence_perpetual_quoted_activation ::= perpetual_quoted_activation_grant
 
 /* X describes the named batch; the quoted abilities belong to its tokens. */
@@ -661,11 +661,11 @@ damage_opponents_creature ::= SELF_NAME "deals" number "damage" "to" "target" no
 other_target_controller_type_grant ::= "each" "other" noun_creature "that" "player" "controls" "becomes" "a" subtype "in" "addition" "to" "its" "other" "types" "and" "gains" '"' "this" "creature" "can't" "block" subtype_plural "or" subtype_plural "." '"'
 
 /* A separated library selection may precede a quoted instruction. */
-/* @sem Instruction::[...$dig_reveal_split, ...$instructions_quoted] */
+/* @sem %sequence($dig_reveal_split, $instructions_quoted) */
 before_quoted_reveal_split ::= dig_reveal_split "." instructions_quoted
 
 /* A leading duration wraps the animation; its quoted definition is a separate ability. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$counter_animated_operation}]} */
+/* @sem %effect_program($counter_animated_operation) */
 program_sentence_counter_animated ::= counter_animated_operation
 
 /* A nested quotation switches delimiters while each ability binds its own holder. */
@@ -675,7 +675,7 @@ nested_token_abilities_quoted ::= nested_token_quoted
 /* @sem Ability::@holder($nested_token_trigger) */
 nested_token_quoted ::= '"' nested_token_trigger '"'
 
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$nested_token_creation_program} */
+/* @sem %trigger($event_clause, $nested_token_creation_program) */
 nested_token_trigger ::= event_clause "," nested_token_creation_program
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[$nested_token_group], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}]} */
@@ -687,7 +687,7 @@ nested_token_group ::= token_amount token_recipe_quote_base "with" nested_single
 /* @sem Ability::[@holder($triggered_ability)] */
 nested_single_ability_list ::= "'" triggered_ability "'"
 
-/* @sem Program::Program{instructions:$instructions_attached_named_aura_quoted} */
+/* @sem %program($instructions_attached_named_aura_quoted) */
 program_sentence_attached_named_aura ::= instructions_attached_named_aura_quoted
 
 /* A conditional replacement selects between complete programs. */
@@ -713,11 +713,11 @@ static_keyword_and_single_quoted_activation ::= affected_plural "have" keyword_v
 
 quoted_static_animation_operation ::= indefinite_animated_quoted_static | indefinite_creature_quoted_static
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$graveyard_each_card_temporary_grant}]} */
+/* @sem %effect_program($graveyard_each_card_temporary_grant) */
 program_sentence_graveyard_each_grant ::= graveyard_each_card_temporary_grant
 
 /* A coordinated preceding sentence composes with a closed quoted grant. */
-/* @sem Instruction::[...$conjoined, ...$instructions_quoted] */
+/* @sem %sequence($conjoined, $instructions_quoted) */
 conjoined_before_quoted ::= conjoined "." instructions_quoted
 
 /* Both effects apply to the same referenced object; the static grant has its
@@ -741,11 +741,11 @@ clause_opponent_emblem_quoted ::= target_opponent "gets" "an" "emblem" "with" to
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Pump{power:$signed, toughness:$signed_2}, GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]} */
 attack_subject_pump_keyword ::= "it" "gets" signed "/" signed "and" "gains" keyword_name duration
 
-/* @sem Ability::Triggered{event:$event_attacks_you, limits:TriggerLimits{}, announcement:@announcement, body:$attack_subject_pump_keyword} */
+/* @sem %trigger($event_attacks_you, $attack_subject_pump_keyword) */
 quoted_attack_subject_pump_trigger ::= "whenever" event_attacks_you "," attack_subject_pump_keyword "."
 
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$add_event_controller_mana}]} */
+/* @sem %effect_program($add_event_controller_mana) */
 event_controller_mana_sentence ::= add_event_controller_mana "."
 
 /* The damaged-player set names the actual damage receipt; the emblem owns its trigger. */
@@ -759,7 +759,7 @@ named_legendary_quoted_group ::= "Volo's" "Journal" "," "a" "legendary" token_co
 /* @sem Ability::@holder($journal_noting_trigger) */
 journal_noting_quoted ::= '"' journal_noting_trigger '"'
 
-/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:$noted_spell_creature_type_sentence} */
+/* @sem %trigger($event_cast, $noted_spell_creature_type_sentence) */
 journal_noting_trigger ::= "whenever" event_cast "," noted_spell_creature_type_sentence
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:CreatureType, terms:_{options:[Term{family:ChoosableCreatureType, form:CreatureTypesOfSpell, operands:[Object(EventSubject)]}], unchosen:true, count:Exactly(Constant(1))}}}]} */
@@ -778,7 +778,7 @@ token_nontoken_death_history ::= "nontoken" filter_phrase "that" "died" "under" 
 /* @sem TokenSpec::TokenSpec{amount:$token_nontoken_death_history, words:CreatingEffect, recipe:@token_abilities($singular_counted_token_recipe, $token_abilities_quoted)} */
 token_death_history_quoted ::= "a" singular_counted_token_recipe "for" "each" token_nontoken_death_history "." "those" "tokens" "have" token_abilities_quoted
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$graveyard_population_temporary_mechanic}]} */
+/* @sem %effect_program($graveyard_population_temporary_mechanic) */
 program_sentence_graveyard_mechanic_grant ::= graveyard_population_temporary_mechanic
 
 /* The grant follows the exact battlefield arrival produced by the move. */
@@ -800,7 +800,7 @@ quoted_holder_exile ::= "exile" "this" "creature"
 closed_grant_mechanic_comma_and ::= grant_native_mechanic "," "and" closed_grants
 
 /* A chaos action is a complete sentence in any announced program. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$temporary_chaos_action}]} */
+/* @sem %effect_program($temporary_chaos_action) */
 program_sentence_chaos ::= temporary_chaos_action "."
 
 /* The conditional tests the immediately preceding discard's actual before receipt. */
@@ -812,7 +812,7 @@ loot_card_count ::= card_count
 
 /* The quoted ability belongs to the targeted creature, and the second effect
    refers to the same target as the immediately preceding change. */
-/* @sem Instruction::[Effect{result:@next, operation:$perpetual_optional_target_base_power}, ...$target_perpetual_grant] */
+/* @sem %effect_and_continue($perpetual_optional_target_base_power, $target_perpetual_grant) */
 instructions_target_perpetual_quote ::= perpetual_optional_target_base_power "." target_perpetual_grant
 
 /* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:One($target_perpetual_it), changes:[GrantAbility($target_perpetual_holder_quote)]}}] */
@@ -842,7 +842,7 @@ clause_perpetual_keyword_two_quotes ::= perpetual_affected_subject "perpetually"
 /* @sem Change::[GrantAbility(@holder($holder_unless_trigger))] */
 closed_holder_unless_trigger ::= '"' holder_unless_trigger '"'
 
-/* @sem Instruction::[...$clause_one_time_cast_boon, ...$instructions] */
+/* @sem %sequence($clause_one_time_cast_boon, $instructions) */
 instructions_after_boon_line ::= clause_one_time_cast_boon NEWLINE instructions
 
 /* A boon installs one trigger; its quoted cast event and spell changes are
@@ -865,7 +865,7 @@ token_plural_copy_granted_quoted ::= count "tokens" "that" "are" "copies" "of" o
 /* The quoted holder attacks; the named blocker is a separate target. */
 /* shared_holder_attacks is shared as event_holder_attacks_for_defender_choice. */
 
-/* @sem Ability::Triggered{event:$event_holder_attacks_for_defender_choice, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:$shared_holder_block_requirement}]}} */
+/* @sem %trigger_effect($event_holder_attacks_for_defender_choice, $shared_holder_block_requirement) */
 shared_holder_block_trigger ::= "when" event_holder_attacks_for_defender_choice "," shared_holder_block_requirement "."
 
 /* The exception is checked at resolution, with the preceding program preserved. */
@@ -924,13 +924,13 @@ clause_one_time_cast_granted_boon ::= "you" "get" "a" "one-time" "boon" "with" '
 receipt_exile_event_grant_sentence ::= "exile" receipt_graveyard_target "." "if" "a" "card" "is" "exiled" "this" "way" "," "that" "creature" "gains" '"' receipt_linked_trigger '"'
 
 /* The linked card is from the enclosing exile, not a local movement result. */
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$earlier_exile_copy_free_sentence} */
+/* @sem %trigger($event_clause, $earlier_exile_copy_free_sentence) */
 receipt_linked_trigger ::= event_clause "," earlier_exile_copy_free_sentence
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Earlier{what:Exiled}), times:Constant(1)}}, Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:UpTo(Constant(1)), terms:_{cost:Free}}}]} */
 earlier_exile_copy_free_sentence ::= "copy" "the" "exiled" "card" "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost" "."
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$leading_quoted_ability_grant}]} */
+/* @sem %effect_program($leading_quoted_ability_grant) */
 program_sentence_leading_quoted_grant ::= leading_quoted_ability_grant
 
 /* A closed quoted grant can follow an earlier instruction in the same program. */
@@ -993,7 +993,7 @@ instructions_chosen_hand_trigger_no_inner_period ::= "choose" "a" perpetual_chos
 
 /* Keep the preceding damage clause on the same line by default (no newline before Choose). */
 /* @prefer always */
-/* @sem Instruction::[...$clause, ...$instructions_chosen_hand_trigger_no_inner_period] */
+/* @sem %sequence($clause, $instructions_chosen_hand_trigger_no_inner_period) */
 instructions_clause_and_chosen_hand_trigger_no_inner_period ::= clause "." instructions_chosen_hand_trigger_no_inner_period
 
 /* @sem MovementDestination::Battlefield{controller:Owner, arrival:$transformed_entry} */
@@ -1046,12 +1046,12 @@ program_sentence_event_player_unless_counter_mana ::= program "unless" "they" "p
 program_tap_remove_counter_mana ::= "tap" it_ref "and" "remove" "all" "charge" "counters" "from" it_ref "." "add" mana_production "for" "each" "charge" "counter" "removed" "this" "way" "."
 
 /* The quoted ability carries the sentence-final period inside its quotation marks. */
-/* @sem Program::_{instructions:[Effect{result:@next, operation:$continuous_leading_loses_quoted_replacement}]} */
+/* @sem %effect_program($continuous_leading_loses_quoted_replacement) */
 program_sentence_loses_quoted_replacement ::= continuous_leading_loses_quoted_replacement
 
 /* Prefer the explicit sequencer after a tapped quoted creation. */
 /* @prefer always */
-/* @sem Instruction::[...$clause_tapped_quoted, ...$instructions] */
+/* @sem %sequence($clause_tapped_quoted, $instructions) */
 instructions_tapped_quoted_then ::= clause_tapped_quoted "then" instructions
 
 /* @sem @apply(PlayerSet::One(PlayerRef::AbilityController), $verb_base_tapped_quoted_list) */
@@ -1080,14 +1080,14 @@ create_tapped_third_quoted ::= "creates" token_defined_tapped_quoted
 token_defined_tapped_quoted ::= token_amount "tapped" token_recipe_quoted
 
 /* The inner sentence punctuation closes the outer quoted grant. */
-/* @sem Program::Program{instructions:$instructions_operation_quoted_grant} */
+/* @sem %program($instructions_operation_quoted_grant) */
 program_sentence_operation_quoted_grant ::= instructions_operation_quoted_grant
 
 /* The tested holder is the antecedent for its indefinite quoted grant. */
 /* @sem Program::Program{instructions:[If{condition:$self_kind_condition_an, then:Program{instructions:$action_then_holder_grant}, otherwise:Program{}}]} */
 program_sentence_self_condition_quoted ::= "if" self_kind_condition_an "," action_then_holder_grant
 
-/* @sem Condition::ObjectMatches{object:$self_ref, filter:$filter_phrase} */
+/* @sem %object_matches($self_ref, $filter_phrase) */
 self_kind_condition_an ::= self_ref "is" "an" filter_phrase
 
 /* @sem Instruction::[Effect{result:@next, operation:$holder_counter_action}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$closed_grant_ability, duration:Indefinite, evaluation:Snapshot}}] */
@@ -1151,7 +1151,7 @@ token_abilities_single_last ::= "and" token_single_quoted_sentence
 program_sentence_damage_and_closed_grant ::= deal_damage "and" affected "gains" closed_grants
 
 /* The final period belongs to the quoted ability. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$shared_loss_quoted_static_effect}]} */
+/* @sem %effect_program($shared_loss_quoted_static_effect) */
 program_sentence_loss_quoted_static ::= shared_loss_quoted_static_effect
 
 /* The two quoted abilities retain the recipient as their separate holder. */
@@ -1195,7 +1195,7 @@ program_destroy_target_controller_reveal_bottom ::= "destroy" counter_damage_tar
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:ObjectFilter::@agree($filter_plural, $filter_plural_2)}, choose:AnyNumber}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), changes:[Pump{power:CountObjects(Transition{result:@marked, phase:Before}), toughness:CountObjects(Transition{result:@marked, phase:Before})}, GrantKeyword(Haste)], duration:EndOfTurn, evaluation:Snapshot}}]} */
 program_may_sacrifice_scaled_pump_haste ::= "you" "may" "sacrifice" "any" "number" "of" filter_plural "." "creatures" "you" "control" "get" "+" "X" "/" "+" "X" "and" "gain" "haste" "until" "end" "of" "turn" "," "where" "X" "is" "the" "number" "of" filter_plural "sacrificed" "this" "way" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[$token_zabu_landfall], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
+/* @sem %create_token($token_zabu_landfall) */
 instructions_zabu_landfall ::= "create" token_zabu_landfall
 
 /* The grant belongs to the arrived card; only other observed cards go below. */
@@ -1279,7 +1279,7 @@ program_draw_lose_drawn_count ::= "draw" card_count "." "you" "lose" "life" "equ
 optional_source_repeat_event_damage_once ::= "you" "may" "have" self_explicit_ref "deal" "that" "much" "damage" "to" recipients "." "do" "this" "only" "once" "each" "turn" "."
 
 /* @prefer always */
-/* @sem Program::Program{instructions:$draw_then_grant_named_base_power} */
+/* @sem %program($draw_then_grant_named_base_power) */
 draw_then_grant_named_base_power_sentence ::= draw_then_grant_named_base_power "." '"'
 
 /* The object and actor are the same event subject; the offer is once per turn. */

@@ -130,7 +130,7 @@ copy_stack_artifact ::= "the" "copy" "is" "an" "artifact" "in" "addition" "to" "
 clause_copy_ref_and_new_targets ::= "copy" object_ref "," "and" "you" "may" "choose" "new" "targets" "for" "the" "copy"
 
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$copy_event_ability_with_retarget}]} */
+/* @sem %effect_program($copy_event_ability_with_retarget) */
 program_copy_targeting_ability ::= copy_event_ability_with_retarget "."
 
 /* @prefer always */
@@ -144,7 +144,7 @@ clause_copy_ref_times_new_targets ::= "copy" object_ref value "times" "." "you" 
 /* Keep the optional retarget and its subsequent reference-copy as separate
    typed instructions while retaining their ordinary sentence order. */
 /* @prefer always */
-/* @sem Instruction::[...$clause_retarget_optional_stack, ...$retarget_copy_step] */
+/* @sem %sequence($clause_retarget_optional_stack, $retarget_copy_step) */
 instructions_retarget_then_copy ::= clause_retarget_optional_stack "." "then" retarget_copy_step
 
 retarget_copy_step ::= clause_copy_ref_new_targets | clause_copy_ref_times_new_targets
@@ -171,7 +171,7 @@ copy_dying_creature_keep_current_ability ::= "this" "creature" "becomes" "a" "co
 paid_dying_creature_copy ::= "you" "may" pay_mana "." "if" "you" "do" "," copy_dying_creature_keep_current_ability "."
 
 /* @prefer always */
-/* @sem Ability::Triggered{event:$event_a_creature_dies_for_copy, limits:TriggerLimits{}, announcement:@announcement, body:$paid_dying_creature_copy} */
+/* @sem %trigger($event_a_creature_dies_for_copy, $paid_dying_creature_copy) */
 triggered_paid_dying_creature_copy ::= "whenever" event_a_creature_dies_for_copy "," paid_dying_creature_copy
 
 /* @sem Operation::CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May} */
@@ -181,7 +181,7 @@ copy_cast_event_with_new_targets ::= "copy" "that" "spell" "." "you" "may" "choo
 paid_source_targeting_spell_copy ::= "you" "may" pay_mana "." "if" "you" "do" "," copy_cast_event_with_new_targets "."
 
 /* @prefer always */
-/* @sem Ability::Triggered{event:$event_cast_only_source_general, limits:TriggerLimits{}, announcement:@announcement, body:$paid_source_targeting_spell_copy} */
+/* @sem %trigger($event_cast_only_source_general, $paid_source_targeting_spell_copy) */
 triggered_paid_source_targeting_spell_copy ::= "whenever" event_cast_only_source_general "," paid_source_targeting_spell_copy
 
 /* The returned object is the same announced spell that was copied. */
@@ -200,7 +200,7 @@ clause_exile_top_copy_selection ::= exile_top_cards_of_your_library "." "choose"
 copy_cast_copies_free ::= "you" "may" "cast" "the" "copies" "without" "paying" "their" "mana" "costs"
 
 /* A loyalty activation composes the scoped producer and its consumer. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost::Cost{parts:[CostPart::Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:@announcement, body:Program{instructions:$clause_exile_top_copy_selection}} */
+/* @sem %loyalty($loyalty_heading, $clause_exile_top_copy_selection) */
 activated_exile_top_copy ::= loyalty_heading ":" clause_exile_top_copy_selection "."
 
 /* The target predicate and the copy payment are independent phrase operands;
@@ -217,7 +217,7 @@ copy_stack_payment ::= "copy" object_ref
 /* The copied stack ability is supplied by the activation event. */
 activation_event_for_that_ability_copy ::= event_clause_you_activate_targeting_ability | activation_copy_event | loyalty_activation_copy_event
 
-/* @sem Ability::Triggered{event:$activation_event_for_that_ability_copy, limits:TriggerLimits{}, announcement:@announcement, body:$program_copy_targeting_ability} */
+/* @sem %trigger($activation_event_for_that_ability_copy, $program_copy_targeting_ability) */
 triggered_activation_copy_that_ability ::= activation_event_for_that_ability_copy "," program_copy_targeting_ability
 
 /* The singular exile produces the card copied by the next instruction. */
@@ -375,7 +375,7 @@ copy_ref_permanent_keyword ::= "copy" object_ref "." "if" "you" "do" "," "you" "
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program(Program{instructions:[Effect{result:@next, operation:$copy_ref_permanent_keyword}]})], otherwise:[]}}]} */
 optional_copy_permanent_keyword_once ::= "you" "may" copy_ref_permanent_keyword "." "do" "this" "only" "once" "each" "turn" "."
 
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$optional_copy_permanent_keyword_once} */
+/* @sem %trigger($event_clause, $optional_copy_permanent_keyword_once) */
 triggered_optional_copy_permanent_keyword_once ::= event_clause "," optional_copy_permanent_keyword_once
 
 /* The optional cast consumes precisely the copies just created from the linked population. */
@@ -385,10 +385,10 @@ clause_copy_linked_cards_free ::= "copy" copy_self_linked_each "." "you" "may" "
 /* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)} */
 copy_self_linked_each ::= "each" "card" "exiled" "with" self_explicit_ref
 
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$clause_copy_linked_cards_free}} */
+/* @sem %spell($clause_copy_linked_cards_free) */
 spell_copy_linked_cards_free ::= clause_copy_linked_cards_free "."
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$clause_copy_linked_cards_free}} */
+/* @sem %activate_instructions($cost, $clause_copy_linked_cards_free) */
 activated_copy_linked_cards_free ::= cost ":" clause_copy_linked_cards_free "."
 
 /* A selected linked card is copied as an optional action; the following cast
@@ -396,7 +396,7 @@ activated_copy_linked_cards_free ::= cost ":" clause_copy_linked_cards_free "."
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)}), times:Constant(1)}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Earlier{what:CopiedSpell}, count:Exactly(Constant(1)), terms:_{cost:Free}}}]}}]}, otherwise:_{}}]} */
 optional_linked_copy_free_cast ::= "you" "may" "copy" "a" "card" "exiled" "with" self_explicit_ref "." "you" "may" "cast" "the" "copy" "without" "paying" "its" "mana" "cost"
 
-/* @sem Ability::Triggered{event:$turn_event, limits:_{}, announcement:@announcement, body:$optional_linked_copy_free_cast} */
+/* @sem %trigger($turn_event, $optional_linked_copy_free_cast) */
 turn_optional_linked_copy_free_cast ::= "at" turn_event "," optional_linked_copy_free_cast "."
 
 /* The copied spell owns the quoted ability, in a fresh holder scope. */
@@ -411,5 +411,5 @@ paid_sacrifice_event_copy ::= "you" "may" cost_sacrifice "." "if" "you" "do" ","
 /* @sem Operation::CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May} */
 copy_cast_event_joined_targets ::= "copy" "that" "spell" "and" "you" "may" "choose" "new" "targets" "for" "the" "copy"
 
-/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:$paid_sacrifice_event_copy} */
+/* @sem %trigger($event_cast, $paid_sacrifice_event_copy) */
 triggered_paid_sacrifice_cast_copy ::= "whenever" event_cast "," paid_sacrifice_event_copy

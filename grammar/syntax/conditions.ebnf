@@ -22,7 +22,7 @@ condition_object_has_keyword ::= object_ref "has" keyword_name
 /* @sem Condition::ObjectMatches{object:@remember_object($object_ref), filter:Not(HasKeyword($keyword_name))} */
 condition_object_lacks_keyword ::= object_ref "doesn't" "have" keyword_name
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$filter_phrase} */
+/* @sem %object_matches($object_ref, $filter_phrase) */
 condition_object_is_kind ::= object_ref ("is" | "was") ("a" | "an") filter_phrase
 
 condition_top_card_kind ::= condition_top_library_card_kind | condition_top_graveyard_card_kind
@@ -75,16 +75,16 @@ condition_property_compared ::= condition_property_subject stat "is" stat_compar
 /* @sem Condition::ObjectMatches{object:$condition_property_subject, filter:ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:$number}}} */
 condition_property_equal ::= condition_property_subject stat "is" number
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_color} */
+/* @sem %object_matches($object_ref, $condition_color) */
 condition_object_color ::= object_ref "is" condition_color
 
-/* @sem Condition::ObjectMatches{object:@it, filter:$condition_color} */
+/* @sem %it_matches($condition_color) */
 condition_it_color ::= "it's" condition_color
 
 condition_color ::= adjective_color | adjective_colorless
 
 /* A contracted subject keeps the object `it` names: `if it's renowned`. */
-/* @sem Condition::ObjectMatches{object:@it, filter:$it_state} */
+/* @sem %it_matches($it_state) */
 condition_it_state ::= "it's" it_state
 it_state ::= adjective_modified | condition_it_face_down | condition_it_enchanted_or_equipped | condition_it_blocking_or_blocked_by | adjective_legendary | adjective_enchanted | adjective_equipped | state_renowned | state_bargained | adjective_blocking
 /* @sem ObjectFilter::State(Renowned) */
@@ -361,9 +361,9 @@ condition_card_single ::= "it's" ("a" | "an") card_filter "card"
 condition_card_either ::= "it's" ("a" | "an") card_filter "or" (("a" | "an"))? card_filter "card"
 
 /* A paid named kicker remains distinct from being kicked at all or twice. */
-/* @sem Condition::ObjectMatches{object:$kicked_subject, filter:$kicker_test_with} */
+/* @sem %object_matches($kicked_subject, $kicker_test_with) */
 condition_kicked_with ::= kicked_subject "was" kicker_test_with
-/* @sem Condition::ObjectMatches{object:$kicked_subject, filter:$kicker_test_twice} */
+/* @sem %object_matches($kicked_subject, $kicker_test_twice) */
 condition_kicked_twice ::= kicked_subject "was" kicker_test_twice
 kicked_subject ::= self_ref | cast_it | cast_this_spell
 /* The spell being cast or just cast. */
@@ -578,7 +578,7 @@ condition_planeswalked_this_turn ::= "you" "planeswalked" "to" self_explicit_ref
 
 /* Bare supertype adjectives are predicates on the named object. */
 /* @prefer value(ObjectMatches) */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_supertype} */
+/* @sem %object_matches($object_ref, $condition_supertype) */
 condition_object_supertype ::= object_ref "is" condition_supertype
 condition_supertype ::= adjective_legendary | adjective_basic | adjective_nonbasic | adjective_snow | adjective_nonsnow
 
@@ -680,7 +680,7 @@ sacrificed_quality_adjective ::= adjectives
 condition_control_distinct_names ::= condition_control_subject count bound_words filter_plural "with" "different" "names"
 
 /* An explicitly named object and its current state are independent operands. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_object_state_filter} */
+/* @sem %object_matches($object_ref, $condition_object_state_filter) */
 condition_object_state ::= object_ref "is" condition_object_state_filter
 condition_object_state_filter ::= condition_on_battlefield | scalar_static_attacking_alone | adjective_blocked | adjective_tapped | adjective_untapped | state_renowned | condition_it_face_down | adjective_modified | condition_state_chosen_type
 
@@ -689,7 +689,7 @@ condition_state_chosen_type ::= "the" "chosen" "type"
 
 /* The past predicate is independent of the named object. Each predicate
    supplies its own filter, including the count in a crew event. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$past_object_predicate} */
+/* @sem %object_matches($object_ref, $past_object_predicate) */
 condition_object_was_predicate ::= object_ref "was" past_object_predicate
 
 past_object_predicate ::= past_first_land_played_this_turn | past_cast_from_shared_zone | adjective_enchanted | adjective_equipped | past_attached_alternative | past_foretold | past_warp_cost | past_crew_count
@@ -707,7 +707,7 @@ past_warp_cost ::= "cast" "for" "its" "warp" "cost"
 past_crew_count ::= "crewed" "by" "exactly" value "creatures"
 
 /* The subject and its past characteristic are independent operands. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$past_object_quality} */
+/* @sem %object_matches($object_ref, $past_object_quality) */
 condition_object_was_quality ::= object_ref "was" past_object_quality
 
 past_object_quality ::= spell_cast_color_pair | past_all_colors | past_blocked_this_turn | past_combat_alone | adjective_historic | adjective_legendary | adjective_basic | adjective_nonbasic | adjective_tapped | adjective_untapped | mana_kicked
@@ -722,7 +722,7 @@ condition_object_was_nth_cast ::= object_ref "was" "the" ordinal "spell" "you" "
 condition_it_matches_kind ::= "it's" "an" filter_phrase
 
 /* Combat and chosen-characteristic predicates share the same anaphoric subject. */
-/* @sem Condition::ObjectMatches{object:@it, filter:$contracted_object_predicate} */
+/* @sem %it_matches($contracted_object_predicate) */
 condition_it_matches_predicate ::= "it's" contracted_object_predicate
 
 contracted_object_predicate ::= paired_with_qualified_a | adjective_attacking | adjective_attacking_or_blocking | contracted_attacking_object | contracted_attacking_player | contracted_chosen_color
@@ -740,7 +740,7 @@ contracted_attacking_player ::= "attacking" player_with_maximum_life
 player_with_maximum_life ::= "the" "player" "with" "the" "most" "life" "or" "tied" "for" "most" "life"
 
 /* Object predicates compose independently of the object they describe. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_predicate} */
+/* @sem %object_matches($object_ref, $object_predicate) */
 condition_object_predicate ::= object_ref "is" object_predicate
 
 object_predicate ::= adjective_attacking | past_attached_alternative | spell_cast_color_pair | predicate_exact_attachment_one | predicate_exact_attachment_plural | predicate_attachment_minimum | adjective_attacking_or_blocking | predicate_power_toughness | predicate_your_ring_bearer
@@ -752,7 +752,7 @@ predicate_power_toughness ::= value "/" value
 predicate_your_ring_bearer ::= "your" "Ring-bearer"
 
 /* Negation retains both independently specified kinds or the combat union. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_negated_predicate} */
+/* @sem %object_matches($object_ref, $object_negated_predicate) */
 condition_object_not_predicate ::= object_ref "isn't" object_negated_predicate
 
 object_negated_predicate ::= predicate_neither_kind | predicate_not_combat
@@ -928,7 +928,7 @@ graveyard_has_threshold ::= "a" "graveyard" "has" value "or" "more" "cards" "in"
 /* @sem $value */
 cards_in_single_graveyard_threshold ::= "there" "are" value "or" "more" "cards" "in" "a" "single" "graveyard"
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_attack_history} */
+/* @sem %object_matches($object_ref, $object_attack_history) */
 condition_object_attack_history ::= object_ref object_attack_history
 
 object_attack_history ::= object_attacked_count_turn | object_attacked_turn | object_attacked_combat | object_did_not_attack_turn | object_enlisted_combat | object_attacked_defender_turn
@@ -960,7 +960,7 @@ life_event_gained ::= "gained"
 life_event_lost ::= "lost"
 
 /* An occurrence of an owned card arriving in its owner's graveyard this turn. */
-/* @sem Condition::Compare{left:EventHistory{event:$owned_card_graveyard_arrival, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($owned_card_graveyard_arrival) */
 condition_owned_card_arrival ::= owned_card_graveyard_arrival "from" "anywhere" "this" "turn"
 
 /* @sem Condition::Compare{left:EventHistory{event:$owned_cards_graveyard_arrival, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
@@ -980,10 +980,10 @@ name_matches_either_population ::= "the" "same" "name" "as" name_other_battlefie
 /* @sem ObjectFilter::AllOf([Not(SharesNameWithAnother($name_other_battlefield)), Not(SharesNameWithAny($name_card_in_your_graveyard))]) */
 name_matches_neither_population ::= "the" "same" "name" "as" name_other_battlefield "or" name_card_in_your_graveyard
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$name_matches_either_population} */
+/* @sem %object_matches($object_ref, $name_matches_either_population) */
 condition_object_shares_name ::= object_ref "has" name_matches_either_population
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$name_matches_neither_population} */
+/* @sem %object_matches($object_ref, $name_matches_neither_population) */
 condition_object_lacks_shared_name ::= object_ref "doesn't" "have" name_matches_neither_population
 
 /* The threshold counts distinct types among the controller's graveyard cards. */
@@ -1096,7 +1096,7 @@ condition_cast_plural_history ::= "you" "cast" count_plural "spells" "this" "tur
 condition_object_cast_this_turn ::= object_ref "was" "cast" "this" "turn"
 
 /* Historical predicates retain the named object independently of the other participant. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$historical_combat_peer} */
+/* @sem %object_matches($object_ref, $historical_combat_peer) */
 condition_historical_object ::= object_ref historical_combat_peer
 
 /* @sem Condition::ObjectMatches{object:$object_ref, filter:$historical_crew_actor} */
@@ -1109,7 +1109,7 @@ historical_crew_actor ::= "an" filter_phrase "crewed"
 /* @sem Condition::Compare{left:EventHistory{event:$damage_to_you_prefix, window:ThisTurn, measure:TotalAmount}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 condition_damage_total_history ::= damage_to_you_prefix value "or" "more" "damage" "this" "turn"
 
-/* @sem Condition::Compare{left:EventHistory{event:$damage_spell_history, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($damage_spell_history) */
 condition_damage_occurrence_history ::= damage_spell_history
 
 /* @sem Condition::Compare{left:EventHistory{event:$damage_excess_history, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$counter_amount}} */
@@ -1221,7 +1221,7 @@ condition_history_graveyard_departure ::= value "or" "more" "cards" history_grav
 condition_history_sacrifice_this ::= history_sacrifice_event "this" "turn"
 
 /* Occurrence histories share the same controller and turn window. */
-/* @sem Condition::Compare{left:EventHistory{event:$past_you_event, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($past_you_event) */
 condition_you_history_this_turn ::= "you've" past_you_event "this" "turn"
 
 /* @sem Condition::Compare{left:EventHistory{event:$past_you_roll_event, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
@@ -1278,7 +1278,7 @@ graveyard_activation_history ::= "activated" "an" "ability" "of" "a" "card" "in"
 condition_no_play_from_exile_this_turn ::= "you" "didn't" played_from_exile_history "this" "turn"
 
 /* A condition governs the complete combat cap, retaining its defender and count. */
-/* @sem Ability::Conditional{condition:$condition, then:[$static_combat_cap]} */
+/* @sem %conditional($condition, $static_combat_cap) */
 conditional_combat_cap ::= "as" "long" "as" condition "," static_combat_cap
 
 /* A negative past predicate keeps the named object independent of the predicate. */
@@ -1310,7 +1310,7 @@ announced_number_exclusion ::= "can't" "be" number_digits
 /* @sem Condition::Compare{left:Expr::AnnouncedX, test:$announced_number_exclusion} */
 announced_x_restriction ::= "x" announced_number_exclusion
 
-/* @sem Ability::Casting(Require($announced_x_restriction)) */
+/* @sem %require($announced_x_restriction) */
 casting_announced_x_requirement ::= announced_x_restriction "."
 
 /* A controller's completed history retains its event and current-turn window. */
@@ -1329,7 +1329,7 @@ history_cycled_cards ::= "cycled" value "or" "more" "cards"
 /* @sem Condition::Compare{left:AnnouncedX, test:NumberTest::Compare{comparison:LessOrEqual, value:$value_number_of}} */
 condition_announced_x_count_limit ::= "x" "can't" "be" "greater" "than" value_number_of
 
-/* @sem Ability::Casting(Require($condition_announced_x_count_limit)) */
+/* @sem %require($condition_announced_x_count_limit) */
 casting_announced_x_count_limit ::= condition_announced_x_count_limit "."
 
 /* @sem ObjectFilter::History{event:AttackedDefender($filter_phrase), window:ThisTurn} */
@@ -1436,7 +1436,7 @@ condition_you_had_entry_last_turn ::= "you" "had" historical_entry_under_your_co
 condition_object_has_no_named_counters ::= object_ref "has" "no" counter_kind "counters" "on" "it"
 
 /* Keep the condition in the same scope as references in the retrigger clause. */
-/* @sem Ability::Conditional{condition:$condition, then:[$additional_trigger_for_population]} */
+/* @sem %conditional($condition, $additional_trigger_for_population) */
 conditional_additional_trigger ::= "as" "long" "as" condition "," additional_trigger_for_population
 
 /* Turn windows used by conditional casting costs. */
@@ -1618,7 +1618,7 @@ condition_opponent_controls_an ::= "an" "opponent" "controls" "an" filter_phrase
 condition_opponent_controls_a ::= "an" "opponent" "controls" "a" filter_phrase
 
 /* A historical entry shares the event predicate independently of its time window. */
-/* @sem Condition::Compare{left:EventHistory{event:$historical_you_had_entry, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($historical_you_had_entry) */
 condition_you_had_entry_this_turn ::= historical_you_had_entry "this" "turn"
 
 /* The antecedent is the one card moved by the enclosing top-card exile. */
@@ -1662,7 +1662,7 @@ condition_graveyard_no_cards ::= "there" "are" "no" graveyard_counted_cards "in"
 condition_player_poisoned ::= defending_player "is" "poisoned"
 
 /* A casting requirement composes with the condition's own player and history scope. */
-/* @sem Ability::Casting(Require($condition)) */
+/* @sem %require($condition) */
 casting_self_unless_condition ::= "you" "can't" "cast" SELF_NAME "unless" condition "."
 
 /* A turn window and a separate condition both constrain the same ability. */
@@ -1674,7 +1674,7 @@ window_turn_as_long_as ::= window_your_turn "," "as" "long" "as" condition
 condition_on_battlefield ::= "on" "the" "battlefield"
 
 /* A targeted permanent population retains its complete printed filter. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_targeting_filter} */
+/* @sem %object_matches($object_ref, $condition_targeting_filter) */
 condition_targets_population ::= object_ref "targets" condition_targeting_filter
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, ControlledBy(One(AbilityController)), Chosen(CardName)])} */
@@ -1827,7 +1827,7 @@ condition_stat_comparison_filter ::= stat "is" stat_comparison value
 /* @sem Condition::ObjectMatches{object:$condition_property_subject, filter:ObjectFilter::AnyOf([$condition_stat_comparison_filter, $condition_stat_comparison_filter_2])} */
 condition_property_either ::= condition_property_subject condition_stat_comparison_filter "or" "its" condition_stat_comparison_filter
 
-/* @sem Condition::ObjectMatches{object:$condition_property_subject, filter:$condition_base_change} */
+/* @sem %object_matches($condition_property_subject, $condition_base_change) */
 condition_possessive_base_change ::= condition_property_subject condition_base_change
 
 /* @sem ObjectFilter::State(PowerDiffersFromBase) */
@@ -1874,7 +1874,7 @@ condition_unspent_mana_at_least ::= "you" "have" number_words "or" "more" "unspe
 condition_both_life_events_this_turn ::= "you" life_event_verb "and" life_event_verb "life" "this" "turn"
 
 /* The object and the duration are separate operands of the control condition. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$control_history_filter} */
+/* @sem %object_matches($object_ref, $control_history_filter) */
 condition_controlled_since ::= "you've" "controlled" object_ref control_history_filter
 
 /* @sem ObjectFilter::State(ControlledSinceMostRecentTurn) */
@@ -2004,7 +2004,7 @@ condition_excess_dealt ::= excess_damage_dealt
 
 replacement_object_condition ::= condition_or_if_it_a | replacement_it_an | replacement_it_blocking | replacement_object_has_toxic
 
-/* @sem Condition::ObjectMatches{object:@it, filter:$filter_phrase} */
+/* @sem %it_matches($filter_phrase) */
 replacement_it_an ::= "it's" "an" filter_phrase
 
 /* @prefer always */
@@ -2197,7 +2197,7 @@ ignore_restrictions_combat ::= "can't" ignore_restriction_attack "or" ignore_res
 ignore_creature_restrictions ::= ignore_restrictions_combat_activated | ignore_restrictions_combat
 
 /* Each predicate carries its operands independently of the named object. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_keyword_family} */
+/* @sem %object_matches($object_ref, $condition_keyword_family) */
 condition_object_has_keyword_family ::= object_ref "has" condition_keyword_family
 
 /* @sem ObjectFilter::HasKeywordFamily($condition_keyword_family_name) */
@@ -2307,7 +2307,7 @@ condition_it_enchanted_or_equipped ::= adjective_enchanted "or" adjective_equipp
 condition_it_blocking_or_blocked_by ::= "blocking" "or" "blocked" "by" "a" filter_phrase
 
 /* An explicit subject and its predicate retain separate semantic operands. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_condition_predicate} */
+/* @sem %object_matches($object_ref, $object_condition_predicate) */
 condition_past_object_predicate ::= object_ref object_condition_predicate
 
 object_condition_predicate ::= object_condition_required_attack | object_condition_had_property | object_condition_had_no_named_counters | object_condition_had_no_counters | object_condition_cast_or_no_mana | object_condition_devoured_creature
@@ -2397,7 +2397,7 @@ game_turn_first ::= "the" "first" "turn" "of" "the" "game"
 game_turn_test ::= game_turn_after_first | game_turn_first
 
 /* Origin scopes belong to each historical event independently. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$origin_was_cast} */
+/* @sem %object_matches($object_ref, $origin_was_cast) */
 condition_object_origin_history ::= object_ref origin_was_cast
 
 /* @sem ObjectFilter::Cast{from:$cast_origin_graveyard} */
@@ -2427,7 +2427,7 @@ owned_named_zone_after_hand ::= cast_origin_graveyard | owned_private_library
 /* @sem Condition::Not(Compare{left:PlayerNumber{player:AbilityController, number:TurnsBegun}, test:NumberTest::AnyOf([NumberTest::Compare{comparison:Equal, value:$resolution_ordinal}, NumberTest::Compare{comparison:Equal, value:$resolution_ordinal_2}, NumberTest::Compare{comparison:Equal, value:$resolution_ordinal_3}])}) */
 condition_not_during_own_ordinal_turns ::= "during" "your" resolution_ordinal "," resolution_ordinal "," "or" resolution_ordinal "turns" "of" "the" "game"
 
-/* @sem Ability::Casting(Require($condition_not_during_own_ordinal_turns)) */
+/* @sem %require($condition_not_during_own_ordinal_turns) */
 casting_self_forbidden_ordinal_turns ::= "you" "can't" "cast" SELF_NAME condition_not_during_own_ordinal_turns "."
 
 /* Either of two explicitly named resolution counts. */
@@ -2451,7 +2451,7 @@ condition_spell_possessive ::= "this" "spell's"
 condition_surge_name ::= "surge"
 
 /* The event subject and casting method remain independent. */
-/* @sem Condition::ObjectMatches{object:$condition_event_they, filter:$condition_cast_using_filter} */
+/* @sem %object_matches($condition_event_they, $condition_cast_using_filter) */
 condition_cast_using_named_cost ::= condition_event_they "were" condition_cast_using_filter
 
 /* @sem ObjectRef::EventSubject */
@@ -2499,7 +2499,7 @@ condition_any_damage_source ::= "any" "of" damage_sources_matching
 condition_her_additional_paid ::= "her" "additional" "cost" "was" "paid"
 
 /* The subject and the historical predicate remain separate operands. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$source_damage_history} */
+/* @sem %object_matches($object_ref, $source_damage_history) */
 condition_source_damage_history ::= object_ref source_damage_history
 
 /* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Damage(_{source_kind:Permanent, sources:SameObject(Candidate), recipients:Players(All), kind:Combat, grouping:SourceRecipient, subject:Source}), window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
@@ -2707,7 +2707,7 @@ condition_counted_zone_history ::= counter_amount counted_zone_history "this" "t
 /* @sem Condition::Compare{left:EventHistory{event:$plural_zone_history, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 condition_threshold_zone_history ::= value "or" "more" plural_zone_history "this" "turn"
 
-/* @sem Condition::Compare{left:EventHistory{event:$other_zone_history, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($other_zone_history) */
 condition_other_zone_history ::= other_zone_history "this" "turn"
 
 /* The same bound opponent performs the historical action being tested. */
@@ -2758,7 +2758,7 @@ targeted_spell_filter_an ::= "an" filter_instant_or_sorcery "spell"
 targeted_spell_kind ::= adjective_color | filter_phrase | spell_sorcery
 
 /* Event occurrences and object populations retain their separate quantifiers. */
-/* @sem Condition::Compare{left:EventHistory{event:$history_some_object_event, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
+/* @sem %occurred_this_turn($history_some_object_event) */
 condition_history_some_event_this_turn ::= history_some_object_event "this" "turn"
 
 /* @sem Condition::Compare{left:EventHistory{event:$history_plural_battlefield_departure, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
@@ -2781,7 +2781,7 @@ casting_sacrifice_comparison ::= "its" stat "is" stat_comparison "the" "sacrific
 
 /* The death subject's graveyard incarnation is both the unspecialize payment
    and the object returned. The conditional cannot bind another payment. */
-/* @sem Ability::Triggered{event:$event_self_dies, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$unspecialize_then_return}} */
+/* @sem %trigger_instructions($event_self_dies, $unspecialize_then_return) */
 triggered_dies_unspecialize_return ::= "when" event_self_dies "," unspecialize_then_return "."
 
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Unspecialize(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0})]}, optional:false}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0}), destination:$unspecialize_return_destination, qualifiers:[]}}]}, otherwise:Program{}}] */
@@ -2835,7 +2835,7 @@ instructions_optional_destroy_graveyard_arrival ::= "you" "may" "destroy" "targe
 instructions_optional_destroy_graveyard_arrival_nested ::= "you" "may" "destroy" "target" filter_phrase "." NEWLINE? "if" "that" filter_phrase "is" "put" "into" "a" "graveyard" "this" "way" "," clause
 
 /* Counter predicates compose with an independently bound object reference. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_counter_test} */
+/* @sem %object_matches($object_ref, $object_counter_test) */
 condition_object_counter_test ::= object_ref object_counter_test
 
 object_counter_test ::= counter_test_lacks_named_an_it | counter_test_had_minimum_it | counter_test_has_named_him | counter_test_has_even_it
@@ -2874,10 +2874,10 @@ quantified_player_protects ::= "protects" object_ref
 /* @sem ObjectFilter::Counters{kind:$counter_kind, comparison:Less, value:$value} */
 object_counter_fewer_than ::= "has" "fewer" "than" value counter_kind "counters" "on" "it"
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$object_counter_fewer_than} */
+/* @sem %object_matches($object_ref, $object_counter_fewer_than) */
 condition_object_counter_threshold ::= object_ref object_counter_fewer_than
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$condition_exact_counter_plural} */
+/* @sem %object_matches($object_ref, $condition_exact_counter_plural) */
 condition_object_exact_counter ::= object_ref "has" condition_exact_counter_plural "on" "it"
 
 /* The event recipient loses if the controller has reached the threshold. */
@@ -3063,7 +3063,7 @@ other_permanent_same_target_name ::= "another" "permanent" "with" "the" "same" "
 predicate_attachment_minimum ::= "enchanted" "by" number "or" "more" subtype_plural
 
 /* The explicit subject remains available to a following instruction. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$predicate_attachment_minimum} */
+/* @sem %object_matches($object_ref, $predicate_attachment_minimum) */
 attachment_threshold_condition ::= object_ref "is" predicate_attachment_minimum
 
 /* The producer and test share a player and the discard receipt.  Keeping them
@@ -3236,7 +3236,7 @@ single_exile_arrival_filter ::= "a" filter_or_nontype_adjective "card" "is" "exi
 instructions_you_draw_discard_filtered_receipt ::= "draw" card_count "," "then" "discard" card_count "." "if" "you" "discarded" "an" filter_phrase "card" "this" "way" "," instructions
 
 /* The prior object retains its identity when tested by its former spell characteristics. */
-/* @sem Condition::ObjectMatches{object:$it_ordinary_pronoun, filter:$filter_phrase} */
+/* @sem %object_matches($it_ordinary_pronoun, $filter_phrase) */
 condition_anaphoric_past_spell_kind ::= it_ordinary_pronoun "was" "a" filter_phrase "spell"
 
 /* The enclosing repeatable table starts with its one die roll. */
@@ -3344,7 +3344,7 @@ guess_wrong_outcome ::= "guessed" "wrong"
 condition_the_player_guess_outcome ::= "the" "player" guess_wrong_outcome
 
 /* Prospective actions describe the referenced object, retaining the affected filter. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$prospective_object_filter} */
+/* @sem %object_matches($object_ref, $prospective_object_filter) */
 condition_object_prospective ::= object_ref prospective_object_filter
 
 /* @sem ObjectFilter::WouldDestroy($article_object_filter) */
@@ -3458,7 +3458,7 @@ instructions_discard_draw_passive_receipt ::= "discard" card_count "," "then" "d
 
 condition_or_if_first ::= condition_one | condition_or_if_it_a
 
-/* @sem Condition::ObjectMatches{object:@it, filter:$filter_phrase} */
+/* @sem %it_matches($filter_phrase) */
 condition_or_if_it_a ::= "it's" "a" filter_phrase
 
 /* Distinct colors spent on the same spell are independent requirements. */
@@ -3538,7 +3538,7 @@ condition_sneak_paid_this_turn ::= sneak_cost_her "sneak" "cost" "was" "paid" "t
 sneak_cost_her ::= "her"
 
 /* The past subject is bound by the enclosing event. */
-/* @sem Condition::ObjectMatches{object:@it, filter:$filter_phrase} */
+/* @sem %it_matches($filter_phrase) */
 condition_she_was_kind ::= "she" "was" "a" filter_phrase
 
 /* Attack occurrences retain the controlled population and threshold. This spelling
@@ -3691,7 +3691,7 @@ condition_they_attacked_defender ::= "they" "attacked" attack_defender
 /* @sem ObjectFilter::AnyOf([Property{property:Power, test:NumberTest::Compare{comparison:Greater, value:ObjectProperty{object:$object_ref, property:Power, information:CurrentOrLastKnown}}}, Property{property:Toughness, test:NumberTest::Compare{comparison:Greater, value:ObjectProperty{object:$object_ref, property:Toughness, information:CurrentOrLastKnown}}}]) */
 relative_greater_power_or_toughness ::= "greater" "power" "or" "toughness" "than" object_ref
 
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$relative_greater_power_or_toughness} */
+/* @sem %object_matches($object_ref, $relative_greater_power_or_toughness) */
 condition_object_has_relative_stats ::= object_ref "has" relative_greater_power_or_toughness
 
 /* Either property of an attacking event-group member may satisfy the same test. */
@@ -3786,7 +3786,7 @@ condition_cast_spell_subtype ::= "that" "spell" "is" "a" subtype
 /* @sem ObjectFilter::SharesMostCommonColor($affected) */
 most_common_color_filter ::= "the" "most" "common" "color" "among" affected "or" "a" "color" "tied" "for" "most" "common"
 
-/* @sem Condition::ObjectMatches{object:@it, filter:$most_common_color_filter} */
+/* @sem %it_matches($most_common_color_filter) */
 condition_it_shares_most_common_color ::= "it" "shares" "a" "color" "with" most_common_color_filter
 
 /* Coming under control this turn is a current-control test and a control-duration test. */
@@ -3882,13 +3882,13 @@ condition_devotion_pair_less_words ::= "your" "devotion" "to" mana_color_word "a
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:Discard{players:One(AbilityController), amount:Constant(1), random:false}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:$adjective_color}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}]} */
 discard_one_color_conditional_program ::= "discard" "a" "card" "." "if" "a" adjective_color "card" "is" "discarded" "this" "way" "," program
 
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost::Cost{parts:[CostPart::Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:@announcement, body:$discard_one_color_conditional_program} */
+/* @sem %loyalty_program($loyalty_heading, $discard_one_color_conditional_program) */
 activated_discard_one_color_conditional ::= loyalty_heading ":" discard_one_color_conditional_program "."
 
 /* @sem ObjectFilter::AnyOf(@unordered([$adjective_color, $adjective_color_2])) */
 condition_color_and_or ::= adjective_color "and" "/" "or" adjective_color
 
-/* @sem Condition::ObjectMatches{object:@it, filter:$condition_color_and_or} */
+/* @sem %it_matches($condition_color_and_or) */
 condition_that_target_color ::= "that" "target" "is" condition_color_and_or
 
 /* Casting-time reveal and selection remain separate tests. */
@@ -3914,7 +3914,7 @@ fewer_an_opponent ::= "an" "opponent"
 /* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$additional_creature_spell_filter}), index:0}), regeneration:true}}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:Any}, then:Program{instructions:$clause}, otherwise:Program{}}] */
 instructions_destroy_creature_dies ::= "destroy" "target" additional_creature_spell_filter "." NEWLINE? "if" "that" "creature" "dies" "this" "way" "," clause
 
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$instructions_destroy_creature_dies}} */
+/* @sem %spell($instructions_destroy_creature_dies) */
 spell_destroy_creature_dies ::= instructions_destroy_creature_dies "."
 
 /* @sem ObjectFilter::State(DevouredACreature) */
@@ -4103,7 +4103,7 @@ condition_you_control_exact_count ::= "you" "control" "exactly" number_words fil
 instructions_controller_draw_zero_receipt ::= "draw" card_count "." "if" "you" "didn't" "draw" "cards" "this" "way" "," instructions
 
 /* The compared object's type and the maximum's population are independent. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$battlefield_extreme_filter} */
+/* @sem %object_matches($object_ref, $battlefield_extreme_filter) */
 condition_object_is_extreme_kind ::= object_ref "is" "a" battlefield_extreme_filter
 
 /* Other blockers exclude the ability source; the blocked object remains explicit. */
@@ -4147,7 +4147,7 @@ condition_there_graveyard_threshold ::= "there" "are" condition_at_least graveya
 condition_event_name_linked_exile ::= "it" "has" "the" "same" "name" "as" "one" "of" "the" "cards" "exiled" "with" "this" "artifact"
 
 /* Counter parity is independent of the object being tested. */
-/* @sem Condition::ObjectMatches{object:$object_ref, filter:$counter_parity_filter} */
+/* @sem %object_matches($object_ref, $counter_parity_filter) */
 condition_object_counter_parity ::= object_ref "has" "an" counter_parity_filter "on" "it"
 
 /* @sem ObjectFilter::Counters{comparison:SameParity, value:$counter_parity_value} */

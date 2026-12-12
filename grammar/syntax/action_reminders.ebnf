@@ -693,9 +693,9 @@ grant_reach_creature_explanation ::= "a" "creature" "with" "reach" reach_blocker
 /* @sem String::'Reach' */
 grant_reach_creatures_explanation ::= "creatures" "with" "reach" reach_blockers "."
 
-/* @sem Ability::WithPresentation{reminder:true, ability:$action_reminder_ability} */
+/* @sem %reminded($action_reminder_ability) */
 reminded_action_ability ::= action_reminder_ability
-/* @sem Ability::WithPresentation{label:$ability_label, reminder:true, ability:$action_reminder_ability} */
+/* @sem %labelled_reminder($ability_label, $action_reminder_ability) */
 labelled_action_reminder ::= ability_label "—" action_reminder_ability
 
 action_reminder_ability ::= paid_end_step_exile_and_plot_reminded | activated_ranked_skulk_goad_reminded | tiger_powerup_explained | optional_combat_end_reminded | return_as_spirit_detective_reminded | attacker_selector_reminded | lasting_blaze_grant_reminded | named_land_legendary_reminded | source_combat_return_reminded | crime_return_from_battlefield_reminded | targeted_creature_return_reminded | scry_surveillance_look_reminded | dilemma_draw_reminded | sustain_endure_x_reminded | mana_cost_color_reminded | time_travel_three_reminded | grant_departure_trigger_reminded | pay_exiled_spell_reminded | end_turn_activated_your_turn_reminded | reminder_spell | reminder_activated | reminder_activated_limited | reminder_activated_trailing | sea_monster_emerge_reminded | triggered_counted_shards_reminded | return_source_finality_attach_reminded
@@ -706,60 +706,60 @@ action_reminder_ability ::= paid_end_step_exile_and_plot_reminded | activated_ra
     | reminder_turn | reminder_turn_if | reminder_spell_modal | reminder_activated_modal
     | reminder_triggered_if_modal | reminder_triggered_modal | reminder_turn_modal | reminder_loyalty | reminder_spell_ascend
 
-/* @sem Ability::Spell{announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %spell_program($reminder_program_sentence) */
 reminder_spell ::= reminder_program_sentence
 /* The spell performs ascend before continuing with the rest of its program. */
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$ascend_instruction, ...$instructions]}} */
 reminder_spell_ascend ::= ascend_instruction ascend_explanation NEWLINE instructions "."
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %activate($cost, $reminder_program_sentence) */
 reminder_activated ::= cost ":" reminder_program_sentence
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %limited_activation($cost, $reminder_program_sentence, $activation_limits) */
 reminder_activated_limited ::= cost ":" reminder_program_sentence activation_limits "."
 /* A trailing explanation can follow an activation restriction. Its action
    operand is still explicit, so it cannot attach to an unrelated program. */
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:$proliferate_action}]}} */
 reminder_activated_trailing ::= cost ":" proliferate_action "." activation_limits "." "(" proliferate_explanation "." ")"
-/* @sem Ability::Activated{origin:Ordinary, cost:_{parts:[Loyalty($loyalty_heading)]}, limits:_{sorcery:true}, announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %loyalty_program($loyalty_heading, $reminder_program_sentence) */
 reminder_loyalty ::= loyalty_heading ":" reminder_program_sentence
-/* @sem Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %trigger($event_clause, $reminder_program_sentence) */
 reminder_triggered ::= event_clause "," reminder_program_sentence
 /* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition, limits:_{}, announcement:@announcement, body:$reminder_program_sentence} */
 reminder_triggered_if ::= event_clause "," "if" condition "," reminder_program_sentence
 /* The same event and reminder both specify the natural die face of 20. */
-/* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Triggered{event:$event_natural_twenty, limits:_{}, announcement:@announcement, body:$graveyard_self_program})} */
+/* @sem %graveyard_trigger($event_natural_twenty, $graveyard_self_program) */
 reminder_triggered_natural_twenty ::= "when" event_natural_twenty "," graveyard_self_program "(" "a" "natural" "20" "is" "a" "roll" "that" "displays" "20" "on" "the" "die" "." ")"
 /* @sem Ability::Triggered{event:$event_clause, limits:_{per_turn:1}, announcement:@announcement, body:$reminder_program_sentence} */
 reminder_triggered_once ::= event_clause "," reminder_program_sentence "this" "ability" "triggers" "only" "once" "each" "turn" "."
-/* @sem Ability::Triggered{event:$turn_event, limits:_{}, announcement:@announcement, body:$reminder_program_sentence} */
+/* @sem %trigger($turn_event, $reminder_program_sentence) */
 reminder_turn ::= "at" turn_event "," reminder_program_sentence
 /* @sem Ability::Triggered{event:$turn_event, intervening_if:$condition, limits:_{}, announcement:@announcement, body:$reminder_program_sentence} */
 reminder_turn_if ::= "at" turn_event "," "if" condition "," reminder_program_sentence
 
 /* Each program contains at least one closed reminder, including in a mode.
    Ordinary clauses on either side retain their order, definitions and targets. */
-/* @sem Program::Program{instructions:$reminder_instructions} */
+/* @sem %program($reminder_instructions) */
 reminder_program_sentence ::= reminder_instructions
 reminder_instructions ::= reminder_sacrifice_excess_callback | instructions_damage_target_excess_empower | source_named_phaseout_next_turn_reminded | destroy_target_attraction_reminded | reminder_closed | reminder_before | reminder_closed_before
     | reminder_after_plain | reminder_after_reminder | reminder_open_then_plain | reminder_open_then_reminder
 reminder_before ::= reminder_before_surveil | reminder_before_period | reminder_before_then | reminder_before_line | reminder_before_controller_energy
-/* @sem Instruction::[...$clause, ...$reminder_you] */
+/* @sem %sequence($clause, $reminder_you) */
 reminder_before_controller_energy ::= clause "and" reminder_you "."
-/* @sem Instruction::[...$clause, ...$reminder_instructions] */
+/* @sem %sequence($clause, $reminder_instructions) */
 reminder_before_period ::= clause sequencer reminder_instructions
-/* @sem Instruction::[...$instructions, ...$reminder_instructions] */
+/* @sem %sequence($instructions, $reminder_instructions) */
 reminder_before_line ::= instructions "." NEWLINE reminder_instructions
-/* @sem Vec<Instruction>::@then_sequence($clause_before_then, $reminder_instructions) */
+/* @sem %then($clause_before_then, $reminder_instructions) */
 reminder_before_then ::= clause_before_then "," "then" reminder_instructions
-/* @sem Instruction::[...$clause_closed, ...$reminder_instructions] */
+/* @sem %sequence($clause_closed, $reminder_instructions) */
 reminder_closed_before ::= clause_closed "." NEWLINE? reminder_instructions
-/* @sem Instruction::[...$reminder_closed, ...$instructions] */
+/* @sem %sequence($reminder_closed, $instructions) */
 reminder_after_plain ::= reminder_closed NEWLINE? instructions "."
-/* @sem Instruction::[...$reminder_closed, ...$reminder_instructions] */
+/* @sem %sequence($reminder_closed, $reminder_instructions) */
 reminder_after_reminder ::= reminder_closed NEWLINE? reminder_instructions
 
-/* @sem Instruction::[...$reminder_open, ...$instructions] */
+/* @sem %sequence($reminder_open, $instructions) */
 reminder_open_then_plain ::= reminder_open (sequencer | "," "then") instructions "."
-/* @sem Instruction::[...$reminder_open, ...$reminder_instructions] */
+/* @sem %sequence($reminder_open, $reminder_instructions) */
 reminder_open_then_reminder ::= reminder_open (sequencer | "," "then") reminder_instructions
 /* @sem $reminder_open */
 reminder_open_closed ::= reminder_open "."
@@ -806,12 +806,12 @@ proliferate_once_action ::= "proliferate"
 proliferate_twice_action ::= "proliferate" "twice"
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Proliferate{times:$number}} */
 proliferate_count_action ::= "proliferate" number "times"
-/* @sem Instruction::[Effect{result:@next, operation:$proliferate_action}] */
+/* @sem %effect($proliferate_action) */
 proliferate_reminded ::= proliferate_action "." "(" proliferate_explanation "." ")"
-/* @sem Instruction::[Effect{result:@next, operation:$proliferate_twice_action}] */
+/* @sem %effect($proliferate_twice_action) */
 proliferate_twice_reminded ::= proliferate_twice_action "." "(" proliferate_explanation "." "then" "do" "it" "again" "." ")"
 /* The note explains phasing of the very target in this mode. */
-/* @sem Instruction::[Effect{result:@next, operation:$object_phases_out}] */
+/* @sem %effect($object_phases_out) */
 phase_out_target_reminded ::= object_phases_out "." "(" phaseout_attached_words ")"
 
 /* @sem Instruction::[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(Bound(0)), action:Blight{amount:Expr::@agree($value, $blight_each_reminder_amount)}}}]}}] */
@@ -847,10 +847,10 @@ surveil_look_one_named ::= "look" "at" "the" "top" "card" "of" "your" "library" 
 /* @sem $number_words */
 surveil_look_many ::= "look" "at" "the" "top" number_words "cards" "of" "your" "library" "," "then" "put" "any" "number" "of" "them" "into" "your" "graveyard" "and" "the" "rest" "on" "top" ("of" "your" "library")? "in" "any" "order" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:$fight_action}] */
+/* @sem %effect($fight_action) */
 fight_reminded ::= fight_action "." "(" "each" "deals" "damage" "equal" "to" "its" "power" "to" "the" "other" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$investigate_once}] */
+/* @sem %effect($investigate_once) */
 investigate_reminded ::= investigate_once "." "(" "create" "a" "Clue" "token" "." clue_explanation ")"
 /* The receipt and token's activated abilities come from the existing recipe.
    The recognized explanation contributes no extra instructions. */
@@ -902,7 +902,7 @@ clue_reminder_cost ::= '"' "{" "2" "}" "," "↑" "sacrifice" "this" ("token" | "
 
 /* The mode list has at least one reminder-bearing mode. Plain modes keep their
    own scopes; the presentation belongs to the complete modal ability. */
-/* @sem Ability::Spell{announcement:_{modes:$reminder_mode_selection}, body:_{}} */
+/* @sem %modal_spell($reminder_mode_selection) */
 reminder_spell_modal ::= reminder_mode_selection
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:_{modes:$reminder_mode_selection}, body:_{}} */
 reminder_activated_modal ::= cost ":" reminder_mode_selection
@@ -936,7 +936,7 @@ reminder_modes_multiple ::= reminder_mode NEWLINE reminder_modes
 proliferate_pair ::= "proliferate" "," "then" "proliferate" "again"
 
 /* North Star's reminder restates the payment scope without granting another action. */
-/* @sem Instruction::[Effect{result:@next, operation:$temporary_one_spell_spending}] */
+/* @sem %effect($temporary_one_spell_spending) */
 limited_mana_cost_spending_reminded ::= temporary_one_spell_spending "." "(" "additional" "costs" "are" "still" "paid" "normally" "." ")"
 
 /* @sem Cost::Cost{parts:[Behold{count:Constant(1), what:$behold_explained_operand}]} */
@@ -1381,7 +1381,7 @@ reminder_mode_plain ::= "•" reminder_program_sentence
 /* @sem @scope(Mode::Mode{announcement:@announcement, body:$reminder_program_sentence, weight:1}) */
 reminder_mode_with_flavor ::= "•" modal_flavor_words "—" reminder_program_sentence
 
-/* @sem Instruction::[Effect{result:@next, operation:$open_an_attraction}] */
+/* @sem %effect($open_an_attraction) */
 open_attraction_reminded ::= open_an_attraction "." "(" "put" "the" "top" "card" "of" "your" "Attraction" "deck" "onto" "the" "battlefield" "." ")"
 
 /* @sem Instruction::[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:OpenAttraction{times:Constant(2)}}}] */
@@ -1399,7 +1399,7 @@ surveil_defined_reminded ::= surveil_defined_base "." "(" surveil_written_x_look
 /* @sem () */
 surveil_written_x_lookup ::= "look" "at" "the" "top" "X" "cards" "of" "your" "library" "," "then" "put" "any" "number" "of" "them" "into" "your" "graveyard" "and" "the" "rest" "on" "top" "of" "your" "library" "in" "any" "order" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:$unblocked_attacker_becomes_blocked}] */
+/* @sem %effect($unblocked_attacker_becomes_blocked) */
 become_blocked_reminded ::= unblocked_attacker_becomes_blocked "." "(" "this" "spell" "works" "on" "creatures" "that" "can't" "be" "blocked" "." ")"
 
 /* Cascade's written spell populations and its resolution are independent. */
@@ -1683,12 +1683,12 @@ explore_rules_prefix ::= "reveal" "the" "top" "card" "of" "your" "library" "." "
 /* @sem () */
 explore_rules_suffix ::= "," "then" "put" "the" "card" "back" "or" "put" "it" "into" "your" "graveyard" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:$object_explores_number_times}] */
+/* @sem %effect($object_explores_number_times) */
 explores_many_reminded ::= object_explores_number_times "." "(" "to" "have" "it" "explore" "," explore_rules_prefix "that" "creature" explore_rules_suffix ")"
-/* @sem Instruction::[Effect{result:@next, operation:$each_explores}] */
+/* @sem %effect($each_explores) */
 each_explores_reminded ::= each_explores "." "(" explore_rules_prefix "the" "exploring" "creature" explore_rules_suffix ")"
 
-/* @sem Instruction::[...$clause, ...$surveil_reminded] */
+/* @sem %sequence($clause, $surveil_reminded) */
 reminder_before_surveil ::= clause "and" surveil_reminded
 
 /* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $surveil_defined_base)}, ...$clause] */
@@ -1734,7 +1734,7 @@ mill_each_player_top_card_explanation ::= "each" "player" "puts" "the" "top" "ca
 /* @sem Ability::[WithPresentation{reminder:true, ability:$static_cast_kind_as_though_flash}] */
 line_controller_flash_reminder ::= static_cast_kind_as_though_flash "(" "you" "may" "cast" "them" instant_timing_words ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$future_spell_flash_permission}] */
+/* @sem %effect($future_spell_flash_permission) */
 future_flash_reminded ::= future_spell_flash_permission "." "(" "it" "can" "be" "cast" instant_timing_words ")"
 
 /* @sem () */
@@ -1744,7 +1744,7 @@ instant_timing_words ::= "any" "time" "you" "could" "cast" "an" "instant" "."
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_permanent)), changes:[GrantKeyword($kn_flying)], duration:EndOfTurn, evaluation:Snapshot}}] */
 flying_target_reminded ::= target_permanent "gains" kn_flying "until" "end" "of" "turn" "." "(" "it" flying_blocks_rule ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$redistribute_life}] */
+/* @sem %effect($redistribute_life) */
 redistribution_reminded ::= redistribute_life "." "(" redistribution_explanation ")"
 redistribution_explanation ::= player_life_totals_explanation | team_life_totals_explanation
 /* @sem () */
@@ -1768,7 +1768,7 @@ exile_target_spell_plot_reminded ::= instructions_exile_target_spell_plot "." "(
 line_stun_counter_removal_reminder ::= cn_stun "counters" "can't" "be" "removed" "from" counter_battlefield_population "." "(" "they" "won't" "untap" "if" "they" "have" "stun" "counters" "." ")"
 
 /* The reminder describes the resulting permanent of this spell. */
-/* @sem Instruction::[Effect{result:@next, operation:$take_target_spell_with_retarget}] */
+/* @sem %effect($take_target_spell_with_retarget) */
 take_target_spell_reminded ::= take_target_spell_with_retarget "." "(" spell_controller_on_resolution_note ")"
 spell_controller_on_resolution_note ::= spell_becomes_permanent_control | spell_becomes_noncreature_permanent_control
 /* @sem () */
@@ -1933,7 +1933,7 @@ ward_blight_player_reminded ::= "ward" "―" "blight" value "." "(" blight_playe
 actor_clue_investigate_explanation ::= actor_creates_clue_words
 /* @sem () */
 actor_creates_clue_words ::= "they" "create" "a" "Clue" "token" "."
-/* @sem Instruction::[Effect{result:@next, operation:$referenced_controller_keyword}] */
+/* @sem %effect($referenced_controller_keyword) */
 controller_investigates_reminded ::= referenced_controller_keyword "." "(" actor_creates_clue_words clue_explanation ")"
 
 /* The prevention amount repeats the native Absorb operand. */
@@ -2121,7 +2121,7 @@ end_turn_duration_words ::= '"' "↓" "this" "turn" '"' "and" '"' "↓" "until" 
 /* @sem $combat_end_phase */
 end_combat_phase_reminded ::= combat_end_phase "." "(" "remove" "all" "attackers" "and" "blockers" "from" "combat" "." end_turn_stack_words "," "including" "this" "spell" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$player_gains_control_of}] */
+/* @sem %effect($player_gains_control_of) */
 control_change_combat_reminded ::= player_gains_control_of "." "(" "if" "an" "attacking" "or" "blocking" "creature" "changes" "controllers" "," "it's" "removed" "from" "combat" "." ")"
 
 /* @sem String::'Vigilance' */
@@ -2168,9 +2168,9 @@ reminded_graveyard_own_mana_encore ::= graveyard_granted_encore "." "(" "exile" 
 reminded_graveyard_own_mana_embalm ::= graveyard_granted_embalm "." "(" "exile" "a" "creature" "card" "from" "your" "graveyard" "and" "pay" "its" "embalm" "cost" ":" granted_embalm_copy_note "with" "no" "mana" "cost" "." embalm_sorcery_note ")"
 
 /* Temporary grants still act on their actual graveyard target. */
-/* @sem Instruction::[Effect{result:@next, operation:$continuous_grant_own_mana_cost}] */
+/* @sem %effect($continuous_grant_own_mana_cost) */
 encore_granted_reminded ::= continuous_grant_own_mana_cost "." "(" "exile" "the" "creature" "card" "and" "pay" "its" "mana" "cost" ":" granted_encore_copy_note ")"
-/* @sem Instruction::[Effect{result:@next, operation:$temporary_grant_equal_own_mana}] */
+/* @sem %effect($temporary_grant_equal_own_mana) */
 embalm_granted_reminded ::= temporary_grant_equal_own_mana "." "(" "exile" "that" "card" "and" "pay" "its" "embalm" "cost" ":" granted_embalm_copy_note "and" "has" "no" "mana" "cost" "." embalm_sorcery_note ")"
 /* @sem () */
 granted_encore_copy_note ::= "for" "each" "opponent" "," "create" "a" "token" "copy" "that" "attacks" "that" "opponent" "this" "turn" "if" "able" "." "they" "gain" "haste" "." "sacrifice" "them" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "activate" "only" "as" "a" "sorcery" "."
@@ -2270,11 +2270,11 @@ incubate_numeric_reminded ::= "incubate" value "." "(" incubation_explanation_am
 /* Each repeated Incubate uses the same amount as the explained token. */
 /* @sem Instruction::[Effect{result:@next, operation:Repeat{times:Constant(2), body:Keyword{actor:One(AbilityController), action:Incubate{amount:Expr::@agree($value, @agree($number_digits, $incubation_explanation_amount))}}}}] */
 incubate_numeric_twice_reminded ::= "incubate" value "twice" "." "(" "to" "incubate" number_digits "," incubation_explanation_amount ")"
-/* @sem Instruction::[Effect{result:@next, operation:$repeat_incubate_x_twice_where}] */
+/* @sem %effect($repeat_incubate_x_twice_where) */
 incubate_twice_defined_reminded ::= repeat_incubate_x_twice_where "." "(" "to" "incubate" "X" "," "create" incubator_x_recipe_note ")"
 
 /* The same affected object's controller performs the Incubate action. */
-/* @sem Instruction::[Effect{result:@next, operation:$controller_incubates_defined}] */
+/* @sem %effect($controller_incubates_defined) */
 controller_incubates_x_reminded ::= controller_incubates_defined "." "(" "they" "create" incubator_x_recipe_note ")"
 
 /* @sem Operand::List([Text(Discover), Number(@agree($number_digits, $number_digits_2))]) */
@@ -2289,7 +2289,7 @@ populate_announced_times_reminded ::= "populate" "X" "times" "." "(" "to" "popul
 cloak_one_from_hand_reminded ::= "cloak" "a" "card" "from" "your" "hand" "." "(" "put" "it" "onto" "the" "battlefield" "face" "down" "as" "a" "2" "/" "2" "creature" "with" "ward" "{" "2" "}" "." "turn" "it" "face" "up" "any" "time" "for" "its" "mana" "cost" "if" "it's" "a" "creature" "card" "." ")"
 
 /* The player manifests the top card of their own library. */
-/* @sem Instruction::[Effect{result:@next, operation:$player_manifests_own_top_card}] */
+/* @sem %effect($player_manifests_own_top_card) */
 manifest_player_top_reminded ::= player_manifests_own_top_card "." "(" "that" "player" "puts" "the" "top" "card" "of" "their" "library" "onto" "the" "battlefield" "face" "down" "as" "a" "2" "/" "2" "creature" "." "if" "it's" "a" "creature" "card" "," "it" "can" "be" "turned" "face" "up" "any" "time" "for" "its" "mana" "cost" "." ")"
 
 /* The same X governs both branches of Endure. */
@@ -2311,7 +2311,7 @@ line_scry_and_surveil_draw_reminded ::= "whenever" event_scry_and_surveil "," "d
 event_scry_and_surveil ::= "you" controller_scries "or" controller_surveils
 
 /* One dilemma occurs when the player makes the modal choice. */
-/* @sem Ability::Triggered{event:$event_faces_dilemma, limits:TriggerLimits{}, announcement:@announcement, body:$program_sentence} */
+/* @sem %trigger($event_faces_dilemma, $program_sentence) */
 dilemma_draw_reminded ::= "whenever" event_faces_dilemma "," program_sentence "(" face_dilemma_explanation ")"
 
 /* @sem () */
@@ -2349,7 +2349,7 @@ targeted_creature_return_reminded ::= "whenever" "a" noun_creature "becomes" "th
 /* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($target_permanent), SameObject($target_permanent_2), SameObject($target_permanent_3), SameObject($target_permanent_4)])}, regeneration:true}}] */
 four_targets_destroy_reminded ::= "destroy" target_permanent "," target_permanent "," target_permanent "," "and" target_permanent "." "(" "you" "can't" "cast" "this" "spell" "unless" "you" "have" "legal" "choices" "for" "all" "its" "targets" "." ")"
 
-/* @sem Ability::Triggered{event:$event_scry_and_surveil, limits:TriggerLimits{}, announcement:@announcement, body:$program_look_top_cast_once} */
+/* @sem %trigger($event_scry_and_surveil, $program_look_top_cast_once) */
 scry_surveillance_look_reminded ::= "whenever" event_scry_and_surveil "," program_look_top_cast_once "(" "look" "at" "the" "card" "after" "you" "scry" "or" "surveil" "." ")"
 
 /* The two amounts and the type of the dredging card agree with the grant. */
@@ -2396,7 +2396,7 @@ mill_every_player_top_explanation ::= "they" "each" "put" "the" "top" number_wor
 opponents_mill_reminded ::= "each" "opponent" "mills" card_count "." "(" "each" "opponent" "puts" "the" "top" number_words "cards" "of" "their" "library" "into" "their" "graveyard" "." ")"
 
 /* The creature's controller connives, and the creature receives the counter. */
-/* @sem Instruction::[Effect{result:@next, operation:$connive_object_controller}] */
+/* @sem %effect($connive_object_controller) */
 connive_target_reminded ::= connive_object_controller "." "(" "draw" "a" "card" "," "then" "discard" "a" "card" "." "if" "you" "discarded" "a" "nonland" "card" "," "put" "a" "+" "1" "/" "+" "1" "counter" "on" "that" "creature" "." ")"
 
 /* The adaptation applies to the source after any preceding Convert action. */
@@ -2410,7 +2410,7 @@ next_cast_sunburst_reminded ::= "when" "you" "next" "cast" spell_filter this_dur
 /* @sem Ability::[WithPresentation{reminder:true, ability:Enchant{hosts:Permanents(AllOf([CardType(Creature), Modified]))}}] */
 line_enchant_modified_reminded ::= "enchant" "modified" "creature" "(" "Equipment" "," "↑" "auras" "its" "controller" "controls" "," "and" "counters" "are" "modifications" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$phased_creature_with_return_effect}] */
+/* @sem %effect($phased_creature_with_return_effect) */
 phased_return_reminded ::= phased_creature_with_return_effect "." "(" "auras" "and" "Equipment" "phase" "out" "with" "it" "." "while" "permanents" "are" "phased" "out" "," "they're" "treated" "as" "though" "they" "don't" "exist" "." ")"
 
 /* The Aura can enter only attached to the creature returned by the earlier effect. */
@@ -2492,7 +2492,7 @@ line_forest_creatures_reminded ::= "nontoken" "creatures" "you" "control" "are" 
 line_villainous_repeat_reminded ::= villainous_choice_repeat "(" "they" "can" "make" "the" "same" "or" "different" "choices" "." ")"
 
 /* The counter condition remains active when the ability's original source leaves. */
-/* @sem Ability::Activated{origin:Ordinary, cost:$activation_cost, limits:ActivationLimits{}, announcement:@announcement, body:$counter_land_grant_program} */
+/* @sem %activate($activation_cost, $counter_land_grant_program) */
 lasting_blaze_grant_reminded ::= activation_cost ":" counter_land_grant_program "(" "the" "land" "continues" "to" "burn" "after" self_creature "has" "left" "the" "battlefield" "." ")"
 
 /* The new name and Land type leave the Legendary supertype intact. */
@@ -2503,7 +2503,7 @@ named_land_legendary_reminded ::= triggered_she_past_named_land_return "(" "she'
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:OwnersHand(CardArrival{})}}]}} */
 source_combat_return_reminded ::= event_clause "," "return" "it" "to" "its" "owner's" "hand" "." "(" "return" "it" "only" "if" "it" "survived" "combat" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$player_gains_control_of}] */
+/* @sem %effect($player_gains_control_of) */
 control_change_source_combat_reminded ::= player_gains_control_of "." "(" "this" "removes" self_creature "from" "combat" "." ")"
 
 /* The prevention and the animation retain the permanent's planeswalker type. */
@@ -2513,7 +2513,7 @@ gideon_animation_attack_note ::= instructions_source_animation_prevention "." "(
 /* @sem Instruction::[Effect{result:@next, operation:Move{objects:$affected, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{states:[Changes([SetCardTypes([Artifact])])]}}}}] */
 return_artifact_form_reminded ::= "return" affected "to" "the" "battlefield" "." "it's" "an" "artifact" "." "(" "it's" "no" "longer" "a" "creature" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$return_with_owner_arrival}] */
+/* @sem %effect($return_with_owner_arrival) */
 return_face_down_land_reminded ::= return_with_owner_arrival "." "(" "it" "has" "no" "other" "types" "or" "abilities" "." ")"
 
 /* The copied mana type comes from the land's actual mana ability. */
@@ -2532,7 +2532,7 @@ source_copy_without_counters_reminded ::= "create" "a" "token" "that's" "a" "cop
 replacement_land_quoted_reminded ::= duration "," self_ref_pronoun "becomes" "a" "land" "and" "gains" closed_grants "(" "he's" "not" "a" "creature" "during" "that" "time" "." ")"
 
 /* Losing the permanent ends the effect on that specific object. */
-/* @sem Instruction::[Effect{result:@next, operation:$retained_animation_indefinite}] */
+/* @sem %effect($retained_animation_indefinite) */
 retained_land_indefinite_reminded ::= retained_animation_indefinite "." "(" "this" "effect" "lasts" "as" "long" "as" "that" "land" "remains" "on" "the" "battlefield" "." ")"
 
 /* Returning as a Spirit Detective sets the creature type list on entry. */
@@ -2719,7 +2719,7 @@ program_future_artifact_affinity_cast_reminded ::= future_spell_subject "has" "a
 artifact_affinity_it_words ::= "it" "costs" "{" "1" "}" "less" "to" "cast" "for" "each" "artifact" "you" "control"
 
 /* The same overload specialization replaces every applicable target term. */
-/* @sem Ability::WithPresentation{reminder:true, ability:$spell_overload_choose_copy} */
+/* @sem %reminded($spell_overload_choose_copy) */
 spell_overload_replace_all_reminded ::= spell_overload_choose_copy "(" "you" "may" "cast" "this" "spell" "for" "its" "overload" "cost" "." "if" "you" "do" "," "change" "its" "text" "by" "replacing" "all" "instances" "of" '"' "↓" "target" '"' "with" '"' "↓" "each" "." '"' ")"
 
 /* This program grants only Escape, to the identified graveyard cards. */
@@ -2889,7 +2889,7 @@ line_planeswalk_phasing_reminded ::= "at" turn_event "," "if" condition "," prog
 /* @sem Ability::[WithPresentation{reminder:true, ability:Activated{origin:Ordinary, cost:Cost{parts:[Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:@announcement, body:Program{instructions:$phase_out_each_cant_return}}}] */
 line_loyalty_phasing_reminded ::= loyalty_heading ":" phase_out_each_cant_return "." "(" "treat" "them" "and" "anything" "attached" "to" "them" "as" "though" "they" "don't" "exist" "." ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$object_phases_out}] */
+/* @sem %effect($object_phases_out) */
 source_named_phaseout_next_turn_reminded ::= object_phases_out "." "(" "treat" "him" "and" "anything" "attached" "to" "him" "as" "though" "they" "don't" "exist" "until" "your" "next" "turn" "." ")"
 
 /* The comparison uses each player's actual simultaneously discarded card. */
@@ -3120,13 +3120,13 @@ line_opponent_exile_until_assimilate ::= event_or_turn_clause "," target_opponen
 /* @sem Ability::[WithPresentation{reminder:true,ability:Spell{announcement:@announcement,body:_{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController),binding:0,body:_{instructions:[Effect{result:@mark,operation:RevealUntil{library:Bound(0),filter:CardType(Creature),count:Constant(1)}}]}},Effect{result:@next,operation:ChooseObjects{player:AbilityController,objects:Matching{objects:Observed(@marked),filter:CardType(Creature)},count:AsManyAsCan(Constant(1)),constraints:[CanMoveTo{destination:Battlefield{controller:Player(AbilityController),arrival:BattlefieldArrival{}}}]}},ForEachObject{objects:Selected(1),binding:0,body:_{instructions:[Effect{result:@next,operation:Keyword{actor:One(AbilityController),action:Assimilate{object:Bound(0)}}}]}},ForEachPlayer{players:OpponentsOf(AbilityController),binding:0,body:_{instructions:[Effect{result:@next,operation:ReorderLibrary{chooser:Bound(0),library_owner:Bound(0),objects:Matching{objects:InZone{objects:Difference{objects:Observed(@marked),excluding:Selected(1)},zone:Library},filter:OwnedBy(One(Bound(0)))},end:Bottom,order:$library_order}}]}}]}}}] */
 line_reveal_each_assimilate_remainder ::= "each" "opponent" "reveals" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "reveal" "a" "creature" "card" "." "assimilate" "one" "of" "the" "creature" "cards" "revealed" "this" "way" "." "then" "each" "opponent" "puts" "the" "other" "cards" "they" "revealed" "this" "way" "on" "the" "bottom" "of" "their" "library" library_order "." "(" assimilate_card_general_reminder ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$recruit_spelling}] */
+/* @sem %effect($recruit_spelling) */
 recruit_reminded ::= recruit_spelling "." "(" "draw" "a" "card" "," "then" "discard" "a" "card" "." "if" "you" "discarded" "a" "nonland" "card" "," "create" "a" "1" "/" "1" "white" "Human" "Soldier" "creature" "token" "." ")"
 
 /* @sem Instruction::[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:EmpowerJace{amount:@agree($number_digits, $empower_jace_reminder_count)}}}] */
 empower_jace_reminded ::= "empower" "Jace" number_digits "." "(" "put" empower_jace_reminder_count empower_jace_reminder_tail ")"
 
-/* @sem Instruction::[Effect{result:@next, operation:$empower_jace_defined}] */
+/* @sem %effect($empower_jace_defined) */
 empower_jace_defined_reminded ::= empower_jace_defined "." "(" "put" "that" "many" "loyalty" "counters" empower_jace_reminder_tail ")"
 
 empower_jace_reminder_count ::= empower_jace_reminder_one | empower_jace_reminder_many
@@ -3138,7 +3138,7 @@ empower_jace_reminder_many ::= number_words "loyalty" "counters"
 /* @sem () */
 empower_jace_reminder_tail ::= "on" "a" "Jace" "token" "you" "control" "." "if" "you" "don't" "control" "one" "," "first" "create" "a" "blue" "Jace" "planeswalker" "token" "with" '"' "[" "−1" "]" ":" "surveil" "1" '"' "and" '"' "[" "−3" "]" ":" "draw" "a" "card" "." '"'
 
-/* @sem Instruction::[Effect{result:@next, operation:$paradigm_action}] */
+/* @sem %effect($paradigm_action) */
 paradigm_reminded ::= paradigm_action "(" "then" "exile" "this" "spell" "." "after" "you" "first" "resolve" "a" "spell" "with" "this" "name" "," "you" "may" "cast" "a" "copy" "of" "it" "from" "exile" "without" "paying" "its" "mana" "cost" "at" "the" "beginning" "of" "each" "of" "your" "first" "main" "phases" "." ")"
 
 /* @sem String::'Persist' */
@@ -3160,7 +3160,7 @@ heartwood_mana_definition ::= '"' "{" "T" "}" ":" "add" "{" "R" "}" "or" "{" "G"
 /* @sem Instruction::[Effect{result:@next, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:@plural_amount($token_amount), words:Rules, recipe:$reminded_heartwood_tokens}], entry:BattlefieldArrival{tapped:true, counters:[], states:[]}})}] */
 heartwood_tapped_reminded ::= "create" token_amount "tapped" reminded_heartwood_tokens
 
-/* @sem Instruction::[Effect{result:@next, operation:$object_becomes_prepared}] */
+/* @sem %effect($object_becomes_prepared) */
 becomes_prepared_reminded ::= object_becomes_prepared "." prepare_creatures_explanation
 
 /* @sem ModeSelection::ModeSelection{count:ModeCount{minimum:Constant(0), maximum:$number_words}, options:$reminder_modes, rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Announced{chooser:Controller, method:PlayerChoice}} */
@@ -3178,7 +3178,7 @@ entering_behold_or_tapped ::= "as" self_land "enters" "," "you" "may" cost_behol
 /* @sem Ability::WithPresentation{reminder:true, ability:Scoped{zones:[Graveyard], ability:@scope(Ability::Activated{origin:Ordinary, cost:Cost{parts:[Mana($mana_symbols), Move{selections:[CostObjectSelection{objects:One(Source)}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}}]}, limits:ActivationLimits{}, announcement:@announcement, body:$reminder_program_sentence})}} */
 activated_exile_source_graveyard_reminded ::= mana_symbols "," "↑" "exile" scoped_source_card "from" "your" "graveyard" ":" reminder_program_sentence
 
-/* @sem Instruction::[Effect{result:@next, operation:$empower_jace_excess_damage}] */
+/* @sem %effect($empower_jace_excess_damage) */
 empower_jace_excess_damage_reminded ::= empower_jace_excess_damage "." "(" "put" "that" "many" "loyalty" "counters" empower_jace_reminder_tail ")"
 
 /* @sem Instruction::[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:Amass{amount:$amass_damage_result_amount, creature_type:Goblin}}}] */
@@ -3268,7 +3268,7 @@ line_self_undamaged_hexproof_reminded ::= SELF_NAME "has" "hexproof" "as" "long"
 /* @sem Vec<Ability>::@contextual_reminder([$activated_self_definition], $indefinite_effect_explanation) */
 line_indefinite_self_definition_reminded ::= activated_self_definition "(" indefinite_effect_explanation ")"
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$indefinite_self_creature_defining_grant}]}} */
+/* @sem %activate_effect($cost, $indefinite_self_creature_defining_grant) */
 activated_self_definition ::= cost ":" indefinite_self_creature_defining_grant
 
 /* The reminder describes timing; the full triggered payment program remains intact. */
@@ -3449,7 +3449,7 @@ shard_recipe_words ::= "they're" "enchantments" "with" '"' "{" "2" "}" "," "↑"
 /* @sem Vec<Ability>::@contextual_reminder([$trigger_random_oracle_without_period], $random_oracle_search_advice) */
 line_random_oracle_search_advice ::= trigger_random_oracle_without_period "(" random_oracle_search_advice ")"
 trigger_random_oracle_without_period ::= trigger_random_token_without_period | trigger_random_urza_definition_without_period
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$create_random_creature_copy_attacking}]}} */
+/* @sem %trigger_effect($event_clause, $create_random_creature_copy_attacking) */
 trigger_random_token_without_period ::= event_clause "," create_random_creature_copy_attacking
 /* @sem String::'RandomOracleSearch' */
 random_oracle_search_advice ::= "many" "Magic" "search" "engines" "have" "random" "card" "features" "." "some" "even" "have" '"' "↓" "random" "card" "from" "search" '"' "buttons" "."

@@ -28,10 +28,10 @@ mechanic_annihilator_name ::= "annihilator"
 /* @sem Mechanic::Hideaway */
 mechanic_hideaway_name ::= "hideaway"
 
-/* @sem Ability::WithPresentation{reminder:true, ability:$mechanic_reminded_text} */
+/* @sem %reminded($mechanic_reminded_text) */
 reminded_mechanic ::= mechanic_reminded_text
 
-/* @sem Ability::WithPresentation{label:$ability_label, reminder:true, ability:$mechanic_reminded_text} */
+/* @sem %labelled_reminder($ability_label, $mechanic_reminded_text) */
 labelled_mechanic_reminder ::= ability_label "—" mechanic_reminded_text
 
 mechanic_reminded_text ::= increment_reminded_text | storied_reminded_text | space_sculptor_reminded_text | modular_sunburst_reminded_text | mobilize_defined_reminded_text | recover_rounded_life_reminded_text | improvise_artifact_payment_reminded | casualty_x_reminded_text | offering_reminded_text | splice_instant_sorcery_reminded | ingest_reminded_text | convoke_reminded_text | delve_reminded_text
@@ -367,7 +367,7 @@ mechanic_suspend ::= "suspend" value ("―" | "—") cost
 suspend_nonzero_x ::= mechanic_suspend "." "x" "can't" "be" "0" "."
 
 reminded_suspend ::= suspend_reminded_ability | suspend_nonzero_reminded
-/* @sem Ability::WithPresentation{reminder:true, ability:$suspend_reminded_text} */
+/* @sem %reminded($suspend_reminded_text) */
 suspend_reminded_ability ::= suspend_reminded_text
 
 /* The X restriction and the repeated suspend operands have separate roles. */
@@ -375,7 +375,7 @@ suspend_reminded_ability ::= suspend_reminded_text
 suspend_nonzero_reminded ::= suspend_nonzero_x "(" suspend_reminder ")"
 
 /* A label and a reminder share one native presentation wrapper. */
-/* @sem Ability::WithPresentation{label:$ability_label, reminder:true, ability:$suspend_reminded_text} */
+/* @sem %labelled_reminder($ability_label, $suspend_reminded_text) */
 labelled_suspend_reminder ::= ability_label "—" suspend_reminded_text
 
 /* @sem Ability::@agree($mechanic_suspend, $suspend_reminder) */
@@ -484,13 +484,11 @@ line_backup_terminal ::= "backup" NUMBER
 /* @sem Vec<Ability>::@backup_following($number, $backup_mixed_tail) */
 line_backup_mixed ::= "backup" NUMBER NEWLINE backup_mixed_tail
 
-backup_mixed_tail ::= backup_abilities | backup_mixed_line | backup_mixed_keyword | backup_mixed_keyword_group
-/* @sem Ability::[...$stage_line, ...$backup_mixed_tail] */
-backup_mixed_line ::= stage_line NEWLINE backup_mixed_tail
-/* @sem Ability::[...$stage_keyword, ...$backup_mixed_tail] */
-backup_mixed_keyword ::= stage_keyword NEWLINE backup_mixed_tail
-/* @sem Ability::[...$backup_stage_keywords, ...$backup_mixed_tail] */
-backup_mixed_keyword_group ::= backup_stage_keywords NEWLINE backup_mixed_tail
+backup_mixed_tail ::= backup_abilities | backup_mixed_line
+backup_line_abilities ::= stage_line | stage_keyword | backup_stage_keywords
+
+/* @sem Ability::[...$backup_line_abilities, ...$backup_mixed_tail] */
+backup_mixed_line ::= backup_line_abilities NEWLINE backup_mixed_tail
 
 /* The reminder's counter count and its singular or plural stage agree with
    the keyword and the complete set of following abilities. */
@@ -864,7 +862,7 @@ exert_targeted_ability ::= "you" "may" "exert" exert_attack_source "as" exert_at
 exert_attack_source ::= "this" "creature" | self_named
 /* @sem () */
 exert_attack_pronoun ::= "it" | "he" | "she"
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$exert_targeted_operation}]} */
+/* @sem %effect_program($exert_targeted_operation) */
 exert_targeted_program ::= exert_targeted_operation "."
 exert_targeted_operation ::= continuous_defined_equal_pump | exert_targeted_rule | exert_targeted_change | exert_targeted_damage | exert_targeted_return
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:$rule_changes, duration:$duration, evaluation:LiveObjects} */

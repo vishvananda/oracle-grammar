@@ -183,18 +183,18 @@ announced_opponents ::= "any" "number" "of" "target" "opponents"
 
 /* The group owns all conjoined verbs. A period can start another subject;
    an unspoken imperative after and cannot change the payer to the controller. */
-/* @sem Instruction::[...$instructions_announced_players, ...$instructions] */
+/* @sem %sequence($instructions_announced_players, $instructions) */
 instructions_announced_players_more ::= instructions_announced_players "." instructions
 
-/* @sem Ability::Static{kind:Ordinary, affected:Objects($spell_holders), changes:$grants} */
+/* @sem %static_changes($spell_holders, $grants) */
 static_spell_keywords ::= spell_holders ("has" | "have") grants "."
 
 /* A bulk operation shares one fixed amount. Personal/query-based quantities
    retain the existing explicit ForEachPlayer contract. */
 uniform_player_verbs ::= uniform_player_one | uniform_player_more | uniform_player_then
-/* @sem Instruction::[Effect{result:@next, operation:$uniform_player_operation}] */
+/* @sem %effect($uniform_player_operation) */
 uniform_player_one ::= uniform_player_operation
-/* @sem Instruction::[...$uniform_player_one, ...$uniform_player_verbs] */
+/* @sem %sequence($uniform_player_one, $uniform_player_verbs) */
 uniform_player_more ::= uniform_player_one "and" uniform_player_verbs
 uniform_player_operation ::= uniform_mill_defined | uniform_mill | uniform_draw | uniform_discard | uniform_discard_random | uniform_gain | uniform_lose
 /* @sem Operation::Mill{players:@subject, amount:$uniform_card_count} */
@@ -262,7 +262,7 @@ pay_life_ability_filter ::= "abilities" "that" "aren't" "mana" "abilities"
 /* @sem PlayerAction::AttackWith(Any) */
 player_prohibit_attack_creatures ::= "attack" "with" "creatures"
 player_if_condition ::= condition | condition_cast_single_history | condition_cast_plural_history | condition_object_cast_this_turn
-/* @sem Ability::Conditional{condition:$player_if_condition, then:[$player_rule_ability]} */
+/* @sem %conditional($player_if_condition, $player_rule_ability) */
 player_prohibition_if_first ::= "if" player_if_condition "," player_rule_ability "."
 /* @sem Ability::Conditional{condition:$player_if_condition, then:[$player_rule_ability]} */
 player_prohibition_if_last ::= player_rule_ability "if" player_if_condition "."
@@ -411,10 +411,10 @@ instructions_announced_hand ::= announced_many_players "each" "discard" "their" 
 /* @sem Instruction::[ForEachPlayer{players:$announced_many_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(Bound(0)), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One(Bound(0))}, kind:Card, filter:Any})}}]}}, Effect{result:@next, operation:Draw{players:$announced_many_players, amount:$card_count}}] */
 instructions_announced_hand_draw ::= announced_many_players "each" "discard" "their" "hands" "," "then" "draw" card_count
 
-/* @sem Instruction::[...$instructions_announced_hand, ...$instructions] */
+/* @sem %sequence($instructions_announced_hand, $instructions) */
 instructions_announced_hand_more ::= instructions_announced_hand "." instructions
 
-/* @sem Instruction::[...$instructions_announced_hand_draw, ...$instructions] */
+/* @sem %sequence($instructions_announced_hand_draw, $instructions) */
 instructions_announced_hand_draw_more ::= instructions_announced_hand_draw "." instructions
 
 /* An opponent makes the choice and performs the enclosed action. */
@@ -512,7 +512,7 @@ shared_you_and_player ::= "you" "and" players_singular
 /* @sem Change::[PlayerRule(Prohibit(PlayLand{from:Players{zone:$own_cast_zone, players:One(Affected)}, filter:Any})), PlayerRule(Prohibit(CastSpell{from:Players{zone:$own_cast_zone, players:One(Affected)}, filter:Any}))] */
 player_prohibit_own_zone_land_cast ::= "play" "lands" "or" "cast" "spells" "from" own_cast_zone
 
-/* @sem Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:$player_prohibit_own_zone_land_cast} */
+/* @sem %controller_rules($player_prohibit_own_zone_land_cast) */
 static_you_prohibit_own_zone ::= "you" "can't" player_prohibit_own_zone_land_cast "."
 
 /* The target is the recipient of the specified damage event, not its source. */
@@ -541,7 +541,7 @@ players_opponents_attacking ::= "each" "opponent" "attacking" player_ref
 /* @sem PlayerSet::Union([One(AbilityController), Matching{binding:0, condition:PlayerIn{player:Bound(0), players:Scoped}}]) */
 controller_and_scoped_players ::= "you" "and" "those" "players"
 
-/* @sem Instruction::[...$uniform_player_one, ...$uniform_player_verbs] */
+/* @sem %sequence($uniform_player_one, $uniform_player_verbs) */
 uniform_player_then ::= uniform_player_one "," "then" uniform_player_verbs
 
 /* @sem Operation::Discard{players:@subject, amount:$uniform_card_count, random:true} */
@@ -612,7 +612,7 @@ announced_fixed_count ::= exiled_threshold_words | number
 
 /* Three separately announced opponents have independent prohibitions. The
    trailing sentence supplies pairwise target distinctness for the entire list. */
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$distinct_opponent_prohibitions}} */
+/* @sem %trigger_instructions($event_clause, $distinct_opponent_prohibitions) */
 triggered_distinct_opponent_prohibitions ::= event_clause "," distinct_opponent_prohibitions "." "you" "can't" "choose" "any" "player" "as" "a" "target" "more" "than" "once" "."
 
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController)}))), changes:[PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0)]}))), changes:[PlayerRule(Prohibit($prohibited_player_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0), DifferentFromTarget(1)]}))), changes:[PlayerRule(Prohibit($prohibited_player_action_2))], duration:$duration, evaluation:LiveObjects}}] */
@@ -634,7 +634,7 @@ players_with_controlled_permanent_an ::= players_unqualified "who" "controls" "a
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController)}))), changes:[PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0)]}))), changes:[PlayerRule(Prohibit($player_prohibited_action_2))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:UpTo(Constant(1)), filter:Any, players:OpponentsOf(AbilityController), constraints:[DifferentFromTarget(0), DifferentFromTarget(1)]}))), changes:[PlayerRule(Prohibit($player_prohibited_action_3))], duration:$duration, evaluation:LiveObjects}}]} */
 three_distinct_opponent_prohibitions ::= duration "," "up" "to" "one" "target" "opponent" "can't" player_prohibited_action "," "up" "to" "one" "target" "opponent" "can't" player_prohibited_action "," "and" "up" "to" "one" "target" "opponent" "can't" player_prohibited_action "." "you" "can't" "choose" "any" "player" "as" "a" "target" "more" "than" "once" "."
 
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:$three_distinct_opponent_prohibitions} */
+/* @sem %trigger($event_clause, $three_distinct_opponent_prohibitions) */
 triggered_three_distinct_opponent_prohibitions ::= event_clause "," three_distinct_opponent_prohibitions
 
 /* @sem PlayerRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Expr::Constant(1)), filter:Any, players:All, constraints:[AtRandom]}), index:0} */

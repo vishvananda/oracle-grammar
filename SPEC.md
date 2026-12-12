@@ -45,6 +45,13 @@ headings remain semantic input; decorative labels belong to presentation.
   command emits the modules as one standard EBNF document.
 - Each production declares its meaning once in an `@sem` comment. Recognition
   and printing read that declaration, with one implementation per direction.
+  Repeated typed patterns can be declared in `grammar/syntax/templates.ebnf`
+  using `@sem-template name($parameter) = Type::…`. A production invokes one
+  with `@sem %name($capture)`. Arguments are distinct capture names. The
+  loader elaborates the body once, substitutes all holes simultaneously
+  and checks each alternative's captures as usual. Templates cannot call
+  other templates, introduce syntax or change choice order. Compiled tables
+  store the expanded patterns.
 - Syntax modules load at runtime. Lexical and print-model inputs are compiled
   inputs and require a rebuild. A lexical fast path must validate its EBNF
   declaration before use.

@@ -2,9 +2,9 @@
 
 mana_clause ::= mana_clause_plain | mana_clause_plain_you | mana_clause_optional | instead_mana
 
-/* @sem Instruction::[Effect{result:@next, operation:$mana_clause_operation}] */
+/* @sem %effect($mana_clause_operation) */
 mana_clause_plain ::= mana_clause_operation
-/* @sem Instruction::[Effect{result:@next, operation:$add_mana}] */
+/* @sem %effect($add_mana) */
 mana_clause_plain_you ::= "you" add_mana
 mana_clause_operation ::= mana_add_equal_event_stat | mana_add_for_target_cards | add_mana | add_mana_player | add_mana_any_combination | mana_add_counted | mana_add_counted_chosen | mana_add_event_amount_one_color | mana_add_per_history | mana_add_event_combination | mana_defined_x_one_color | mana_add_per_snow_spent | add_mana_for_each | add_mana_for_affected
 
@@ -318,7 +318,7 @@ mana_distinct_colors_cast_union ::= "add" mana_two_distinct_colors "." "spend" "
 /* @sem Vec<Instruction>::@restricted_mana($mana_player_clause, $mana_persists_they) */
 mana_player_persistent ::= mana_player_clause "." mana_persists_they
 
-/* @sem Instruction::[Effect{result:@next, operation:$add_mana_player}] */
+/* @sem %effect($add_mana_player) */
 mana_player_clause ::= add_mana_player
 
 /* @sem ManaUse::Persists($until_end_of_turn) */
@@ -405,7 +405,7 @@ unspent_mana_colorless ::= "becomes" "colorless"
 unspent_mana_colored ::= "becomes" mana_color_word
 
 /* A chosen player receives the literal mana following the choice. */
-/* @sem Instruction::[Effect{result:@next, operation:$choose_a_player}, Effect{result:@next, operation:$chosen_player_literal_mana}] */
+/* @sem %two_effects($choose_a_player, $chosen_player_literal_mana) */
 instructions_choose_player_literal_mana ::= choose_a_player "." chosen_player_literal_mana
 
 /* @sem Operation::AddMana{players:One(Chosen), mana:$chosen_player_mana} */
@@ -467,7 +467,7 @@ activated_sacrifice_chosen_mana ::= "{" "T" "}" "," "↑" "sacrifice" "one" "or"
 /* @sem Operation::AddMana{players:One(AbilityController), mana:Repeat{amount:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[1], view:Inputs, phase:Before}, index:0}, property:ManaValue, information:CurrentOrLastKnown}, production:$mana_production, choice:Once}} */
 mana_from_activation_artifact_cost ::= "add" "an" "amount" "of" mana_production "equal" "to" "the" "sacrificed" "artifact's" "mana" "value"
 
-/* @sem Instruction::[Effect{result:@next, operation:$mana_from_activation_artifact_cost}] */
+/* @sem %effect($mana_from_activation_artifact_cost) */
 mana_activation_artifact_clause ::= mana_from_activation_artifact_cost
 
 /* @sem Vec<Instruction>::@restricted_mana($mana_activation_artifact_clause, $mana_spending) */
@@ -498,7 +498,7 @@ spells_exact_color_count ::= "spells" "with" "exactly" value "colors"
 optional_other_creature_payment_mana ::= "you" "may" "sacrifice" "another" retirement_choice_creature_filter "." "if" "you" "do" "," "add" "an" "amount" "of" mana_production "equal" "to" "the" "sacrificed" "creature's" creature_stat "." mana_persists_combat
 
 /* A choice of player can supply the actor of a following third-person action. */
-/* @sem Instruction::[Effect{result:@next, operation:$choice_tail_player}, Effect{result:@next, operation:$chosen_player_adds_mana}] */
+/* @sem %two_effects($choice_tail_player, $chosen_player_adds_mana) */
 instructions_chosen_player_action ::= choice_tail_player "of" "your" "choice" chosen_player_adds_mana
 
 /* @sem Operation::AddMana{players:One(Chosen), mana:$mana_production} */
@@ -561,7 +561,7 @@ instructions_mana_spent_spell_or_ability ::= "add" mana_production "." "when" "y
 
 spent_spell_or_ability_program ::= spent_stack_copy_program | spent_mana_draw_program
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$paid_success_draw}]} */
+/* @sem %effect_program($paid_success_draw) */
 spent_mana_draw_program ::= paid_success_draw
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventStackObject, times:Constant(1), targets:May}}]} */
@@ -593,7 +593,7 @@ clause_player_adds_per_affected ::= players_singular "adds" mana_for_each_existi
 mana_spell_from_your_graveyard ::= "a" "spell" "from" "your" "graveyard"
 
 /* A player's mana production and a separately measured damage event. */
-/* @sem Instruction::[Effect{result:@next, operation:$add_mana_player}, Effect{result:@next, operation:$damage_to_event_player}] */
+/* @sem %two_effects($add_mana_player, $damage_to_event_player) */
 mana_player_and_event_damage ::= add_mana_player "," "and" damage_to_event_player
 
 /* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Players(One(@that_player)), amount:$number, preventable:true, additional:[]} */
@@ -759,7 +759,7 @@ mana_use_class_level ::= "gain" "a" "Class" "level"
 mana_use_later_class_level ::= "to" mana_use_class_level
 
 /* Keep the equal-amount action scoped to this restriction without altering mana_clause_restricted. */
-/* @sem Instruction::[Effect{result:@next, operation:$add_mana_amount_equal}] */
+/* @sem %effect($add_mana_amount_equal) */
 mana_equal_clause ::= add_mana_amount_equal
 /* @sem ManaUse::Not(CastSpell(Cast{from:Players{zone:Hand, players:One(CasterOf(Candidate))}})) */
 mana_cannot_cast_from_caster_hand ::= "this" "mana" "can't" "be" "spent" "to" "cast" "spells" "from" "your" "hand"

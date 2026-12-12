@@ -56,7 +56,7 @@ remindable_other_chapter ::= chapter_2_quoted_token | chapter_2 | chapter_3 | ch
 
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program})] */
 chapter_1 ::= "i" "—" chapter_program "."
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program})] */
+/* @sem %second_chapter($chapter_program) */
 chapter_2 ::= "II" "—" chapter_program "."
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(3), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program})] */
 chapter_3 ::= "III" "—" chapter_program "."
@@ -97,7 +97,7 @@ chapter_program ::= chapter_self_damage_target_group | chapter_targets_cant_bloc
 /* @sem Program::Program{instructions:[...$instructions, ...$reminder_open]} */
 chapter_program_energy ::= instructions "." reminder_open
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$mana_add_counted}]} */
+/* @sem %effect_program($mana_add_counted) */
 chapter_counted_mana ::= mana_add_counted
 
 /* @sem $program */
@@ -158,7 +158,7 @@ chapter_3_named_token_quote ::= "III" "—" "create" chapter_quoted_token
 
 /* A standalone distribution chapter prints its total as a cardinal word. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$distribute_counters_chapter_targets}]} */
+/* @sem %effect_program($distribute_counters_chapter_targets) */
 chapter_distribute_counters ::= distribute_counters_chapter_targets
 
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($count_plural), filter:$filter_plural, distribute:$count_plural}))), kind:$counter_kind, amount:DistributedShare(@share)}]} */
@@ -241,14 +241,14 @@ chapter_draw_and_life ::= "you" "draw" card_count "and" "you" "lose" number "lif
 chapter_capped_return_type ::= "choose" "up" "to" number_words "target" noun "cards" "with" "total" "mana" "value" number "or" "less" "in" "your" "graveyard" "." "return" "each" "of" "them" "to" "the" "battlefield" "with" "a" counter_kind "counter" "on" "it" "." "they're" "artifacts" "in" "addition" "to" "their" "other" "types"
 
 /* Keep the receipt-producing phrase intact inside the chapter frame. */
-/* @sem Program::Program{instructions:$clause_optional_discard_draw_receipt} */
+/* @sem %program($clause_optional_discard_draw_receipt) */
 chapter_optional_discard_draw_receipt ::= clause_optional_discard_draw_receipt
 
 /* These reusable chapter programs retain the ordinary chapter scope. */
-/* @sem Program::Program{instructions:$clause_temporary_attack_pump} */
+/* @sem %program($clause_temporary_attack_pump) */
 chapter_temporary_attack_pump ::= clause_temporary_attack_pump
 
-/* @sem Program::Program{instructions:$clause_discard_investigate_per_card} */
+/* @sem %program($clause_discard_investigate_per_card) */
 chapter_discard_investigate ::= clause_discard_investigate_per_card
 
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program}), @scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program}), @scope(Ability::Triggered{event:SagaChapter(3), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program}), @scope(Ability::Triggered{event:SagaChapter(4), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program}), @scope(Ability::Triggered{event:SagaChapter(5), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program}), @scope(Ability::Triggered{event:SagaChapter(6), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_program})] */
@@ -413,10 +413,10 @@ chapter_draw_each_lose ::= "you" "draw" card_count "and" "each" "player" "loses"
 /* @prefer always */
 chapter_1_2_tap_counter ::= "i" "," "II" "—" chapter_tap_counter_program "."
 
-/* @sem Program::Program{instructions:$chapter_tap_counter_instructions} */
+/* @sem %program($chapter_tap_counter_instructions) */
 chapter_tap_counter_program ::= chapter_tap_counter_instructions
 
-/* @sem Instruction::[...$clause_tap_optional_target_counter, ...$instructions] */
+/* @sem %sequence($clause_tap_optional_target_counter, $instructions) */
 chapter_tap_counter_instructions ::= clause_tap_optional_target_counter sequencer instructions
 
 /* A chapter creates tokens for each named counter on its source. */
@@ -427,7 +427,7 @@ chapter_create_per_source_counter ::= "create" "a" token_recipe "for" "each" cou
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$saga_granted_activation_program})] */
 chapter_1_granted_activation ::= "i" "—" saga_granted_activation_program
 
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$saga_granted_activation_program})] */
+/* @sem %second_chapter($saga_granted_activation_program) */
 chapter_2_granted_activation ::= "II" "—" saga_granted_activation_program
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantAbility(@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$saga_activation_body}))], duration:Indefinite, evaluation:Snapshot}}]} */
@@ -512,7 +512,7 @@ hand_rule_controlled ::= "you" "have" "no" "maximum" "hand" "size" "for" "as" "l
 /* @sem Program::Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$cast_free_hand_plural}]}}, ...$instructions]} */
 chapter_optional_hand_cast_sequence ::= "you" "may" cast_free_hand_plural sequencer instructions
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$return_negated_permanents}]} */
+/* @sem %effect_program($return_negated_permanents) */
 chapter_return_negated_program ::= return_negated_permanents
 
 /* @prefer always */
@@ -524,7 +524,7 @@ return_negated_permanents ::= "return" "all" subtype_negated plural "to" "their"
 chapter_loyalty_activation_turn ::= "you" "may" "activate" "the" "loyalty" "abilities" "of" filter_plural loyalty_turn_allowance this_duration "rather" "than" "only" "once"
 
 /* Shared chapter programs keep each operation and its operands in its own scope. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$choose_a_card_name}]} */
+/* @sem %effect_program($choose_a_card_name) */
 chapter_choose_card_name ::= choose_a_card_name
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTrigger{event:Spell{event:Cast, players:One(AbilityController), spells:Chosen(CardName)}, duration:$this_duration, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}, once:true}}]} */
@@ -534,7 +534,7 @@ chapter_chosen_name_cast_trigger ::= "when" "you" "cast" "a" "spell" "with" "the
 chapter_look_library_tops ::= "look" "at" library_tops
 
 /* A quoted activation carries the chapter sentence punctuation inside the quotation. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_controlled_quoted_grant})] */
+/* @sem %second_chapter($chapter_controlled_quoted_grant) */
 chapter_2_quoted_program ::= "II" "—" chapter_controlled_quoted_grant
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[$grant_quoted_activation], duration:$duration, evaluation:Snapshot}}]} */
@@ -573,7 +573,7 @@ copy_distinct_name_exceptions ::= "it" "isn't" "legendary" "," "is" "a" becomes_
 chapter_temporary_event ::= "whenever" event_attacks this_duration "," chapter_draw_and_life
 
 /* @prefer always */
-/* @sem Program::Program{instructions:$instructions_named_card_delayed_combat} */
+/* @sem %program($instructions_named_card_delayed_combat) */
 chapter_named_card_delayed_combat ::= instructions_named_card_delayed_combat
 
 /* The copy operation uses the exact objects selected by the preceding choice. */
@@ -595,14 +595,14 @@ chapter_gain_opponent_permanent_untap ::= "gain" "control" "of" "target" "perman
 chapter_create_eight_token ::= "create" "an" "8" "/" signed_number token_colors token_subtypes token_types "token" token_ability_description
 
 /* Flavor headings are scoped to the associated action shape. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$fight_action}]} */
+/* @sem %effect_program($fight_action) */
 chapter_lunge_fight ::= "lunge" "—" fight_action
 
 /* @sem $program_mana_source_counter_blink */
 chapter_brimstone_blink ::= "brimstone" "—" program_mana_source_counter_blink
 
 /* A final quoted ability closes the chapter sentence inside its quotation. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$paired_quoted_tokens_program})] */
+/* @sem %second_chapter($paired_quoted_tokens_program) */
 chapter_2_paired_quoted_tokens ::= "II" "—" paired_quoted_tokens_program
 
 /* Three independently parsed chapter programs with named presentation headings. */
@@ -613,7 +613,7 @@ chapters_flavored_next_cast ::= chapter_flavored_first NEWLINE chapter_flavored_
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$program})] */
 chapter_flavored_first ::= "i" "—" "crescent Fang" "—" program "."
 
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_next_creature_entry_counter})] */
+/* @sem %second_chapter($chapter_next_creature_entry_counter) */
 chapter_flavored_next ::= "II" "—" "heavenward Howl" "—" chapter_next_creature_entry_counter "."
 
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(3), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_flavored_condition_program})] */
@@ -628,7 +628,7 @@ chapter_flavored_condition_program ::= verb_operation_imperative "if" control_gr
 chapter_5_flavored_counter_pump ::= "V" "—" "ultimate End" "—" program_other_pump_each_counter "."
 
 /* @prefer always */
-/* @sem Program::Program{instructions:$instructions_each_opponent_extreme_return} */
+/* @sem %program($instructions_each_opponent_extreme_return) */
 chapter_extreme_return_heading ::= "sonic Wings" "—" instructions_each_opponent_extreme_return
 
 /* @prefer always */
@@ -640,7 +640,7 @@ chapter_tail_grouped_2_3_4 ::= chapter_tail_grouped_2_3_4_inner
 chapter_tail_grouped_2_3_4_inner ::= chapter_2_3_4
 
 /* @prefer always */
-/* @sem Program::Program{instructions:$clause_tap_optional_target_counter} */
+/* @sem %program($clause_tap_optional_target_counter) */
 chapter_tap_target_counter ::= clause_tap_optional_target_counter
 
 /* Nonconsecutive chapter numbers create independent triggered scopes. */
@@ -651,7 +651,7 @@ chapter_2_4 ::= "II" "," "IV" "—" chapter_program "."
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_quoted_token_program}), @scope(Ability::Triggered{event:SagaChapter(4), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_quoted_token_program})] */
 chapter_2_4_quoted ::= "II" "," "IV" "—" chapter_quoted_token_program
 
-/* @sem Program::Program{instructions:$clause_each_player_graveyard_life} */
+/* @sem %program($clause_each_player_graveyard_life) */
 chapter_each_player_graveyard_life ::= clause_each_player_graveyard_life
 
 /* @prefer always */
@@ -682,7 +682,7 @@ chapter_turn_linked_each_life ::= chapter_turn_linked_each_life_a | chapter_turn
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[_{filter:Any, count:AsManyAsCan(Constant(1))}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceDown, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}}), @scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_turn_linked_each_life}), @scope(Ability::Triggered{event:SagaChapter(3), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_linked_card_conditional_put})] */
 chapters_search_exile_face_down_reveal_put ::= "i" "—" "search" "your" "library" "for" "a" "card" "," "exile" "it" "face" "down" "," "then" "shuffle" "." NEWLINE "II" "—" chapter_turn_linked_each_life "." NEWLINE "III" "—" chapter_linked_card_conditional_put "."
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$create_powerstones_tapped}]} */
+/* @sem %effect_program($create_powerstones_tapped) */
 chapter_tapped_powerstones ::= create_powerstones_tapped
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$noun, ControlledBy(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:Exactly(Constant(2)), filter:Any, players:All})))])}), changes:[Rule(RequireCombat{action:Attack(Players(Targets(0))), amount:AtLeast(Constant(1))})], duration:UntilNextTurn(AbilityController), evaluation:LiveObjects}}]} */
@@ -731,14 +731,14 @@ chapter_optional_artifact_animation ::= "up" "to" "one" "target" filter_phrase "
 
 /* The Saga gains a static grant, whose activated ability belongs to each
    affected permanent. The inner quoted sentence supplies the punctuation. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$saga_granted_static_program})] */
+/* @sem %second_chapter($saga_granted_static_program) */
 chapter_2_saga_granted_static ::= "II" "—" saga_granted_static_program
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantAbility(Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[GrantAbility(@scope(Ability::Activated{origin:Ordinary, cost:Cost{parts:[TapSymbol]}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_production}}]}}))]})], duration:Indefinite, evaluation:Snapshot}}]} */
 saga_granted_static_program ::= "this" "Saga" "gains" '"' filter_plural "you" "control" "have" "'" "{" "T" "}" ":" "add" mana_production "." "'" '"'
 
 /* Keep the ability label on the trigger held by the receiving Saga. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$saga_granted_trigger_program})] */
+/* @sem %second_chapter($saga_granted_trigger_program) */
 chapter_2_saga_granted_trigger ::= "II" "—" saga_granted_trigger_program
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantAbility(@holder($saga_labelled_trigger))], duration:Indefinite, evaluation:Snapshot}}]} */
@@ -765,7 +765,7 @@ chapter_each_non_saga_duplicate ::= "for" "each" "non-Saga" noun "," "choose" "a
 chapter_search_reveal_hand ::= search_single_library "," "reveal" "it" "," "put" "it" "into" "your" "hand" "," "then" "shuffle"
 
 /* Quoted chapter programs end with the period inside the granted ability. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_self_grant})] */
+/* @sem %second_chapter($chapter_self_grant) */
 chapter_2_flavor_grant ::= "II" "—" saga_flavor_heading "—" chapter_self_grant
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[$shared_granted_trigger_closed], duration:Indefinite, evaluation:Snapshot}}]} */
@@ -796,7 +796,7 @@ chapter_judgment_flavor_program ::= "judgment" "Bolt" "—" program
 chapter_3_quoted_token ::= "III" "—" chapter_quoted_token_program
 
 /* Quoted intrinsic abilities supply the chapter's final punctuation. */
-/* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_quoted_token_program})] */
+/* @sem %second_chapter($chapter_quoted_token_program) */
 chapter_2_quoted_token ::= "II" "—" chapter_quoted_token_program
 
 /* A temporary trigger retains its event and independently composed action. */
@@ -818,7 +818,7 @@ chapter_controlled_keyword_each_counter ::= filter_plural "you" "control" "gain"
 
 /* Prefer "For each opponent, you create..." inside Saga chapters without changing non-Saga activated abilities. */
 /* @prefer always */
-/* @sem Program::Program{instructions:$clause_opponent_count_tokens} */
+/* @sem %program($clause_opponent_count_tokens) */
 chapter_opponent_count_tokens_h3 ::= clause_opponent_count_tokens
 
 /* Stacked @prefer chain (matching chapters_ring_tempts_three_pref) so grouped I, II, III mill-take beats 3x single chapters. */
@@ -922,5 +922,5 @@ chapter_self_damage_target_group ::= "this" "creature" "deals" number "damage" "
 chapter_targets_cant_block_turn ::= objects_targets_plain "can't" "block" "this" "turn"
 
 /* @prefer always */
-/* @sem Program::Program{instructions:$instructions_discard_property_tail} */
+/* @sem %program($instructions_discard_property_tail) */
 chapter_discard_property_tail ::= instructions_discard_property_tail

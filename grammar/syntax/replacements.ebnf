@@ -67,7 +67,7 @@ replacement_dealt_prevent_and ::= "if" damage_dealt_event "," "prevent" "that" "
 /* @sem Ability::Replacement{active:Battlefield, event:$damage_dealt_event, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:PreventDamage(All)}}, ...$instructions]}} */
 replacement_dealt_prevent_then ::= "if" damage_dealt_event "," "prevent" "that" "damage" "." instructions "."
 
-/* @sem Ability::Replacement{active:Battlefield, event:$damage_dealt_event, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:Cancel}}, ...$instructions]}} */
+/* @sem %replace_event($damage_dealt_event, $instructions) */
 replacement_dealt_instead ::= "if" damage_dealt_event "," instructions "instead" "."
 
 /* @sem Ability::Replacement{active:Battlefield, event:$partial_prevention_event, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:PreventDamage(UpTo($number))}}]}} */
@@ -120,7 +120,7 @@ damage_to ::= damage_to_you | damage_to_each | damage_to_filter
 replacement_damage_to ::= damage_to_two_types_or_opponent | damage_to_another_controlled | damage_to | damage_to_player | damage_to_object | damage_to_filter_or_player | damage_to_opponent_or | damage_to_you_or | damage_to_chosen_player_controlled | damage_to_you_or_another
 /* @sem DamageRecipients::Players(All) */
 damage_to_player ::= "a" "player"
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($object_ref)) */
+/* @sem %object_recipient($object_ref) */
 damage_to_object ::= object_ref
 /* @sem DamageRecipients::ObjectsAndPlayers{objects:$filter_phrase, players:All} */
 damage_to_filter_or_player ::= ("a" | "an") filter_phrase "or" "player"
@@ -141,7 +141,7 @@ damage_to_filter ::= ("a" | "an") filter_phrase
 /* @sem ReplacementEvent::Player{event:Draw, players:One(PlayerRef::AbilityController)} */
 draw_event ::= "you" "would" "draw" "a" "card"
 
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:Cancel}}, ...$instructions]}} */
+/* @sem %replace_event($draw_event, $instructions) */
 replacement_draw_instead ::= "if" draw_event "," instructions "instead" "."
 
 /* "If you would draw a card while your library has no cards in it, you win the game
@@ -182,15 +182,15 @@ prevent_to ::= prevent_to_player_or_noun | prevent_to_any_target | prevent_to_ta
 /* @sem DamageRecipients::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Expr::Constant(1)), filter:Any}), index:0} */
 prevent_to_any_target ::= "any" "target"
 
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($target_object)) */
+/* @sem %object_recipient($target_object) */
 prevent_to_target ::= target_object
 
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($it_ref)) */
+/* @sem %object_recipient($it_ref) */
 prevent_to_it ::= it_ref
 
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($self_explicit_ref)) */
+/* @sem %object_recipient($self_explicit_ref) */
 prevent_to_self ::= self_explicit_ref
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($attached_ref)) */
+/* @sem %object_recipient($attached_ref) */
 prevent_to_attached ::= attached_ref
 
 /* @sem DamageRecipients::ObjectsAndPlayers{objects:$filter_plural, players:One(AbilityController)} */
@@ -268,7 +268,7 @@ condition_consequent ::= clause_each_player_loses_counted_life | clause_operatio
 /* @sem Instruction::[If{condition:$condition, then:$then_condition_program, otherwise:Program{}}] */
 clause_then_if ::= "then" "if" condition "," then_condition_program
 then_condition_program ::= then_condition_plain | then_condition_where | then_condition_where_snapshot
-/* @sem Program::Program{instructions:$then_condition_body} */
+/* @sem %program($then_condition_body) */
 then_condition_plain ::= then_condition_body
 /* @sem Program::@where($then_condition_plain, $value) */
 then_condition_where ::= then_condition_plain "," "where" "X" "is" value
@@ -393,7 +393,7 @@ clause_paid_hand_subset ::= "you" "may" payment "." "if" "you" "do" "," instruct
 /* Only this actual exile supplies the conditional cast permission. */
 hand_subset_exile ::= hand_exile | hand_exile_owner | hand_exile_owner_it
 
-/* @sem Instruction::[...$instructions_hand_subset_choice, ...$hand_subset_permission_tail] */
+/* @sem %sequence($instructions_hand_subset_choice, $hand_subset_permission_tail) */
 instructions_hand_subset_permission ::= instructions_hand_subset_choice "." hand_subset_permission_tail
 
 /* @sem Instruction::[Effect{result:@next, operation:$hand_subset_exile}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@last_result, phase:After}, filter:$card_filter}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@prior, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(_{cost:Normal, spend_as:AnyType})})], duration:WhileControlled{player:AbilityController, object:$self_ref}, evaluation:LiveObjects}}]}, otherwise:Program{}}] */
@@ -405,9 +405,9 @@ hand_subset_permission_tail ::= hand_subset_exile "." "if" ("a" | "an") card_fil
 program_hand_subset_defined ::= player_ref "reveals" "X" "cards" "from" "their" "hand" "," "where" "X" "is" value "." "you" "choose" "one" "of" ("them" | "those" "cards") "." hand_subset_defined_tail
 
 hand_subset_defined_tail ::= hand_subset_permission_tail | hand_subset_lost_one | hand_subset_lost_more
-/* @sem Instruction::[Effect{result:@next, operation:$hand_loss}] */
+/* @sem %effect($hand_loss) */
 hand_subset_lost_one ::= hand_loss
-/* @sem Instruction::[Effect{result:@next, operation:$hand_loss}, ...$instructions] */
+/* @sem %effect_and_continue($hand_loss, $instructions) */
 hand_subset_lost_more ::= hand_loss "." instructions
 
 /* @sem Instruction::[Effect{result:@next, operation:LookAt{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($hand_look_owner)}, kind:Card, filter:Any}}}, Effect{result:@mark, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:Observed(@back(2)), zone:Hand}, filter:@and($hand_pick_source, ObjectFilter::OwnedBy(One($hand_look_owner)))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:$hand_loss}] */
@@ -444,7 +444,7 @@ replacement_prevent_all ::= replacement_prevent_all_phrase "."
 
 shield_to ::= damage_to_you | shield_to_self | prevent_to_attached | shield_to_group | shield_to_other_group | prevent_to_you_and
 
-/* @sem DamageRecipients::Objects(ObjectFilter::SameObject($self_ref)) */
+/* @sem %object_recipient($self_ref) */
 shield_to_self ::= self_ref
 
 /* @sem DamageRecipients::Objects($filter_plural) */
@@ -580,7 +580,7 @@ entry_counter_amount ::= entry_counter_normal | entry_counter_twice
 
 /* A creature-cast trigger changes the actual cast spell's entry instructions.
    It is distinct from a SourceEntering replacement on an ability holder. */
-/* @sem Ability::Triggered{event:$entry_counter_cast_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$cast_spell_entry_counters}]}} */
+/* @sem %trigger_effect($entry_counter_cast_event, $cast_spell_entry_counters) */
 triggered_cast_entry_counters ::= entry_counter_cast_event "," cast_spell_entry_counters "."
 
 /* @sem EventSpec::Spell{event:Cast, players:One(AbilityController), spells:CardType(Creature)} */
@@ -814,12 +814,12 @@ ecc_other_red ::= "other" "than" "red"
 ecc_other_green ::= "other" "than" "green"
 
 /* Instructions performed as the permanent enters. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entering_program_body}) */
+/* @sem %as_enters($object_ref, $entering_program_body) */
 entering_program ::= "as" object_ref entering_program_body
 entering_program_body ::= entering_program_plain_body | entering_chosen_death_with_zone
 /* @sem $program */
 entering_program_plain_body ::= "enters" "," program "."
-/* @sem Program::Program{instructions:$entry_chosen_death_instructions} */
+/* @sem %program($entry_chosen_death_instructions) */
 entering_chosen_death_with_zone ::= "enters" battlefield_entry_zone "," entry_chosen_death_instructions "."
 
 /* Entering tapped unless a condition holds. */
@@ -944,7 +944,7 @@ explore_twice_response ::= "instead" "it" "explores" "," "then" "it" "explores" 
 controlled_explore_replacement ::= controlled_explore_event "," explore_twice_response "."
 
 /* Compose entry replacements from a subject and a modification program. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_modification}) */
+/* @sem %as_enters($object_ref, $entry_modification) */
 entry_modified ::= object_ref "enters" battlefield_entry_zone? entry_modification "."
 
 entry_modification ::= entry_single_counter_him | entry_convoked_counters | entry_two_counter_kinds | entry_counter_for_each | entry_tapped_and_counters | entry_tapped_single_counter | entry_single_counter_her | entry_opponent_controller | entry_tapped_unless_either | entry_tapped_unless_either_reverse | entry_foretold_counters | entry_many_counters_him | entry_plural_counters_her | entry_counters_per_paired_mana | entry_escape_counter_alternative | entry_counted_counter_pair | entry_counter_list | entry_prepared | entry_fixed_plus_population | entry_many_plus_population
@@ -1081,7 +1081,7 @@ redirect_damage_body ::= "that" "damage" "is" "dealt" "to" recipients "instead"
 /* @sem Operation::CreateReplacement{event:$next_redirect_event, limit:NextOccurrence, duration:$this_duration, body:$redirect_damage_body} */
 redirect_next_occurrence ::= "the" "next" "time" next_redirect_event this_duration "," redirect_damage_body
 
-/* @sem DamageRecipients::Objects(SameObject($object_ref)) */
+/* @sem %object_recipient($object_ref) */
 redirect_object_recipient ::= "to" object_ref
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:Objects($affected), amount:All}}}]} */
@@ -1163,10 +1163,10 @@ prevent_event_named_plane ::= "damage" "that" prevent_named_plane_source "would"
 prevent_named_plane_event ::= "prevent" "all" prevent_event_named_plane
 
 /* Conditional gates compose with independently meaningful replacement abilities. */
-/* @sem Ability::Conditional{condition:$condition, then:[$conditional_damage_replacement]} */
+/* @sem %conditional($condition, $conditional_damage_replacement) */
 conditional_damage_as_long ::= "as" "long" "as" condition "," conditional_damage_replacement
 
-/* @sem Ability::Conditional{condition:$static_turn_window, then:[$conditional_damage_replacement]} */
+/* @sem %conditional($static_turn_window, $conditional_damage_replacement) */
 conditional_damage_during ::= static_turn_window "," conditional_damage_replacement
 
 conditional_damage_replacement ::= replacement_prevent_some | replacement_controlled_source_double | replacement_redirect_filtered_damage | replacement_redirect_unblocked_combat | replacement_controller_infect | replacement_unblocked_to_controller | replacement_other_controlled_entry_counter | replacement_controlled_noncombat_bonus | replacement_draw_one_or_more_extra | replacement_draw_search_hand | replacement_prevent_all | replacement_prevent_targeting_spells | replacement_prevent_banded | replacement_leave_loyalty
@@ -1181,7 +1181,7 @@ replacement_prevent_banded ::= "prevent" "all" "damage" filter_plural "would" "d
 replacement_leave_loyalty ::= "if" "damage" "dealt" "to" "a" noun "you" "control" "of" "the" "chosen" "type" "would" "result" "in" "all" "loyalty" "counters" "on" "it" "being" "removed" "," "instead" "all" "but" number "of" "those" "counters" "are" "removed" "."
 
 /* Entry bodies that consume an immediately preceding, typed sacrifice receipt. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($self_ref)}, body:$entry_receipt_program}) */
+/* @sem %as_enters($self_ref, $entry_receipt_program) */
 entry_receipt_ability ::= "as" self_ref "enters" "," entry_receipt_program "."
 
 entry_receipt_program ::= entry_operation_chosen_type_counter_program | entry_sacrifice_program | entry_removed_counter_program | entry_reveal_or_condition_program | entry_coin_program | entry_sacrifice_count_program | entry_sacrifice_stats_program | entry_optional_sacrifice_count_program | entry_dice_counter_program | entry_roll_stats_program | entry_draft_exile_program | entry_removed_counter_doubled_program | entry_optional_exiled_payment_counters | entry_return_payment_program | entry_discard_keyword_counter_program | entry_discard_keyword_counter_list_program
@@ -1358,7 +1358,7 @@ replacement_draw_exile_opponent_top ::= "that" "player" "exiles" replacement_opp
 
 replacement_draw_exile_body ::= replacement_draw_exile_card | replacement_draw_exile_opponent_top
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_player_draw_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$replacement_draw_exile_body]}} */
+/* @sem %replace_event($replacement_player_draw_event, $replacement_draw_exile_body) */
 replacement_player_draw_exile ::= "if" replacement_player_draw_event "," replacement_draw_exile_body "instead" "."
 
 /* A single counter per historical occurrence retains the entry controller. */
@@ -1808,16 +1808,16 @@ replacement_counter_creature_double ::= "if" replacement_creature_counter_event 
 /* @sem ReplacementEvent::Player{event:DrawExceptFirstInDrawStep, players:One(AbilityController)} */
 replacement_you_extra_draw_event ::= "you" "would" "draw" "a" "card" "except" "the" "first" "one" "you" "draw" "in" "each" "of" "your" "draw" "steps"
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_you_extra_draw_event, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$instructions]}} */
+/* @sem %replace_event($replacement_you_extra_draw_event, $instructions) */
 replacement_you_extra_draw ::= "if" replacement_you_extra_draw_event "," instructions "instead" "."
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_you_gain_event, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$target_count_instructions]}} */
+/* @sem %replace_event($replacement_you_gain_event, $target_count_instructions) */
 replacement_you_gain_draw ::= "if" replacement_you_gain_event "," target_count_instructions "instead" "."
 
 /* @sem ReplacementEvent::Player{event:LoseGame, players:One(AbilityController)} */
 replacement_you_lose_event ::= "you" "would" "lose" "the" "game"
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_you_lose_event, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$instructions_more_and]}} */
+/* @sem %replace_event($replacement_you_lose_event, $instructions_more_and) */
 replacement_you_lose_program ::= "if" replacement_you_lose_event "," "instead" instructions_more_and "."
 
 /* @sem ReplacementEvent::Player{event:RollDice, players:One(AbilityController)} */
@@ -1837,7 +1837,7 @@ replacement_create_extra_outcome ::= "instead" "create" "those" "tokens" "plus" 
 /* @sem Ability::Replacement{active:Battlefield, event:$replacement_you_create_event, body:$replacement_extra_outcome} */
 replacement_you_create_extra ::= "if" replacement_you_create_event "," replacement_extra_outcome "."
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$sacrifice_variable_population}]} */
+/* @sem %effect_program($sacrifice_variable_population) */
 entry_sacrifice_program ::= sacrifice_variable_population
 
 next_prevent_event ::= next_target_damage_players | shield_chosen_type_event | next_damage_by_object
@@ -2110,7 +2110,7 @@ hand_reveal_choose_two_color_creature ::= player_ref "reveals" "their" "hand" ".
 /* @sem Instruction::[Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:ObjectProperty{object:Result{result:@marked, phase:After, index:0}, property:$creature_stat, information:CurrentOrLastKnown}}}, Effect{result:@next, operation:$hand_subset_discard_single}] */
 chosen_creature_life_then_discard ::= "you" "gain" "life" "equal" "to" "that" "creature" "card's" creature_stat "," "then" hand_subset_discard_single
 
-/* @sem Instruction::[...$hand_reveal_choose_two_color_creature, ...$chosen_creature_life_then_discard] */
+/* @sem %sequence($hand_reveal_choose_two_color_creature, $chosen_creature_life_then_discard) */
 instructions_hand_creature_life_discard ::= hand_reveal_choose_two_color_creature "." chosen_creature_life_then_discard
 
 /* The chosen card goes into its owner's shuffled library. */
@@ -2339,7 +2339,7 @@ clause_exile_return_owner_end ::= exile_objects return_join "return" "that" "car
 /* @sem Instruction::[If{condition:ObjectMatches{object:$target_object, filter:Shares{property:Colors, with:Result{result:@prior, phase:After, index:0}}}, then:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Permanent, sources:SameObject($target_object), recipients:Any, kind:Combat, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}, otherwise:Program{}}] */
 chosen_color_combat_prevention ::= "prevent" "all" "combat" "damage" target_object "would" "deal" this_duration "if" "it" "shares" "a" "color" "with" "that" "permanent"
 
-/* @sem Instruction::[...$choose_single_battlefield_permanent, ...$chosen_color_combat_prevention] */
+/* @sem %sequence($choose_single_battlefield_permanent, $chosen_color_combat_prevention) */
 choose_permanent_color_prevention ::= choose_single_battlefield_permanent "." chosen_color_combat_prevention
 
 /* The condition and replacement retain their separate scopes. */
@@ -2371,7 +2371,7 @@ exile_named_spell_after_loss_replacement ::= "exile" self_named
 /* @sem Instruction::Effect{result:@next, operation:Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:Performed(@marked), from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}} */
 prevention_exile_library_callback ::= "exile" "cards" "from" "the" "top" "of" "your" "library" "equal" "to" "the" "damage" "prevented" "this" "way"
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$instructions_prevention_receipt_callback}} */
+/* @sem %activate_instructions($cost, $instructions_prevention_receipt_callback) */
 activated_prevention_receipt ::= cost ":" instructions_prevention_receipt_callback "."
 
 /* This prevention body preserves the original event amount and both recipients. */
@@ -2381,7 +2381,7 @@ prevention_half_damage_body ::= "prevent" "that" "damage" "." object_ref "deals"
 /* @sem Vec<Instruction>::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:DamageSources(Any), count:Exactly(Constant(1))}}, Effect{result:@next, operation:CreateReplacement{event:Damage{source_kind:Any, sources:SameObject(Result{result:@prior, phase:Before, index:0}), recipients:Players(One(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}, limit:UntilExpired, duration:$this_duration, body:$prevention_half_damage_body}}] */
 prevention_chosen_source_half ::= "if" "damage" "would" "be" "dealt" "to" "you" this_duration "by" "a" "source" "of" "your" "choice" "," prevention_half_damage_body
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:$prevention_chosen_source_half}} */
+/* @sem %limited_instructions($cost, $prevention_chosen_source_half, $activation_limits) */
 activated_chosen_source_half ::= cost ":" prevention_chosen_source_half "." activation_limits "."
 
 /* Keep the prevention producer and its dependent library move in one program:
@@ -2467,14 +2467,14 @@ prevented_color_life ::= "you" "gain" "that" "much" "life"
 instructions_chosen_damage_redirect ::= "the" "next" number "damage" "that" resolving_damage_source_choice "would" "deal" next_chosen_to this_duration "is" "dealt" "to" recipients "instead"
 
 /* Replacement prefixes compose with a scoped library observation and its split. */
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$look_put_then_body]}} */
+/* @sem %replace_event($draw_event, $look_put_then_body) */
 replacement_draw_before_look_split ::= "if" draw_event "," "instead" look_put_then_body "."
 
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$look_instead_put_split]}} */
+/* @sem %replace_event($draw_event, $look_instead_put_split) */
 replacement_draw_after_look_split ::= "if" draw_event "," look_instead_put_split "."
 
 /* Revealed cards and their remainder are handled inside the observation scope. */
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$reveal_matching_hand_rest]}} */
+/* @sem %replace_event($draw_event, $reveal_matching_hand_rest) */
 replacement_draw_before_reveal_split ::= "if" draw_event "," "instead" reveal_matching_hand_rest "."
 
 /* The shuffled object is the recipient of this particular damage event. */
@@ -2574,10 +2574,10 @@ entry_chosen_population_counters ::= "enters" "with" "a" counter_kind "counter" 
 entry_choose_opponent_population ::= "as" self_creature "enters" "," choose_opponent "." self_creature entry_chosen_population_counters "."
 
 /* A condition qualifies a composed entry replacement. */
-/* @sem Ability::Conditional{condition:$condition, then:[$entry_modified]} */
+/* @sem %conditional($condition, $entry_modified) */
 conditional_entry_replacement ::= "if" condition "," entry_modified
 
-/* @sem Program::Program{instructions:$entry_two_counter_effects} */
+/* @sem %program($entry_two_counter_effects) */
 entry_two_counter_kinds ::= entry_two_counter_effects
 
 /* The returned creature is the web-slinging payment, so this amount is
@@ -2588,7 +2588,7 @@ entry_web_payment_condition ::= self_explicit_ref "was" "cast" "using" "web-slin
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject(Source)}, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:Earlier{what:Webslung, measure:Of(ManaValue)}})}}]}}) */
 entry_web_paid_replacement ::= "he" "enters" "with" "X" counter_kind "counters" "on" "him" "," "where" "X" "is" "the" "mana" "value" "of" "the" "returned" "creature" "."
 
-/* @sem Ability::Conditional{condition:$entry_web_payment_condition, then:[$entry_web_paid_replacement]} */
+/* @sem %conditional($entry_web_payment_condition, $entry_web_paid_replacement) */
 conditional_web_paid_entry ::= "if" entry_web_payment_condition "," entry_web_paid_replacement
 
 /* The entry payment and its conditional change share the same payment receipt. */
@@ -2632,7 +2632,7 @@ prevent_to_player_two_kinds ::= "target" "player" "," filter_phrase "," "or" fil
 replacement_first_tokens_equipped_copy ::= optional_token_event_first "," "you" "may" "instead" "create" "that" "many" "tokens" "that" "are" "copies" "of" "equipped" "creature" "."
 
 /* The condition and replacement both refer to this ability's source. */
-/* @sem Ability::Conditional{condition:$condition_self_attached, then:[$replacement_first_tokens_equipped_copy]} */
+/* @sem %conditional($condition_self_attached, $replacement_first_tokens_equipped_copy) */
 conditional_attached_replacement ::= "as" "long" "as" condition_self_attached "," replacement_first_tokens_equipped_copy
 
 /* Replace each token created by this ability controller with the specified token. */
@@ -2777,7 +2777,7 @@ entry_discard_keyword_first_vigilance ::= "it" "enters" "with" "a" "vigilance" "
 villainous_choice_repeat ::= "if" transform_player_choice "would" "face" "a" "villainous" "choice" "," "they" "face" "that" "choice" "an" "additional" "time" "."
 
 /* An entry choice composes with its optional payment, preserving its receipt. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_choice_body}) */
+/* @sem %as_enters($object_ref, $entry_choice_body) */
 entry_choice_ability ::= "as" object_ref "enters" "," entry_choice_body "."
 
 entry_choice_body ::= entry_note_each_opponents_library | entry_choice_single | entry_choice_with_payment | entry_choice_optional | entry_choice_list
@@ -2787,9 +2787,9 @@ entry_choice_body ::= entry_note_each_opponents_library | entry_choice_single | 
 entry_choice_list ::= "choose" entry_list_choice "," entry_list_choice "," entry_choice_list_tail
 
 entry_choice_list_tail ::= entry_choice_list_more | entry_choice_list_last
-/* @sem Instruction::[Effect{result:@next, operation:$entry_list_choice}, ...$entry_choice_list_tail] */
+/* @sem %effect_and_continue($entry_list_choice, $entry_choice_list_tail) */
 entry_choice_list_more ::= entry_list_choice "," entry_choice_list_tail
-/* @sem Instruction::[Effect{result:@next, operation:$entry_list_choice}] */
+/* @sem %effect($entry_list_choice) */
 entry_choice_list_last ::= "and" entry_list_choice
 
 entry_list_choice ::= entry_list_basic_land_type | entry_list_color | choice_tail_opponent
@@ -2798,7 +2798,7 @@ entry_list_basic_land_type ::= "a" "basic" "land" "type"
 /* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[$single_color_choice]}} */
 entry_list_color ::= single_color_choice
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$entry_choice_operation}]} */
+/* @sem %effect_program($entry_choice_operation) */
 entry_choice_single ::= entry_choice_operation
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$entry_choice_operation}, Effect{result:@mark, operation:PayCost{player:AbilityController, cost:$cost, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetTapped(true)}}]}, otherwise:Program{}}]} */
@@ -3019,7 +3019,7 @@ entry_counters_per_exile_arrival ::= "it" "enters" "with" value counter_kind "co
 /* @sem Program::_{instructions:[...$entry_exile_up_to_own_cards, $entry_counters_per_exile_arrival]} */
 entry_exile_up_to_counter_program ::= entry_exile_up_to_own_cards "." entry_counters_per_exile_arrival
 
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_exile_up_to_counter_program}) */
+/* @sem %as_enters($object_ref, $entry_exile_up_to_counter_program) */
 entry_exile_up_to_counter_ability ::= "as" object_ref "enters" "," entry_exile_up_to_counter_program "."
 
 /* Completion tests and counter quantities both consume this exile move's
@@ -3030,7 +3030,7 @@ entry_exile_creature_counter_choices ::= "for" "each" "creature" "card" "exiled"
 /* @sem Program::_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$filter_phrase}, count:AsManyAsCan($number), constraints:[]}}, Effect{result:@mark, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:After}, filter:InZone(Shared(Exile))}), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Entry($entry_exile_creature_counter_choices)}}]}, otherwise:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(OwnersGraveyard)}}]}}]} */
 entry_exile_required_counter_program ::= "exile" number filter_phrase "cards" "from" "your" "graveyard" "." "if" "you" "can't" "," "put" "this" "creature" "into" "its" "owner's" "graveyard" "instead" "of" "onto" "the" "battlefield" "." entry_exile_creature_counter_choices
 
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_exile_required_counter_program}) */
+/* @sem %as_enters($object_ref, $entry_exile_required_counter_program) */
 entry_exile_required_counter_ability ::= "as" object_ref "enters" "," entry_exile_required_counter_program "."
 
 /* @sem ReplacementEvent::Player{event:GainLife, players:$replacement_event_player} */
@@ -3077,7 +3077,7 @@ next_attacker_damage_to_source_event ::= "target" "attacking" noun "would" "deal
 /* @sem Operation::CreateReplacement{event:$next_attacker_damage_to_source_event, limit:NextOccurrence, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:Objects(One(Target{slot:0, index:0})), amount:All}}}]}} */
 next_attacker_damage_redirect ::= "the" "next" "time" next_attacker_damage_to_source_event this_duration "," "that" "creature" "deals" "that" "damage" "to" "itself" "instead"
 
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$next_attacker_damage_redirect}]}} */
+/* @sem %activate_effect($cost, $next_attacker_damage_redirect) */
 activated_next_attacker_damage_redirect ::= cost ":" next_attacker_damage_redirect "."
 
 /* The event, condition, and outcome retain independent counter operands. */
@@ -3122,7 +3122,7 @@ prevention_chosen_sources ::= next_chosen_sources | prevention_activation_color_
 prevention_activation_color_source ::= "source" "of" "your" "choice" "that" "shares" "a" "color" "with" "the" "mana" "spent" "on" "this" "activation" "cost"
 
 /* A single prevention instruction can be the body of an activated ability. */
-/* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$instructions_prevent_chosen_source}} */
+/* @sem %activate_instructions($cost, $instructions_prevent_chosen_source) */
 activated_prevent_chosen_source ::= cost ":" instructions_prevent_chosen_source "."
 
 /* The resolving choice and replacement share the chosen source receipt. */
@@ -3323,7 +3323,7 @@ entry_conditional_same_color ::= "if" condition_same_color_spent_object "," obje
 plural_entry_counter_per_life_loss_opponent ::= "with" "an" "additional" counter_kind "counter" "on" "them" "for" players_each_opponent_lost_life
 
 /* The replacement shares the draw event with other draw replacements. */
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$replacement_observed_top_split]}} */
+/* @sem %replace_event($draw_event, $replacement_observed_top_split) */
 replacement_draw_observed_conditional ::= "if" draw_event "," replacement_observed_top_split "."
 
 /* @sem ObjectFilter::$modifier_chosen_color */
@@ -3563,7 +3563,7 @@ temporary_opponent_damage_multiplier ::= "if" controlled_source_opponent_damage 
 
 /* The entry event supplies the subject; its optional payment response preserves
    the original entry when paid and redirects the event otherwise. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($entry_payment_artifact)}, body:$entry_optional_payment_response}) */
+/* @sem %as_enters($entry_payment_artifact, $entry_optional_payment_response) */
 entry_optional_payment_redirect ::= "if" entry_payment_artifact "would" "enter" "," entry_optional_payment_response "."
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$cost, optional:true}}, If{condition:PaymentChosen(0), then:Program{}, otherwise:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(OwnersGraveyard)}}]}}]} */
@@ -3785,7 +3785,7 @@ next_object_damage_replacement ::= "the" "next" "time" object_ref "would" "deal"
 
 next_object_damage_body ::= temporary_damage_change | prevented_body_plain
 
-/* @sem Instruction::[Effect{result:@next, operation:$next_object_damage_replacement}] */
+/* @sem %effect($next_object_damage_replacement) */
 next_object_damage_instruction ::= next_object_damage_replacement
 
 /* The conditional's referent is bound in the enclosing program. */
@@ -3819,7 +3819,7 @@ source_type_or_sorcery ::= artifact_or_enchantment_noun "or" spell_sorcery
 temporary_controlled_damage_redirect ::= "all" "damage" "that" "would" "be" "dealt" this_duration "to" "you" "and" filter_plural "you" "control" redirect_affected_body
 
 /* Entry triggers can install the same operand-driven redirect. */
-/* @sem Ability::Triggered{event:$event_self_enters, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$temporary_controlled_damage_redirect}]}} */
+/* @sem %trigger_effect($event_self_enters, $temporary_controlled_damage_redirect) */
 triggered_entry_controlled_damage_redirect ::= "when" event_self_enters "," temporary_controlled_damage_redirect "."
 
 /* A singular counter modifies the pending entry event. */
@@ -3849,7 +3849,7 @@ entry_counted_counter_pair ::= "with" entry_counted_counter_phrase "and" entry_c
 /* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})} */
 entry_counter_item ::= counter_amount counter_kind "counter"
 
-/* @sem Program::Program{instructions:$entry_counter_items} */
+/* @sem %program($entry_counter_items) */
 entry_counter_list ::= "with" entry_counter_items "on" "it"
 
 entry_counter_items ::= entry_counter_items_pair | entry_counter_items_serial
@@ -3923,7 +3923,7 @@ shield_next_prevent_tokens ::= "the" "next" "time" next_prevent_event this_durat
 
 prevention_token_recipe ::= token_recipe | token_recipe_quoted
 
-/* @sem Instruction::[Effect{result:@next, operation:$shield_next_prevent_tokens}] */
+/* @sem %effect($shield_next_prevent_tokens) */
 instructions_prevent_tokens_quoted ::= shield_next_prevent_tokens
 
 /* @sem ObjectFilter::AllOf([$adjective_nontype, ControlledBy(One(PlayerRef::AbilityController))]) */
@@ -3935,10 +3935,10 @@ damage_to_two_types_or_opponent ::= "a" noun "," noun "," "or" "opponent"
 
 /* Compose the loss event with a sequential replacement program. */
 /* @prefer always */
-/* @sem Vec<Instruction>::@then_sequence($clause_before_then, $instructions_more_and) */
+/* @sem %then($clause_before_then, $instructions_more_and) */
 replacement_then_joined_instructions ::= clause_before_then "," "then" instructions_more_and
 
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_you_lose_event, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, ...$replacement_then_joined_instructions]}} */
+/* @sem %replace_event($replacement_you_lose_event, $replacement_then_joined_instructions) */
 replacement_you_lose_then_joined ::= "if" replacement_you_lose_event "," "instead" replacement_then_joined_instructions "."
 
 /* The replacement changes the destination before the counter is placed on that arrival. */
@@ -3965,7 +3965,7 @@ prevention_and_instructions ::= "prevent" "that" "damage" "and" instructions
 replacement_permanent_damage_prevention_followup ::= "if" permanent_damage_event "," prevention_and_instructions "."
 
 /* The event and replacement instructions compose independently. */
-/* @sem Ability::Replacement{active:Battlefield, event:$replacement_opponent_extra_draw_event, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::ModifyEvent{change:Cancel}}, ...$instructions]}} */
+/* @sem %replace_event($replacement_opponent_extra_draw_event, $instructions) */
 replacement_opponent_extra_draw_instead ::= "if" replacement_opponent_extra_draw_event "," "instead" instructions "."
 
 /* The repeated phrase identifies the ability holder in both positions. */
@@ -4210,7 +4210,7 @@ revealed_hand_choice_entry_grant ::= player_ref "reveals" "all" revealed_hand_ty
 
 revealed_hand_type ::= noun_creature | noun_artifact | noun_enchantment | noun_land
 
-/* @sem Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:$revealed_hand_choice_entry_grant}} */
+/* @sem %trigger_instructions($event_clause, $revealed_hand_choice_entry_grant) */
 triggered_revealed_hand_choice_entry_grant ::= event_clause "," revealed_hand_choice_entry_grant
 
 /* @sem Operation::ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, count:AsManyAsCan(Constant(1)), constraints:[]} */
@@ -4275,7 +4275,7 @@ replacement_create_each_clue_food_treasure ::= "if" "you" "would" "create" "a" t
 /* @sem Operation::CreateReplacement{event:Player{event:Draw, players:One(EventSubject)}, limit:NextOccurrence, duration:$this_turn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@prior, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:$cast_or_play_verb, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]}} */
 next_subject_draw_top_exile_permission ::= "the" "next" "time" "they" "would" "draw" "a" "card" this_turn "," "instead" "they" "exile" "the" "top" "card" "of" "their" "library" "." "they" "may" cast_or_play_verb "it" this_duration
 
-/* @sem Ability::Triggered{event:$subject_upkeep_event, limits:TriggerLimits{}, body:_{instructions:[Effect{result:@next, operation:$next_subject_draw_top_exile_permission}]}, announcement:@announcement} */
+/* @sem %trigger_effect($subject_upkeep_event, $next_subject_draw_top_exile_permission) */
 triggered_subject_draw_top_exile_permission ::= subject_upkeep_event "," next_subject_draw_top_exile_permission "."
 
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:$players_possessive} */
@@ -4382,7 +4382,7 @@ next_scheme_replacement ::= "the" "next" "time" next_scheme_event "," scheme_rep
 replacement_uncast_entry_event ::= "a" "nontoken" filter_phrase "would" "enter" "and" "it" "wasn't" "cast"
 
 /* The entering permanent's controller makes the choice. */
-/* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:$entry_each_choose_name}) */
+/* @sem %as_enters($object_ref, $entry_each_choose_name) */
 entry_opponent_names ::= "as" object_ref "enters" "," entry_each_choose_name "."
 
 /* Keep prevention and the selection consuming its actual receipt together. */

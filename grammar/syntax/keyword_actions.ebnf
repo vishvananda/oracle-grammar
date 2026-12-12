@@ -55,9 +55,9 @@ program_sentence_die_table ::= die_table_head "." NEWLINE die_rows
 die_table_head ::= die_roll | die_highest_roll | die_head_then | die_head_after
 /* @sem Instruction::[Effect{result:@mark, operation:$roll_die_action}] */
 die_roll ::= roll_die_action
-/* @sem Instruction::[...$instructions, ...$die_roll] */
+/* @sem %sequence($instructions, $die_roll) */
 die_head_then ::= instructions "," "then" die_roll
-/* @sem Instruction::[...$instructions, ...$die_roll] */
+/* @sem %sequence($instructions, $die_roll) */
 die_head_after ::= instructions "." die_roll
 die_rows ::= die_rows_one | die_rows_more
 /* @sem Instruction::[$die_row] */
@@ -191,7 +191,7 @@ object_endures ::= object_ref "endures" value
 object_becomes_saddled ::= object_ref "becomes" "saddled" "until" "end" "of" "turn"
 
 group_keyword_action ::= turn_target_group_face_down | suspected_population_keyword | prior_group_phases_until | selected_any_keyword_action | selected_single_keyword_action | selected_group_keyword_action | goad_group_reference | goad_created_indefinitely | goad_affected | affected_phase_out | affected_connive | affected_become_blocked | transform_all | each_explores | turn_all_face_down | detain_each | phase_in_filtered | phase_out_with_phasing | simultaneous_phase_actions | shared_keyword_imperative | shared_keyword_target_group | shared_opponent_keyword | shared_singular_keyword | detain_target_group | phase_out_chosen_population | each_phases_out | goad_named_for_object | phase_out_composed_population | goad_each_event_player | goad_each
-/* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{}, objects:$affected} */
+/* @sem %phase_out($affected) */
 affected_phase_out ::= affected "phase" "out"
 /* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::Connive, objects:$affected} */
 affected_connive ::= affected "connive"
@@ -246,7 +246,7 @@ selected_group_keyword_action ::= "you" "may" "have" selected_group_action
 
 selected_group_action ::= selected_group_phase_out | selected_group_connive
 
-/* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{}, objects:$any_number_of_group} */
+/* @sem %phase_out($any_number_of_group) */
 selected_group_phase_out ::= any_number_of_group "phase" "out"
 
 /* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::Connive, objects:$any_number_of_group} */
@@ -354,10 +354,10 @@ detain_target_group ::= "detain" objects_targets_plain
 /* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{until:WhileOnBattlefield($object_ref_2)}, objects:One($object_ref)} */
 phase_out_until_permanent_leaves ::= object_ref "phases" "out" "until" object_ref "leaves" "the" "battlefield"
 
-/* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{}, objects:$all_of_that_type} */
+/* @sem %phase_out($all_of_that_type) */
 phase_out_chosen_population ::= all_of_that_type "phase" "out"
 
-/* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{}, objects:$objects_each} */
+/* @sem %phase_out($objects_each) */
 each_phases_out ::= objects_each "phases" "out"
 
 /* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::Goad{}, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ChosenOn(_{kind:CardName, object:$object_ref})])}} */
@@ -433,7 +433,7 @@ controller_incubates_defined ::= "its" "controller" "incubates" keyword_defined_
 
 phase_out_population ::= objects_all_of_that_type | objects_any_other_event_targets_controlled | objects_unchosen_except_reference | object_ref_pair
 
-/* @sem Operation::KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::PhaseOut{}, objects:$phase_out_population} */
+/* @sem %phase_out($phase_out_population) */
 phase_out_composed_population ::= phase_out_population "phase" "out"
 
 /* A resolving player selects one permanent and applies the named action to
@@ -595,7 +595,7 @@ die_target_row_body ::= die_target_return_row | die_target_return_life_row
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:$roll_die_action}, If{condition:AllOf([Compare{left:Add(DieResult(@marked), Aggregate{objects:$announced_die_graveyard_targets, property:$stat, aggregation:Sum}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:Add(DieResult(@marked), Aggregate{objects:Targets(0), property:$stat, aggregation:Sum}), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:$die_target_row_body, otherwise:Program{}}, If{condition:Compare{left:Add(DieResult(@marked), Aggregate{objects:Targets(0), property:$stat, aggregation:Sum}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_3}}, then:$die_target_row_body_2, otherwise:Program{}}]} */
 program_announced_targets_added_die_table ::= announced_die_graveyard_targets "." roll_die_action "and" "add" "the" "total" stat "of" "those" "cards" "." NEWLINE number "―" number "|" die_target_row_body NEWLINE number "⁺" "|" die_target_row_body
 
-/* @sem Ability::Spell{announcement:@announcement, body:$program_announced_targets_added_die_table} */
+/* @sem %spell_program($program_announced_targets_added_die_table) */
 spell_announced_targets_added_die_table ::= program_announced_targets_added_die_table
 
 /* An announced stack target is shared by the retarget and subsequent row. */
@@ -685,7 +685,7 @@ die_dash_row ::= number "—" die_dash_outcome
 
 die_dash_outcome ::= die_dash_program | die_dash_program_damage_life
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$die_dash_operation}]} */
+/* @sem %effect_program($die_dash_operation) */
 die_dash_program ::= die_dash_operation "."
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$deal_damage}, Effect{result:@next, operation:$you_gain_life}]} */
@@ -818,7 +818,7 @@ exile_copy_die_body_normal ::= "copy" "that" "card" "." copy_cast_normal "."
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@marked, phase:After, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:_{cost:Alternate(Cost{parts:[Mana($mana_symbols)]})}}}]}}]} */
 exile_copy_die_body_alternate ::= "copy" "that" "card" "." "you" "may" "cast" "the" "copy" "by" "paying" mana_symbols "rather" "than" "paying" "its" "mana" "cost" "."
 
-/* @sem Program::Program{instructions:$clause_copy_linked_cards_free} */
+/* @sem %program($clause_copy_linked_cards_free) */
 exile_copy_die_body_linked ::= clause_copy_linked_cards_free "."
 
 /* A spell exiled before a die roll supplies both its last-known mana value

@@ -78,7 +78,7 @@ reminder_third ::= players_singular reminder_verbs_third
 /* @sem @apply(PlayerSet::One(@that_player), $reminder_verbs_base) */
 reminder_they ::= "they" reminder_verbs_base
 reminder_verbs_base ::= reminder_verb_base_one | reminder_verbs_base_before | reminder_verbs_base_after | reminder_verbs_base_multiple
-/* @sem Instruction::[Effect{result:@next, operation:$reminded_counter_operation}] */
+/* @sem %effect($reminded_counter_operation) */
 reminder_verb_base_one ::= reminded_counter_operation
 reminded_counter_operation ::= energy_reminded_base | energy_reminded_controlled | ticket_reminded_get_one
 /* @sem Operation::Keyword{actor:@subject, action:KeywordAction::GainEnergy{amount:$count_each_controlled}} */
@@ -87,18 +87,18 @@ energy_reminded_controlled ::= "get" "{E}" "(" "↓" "an" "energy" "counter" ")"
 ticket_reminded_get_one ::= "get" tickets_one "(" "↓" "a" "ticket" "counter" ")"
 /* @sem Instruction::[$verb_base, ...$reminder_verbs_base] */
 reminder_verbs_base_before ::= verb_base reminder_energy_join reminder_verbs_base
-/* @sem Instruction::[...$reminder_verb_base_one, ...$verbs_base] */
+/* @sem %sequence($reminder_verb_base_one, $verbs_base) */
 reminder_verbs_base_after ::= reminder_verb_base_one reminder_energy_join verbs_base
-/* @sem Instruction::[...$reminder_verb_base_one, ...$reminder_verbs_base] */
+/* @sem %sequence($reminder_verb_base_one, $reminder_verbs_base) */
 reminder_verbs_base_multiple ::= reminder_verb_base_one reminder_energy_join reminder_verbs_base
 reminder_verbs_third ::= reminder_verb_third_one | reminder_verbs_third_before | reminder_verbs_third_after | reminder_verbs_third_multiple
-/* @sem Instruction::[Effect{result:@next, operation:$energy_reminded_third}] */
+/* @sem %effect($energy_reminded_third) */
 reminder_verb_third_one ::= energy_reminded_third
 /* @sem Instruction::[$verb_third, ...$reminder_verbs_third] */
 reminder_verbs_third_before ::= verb_third reminder_energy_join reminder_verbs_third
-/* @sem Instruction::[...$reminder_verb_third_one, ...$verbs_third] */
+/* @sem %sequence($reminder_verb_third_one, $verbs_third) */
 reminder_verbs_third_after ::= reminder_verb_third_one reminder_energy_join verbs_third
-/* @sem Instruction::[...$reminder_verb_third_one, ...$reminder_verbs_third] */
+/* @sem %sequence($reminder_verb_third_one, $reminder_verbs_third) */
 reminder_verbs_third_multiple ::= reminder_verb_third_one reminder_energy_join reminder_verbs_third
 
 /* @sem () */
@@ -117,7 +117,7 @@ clause_energy_payment_counters ::= "you" "may" "pay" "one" "or" "more" "{E}" "."
 /* A chosen stack spell can be taxed by a subsequent variable energy payment.
    Keep the payment and its dependent price together so the repeated amount
    cannot name an unrelated performed action when printing. */
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$energy_tax_instructions}} */
+/* @sem %spell($energy_tax_instructions) */
 spell_energy_payment_tax ::= energy_tax_instructions "."
 
 /* @sem Instruction::[Effect{result:@next, operation:$energy_tax_prefix}, Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}, Effect{result:@next, operation:PayCost{player:ControllerOf($target_stack_spell), cost:Cost{parts:[Repeated{part:Mana($mana_symbols), times:Performed(@prior)}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
@@ -149,7 +149,7 @@ instructions_energy_tapped_counters ::= energy_tap_creatures "." "you" "may" "pa
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Defined{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[Performed(@marked), Performed(@marked)], abilities:$token_abilities}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}] */
 clause_energy_payment_named_token ::= "you" "may" "pay" "one" "or" "more" "{E}" "." "if" "you" "do" "," "create" "an" "X" "/" "X" token_colors token_subtypes token_types "token" "named" created_token_name "with" token_abilities "," "where" "X" "is" "the" "amount" "of" "{E}" "paid" "this" "way"
 
-/* @sem Ability::Triggered{event:$turn_event, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$clause_energy_payment_named_token}} */
+/* @sem %trigger_instructions($turn_event, $clause_energy_payment_named_token) */
 triggered_energy_payment_named_token ::= "at" turn_event "," clause_energy_payment_named_token "."
 
 /* A live controlled population supplies the energy quantity; subject and
@@ -175,7 +175,7 @@ energy_paid_pump_change ::= "gets" signed_literal "/" signed_literal
 /* @sem Instruction::[Effect{result:@next, operation:$energy_tax_prefix}, Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($memory_target_creature)), changes:$energy_paid_pump_change, duration:$duration, evaluation:Snapshot}}] */
 instructions_chosen_energy_pump ::= "choose" memory_target_creature "." energy_tax_prefix "," "then" "you" "may" "pay" "any" "amount" "of" "{E}" "." "the" "creature" energy_paid_pump_change duration "for" "each" "{E}" "paid" "this" "way"
 
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$instructions_chosen_energy_pump}} */
+/* @sem %spell($instructions_chosen_energy_pump) */
 spell_chosen_creature_energy_pump ::= instructions_chosen_energy_pump "."
 
 /* Tie the repeated noun and measured property to the target of this exchange.
@@ -195,7 +195,7 @@ energy_get_excess_history ::= "get" energy_excess_history_amount
 /* @sem Instruction::[Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}, ForEachPlayer{players:All, binding:0, body:_{instructions:[Optional{decider:Bound(0), body:_{instructions:[Effect{result:@next, operation:Move{objects:Zone(_{scope:Players{zone:Hand, players:One(Bound(0))}, kind:Card, filter:Any}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Draw{players:One(Bound(0)), amount:Performed(@back(3))}}]}}]}}, If{condition:Compare{left:Performed(@back(3)), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, then:_{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([OwnedBy(One(AbilityController)), InSet(Transition{result:@back(3), phase:After})])}), origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:$duration, evaluation:LiveObjects}}]}, otherwise:_{}}] */
 energy_payment_hand_exchange_permission ::= "you" "may" "pay" "any" "amount" "of" "{" "E" "}" "." NEWLINE "each" "player" "may" "exile" "their" "hand" "and" "draw" "a" "number" "of" "cards" "equal" "to" "the" "amount" "of" "{" "E" "}" "paid" "this" "way" "." "if" number "or" "more" "{" "E" "}" "was" "paid" "this" "way" "," "you" "may" "play" "cards" "you" "own" "exiled" "this" "way" duration
 
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$energy_tax_prefix}, ...$energy_payment_hand_exchange_permission]}} */
+/* @sem %spell_effect_then($energy_tax_prefix, $energy_payment_hand_exchange_permission) */
 spell_energy_hand_exchange ::= energy_tax_prefix "," "then" energy_payment_hand_exchange_permission "."
 
 /* The payment and the dependent grant consume the same energy receipt. */
@@ -204,7 +204,7 @@ clause_energy_payment_keyword ::= "you" "may" "pay" "one" "or" "more" "{E}" "." 
 
 /* Preserve the paragraph break when this payment follows a then-sequenced action. */
 /* @prefer always */
-/* @sem Vec<Instruction>::@then_sequence($clause_before_then, $clause_energy_payment_keyword) */
+/* @sem %then($clause_before_then, $clause_energy_payment_keyword) */
 energy_payment_keyword_then ::= clause_before_then "," "then" clause_energy_payment_keyword
 /* @prefer always */
 /* @sem Ability::[Spell{announcement:@announcement, body:Program{instructions:[...$energy_payment_keyword_then, ...$root_spell_paragraph_tail]}}] */
@@ -224,5 +224,5 @@ chosen_card_energy_payment_instructions ::= chosen_graveyard_card_mana_value "."
 
 chosen_card_energy_operation ::= operation | energy_tax_gain_reminded
 
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:$chosen_card_energy_payment_instructions}} */
+/* @sem %spell($chosen_card_energy_payment_instructions) */
 spell_chosen_card_energy_payment ::= chosen_card_energy_payment_instructions "."
