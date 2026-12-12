@@ -10,6 +10,41 @@ use crate::{
 use std::cell::Cell;
 
 #[test]
+fn precomputed_inverse_parents_preserve_choices_and_dependencies() {
+    let grammar = &crate::test_support::engine().grammar;
+    let mut inverses = grammar.literal_inverses.clone();
+    inverses.extend(grammar.conjunction_inverses.clone());
+    let dynamic = crate::heads::Net::with_inverses(&grammar.rules, &inverses, None);
+    for value in [
+        node!([]),
+        node!([{"kind":"Effect","args":{"operation":{"kind":"Draw"}}}]),
+        node!({"kind":"AllOf","args":[{"kind":"CardType","args":"Land"}]}),
+        node!({"kind":"Source"}),
+        node!(4),
+    ] {
+        let lookup = |net| print_trace::record(|| Values::default().id(net, &value).1);
+        let (before, old_trace) = lookup(&dynamic);
+        let (after, new_trace) = lookup(&grammar.net);
+        assert_eq!(before.fits, after.fits);
+        assert!(old_trace.rules == new_trace.rules);
+        for (id, rule) in (0u32..).zip(&grammar.rules) {
+            assert_eq!(
+                dynamic.reaches(&before, id),
+                grammar.net.reaches(&after, id),
+                "{}",
+                rule.name
+            );
+            assert_eq!(
+                dynamic.alternatives(&before, id),
+                grammar.net.alternatives(&after, id),
+                "{}",
+                rule.name
+            );
+        }
+    }
+}
+
+#[test]
 fn required_tokens_keep_both_meanings_and_restore_the_failure_frontier() {
     let grammar = grammar::load(
         include_str!("../../grammar/lexical.ebnf"),

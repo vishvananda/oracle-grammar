@@ -549,8 +549,9 @@ pub(crate) fn initialize(grammar: &mut Grammar) -> Result<(), String> {
         conjunction_inverse::prepare(&grammar.rules, &grammar.literal_inverses);
     let mut inverses = grammar.literal_inverses.clone();
     inverses.extend(grammar.conjunction_inverses.clone());
-    grammar.net = crate::heads::Net::with_inverses(&grammar.rules, &inverses);
     grammar.list_shapes = crate::list_shapes::ListShapes::build(&grammar.rules, &inverses);
+    grammar.net =
+        crate::heads::Net::with_inverses(&grammar.rules, &inverses, Some(&grammar.list_shapes));
     grammar.word_table = crate::rtoken::WordTable::build(&grammar.rules);
     grammar.words = crate::render::words::Words::build(&grammar.rules);
     Ok(())

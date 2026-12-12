@@ -530,15 +530,11 @@ impl ListShapes {
         });
     }
 
-    #[inline]
-    pub(crate) fn matches_rule(&self, rule: RuleId, value: &Value) -> bool {
-        let Some(items) = value.as_array() else {
-            return true;
-        };
+    pub(crate) fn unrestricted(&self, rule: RuleId) -> bool {
         let Some(shape) = self.rule_shapes.get(rule as usize) else {
             return true;
         };
-        if matches!(
+        matches!(
             shape,
             ListShape::Array {
                 min_len: 0,
@@ -547,11 +543,19 @@ impl ListShapes {
                 last,
                 required,
             } if first.is_all() && last.is_all() && required.is_empty()
-        ) {
+        )
+    }
+
+    #[inline]
+    pub(crate) fn matches_rule(&self, rule: RuleId, value: &Value) -> bool {
+        let Some(items) = value.as_array() else {
+            return true;
+        };
+        if self.unrestricted(rule) {
             return true;
         }
         let tags = self.tags.slice_tags(items);
-        shape.matches_tags(&tags)
+        self.rule_shapes[rule as usize].matches_tags(&tags)
     }
 
     #[inline]

@@ -49,23 +49,20 @@ pub struct Reach {
 }
 
 impl Reach {
-    fn visit(&mut self, start: Vec<RuleId>, parents: &[Vec<(RuleId, u32)>]) -> Vec<RuleId> {
+    fn visit(&mut self, start: Vec<RuleId>, parents: &[Vec<(RuleId, u32)>]) {
         let mut stack = start;
-        let mut touched = Vec::new();
         while let Some(rule) = stack.pop() {
             if !self.rules.insert(rule) {
                 continue;
             }
             for (parent, alternative) in &parents[rule as usize] {
-                self.alternatives
-                    .entry(*parent)
-                    .or_default()
-                    .push(*alternative);
-                touched.push(*parent);
-                stack.push(*parent);
+                let list = self.alternatives.entry(*parent).or_default();
+                if list.is_empty() {
+                    stack.push(*parent);
+                }
+                list.push(*alternative);
             }
         }
-        touched
     }
 }
 
@@ -86,6 +83,8 @@ pub struct Net {
     parents: Vec<Vec<(RuleId, u32)>>,
     /// What every value reaches: rules that take any shape, and their parents.
     always: Reach,
+    /// Previously discovered during lookup, still needed by reuse receipts.
+    inverse_dependencies: Vec<RuleId>,
 }
 
 /// One step of a path through a value.
@@ -255,10 +254,14 @@ impl Net {
     }
 
     pub fn build(rules: &[Rule]) -> Self {
-        Self::with_inverses(rules, &HashMap::default())
+        Self::with_inverses(rules, &HashMap::default(), None)
     }
 
-    pub(crate) fn with_inverses(rules: &[Rule], inverses: &HashMap<RuleId, Pattern>) -> Self {
+    pub(crate) fn with_inverses(
+        rules: &[Rule],
+        inverses: &HashMap<RuleId, Pattern>,
+        shapes: Option<&ListShapes>,
+    ) -> Self {
         let mut net = Self {
             id: NEXT_NET_ID.fetch_add(1, Ordering::Relaxed),
             holes: vec![NONE],
@@ -300,6 +303,22 @@ impl Net {
         }
         let parents = std::mem::take(&mut net.parents);
         net.always.visit(seeds, &parents);
+        // An inverse indexed by a root hole is a candidate for every
+        // value unless a list constraint can exclude it. Keep the original
+        // fits in the index for diagnostics, but walk its parents only once.
+        if let Some(shapes) = shapes
+            && let Some(wildcards) = net.ends.get(&net.holes[0])
+        {
+            let fixed: Vec<_> = wildcards
+                .iter()
+                .copied()
+                .filter(|id| !net.always.rules.contains(id) && shapes.unrestricted(*id))
+                .collect();
+            let mut dependencies = Reach::default();
+            dependencies.visit(fixed.clone(), &parents);
+            net.inverse_dependencies.extend(dependencies.rules);
+            net.always.visit(fixed, &parents);
+        }
         net.parents = parents;
         for list in net.always.alternatives.values_mut() {
             list.sort_unstable();
@@ -407,14 +426,15 @@ impl Net {
             fits,
             ..Reach::default()
         };
-        let touched = reach.visit(found, &self.parents);
-        for rule in touched {
-            let fixed = self.always.alternatives.get(&rule);
-            if let Some(list) = reach.alternatives.get_mut(&rule) {
-                list.extend(fixed.into_iter().flatten().copied());
-                list.sort_unstable();
-                list.dedup();
+        reach.visit(found, &self.parents);
+        // Merge fixed alternatives once per parent, even when hundreds of
+        // different matching children lead to the same choice.
+        for (rule, list) in &mut reach.alternatives {
+            if let Some(fixed) = self.always.alternatives.get(rule) {
+                list.extend_from_slice(fixed);
             }
+            list.sort_unstable();
+            list.dedup();
         }
         reach
     }
@@ -425,7 +445,14 @@ impl Net {
         if !crate::print_trace::active() {
             return;
         }
-        crate::print_trace::lookup(value, reach.rules.iter().chain(&reach.fits));
+        crate::print_trace::lookup(
+            value,
+            reach
+                .rules
+                .iter()
+                .chain(&reach.fits)
+                .chain(&self.inverse_dependencies),
+        );
         if filtered {
             let mut seen = HashSet::default();
             // Match the unfiltered walk: only initial seeds exclude the
