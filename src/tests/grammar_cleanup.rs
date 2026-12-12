@@ -199,3 +199,28 @@ fn each_takes_a_singular_counter_in_default_prints() {
         );
     }
 }
+
+#[test]
+fn earlier_amounts_do_not_count_the_noun_after_for_each() {
+    use crate::{
+        style,
+        tokens::{self, Names},
+    };
+    let wrong_number = |text| {
+        let tokens =
+            tokens::tokenize(text, &Names::of(NAME), &engine().grammar.vocabulary).unwrap();
+        style::breaches(&tokens, &[])
+            .iter()
+            .any(|(rule, _, _)| *rule == "counted noun")
+    };
+    for text in [
+        "You may pay {2} for each wage counter on it.",
+        "You lose 2 life for each time counter on it.",
+        "You gain 3 life for each Treasure token you control.",
+        "For each opponent, create two Treasure tokens.",
+    ] {
+        assert!(!wrong_number(text), "{text}");
+    }
+    assert!(wrong_number("Put two time counter on it."));
+    assert!(wrong_number("Create a Treasure tokens."));
+}

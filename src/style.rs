@@ -410,7 +410,11 @@ fn counted_noun<T: TokenSlice + ?Sized, S: BreachSink>(
         return;
     }
     for index in (clause_start(tokens, at)..at).rev() {
-        if tokens.is_word(index, "of") {
+        // In "pay {2} for each wage counter", the 2 counts mana.
+        // The same boundary separates a life or damage amount from the noun.
+        if tokens.is_word(index, "of")
+            || (index > 0 && tokens.is_word(index, "each") && tokens.is_word(index - 1, "for"))
+        {
             return;
         }
         if let Some(many) = count_of(tokens, index) {
