@@ -1052,7 +1052,7 @@ event_planeswalk_away ::= "you" "planeswalk" "away" "from" self_explicit_ref
 /* @sem EventSpec::AnyOf(@unordered([$planeswalk_arrival, $planeswalk_turn])) */
 event_planeswalk_or_turn ::= planeswalk_arrival ","? "and" "at" planeswalk_turn
 planeswalk_arrival ::= event_planeswalk_to | event_planeswalk_here
-planeswalk_turn ::= turn_event | turn_first_main | turn_first_upkeep
+planeswalk_turn ::= turn_event | turn_first_upkeep
 /* @sem EventSpec::Turn{point:FirstMainPhaseBegins, players:One(PlayerRef::AbilityController)} */
 turn_first_main ::= "the" "beginning" "of" "your" "first" "main" "phase"
 /* @sem EventSpec::FirstEachGame(Turn{point:UpkeepBegins, players:All}) */
@@ -4451,10 +4451,8 @@ event_controlled_enters_or_unlock ::= controlled_entrant "enters" "and" "wheneve
 
 /* A damage event and its follow-up share the same permanent-or-player recipient.
    Keeping the pair scoped prevents an unrelated event from supplying the anaphor. */
-/* @sem Ability::Triggered{event:AnyOf([Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Players(All), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}, Filtered{event:Damage(_{source_kind:Any, sources:$damage_event_source, recipients:Objects(Any), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}]), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:DamagedByEvent, amount:$number_2, preventable:true, additional:[]}}]}} */
-triggered_damage_event_recipient ::= "whenever" damage_event_source "deals" "exactly" number "damage" "to" "a" "permanent" "or" "player" "," damage_source_ref "deals" number "damage" "to" "that" "permanent" "or" "player" "."
-
-damage_event_source ::= damage_source | source_another_yours
+/* @sem Ability::Triggered{event:AnyOf([Filtered{event:Damage(_{source_kind:Any, sources:$damage_source, recipients:Players(All), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}, Filtered{event:Damage(_{source_kind:Any, sources:$damage_source, recipients:Objects(Any), kind:Any, grouping:SourceRecipient, subject:Source}), condition:Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:$number}}}]), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:DamagedByEvent, amount:$number_2, preventable:true, additional:[]}}]}} */
+triggered_damage_event_recipient ::= "whenever" damage_source "deals" "exactly" number "damage" "to" "a" "permanent" "or" "player" "," damage_source_ref "deals" number "damage" "to" "that" "permanent" "or" "player" "."
 
 /* @sem $event_passive_chosen_mana */
 chosen_mana_tapped_clause ::= "whenever" event_passive_chosen_mana
@@ -5405,8 +5403,6 @@ triggered_delayed_event_card_return ::= source_damage_death_clause "," delayed_e
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:All} */
 delayed_move_any_upkeep ::= "the" "beginning" "of" "the" "next" "upkeep"
 
-return_next_step ::= delayed_move_end_event | delayed_move_any_upkeep
-
 /* A spell may target either the named recipient or a permanent in the described population. */
 /* @sem ObjectFilter::AnyOf([TargetsAny($recipients), TargetsAny(Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}))]) */
 spell_targets_recipient_or_permanent ::= "a" "spell" "that" "targets" recipients "or" ("a" | "an") filter_phrase
@@ -6048,8 +6044,8 @@ attacking_pair_combat_trigger ::= "whenever" "either" "of" "those" "creatures" "
 
 /* Damage and its creature recipient stay together when the amount is compared
    with a characteristic of that same recipient. */
-/* @sem EventSpec::Damage{source_kind:Any, sources:$damage_source, recipients:Objects(CardType(Creature)), kind:$event_damage_kind, grouping:SourceRecipient, subject:Source} */
-creature_stat_damage_event ::= damage_source "deals" event_damage_kind "to" "a" "creature"
+/* @sem EventSpec::Damage{source_kind:Any, sources:$damage_source, recipients:Objects(CardType(Creature)), kind:$prevent_damage, grouping:SourceRecipient, subject:Source} */
+creature_stat_damage_event ::= damage_source "deals" prevent_damage "to" "a" "creature"
 
 /* @sem Condition::Compare{left:EventAmount, test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:Damage(Recipient), property:$creature_stat, information:CurrentOrLastKnown}}} */
 creature_damage_stat_comparison ::= "equal" "to" "that" "creature's" creature_stat
@@ -7128,8 +7124,8 @@ transform_linked_counters ::= "put" "a" "number" "of" entry_face_pt_counter "cou
 /* @sem ObjectFilter::@and($reveal_until_singular_filter, $modifier_you_control) */
 qualified_controlled_damage_source ::= "a" reveal_until_singular_filter "source" modifier_you_control
 
-/* @sem EventSpec::Damage(_{source_kind:Any, sources:$qualified_controlled_damage_source, recipients:Any, kind:$event_damage_kind, grouping:Source, subject:Source}) */
-event_qualified_controlled_source_damage ::= qualified_controlled_damage_source "deals" event_damage_kind
+/* @sem EventSpec::Damage(_{source_kind:Any, sources:$qualified_controlled_damage_source, recipients:Any, kind:$prevent_damage, grouping:Source, subject:Source}) */
+event_qualified_controlled_source_damage ::= qualified_controlled_damage_source "deals" prevent_damage
 
 /* A cast trigger composes the event with its resolution-time program. */
 /* @sem Ability::Scoped{zones:[Stack], ability:@scope(Ability::Triggered{event:$repeat_cast_plain, limits:TriggerLimits{}, announcement:@announcement, body:$cast_subject_conditional_copy})} */
@@ -7738,7 +7734,7 @@ triggered_passive_activation_condition ::= passive_activation_clause "," "if" ac
 /* @sem EventSpec::$event_passive_ability_activation */
 passive_activation_clause ::= "whenever" event_passive_ability_activation
 
-activation_condition_program ::= program_sentence | program_copy_targeting_ability | program_paid_activation_continuation
+activation_condition_program ::= program_sentence | program_copy_targeting_ability
 
 /* The payment receipt controls the following program. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:$pay_mana, optional:true}}, If{condition:PaymentChosen(@marked), then:$program_copy_targeting_ability, otherwise:Program{}}]} */

@@ -112,7 +112,6 @@ source_color ::= "a" adjective_color "source"
 /* @sem ObjectFilter::AllOf([$adjective_color, ControlledBy(One(PlayerRef::AbilityController))]) */
 source_color_yours ::= "a" adjective_color "source" "you" "control"
 
-event_damage_kind ::= prevent_damage | damage_kind_noncombat
 /* @sem DamageKind::Noncombat */
 damage_kind_noncombat ::= "noncombat" "damage"
 
@@ -559,7 +558,7 @@ replacement_mana_type_single ::= "if" "tapped" "for" "mana" "," mana_plural_sour
 /* Existing lower-case vocabulary makes these capitalized land names after
    a comma explicit spelling tokens. The marker changes no filter meaning.
    Plains is already plural and omitted by the generated plural catalogue. */
-mana_plural_sources ::= filter_plural | st_plains | mana_marked_land | mana_marked_land_modified | mana_unmarked_plains_modified
+mana_plural_sources ::= filter_plural | mana_marked_land | mana_marked_land_modified | mana_unmarked_plains_modified
 /* @sem ObjectFilter::$mana_list_land */
 mana_marked_land ::= "↑" mana_list_land
 /* @sem ObjectFilter::@and($mana_list_land, $modifiers) */
@@ -1615,11 +1614,11 @@ next_untap_replacement ::= "during" "your" "next" "untap" "step" "," "as" your_u
 /* @sem ReplacementEvent::Player{event:UntapPermanents, players:One(AbilityController)} */
 your_untap_event ::= "you" "untap" "your" "permanents"
 
-/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:SameObject(Source), recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-spell_self_damage_event ::= "this" "spell" "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:SameObject(Source), recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+spell_self_damage_event ::= "this" "spell" "would" "deal" prevent_damage "to" replacement_damage_to
 
-/* @sem ReplacementEvent::Damage(DamageEvent{source_kind:Any, sources:$replacement_damage_source, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-generic_damage_event ::= replacement_damage_source "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(DamageEvent{source_kind:Any, sources:$replacement_damage_source, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+generic_damage_event ::= replacement_damage_source "would" "deal" prevent_damage "to" replacement_damage_to
 
 /* A destroyed-object event composes with any supported replacement program. */
 /* @sem ReplacementEvent::Object{event:Destroyed, objects:SameObject($object_ref)} */
@@ -2291,12 +2290,12 @@ replacement_damage_counter_amount ::= "if" damage_event "," "it" "deals" "that" 
 /* @sem Ability::Replacement{active:Battlefield, event:$damage_event_creature, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(EventSubject)), kind:$counter_kind, amount:EventAmount}]}}]}} */
 replacement_damage_counters_instead ::= "if" damage_event_creature "," "put" "that" "many" counter_kind "counters" "on" "that" "creature" "instead" "."
 
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:Objects(AllOf([CardType(Creature), ControlledBy(OpponentsOf(AbilityController))])), kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-damage_event_creature ::= replacement_damage_source "would" "deal" event_damage_kind "to" "a" "creature" "an" "opponent" "controls"
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:Objects(AllOf([CardType(Creature), ControlledBy(OpponentsOf(AbilityController))])), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+damage_event_creature ::= replacement_damage_source "would" "deal" prevent_damage "to" "a" "creature" "an" "opponent" "controls"
 
 /* The repeated player or permanent must be the event's opponent-controlled recipient. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:ObjectsAndPlayers{objects:ControlledBy(OpponentsOf(AbilityController)), players:OpponentsOf(AbilityController)}, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-damage_event_opponent_permanent ::= replacement_damage_source "would" "deal" event_damage_kind "to" "an" "opponent" "or" "a" "permanent" "an" "opponent" "controls"
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:ObjectsAndPlayers{objects:ControlledBy(OpponentsOf(AbilityController)), players:OpponentsOf(AbilityController)}, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+damage_event_opponent_permanent ::= replacement_damage_source "would" "deal" prevent_damage "to" "an" "opponent" "or" "a" "permanent" "an" "opponent" "controls"
 
 /* @sem Ability::Replacement{active:Battlefield, event:$damage_event_opponent_permanent, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Multiply([$double_or_triple_factor, EventAmount]))}}]}} */
 replacement_damage_opponent_permanent_factor ::= "if" damage_event_opponent_permanent "," "it" "deals" double_or_triple_factor "that" "damage" "to" "that" "player" "or" "permanent" "instead" "."
@@ -2325,10 +2324,8 @@ exile_any_own_graveyard ::= "exile" "any" "number" "of" filter_phrase "cards" "f
 replacement_damage_fixed_amount ::= "if" "any" "source" "would" "deal" number "or" "more" "damage" "to" "a" "permanent" "or" "player" this_duration "," "it" "deals" number "damage" "to" "that" "permanent" "or" "player" "instead"
 
 /* A color choice and its prevention effect form one scoped instruction. */
-/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Chosen(Color), recipients:$chosen_prevention_recipient, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}] */
-chosen_color_prevention ::= "prevent" "all" prevent_damage "that" "would" "be" "dealt" "to" chosen_prevention_recipient this_duration "by" "sources" "of" "the" "color" "of" "your" "choice"
-
-chosen_prevention_recipient ::= prevent_to | prevent_to_player_or_noun
+/* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Chosen(Color), recipients:$prevent_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}] */
+chosen_color_prevention ::= "prevent" "all" prevent_damage "that" "would" "be" "dealt" "to" prevent_to this_duration "by" "sources" "of" "the" "color" "of" "your" "choice"
 
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Color, terms:_{count:Exactly(Constant(1)), options:[Term{family:ChoosableColor, form:AnyColor}]}}}, Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Chosen(Color), recipients:Any, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}] */
 chosen_color_prevention_sources ::= "prevent" "all" prevent_damage "that" "sources" "of" "the" "color" "of" "your" "choice" "would" "deal" this_duration
@@ -2853,11 +2850,11 @@ temporary_token_outcome ::= replacement_token_double_outcome | replacement_token
 temporary_token_replacement ::= duration "," "if" temporary_token_event "," temporary_token_outcome
 
 /* An attached source and the recipient scope remain independent operands. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:SameObject($attached_ref), recipients:Any, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-attached_damage_event ::= attached_ref "would" "deal" event_damage_kind
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:SameObject($attached_ref), recipients:Any, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+attached_damage_event ::= attached_ref "would" "deal" prevent_damage
 
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:SameObject($attached_ref), recipients:ObjectsAndPlayers{objects:$filter_phrase, players:All}, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-attached_damage_event_to ::= attached_ref "would" "deal" event_damage_kind "to" "a" filter_phrase "or" "player"
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:SameObject($attached_ref), recipients:ObjectsAndPlayers{objects:$filter_phrase, players:All}, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+attached_damage_event_to ::= attached_ref "would" "deal" prevent_damage "to" "a" filter_phrase "or" "player"
 
 /* The optional choice owns the selected object's receipt used by the copy.
    The event amount remains the amount of the original creation event. */
@@ -2995,8 +2992,8 @@ discard_optional_destination ::= discard_destination_library | discard_destinati
 discard_destination_library_bottom ::= "put" "it" "on" "the" "bottom" "of" "your" "library"
 
 /* The source filter and damage kind remain operands of the replaced event. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:AllOf([$subtype, ControlledBy(One(AbilityController))]), recipients:Players(All), kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-controlled_subtype_damage_player_event ::= "a" subtype "you" "control" "would" "deal" event_damage_kind "to" "a" "player"
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:AllOf([$subtype, ControlledBy(One(AbilityController))]), recipients:Players(All), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+controlled_subtype_damage_player_event ::= "a" subtype "you" "control" "would" "deal" prevent_damage "to" "a" "player"
 
 /* The event recipient mills exactly the amount of the replaced damage. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Mill{players:One(EventSubject), amount:EventAmount}}]} */
@@ -3545,8 +3542,8 @@ temporary_damage_multiply ::= "it" "deals" double_or_triple_factor "that" "damag
 temporary_damage_add ::= "it" "deals" "that" "much" "damage" "plus" number "instead"
 
 /* A temporary multiplier over a permanent's damage to a creature. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:Objects($creature_or_modified_creature), kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-temporary_permanent_damage_to_creature ::= "a" filter_phrase "would" "deal" event_damage_kind "to" "a" creature_or_modified_creature
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:Objects($creature_or_modified_creature), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+temporary_permanent_damage_to_creature ::= "a" filter_phrase "would" "deal" prevent_damage "to" "a" creature_or_modified_creature
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Multiply([$double_or_triple_factor, EventAmount]))}}]} */
 temporary_creature_damage_multiplier ::= "it" "deals" double_or_triple_factor "that" "damage" "to" "that" "creature" "instead"
@@ -3801,8 +3798,8 @@ conditional_put_current_tapped ::= "put" current_card_ref "onto" "the" "battlefi
 conditional_put_current ::= "put" current_card_ref "onto" "the" "battlefield"
 
 /* A filtered source and its permanent-or-player recipient share one damage event. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$source_filtered_controlled_an, recipients:$damage_to_filter_or_player, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-filtered_source_recipient_event ::= source_filtered_controlled_an "would" "deal" event_damage_kind "to" damage_to_filter_or_player
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$source_filtered_controlled_an, recipients:$damage_to_filter_or_player, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+filtered_source_recipient_event ::= source_filtered_controlled_an "would" "deal" prevent_damage "to" damage_to_filter_or_player
 
 /* @prefer always */
 /* @sem Ability::Replacement{active:Battlefield, event:$filtered_source_recipient_event, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Add([EventAmount, $value]))}}]}} */
@@ -4009,15 +4006,15 @@ measured_source_damage_event ::= replacement_damage_source "would" "deal" value 
 /* @sem Ability::Replacement{active:Battlefield, event:$replacement_spell_damage_to_event, body:_{instructions:[Effect{result:@next, operation:$redirect_damage_source_controller}]}} */
 replacement_spell_damage_redirect_source_controller ::= "if" replacement_spell_damage_to_event "," redirect_damage_source_controller "instead" "."
 
-/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:$spell_filter, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-replacement_spell_damage_to_event ::= spell_filter "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:$spell_filter, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+replacement_spell_damage_to_event ::= spell_filter "would" "deal" prevent_damage "to" replacement_damage_to
 
 /* @sem Operation::ModifyEvent{change:RedirectDamage{recipients:Players(One(ControllerOf(Damage(Source)))), amount:All}} */
 redirect_damage_source_controller ::= "it" "deals" "that" "damage" "to" "its" "controller"
 
 /* The repeated creature refers to the recipient of this very damage event. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:Objects($creature_or_modified_creature), kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-replacement_creature_damage_event ::= replacement_damage_source "would" "deal" event_damage_kind "to" "a" creature_or_modified_creature
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$replacement_damage_source, recipients:Objects($creature_or_modified_creature), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+replacement_creature_damage_event ::= replacement_damage_source "would" "deal" prevent_damage "to" "a" creature_or_modified_creature
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Subtract([EventAmount, $value]))}}]} */
 replacement_creature_damage_less ::= "it" "deals" "that" "much" "damage" "minus" value "to" "that" "creature" "instead"
@@ -4035,8 +4032,8 @@ replacement_modular_counter_event ::= "a" "modular" "triggered" "ability" "would
 replacement_modular_counter_increase ::= "if" replacement_modular_counter_event "," replacement_plus_counter_outcome "."
 
 /* An indefinite permanent source keeps its filter and recipient independent. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-damage_event_an_permanent ::= "an" filter_phrase "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+damage_event_an_permanent ::= "an" filter_phrase "would" "deal" prevent_damage "to" replacement_damage_to
 
 /* A threshold is measured per source and recipient. The response below keeps
    the recipient fixed to you, as does this event phrase. */
@@ -4055,8 +4052,8 @@ set_damage_to_you ::= "it" "deals" value "damage" "to" "you" "instead"
 replacement_threshold_damage_to_you ::= "if" threshold_damage_to_you "," set_damage_to_you "."
 
 /* @prefer always */
-/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-permanent_damage_event_to ::= "a" filter_phrase "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+permanent_damage_event_to ::= "a" filter_phrase "would" "deal" prevent_damage "to" replacement_damage_to
 
 /* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:Any, kind:Any, grouping:SourceRecipient, subject:Recipient}) */
 permanent_damage_event_any_recipient ::= "a" filter_phrase "would" "deal" "damage"
@@ -4098,8 +4095,8 @@ linked_exile_return_destination ::= linked_exile_return_battlefield | linked_oth
 linked_exile_return_battlefield ::= "to" "the" "battlefield" "under" "its" "owner's" "control"
 
 /* The damage source, kind, recipient, and milling players remain independent. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$prevention_controlled_source, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-prevention_controlled_source_event ::= prevention_controlled_source "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$prevention_controlled_source, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+prevention_controlled_source_event ::= prevention_controlled_source "would" "deal" prevent_damage "to" replacement_damage_to
 
 prevention_controlled_source ::= source_yours | source_opponents | source_color_yours
 
@@ -4223,8 +4220,8 @@ entry_choose_permanent ::= "choose" ("a" | "an") filter_phrase
 entry_choice_optional ::= "you" "may" entry_choose_permanent
 
 /* A spell's damage retains its independently specified recipient population. */
-/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:Any, recipients:$replacement_damage_to, kind:$event_damage_kind, grouping:SourceRecipient, subject:Recipient}) */
-spell_any_damage_event ::= "a" "spell" "would" "deal" event_damage_kind "to" replacement_damage_to
+/* @sem ReplacementEvent::Damage(_{source_kind:Spell, sources:Any, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
+spell_any_damage_event ::= "a" "spell" "would" "deal" prevent_damage "to" replacement_damage_to
 
 /* Exclude the source only from the object side of the mixed recipient set. */
 /* @sem DamageRecipients::ObjectsAndPlayers{objects:AllOf([Not(SameObject(Source)), $filter_phrase]), players:One(AbilityController)} */

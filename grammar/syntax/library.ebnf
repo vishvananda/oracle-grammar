@@ -785,7 +785,7 @@ graveyard_target_owner_one ::= "target" "card" graveyard_scope_target
 /* @sem ObjectSet::One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:@and($card_filter, $graveyard_scope_target)}), index:0}) */
 graveyard_target_owner_typed_one ::= "target" card_filter "card" graveyard_scope_target
 
-graveyard_target_count ::= target_count_any | graveyard_one_or_two | graveyard_up_to_twice | graveyard_up_to_times
+graveyard_target_count ::= target_count_any | graveyard_up_to_twice | graveyard_up_to_times
 /* @sem Count::Between{minimum:Constant(1), maximum:Constant(2)} */
 graveyard_one_or_two ::= ("one" | "1") "or" ("two" | "2")
 /* @sem Count::@singular_count($graveyard_target_count) */
@@ -857,7 +857,7 @@ library_depth_him ::= "him"
 /* @sem () */
 library_depth_owner ::= ("its" | "her" | "his" | "their") "owner's" | "their" "owners'"
 
-library_depth ::= ordinal | library_depth_fourth | library_depth_fifth | ordinal_seventh
+library_depth ::= ordinal | library_depth_fifth | ordinal_seventh
 /* @sem Expr::Constant(4) */
 library_depth_fourth ::= "fourth"
 /* @sem Expr::Constant(5) */
@@ -3178,8 +3178,8 @@ player_reveal_partition_program ::= player_ref "reveals" "cards" "from" "the" "t
 /* @sem Instruction::[...$own_reveal_partition_program, Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(AbilityController)), amount:CountObjects(Observed(@back(4))), preventable:true, additional:[]}}] */
 reveal_partition_damage ::= own_reveal_partition_program "." "this" "creature" "deals" "damage" "to" "you" "equal" "to" "the" "number" "of" "cards" "revealed" "this" "way"
 
-/* @sem Instruction::[Effect{result:@mark, operation:RevealUntil{library:AbilityController, filter:$card_filter, count:$counter_amount}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@marked), filter:$card_filter}, destination:$own_reveal_partition_destination, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:$library_order}}] */
-own_reveal_partition_program ::= reveal_until_your_library counter_amount card_filter "card" "." "put" "that" "card" own_reveal_partition_destination "and" "the" "rest" "on" "the" "bottom" "of" "your" "library" library_order
+/* @sem Instruction::[Effect{result:@mark, operation:RevealUntil{library:AbilityController, filter:$card_filter, count:$counter_amount}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@marked), filter:$card_filter}, destination:$until_destination, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:$library_order}}] */
+own_reveal_partition_program ::= reveal_until_your_library counter_amount card_filter "card" "." "put" "that" "card" until_destination "and" "the" "rest" "on" "the" "bottom" "of" "your" "library" library_order
 
 /* The target is retained across its move and the controller's reveal. */
 
@@ -6915,7 +6915,7 @@ instructions_player_exile_until_free_cast ::= player_ref "exiles" "cards" "from"
 /* @sem Operation::Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One($zone_that_player)}, kind:Card, filter:Any}, count:$card_count, from:Top}, destination:Battlefield{controller:Player(AbilityController), arrival:$milled_face_down_arrival}, qualifiers:[]} */
 put_top_player_library_face_down ::= "put" "the" "top" card_count "of" zone_that_player "library" "onto" "the" "battlefield" milled_face_down_arrival
 
-look_where_value ::= history_life_opponents_lost_simple | value | value_distinct_creature_types
+look_where_value ::= history_life_opponents_lost_simple | value
 
 /* A single library search supplies the card cast before its controller shuffles. */
 /* @sem Instruction::[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Selected(@marked), count:Exactly(Constant(1)), terms:_{cost:Free}}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}] */
@@ -7872,8 +7872,6 @@ search_random_discard ::= "discard" card_count "at" "random"
 
 /* @sem Program::Program{instructions:$shared_reveal_until_entry_graveyard} */
 shared_payment_reveal_graveyard ::= shared_reveal_until_entry_graveyard
-
-own_reveal_partition_destination ::= until_destination | until_battlefield_tapped_attacking
 
 /* @sem MovementDestination::Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}} */
 until_battlefield_tapped_attacking ::= "onto" "the" "battlefield" "tapped" "and" "attacking"
