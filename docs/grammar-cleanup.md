@@ -7,6 +7,8 @@ can share structure and which operations dominate parsing and printing.
 The [rule removal analysis](grammar-removal-analysis-20261212.md) covers the
 remaining choices after those changes, including a trial of 45 redundant
 branches, alternate wording dependencies and synthetic counterexamples.
+The [combined cleanup](#ordered-choices-and-shared-constructions) includes
+the outcome of that review.
 
 ## Current source-rule map
 
@@ -416,3 +418,158 @@ The case comparison covered every field, including source context, expected
 IR, compositional mode, and both print requirements. It preserved all 43,789
 distinct registered cases and removed 317 repeats. Cases with different
 operands or expectations retain their own assertions.
+
+## Ordered choices and shared constructions
+
+The [rule review](grammar-removal-analysis-20261212.md) started at
+`a7d27e9507837002`. The combined grammar is `0db68ae29bff3361`.
+The AST and schema are unchanged. Regenerate grammar-bound keys, trails,
+compiled tables and family receipts when moving between these fingerprints.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Named phrase rules | 34,441 | 34,407 |
+| Rules including anonymous groups | 35,627 | 35,591 |
+| Alternatives | 63,786 | 63,685 |
+| Bytes in `grammar/syntax/*.ebnf` | 11,141,430 | 11,043,670 |
+| Absent from source derivations | 3,487 | 3,482 |
+| Required by exactly one face | 18,020 | 18,019 |
+| Faces requiring a singleton | 8,443 | 8,443 |
+| Parser steps | 22,797,871 | 22,778,139 |
+| Parser rule calls | 11,879,529 | 11,862,925 |
+| Exact empty-key readings | 22,830 | 22,875 |
+| Other verified empty-key readings | 12,103 | 12,058 |
+
+### Changes to the grammar
+
+* Removed the 45 repeated routes in the [manifest](grammar-removal-analysis-20261212.md#trial-manifest)
+  and inlined the 14 resulting aliases, including 41 captured references.
+* Factored the three greatest-card selections into one choose-and-move
+  instruction and the three recursive Backup line shapes into one list
+  construction. The stopping case stays separate. Tests cover edited
+  operands, tie agreement, keyword groups, order and the depth bound.
+* Introduced [typed semantic templates](../grammar/syntax/templates.ebnf).
+  First verified the 93 spell wrappers, then expanded the same approach
+  to 1,777 declarations using 60 patterns. The calls cover 96 of the 105
+  candidate groups. Two groups were factored directly above. For the
+  remaining seven, keeping the compact expressions inline used less text.
+  In each trial we compared the full name-to-ID map and every rule's ordered
+  symbols, capture positions and names, elaborated pattern, type and
+  preferences. All 35,611 rules at that stage matched the inline grammar.
+* Left singletons in their semantic modules. The [generated index](#current-source-rule-map)
+  maps them to cards. Kept multi-way groups such as the Spree and tiered
+  lines, companion lists and named possessives. Their children express
+  distinct choices and flattening them would widen the caller.
+* Restricted the two phrases for counting counters after “each” to the
+  singular. Removed their print-shape exceptions. Other contexts can still
+  use plural expressions such as “the number of time counters.”
+  The agreement check now stops at “for each” before looking back at an
+  earlier mana, life or damage amount.
+* Prefer “pay its upkeep cost” in the cumulative upkeep reminder. The
+  ordinary explanation was required on 77 source faces and the repeated
+  payment on one. Both remain printable. Across the 85 texts containing
+  “for each age counter”, exact defaults rose from 15 at baseline to 55.
+  All 85 kept their source spellings with a key or trail.
+
+### Review of 922 candidate declarations
+
+The review covered 40 modules. Generate short contexts from the card root
+through the candidate and vary the sibling phrases and operands. Count
+a rule as required only after whole-card acceptance, binding and a
+per-reading derivation check. Generated strings are probes of the supported
+language and can include ungrammatical text. No source records were edited.
+
+| Disposition | Previously absent | Individually avoidable |
+| --- | ---: | ---: |
+| Required by a generated input | 506 | 44 |
+| Replaced by a broader construction | 1 | 17 |
+| Included in the Backup consolidation | 2 | 0 |
+| Kept for explicit print preference | 2 | 6 |
+| Outside the card-root generation pass | 13 | 0 |
+| Requires a caller or context beyond a simple choice | 24 | 33 |
+| A sample had another path, general equivalence unproven | 24 | 63 |
+| No replacement established | 144 | 43 |
+| Total | 716 | 206 |
+
+For an additional removal, treat each operand as an arbitrary symbol
+and search for a different derivation from the same choice or its sole
+choice parent. Substitute those operands into the candidate construction
+and the replacement. Compare the resulting ordered patterns including
+literal words, repeated operands, list splices, bindings and notes.
+A match still needs a printer check.
+
+Of the 26 matches, removing all of them lost five exact defaults. Stronghold
+Arena had no verified default and Tifa's Limit Break also lost exact
+reproduction. Summon: Valefor, Lae'zel, Githyanki Warrior and Death in Heaven
+changed to alternative defaults. Kept all eight explicitly preferred paths,
+including the two without a source witness. Removing the remaining 18
+together preserved every affected print.
+
+* Eight pairs of reminder claims use `line_two_contextual_claims`. Both
+  claims still apply to the same ability and each is checked.
+* The existing condition, window, activation and prevention rules cover
+  `condition_own_turn_and_control`, `window_life_margin`,
+  `limit_differently_named_controlled` and `creature_combat_damage_you`.
+* Existing trigger constructions cover `first_main_paid_impulse`,
+  `triggered_battlefield_ability_condition` and `triggered_planar_coin_flip`.
+* Existing spell filters, plural land filters and paired targets cover
+  `mana_kicked_spells`, `mana_unmarked_plains_modified` and
+  `objects_target_and_up_to`.
+
+Comparing 27,767 distinct generated strings in both creature and sorcery
+contexts found 23 differences. All were rejected plurals after “each” such
+as “for each oil counters.” The remaining probes kept their bound readings.
+
+### Combined validation
+
+All 34,896 records on the [pinned snapshot](grammar-optimization-20261212.md#validation-and-measurement)
+kept their full reading sets, notes and other native fields apart from work
+counters. Parser steps fell on 10,351 faces and tied on 24,497. The 48
+sticker sheets have no such counters. The source and compiled loaders
+produced byte-identical native output with SHA-256
+`6c297c10d823ca0b92804c743b3b31074f6d7498f93f41bb91b69ba297f47b39`.
+The rebuilt rule index mapped every face. Display templates matched after
+accounting for the fingerprint, as did the 754 truncated-input and three
+vocabulary refusal diagnostics. All 43,807 cases in 6,476 families passed.
+Recording the passes with traces and replaying them under the same
+executable reused every case and returned identical family results.
+
+Fresh ordered trails reproduced all 34,933 readings. In a separate pass
+trying unordered keys first, 33,871 readings reproduced exactly with a key
+and 1,014 ordinary readings plus 48 sticker sheets used a trail.
+Of 76 changed defaults, 45 gained exact wording and none lost it. The
+remaining 31 changed between verified alternatives. Forty gains were on
+faces with the age-counter reminder. The other five were Necrosquito,
+Trawler Drake, Rose Tyler, Infinite Hourglass and Cinderslash Ravager.
+Checking individual outputs mattered here. Fixing agreement alone made
+ten exact reminders print an explicit payment. Preferring the general
+reminder recovered them all.
+
+In the 128-face width-eight sample, joins fell from 917,971 to 892,656.
+Endless Scream was the only changed list of spellings. Its default stayed
+exact. All group sizes and derivation counts matched. The four retry cases
+kept their spelling lists and join counts fell from 89,453 to 88,139.
+
+### Cost of verified printing
+
+Changing “counters” to “counter” exposed an agreement penalty on Rogue
+Skycaptain. The checker read the 2 in “pay {2} for each wage counter”
+as a counter quantity. That penalty promoted an X payment with a separate
+definition, and verification had to search again. The intermediate version
+used 1,211,328 allocations on this face. Correcting the agreement boundary
+brought it to 103,996, down from 104,186 at baseline. Both payment forms
+remain in the grammar.
+
+The broader cost check combined the 85 age-counter texts with the affected
+prints, retry cases and selected controls, deduplicated to 124 faces.
+Separate allocation builds measured the whole verified empty-key print
+for each face in the same order. All three passes per build agreed.
+Allocations fell from 30,633,964 to 30,328,813 and allocated bytes from
+2,350,906,160 to 2,328,790,302. These totals exclude loading and input.
+
+For timing, each trial pinned both optimized builds to one CPU, warmed
+them up, then alternated run order across six measured pairs. The first
+trial ran alongside the full checks. Median wall time for the batch went
+from 7.38 to 8.36 seconds. A repeat under lighter load went from 6.78 to
+6.47 seconds. Both trials excluded loading and input. The direction
+changed, so these measurements establish no consistent speedup.

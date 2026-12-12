@@ -1,8 +1,8 @@
 # Removing rules and simplifying the grammar
 
-Review of `d5d3638b`, 2026-12-12. This is an analysis of the working
-grammar and isolated experiments. The experiments leave the repository's
-grammar unchanged.
+Review of `d5d3638b`, 2026-12-12. The original experiments below used
+isolated grammar copies. See [implementation and validation](grammar-cleanup.md#ordered-choices-and-shared-constructions)
+for the combined results and the rules retained after testing.
 
 ## Recommendation
 
