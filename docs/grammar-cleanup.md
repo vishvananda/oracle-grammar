@@ -159,6 +159,111 @@ measured allocations on that same sample after warm-up.
 | Verified empty-key print | 287,492 | 225,652 | 21,694,969 | 14,472,466 |
 | Separate reparse | 20,183 | 17,484 | 1,407,531 | 947,767 |
 
+## Pass-through rules and verified trigger printing
+
+Starting from `48cbb29a`, this pass inlined 91 single-child rules that
+had no semantic annotation or preference. That made two reveal-until
+prefixes identical, so their callers now share one definition. The check
+compared the compiled symbols, capture positions, meanings, types, branch
+order and preferences after applying the substitutions. It found no other
+changes or repeated branches.
+
+Equal meanings alone do not preserve print ranking. A trial that inlined
+four more rules changed the empty-key wording of three cards. Keep
+`opponents_stack_spell_target` for Hope-Ender Coatl, `relative_cast_clause`
+for Cabaretti Revels and the two `enchanted_land_*_ref` rules for Orcish
+Mine. The first two cards lost exact default matches in that trial. The
+third changed an existing alternate spelling. The vocabulary and cost
+hooks described above remain separate, as does the explicit Station
+entry point.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Named rules | 34,533 | 34,441 |
+| Loaded rules | 35,719 | 35,627 |
+| Alternatives | 63,878 | 63,786 |
+| Unobserved named rules | 3,490 | 3,487 |
+| Observed on exactly one face | 19,213 | 19,155 |
+| Required by exactly one face | 18,077 | 18,020 |
+| Faces requiring at least one such rule | 8,444 | 8,443 |
+| Parser steps | 22,969,061 | 22,797,871 |
+| Parser rule calls | 12,050,713 | 11,879,529 |
+
+Grammar `a7d27e9507837002` mapped all 34,896 faces on the same
+[snapshot](grammar-optimization-20261212.md#validation-and-measurement).
+All native outcomes matched apart from work counters. Of the faces with
+counters, 34,480 took fewer steps and 368 tied. Display templates matched
+after accounting for the grammar fingerprint. The same 754 truncated
+inputs and three vocabulary probes returned identical refusal details.
+Fresh keys or ordered trails reproduced all 34,933 readings exactly. Of
+those readings, 22,829 also reproduced Oracle with an empty key and
+12,104 had a verified alternate spelling. Only Beza changed its default,
+gaining an exact match. Regenerate grammar-bound keys and trails when
+moving to this grammar. All 43,807 family cases and the four compiled
+grammar checks passed.
+
+### Beza, the Bounding Spring
+
+The source-aware printer used to search across combinations of four
+conditional sentences. It can now render the self-entry event once and
+each instruction separately, keeping each comparison after the action
+it guards. A leading condition in the first clause could turn a check
+at resolution into an intervening condition. The printer derives the
+clauses from the current operands, using the loaded grammar. It verifies
+the entire result with the original source context and can fall back to
+the ordinary search. No card-specific key, saved text or prior result is
+needed. The guarded render visited 1,501 nodes. Asking for a width-eight
+enumeration still visits 11,002 nodes.
+
+Two other changes apply more broadly. Inverse lookup precomputes the
+parents of unrestricted root holes and merges alternatives once per
+parent. It retains the dependency records used for print reuse. After
+complete syntax recognition, card verification can stop binding once
+it proves membership for plain surfaces within the reading limit.
+Ordinary parsing still binds all readings.
+
+The comparison used separate immutable binaries with rustc 1.98.0,
+optimization level 3, 128 codegen units and the same locked release
+dependencies. It alternated single-threaded runs on a shared host.
+The table reports medians of 21 passes after warm-up. Verified printing
+calls `print_card_keyed_with_source` with the first reading, original
+context and an empty key. It includes semantic reparse. The last row
+measures another complete read of the printed text.
+
+| Milliseconds for Beza | Before | After |
+| --- | ---: | ---: |
+| Parse Oracle | 13.55 | 14.22 |
+| Enumerate at width 8 | 81.57 | 82.25 |
+| Verified empty-key print | 136.05 | 11.64 |
+| Separate reparse | 17.26 | 12.40 |
+
+The 21 optimized prints ranged from 10.91 to 15.91 ms. With a fresh thread
+for each print and one loaded engine, 31 prints took a median of 13.94 ms
+and a maximum of 19.55 ms. The first print in seven fresh processes took
+a median of 15.97 ms and a maximum of 23.95 ms. Median grammar load
+was 3.91 s before and 3.53 s after, and input took 0.47 ms in each build.
+These setup costs are outside the print timings. Separate instrumented
+builds measured a drop from 771,171 to 61,858 allocations and from
+40,751,765 to 3,881,363 allocated bytes per verified Beza print.
+
+On the [128-face sample](grammar-optimization-20261212.md#validation-and-measurement),
+all empty-key outputs stayed identical, including 87 exact matches.
+Five interleaved passes gave the following median per-face times. Grammar
+load took 3.42 and 3.49 seconds and input took 10.13 and 9.93 ms.
+
+| Milliseconds per face | Before | After |
+| --- | ---: | ---: |
+| Parse Oracle | 2.97 | 3.02 |
+| Enumerate at width 8 | 37.02 | 38.93 |
+| Verified empty-key print | 53.51 | 48.92 |
+| Separate reparse | 3.71 | 3.36 |
+
+Verified printing on this sample used 216,561 allocations and 13,984,259
+bytes per face, down from 225,652 allocations and 14,472,466 bytes.
+The speedup was largest where the default printer could avoid a search
+across several sentences. Standalone enumeration still explores the
+alternatives and took slightly longer in these runs.
+
 ## Earlier incidence census
 
 The first exact-duplicate cleanup shares 797 closed leaf declarations in 455

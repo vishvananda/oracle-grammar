@@ -345,11 +345,11 @@ spell_madness_divided_replacement ::= "madness" keyword_payment madness_reminder
 /* @sem Program::Program{instructions:[If{condition:$condition, then:_{instructions:[Effect{result:@next, operation:$prevention_same_target}]}, otherwise:_{instructions:[Effect{result:@next, operation:$prevention_targeted}]}}]} */
 prevention_target_override_program ::= prevention_targeted "." "if" condition "," prevention_same_target "instead" "."
 
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($number), duration:$prevent_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
-prevention_targeted ::= "prevent" "the" "next" number "damage" "that" "would" "be" "dealt" "to" prevent_to_any_target prevent_duration
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($number), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
+prevention_targeted ::= "prevent" "the" "next" number "damage" "that" "would" "be" "dealt" "to" prevent_to_any_target this_duration
 
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:0, index:0}, kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($number), duration:$prevent_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
-prevention_same_target ::= "prevent" "the" "next" number "damage" "that" "would" "be" "dealt" "to" "that" "permanent" "or" "player" prevent_duration
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:0, index:0}, kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($number), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
+prevention_same_target ::= "prevent" "the" "next" number "damage" "that" "would" "be" "dealt" "to" "that" "permanent" "or" "player" this_duration
 
 /* The first operation creates the extra turn used by both dependent effects. */
 /* @sem Ability::CostBranch{keyword:Cleave, cost:$cost, paid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$take_extra_turn}, Effect{result:@next, operation:$cleave_extra_turn_damage}, ...$clause_2]}}), unpaid:@scope(Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$take_extra_turn}, Effect{result:@next, operation:$cleave_extra_turn_damage}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:ExtraTurn(0), body:Program{instructions:$clause}}}, ...$clause_2]}})} */

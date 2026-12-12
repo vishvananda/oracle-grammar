@@ -1414,7 +1414,7 @@ linked_exiled_cards ::= "the" "exiled" "cards"
 filter_instant_or_sorcery ::= "instant" "or" "sorcery"
 
 /* Announced stack targets for retargeting, preserving the object domain and filter. */
-retarget_stack_object ::= retarget_spell_or_ability
+/* retarget_stack_object is shared as retarget_spell_or_ability. */
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Any, zones:[Stack]}), count:Exactly(Constant(1)), filter:Any}), index:0} */
 retarget_spell_or_ability ::= "target" "spell" "or" "ability"
 retarget_many_stack_object ::= retarget_instant_sorcery | retarget_subtype_spell
@@ -2952,7 +2952,7 @@ modifier_controlled_not_owned ::= modifier_you_control modifier_not_owned
 block_capacity_defender_creature ::= "target" "creature" "defending" "player" "controls"
 
 /* The anaphoric block-capacity continuation requires a creature antecedent. */
-block_capacity_target ::= block_capacity_defender_creature
+/* block_capacity_target is shared as block_capacity_defender_creature. */
 
 /* The blocker and attacker remain distinct in combat history. */
 /* @sem ObjectFilter::Condition(Compare{left:EventHistory{event:Pair{event:BecomesBlockedBy, objects:SameObject(Candidate), others:SameObject($object_ref)}, window:ThisCombat, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}) */
@@ -3517,8 +3517,8 @@ permission_self_owned_linked ::= "cards" "you" "own" "exiled" "with" self_ref_na
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:AnyNumber, filter:$plural_and_or, constraints:[$target_total_budget]})) */
 objects_target_total_budget ::= "any" "number" "of" "target" plural_and_or target_total_budget
 
-/* @sem SelectionConstraint::TotalProperty{property:$stat, comparison:LessOrEqual, amount:$number_operand} */
-target_total_budget ::= "with" "total" stat number_operand "or" "less"
+/* @sem SelectionConstraint::TotalProperty{property:$stat, comparison:LessOrEqual, amount:$number} */
+target_total_budget ::= "with" "total" stat number "or" "less"
 
 /* A card in a graveyard may be the object enchanted by an Aura. */
 /* @sem ObjectRef::@enchanted_operand(ObjectRef::AttachedTo(Source)) */
@@ -4123,10 +4123,8 @@ personal_graveyard_named_cards ::= "all" "cards" modifier_referenced_name "from"
 target_exiled_card_for_owner_zone ::= target_face_qualified_exiled_card | target_exiled_keyword_card | target_face_up_zone_card
 
 /* The exile-zone membership and announced filter belong to the same target. */
-/* @sem ObjectSet::InZone{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:$exiled_card_qualification}), index:0}), zone:Exile} */
-target_face_qualified_exiled_card ::= "target" exiled_card_qualification "exiled" "card"
-
-exiled_card_qualification ::= exiled_face_up_qualification
+/* @sem ObjectSet::InZone{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:$exiled_face_up_qualification}), index:0}), zone:Exile} */
+target_face_qualified_exiled_card ::= "target" exiled_face_up_qualification "exiled" "card"
 
 /* @sem ObjectFilter::Not(State(FaceDown)) */
 exiled_face_up_qualification ::= "face-up"
@@ -4728,10 +4726,8 @@ target_left_opponent_permanent ::= "target" filter_phrase "the" "opponent" "to" 
 each_battlefield_extreme ::= "each" filter_phrase "on" "the" "battlefield" "with" "the" extreme_aggregation creature_stat
 
 /* A singular relative clause negates the stated quality of each member. */
-/* @sem ObjectFilter::Not($relative_negated_quality) */
-modifier_thats_not_quality ::= "that's" "not" relative_negated_quality
-
-relative_negated_quality ::= adjective_historic
+/* @sem ObjectFilter::Not($adjective_historic) */
+modifier_thats_not_quality ::= "that's" "not" adjective_historic
 
 /* The controller and the separately announced object receive the same damage. */
 /* @sem Recipients::Union([Players(One(AbilityController)), Objects(One($target_object))]) */

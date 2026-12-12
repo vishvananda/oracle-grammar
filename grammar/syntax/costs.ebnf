@@ -1481,10 +1481,8 @@ cost_life_measured ::= "pay" payment_life_quantity
 
 payment_life_quantity ::= payment_life_equal | payment_life_each_hand | payment_life_each_counter
 
-/* @sem $payment_equal_value */
-payment_life_equal ::= "life" "equal" "to" payment_equal_value
-
-payment_equal_value ::= value_commander_identity
+/* @sem $value_commander_identity */
+payment_life_equal ::= "life" "equal" "to" value_commander_identity
 
 /* @sem $count_each_card_hand */
 payment_life_each_hand ::= "1" "life" "for" "each" count_each_card_hand
@@ -2260,13 +2258,11 @@ activation_sacrifice_stat_replacement ::= instead_action "." NEWLINE? "if" "the"
 
 /* The inspected object is the single permanent paid in the second component;
    both printed descriptions constrain that same payment. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), ObjectFilter::@agree($filter_phrase, $filter_phrase_2))}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:ObjectMatches{object:Query{objects:CostObjects{payment:Activation, component:[1], view:Inputs, phase:Before}, index:0}, filter:$paid_sacrifice_state}, then:Program{instructions:$instead_draw_action_2}, otherwise:Program{instructions:$instead_draw_action}}]}} */
-activated_sacrifice_state_draw_instead ::= cost_mana "," "↑" "sacrifice" "another" filter_phrase ":" instead_draw_action "." "if" "the" "sacrificed" filter_phrase "was" paid_sacrifice_state "," instead_draw_action "instead" "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), ObjectFilter::@agree($filter_phrase, $filter_phrase_2))}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:ObjectMatches{object:Query{objects:CostObjects{payment:Activation, component:[1], view:Inputs, phase:Before}, index:0}, filter:$paid_sacrifice_suspected}, then:Program{instructions:$instead_draw_action_2}, otherwise:Program{instructions:$instead_draw_action}}]}} */
+activated_sacrifice_state_draw_instead ::= cost_mana "," "↑" "sacrifice" "another" filter_phrase ":" instead_draw_action "." "if" "the" "sacrificed" filter_phrase "was" paid_sacrifice_suspected "," instead_draw_action "instead" "."
 
 /* @sem ObjectFilter::State(Suspected) */
 paid_sacrifice_suspected ::= "suspected"
-
-paid_sacrifice_state ::= paid_sacrifice_suspected
 
 /* @sem Cost::Cost{parts:[Mana($mana_symbols)]} */
 holder_mana_symbols ::= mana_symbols
@@ -2616,25 +2612,23 @@ casting_sacrifice_colors ::= "colors"
 line_cast_sacrifice_property_damage ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," receipt_cast_sacrifice_creature "." NEWLINE damage_casting_sacrificed_stat_amount_first "."
 
 /* The phrase contributes the population of the second sacrifice component. */
-/* @sem $sacrifice_pair_plural */
-cost_artifact_and_controlled_population ::= "sacrifice" "this" "artifact" "and" "any" "number" "of" sacrifice_pair_plural "you" "control"
+/* @sem $plural_creature */
+cost_artifact_and_controlled_population ::= "sacrifice" "this" "artifact" "and" "any" "number" "of" plural_creature "you" "control"
 
 /* The repeated population words agree with the cost. The complete activation
    scopes both receipt components for its damage and exile consumers. */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[TapSymbol, Sacrifice{objects:One(Source)}, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree(@agree($cost_artifact_and_controlled_population, $sacrifice_pair_paid_plural), $sacrifice_pair_paid_card), ControlledBy(One(AbilityController))])}, choose:AnyNumber}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$sacrifice_pair_damage}, Effect{result:@next, operation:Move{objects:Union([CostObjects{payment:Activation, component:[1], view:Performed, phase:After}, CostObjects{payment:Activation, component:[2], view:Performed, phase:After}]), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}} */
 activated_artifact_sacrifice_pair ::= "{" "T" "}" "," "↑" cost_artifact_and_controlled_population ":" sacrifice_pair_damage "of" "the" sacrifice_pair_paid_plural "," "then" "exile" "this" "artifact" "and" "those" sacrifice_pair_paid_card "."
 
-/* @sem $sacrifice_pair_plural */
-sacrifice_pair_paid_plural ::= sacrifice_pair_plural "sacrificed" "this" "way"
+/* @sem $plural_creature */
+sacrifice_pair_paid_plural ::= plural_creature "sacrificed" "this" "way"
 
-/* @sem $creature_noun_operand */
-sacrifice_pair_paid_card ::= creature_noun_operand "cards"
+/* @sem $noun_creature */
+sacrifice_pair_paid_card ::= noun_creature "cards"
 
 /* Only creatures justify including the source in a power/toughness sum:
    other populations do not prove the source belongs in the aggregate. */
-sacrifice_pair_plural ::= plural_creature
-
-creature_noun_operand ::= noun_creature
+/* sacrifice_pair_plural is shared as plural_creature. */
 
 /* This paired casting payment proves the singleton used by the token quantity. */
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost{parts:[$receipt_cast_sacrifice_creature]}, optional:false, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[$casting_sacrificed_stat_token], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}]}}] */
