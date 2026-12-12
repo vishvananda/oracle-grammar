@@ -507,12 +507,22 @@ Frontier diagnostics use the unfiltered index. A single print
 request may remember failed spellings within explicit byte and count limits.
 A new target or context gets a fresh verifier.
 
-For a single self-entry trigger with independent opponent comparisons,
-the default printer can render each conditional instruction as a sentence.
-The first condition follows its effect so it applies at resolution. Later
-sentences prefer the same order. Source-aware printing tries this only
-with an empty key and no card notes. It reparses the entire text against
-the supplied source and falls back to the regular search on failure.
+The default printer can compose two to eight simple conditional sentences
+of a spell, trigger or activated ability. For triggers the first condition
+follows its effect so it applies at resolution. A self-entry trigger
+prefers that order throughout. Source-aware composition requires an empty
+key and no card notes. After a failed narrow search it may also try
+separate instructions or stretches of like abilities before widening the
+search. Each assembled text must reparse in full against the supplied
+source. Failure leaves the ordinary search available.
+
+Independent spelling choices for abilities, nested scopes and modes retain
+their original product order and candidate bounds. Inverse list matching
+can borrow a range until its operand is needed. Beam selection may reuse
+complete summaries of immutable derivation subtrees, preserving condition
+and ability identities and the original overflow behavior. Traced and
+work-limited walks still visit each node. Verification retries may share
+parser and binding results within one fixed print request.
 
 Closed literal ability declarations also expose a checked canonical inverse
 view, derived from their sole `@sem` meaning. It preserves access to literal

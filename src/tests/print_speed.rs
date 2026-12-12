@@ -475,3 +475,111 @@ fn audit_default_print_memo_matches_cold_round_trip() {
         memo_trace.steps
     );
 }
+
+#[test]
+fn independent_form_product_preserves_order_and_stops_at_the_requested_prefix() {
+    fn product(axes: &[Vec<u8>], limit: usize) -> Vec<Vec<u8>> {
+        let mut rows = Vec::new();
+        crate::bind::combinations(axes, limit, |row| {
+            rows.push(row.iter().map(|&&n| n).collect());
+        });
+        rows
+    }
+
+    assert_eq!(product(&[], 1), vec![Vec::<u8>::new()]);
+    assert!(product(&[vec![1], vec![]], 64).is_empty());
+    assert!(product(&[vec![1]], 0).is_empty());
+    assert_eq!(
+        product(&[vec![1, 2], vec![3, 4], vec![5]], 3),
+        vec![vec![1, 3, 5], vec![1, 4, 5], vec![2, 3, 5]]
+    );
+    let rows = product(&vec![vec![0, 1]; 100], 64);
+    assert_eq!(rows.len(), 64);
+    assert_eq!(rows[63][..94], [0; 94]);
+    assert_eq!(rows[63][94..], [1; 6]);
+}
+
+#[test]
+fn borrowed_splices_preserve_empty_splits_repeated_holes_and_values() {
+    use crate::model::ir_schema::Ty;
+    use crate::model::value::node;
+    use crate::pattern::{Bindings, Item, Pattern};
+
+    let splice = |name: &str| Item::Splice(name.into(), Ty::Named("Instruction".into()));
+    let list = node!([{"kind":"First"},{"kind":"Second"}]);
+    let pattern = Pattern::List(vec![splice("left"), splice("right")]);
+    let choices = pattern.unify(&list, Bindings::new());
+    assert_eq!(choices.len(), 3);
+    for (i, binding) in choices.iter().enumerate() {
+        assert_eq!(binding.splice_len("left"), i);
+        assert_eq!(binding.splice_len("right"), 2 - i);
+        assert_eq!(pattern.fill(binding, 0).unwrap(), list);
+    }
+    let same = Pattern::List(vec![splice("side"), splice("side")]);
+    assert!(same.unify(&list, Bindings::new()).is_empty());
+    let repeated = node!([{"kind":"First"},{"kind":"First"}]);
+    assert_eq!(same.unify(&repeated, Bindings::new()).len(), 1);
+    let whole = Pattern::List(vec![splice("all")]);
+    let result = whole.unify(&list, Bindings::new());
+    assert!(std::ptr::eq(result[0].get("all").unwrap(), &list));
+}
+
+#[test]
+fn independent_spell_conditions_keep_paragraphs_and_current_operands() {
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    use crate::model::mtg_types::CardType;
+
+    let engine = engine();
+    let name = "Conditional Spell";
+    let text = "If an opponent has more life than you, you gain 4 life.\nIf an opponent controls more creatures than you, create two 1/1 white Human creature tokens.\nIf an opponent has more cards in hand than you, draw a card.";
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(CardType::Sorcery);
+    let context = engine
+        .card_input_context(name, text, &characteristics, PrintedPowerToughness::Absent)
+        .unwrap();
+    let parse = |s| {
+        engine
+            .parse_card_with_source(name, s, &context)
+            .unwrap()
+            .readings
+    };
+    let mut reading = parse(text).remove(0);
+    assert_eq!(
+        engine
+            .print_card_keyed_with_source(name, &reading, &context, &[])
+            .unwrap()
+            .as_deref(),
+        Some(text)
+    );
+    reading.abilities[0]["args"]["body"]["instructions"][0]["args"]["then"]["instructions"][0]["args"]
+        ["operation"]["args"]["amount"]["args"] = crate::model::value::node!(7);
+    let printed = engine
+        .print_card_keyed_with_source(name, &reading, &context, &[])
+        .unwrap()
+        .unwrap();
+    assert_eq!(printed, text.replace("gain 4", "gain 7"));
+    assert_eq!(parse(&printed), vec![reading]);
+}
+
+#[test]
+fn beam_producer_cache_retains_trace_mode_order_and_tree_counts() {
+    let e = engine();
+    let name = "Test Elk";
+    let types = ["Legendary".to_owned(), "Creature".to_owned()];
+    let text = "When Test Elk enters, create a Treasure token if an opponent controls more lands than you. If an opponent has more life than you, you gain 4 life. If an opponent has more cards in hand than you, draw a card.";
+    let reading = e
+        .parse_types(name, text, &types)
+        .unwrap()
+        .readings
+        .remove(0);
+    let render = || e.enumerated(name, &reading, &types, 8, &[]).unwrap();
+    let (raw, _) = print_trace::record(render);
+    let cached = render();
+    assert_eq!(raw.texts, cached.texts);
+    assert_eq!(raw.cut, cached.cut);
+    assert_eq!(
+        raw.trees.iter().map(Vec::len).collect::<Vec<_>>(),
+        cached.trees.iter().map(Vec::len).collect::<Vec<_>>()
+    );
+    assert!(cached.work.branch_nodes < raw.work.branch_nodes);
+}

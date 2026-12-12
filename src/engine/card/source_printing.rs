@@ -51,13 +51,23 @@ impl Engine {
         let types = self.card_context(&context.characteristics)?;
         let bare = loyalty::prefers_bare(&types, key);
         let apart_printing = (8, key, self.style.print_rankings(key));
+        let mut memo = None;
         let mut verify = crate::render::memo::remember_rejections(|text| {
-            self.reads_as_card_with_source(name, text, &wanted, context)
+            let accepted =
+                self.reads_as_card_with_source(name, text, &wanted, context, memo.as_mut());
+            if !accepted && memo.is_none() {
+                memo = Some(crate::parse::ParseMemo::default());
+            }
+            accepted
         });
         if key.is_empty()
             && wanted.notes.is_empty()
-            && let Some(text) =
-                self.guarded_text((name, &types), &wanted.abilities, PrintRanking::Default)
+            && let Some(text) = self.sentence_text(
+                (name, &types),
+                &wanted.abilities,
+                PrintRanking::Default,
+                false,
+            )
             && verify(&text)
         {
             return Ok(Some(text));
@@ -81,7 +91,24 @@ impl Engine {
             return Ok(Some(text));
         }
         let surfaces = self.card_surfaces_with_source(&wanted, context, !key.is_empty())?;
-        let printed = self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?;
+        // Mixed abilities can share a chosen X. For targeted abilities
+        // the whole-card ranking also keeps the "where X is" spelling.
+        let compatible = wanted.abilities.as_array().is_some_and(|items| {
+            items.len() == 1
+                || independent
+                    && matches!(items[0]["kind"].as_str(), Some("Triggered" | "Activated"))
+                    && items.iter().all(|a| {
+                        a["kind"] == items[0]["kind"]
+                            && a["args"]["announcement"]["targets"]
+                                .as_array()
+                                .is_some_and(Vec::is_empty)
+                            && a["args"]["announcement"]["modes"].is_null()
+                    })
+        });
+        let compose = (compatible && key.is_empty() && wanted.notes.is_empty() && !tried_apart)
+            .then_some(&wanted.abilities);
+        let printed =
+            self.verify_card_surfaces(name, &types, &surfaces, key, compose, &mut verify)?;
         if printed.is_some() || !key.is_empty() {
             return Ok(printed);
         }
@@ -89,7 +116,7 @@ impl Engine {
             // Merged abilities can need their separate printed clauses.
             let surfaces = self.card_surfaces_with_source(&wanted, context, true)?;
             if let Some(text) =
-                self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?
+                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut verify)?
             {
                 return Ok(Some(text));
             }
@@ -195,7 +222,7 @@ impl Engine {
             self.card_surfaces_with_source(reading, context, true)?,
             (name, &types),
             trail,
-            |text| self.reads_as_card_with_source(name, text, &wanted, context),
+            |text| self.reads_as_card_with_source(name, text, &wanted, context, None),
         ))
     }
 
@@ -205,6 +232,7 @@ impl Engine {
         text: &str,
         wanted: &CardReading,
         context: &CardInputContext,
+        memo: Option<&mut crate::parse::ParseMemo>,
     ) -> bool {
         self.parse_card_surface(
             name,
@@ -212,7 +240,7 @@ impl Engine {
             &context.characteristics,
             Some(context),
             &super::RuleSet::default(),
-            Some(wanted),
+            Some(super::Verification { wanted, memo }),
         )
         .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }

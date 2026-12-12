@@ -132,10 +132,10 @@ impl Engine {
                 match self.bind_card_notes(
                     name,
                     &value,
-                    &context.characteristics,
-                    Some(context),
+                    (&context.characteristics, Some(context)),
                     &mut counters,
                     (permanent_spell_source(&types), limits.steps),
+                    None,
                 ) {
                     Ok(readings) if readings.contains(wanted) => matching.push((root, value)),
                     Err(super::Refusal::Limit(why)) => {

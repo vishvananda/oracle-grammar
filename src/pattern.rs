@@ -90,49 +90,9 @@ impl<'a> UnifyCtx<'a> {
     }
 }
 
-/// What holes hold: values borrowed from the one being matched wherever that can be, so
-/// that matching copies nothing. `'p` is the pattern's life, `'v` the values'.
-#[derive(Debug, Clone, Default)]
-pub struct Bindings<'p, 'v>(Vec<(&'p str, Cow<'v, Value>)>);
-
-impl<'p, 'v> Bindings<'p, 'v> {
-    pub fn new() -> Self {
-        Self(Vec::new())
-    }
-
-    pub fn get(&self, name: &str) -> Option<&Value> {
-        let found = self.0.iter().find(|(hole, _)| *hole == name);
-        found.map(|(_, value)| value.as_ref())
-    }
-
-    /// Set a hole, replacing what it held.
-    pub fn insert(&mut self, name: &'p str, value: Cow<'v, Value>) {
-        match self.0.iter_mut().find(|(hole, _)| *hole == name) {
-            Some(held) => held.1 = value,
-            None => self.0.push((name, value)),
-        }
-    }
-
-    /// Borrow every bound value with a shorter lifetime, avoiding deep clones during
-    /// temporary `unify_made` calls.
-    fn reborrow<'b>(&'b self) -> Bindings<'p, 'b> {
-        Bindings(
-            self.0
-                .iter()
-                .map(|(name, value)| (*name, Cow::Borrowed(value.as_ref())))
-                .collect(),
-        )
-    }
-
-    /// The same bindings, holding their own values, for a match that outlives what it read.
-    fn owned<'o>(self) -> Bindings<'p, 'o> {
-        let held = self.0.into_iter();
-        Bindings(
-            held.map(|(name, value)| (name, Cow::Owned(value.into_owned())))
-                .collect(),
-        )
-    }
-}
+mod bindings;
+pub use bindings::Bindings;
+pub(crate) use bindings::bind;
 
 pub fn parse(text: &str) -> Result<(Option<String>, Syntax), String> {
     let mut reader = Reader {
@@ -780,9 +740,20 @@ impl Pattern {
                 }
                 solutions
             }
-            Self::List(pieces) => match value.as_array() {
-                Some(items) => unify_items_root(pieces, items, bindings, ctx),
-                None => Vec::new(),
+            Self::List(pieces) => match (value.as_array(), pieces.as_slice()) {
+                (Some(items), [Item::Splice(name, _)]) => {
+                    if let Some(ctx) = ctx
+                        && let Some(shape) = ctx.hole(name)
+                        && !shape.matches_tags(&ctx.tags.slice_tags(items))
+                    {
+                        return Vec::new();
+                    }
+                    bind(name, Cow::Borrowed(value), bindings)
+                        .into_iter()
+                        .collect()
+                }
+                (Some(items), _) => unify_items_root(pieces, items, bindings, ctx),
+                (None, _) => Vec::new(),
             },
             Self::Symbol(name, _) if name == crate::functions::shared_statics::SUBJECT_SLOT => {
                 (value["kind"] == "One")
@@ -1193,22 +1164,6 @@ fn unify_reflexive<'p, 'v>(
         .map_or_else(Vec::new, |inner| inner.unify(value, bindings))
 }
 
-pub(crate) fn bind<'p, 'v>(
-    name: &'p str,
-    value: Cow<'v, Value>,
-    mut bindings: Bindings<'p, 'v>,
-) -> Option<Bindings<'p, 'v>> {
-    match bindings.get(name) {
-        Some(previous) => {
-            (*previous == *value || repeated::same(previous, &value)).then_some(bindings)
-        }
-        None => {
-            bindings.0.push((name, value));
-            Some(bindings)
-        }
-    }
-}
-
 fn piece_bounds(piece: &Item, ctx: Option<UnifyCtx<'_>>) -> (usize, Option<usize>) {
     match piece {
         Item::One(_) => (1, Some(1)),
@@ -1341,8 +1296,7 @@ fn unify_items_guided<'p, 'v>(
                 {
                     continue;
                 }
-                let taken = Value::Array(items[..split].to_vec());
-                if let Some(b) = bind(name, Cow::Owned(taken), bindings.clone()) {
+                if let Some(b) = bindings.clone().bind_slice(name, &items[..split]) {
                     solutions.extend(unify_items_guided(
                         rest,
                         &items[split..],

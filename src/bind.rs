@@ -11,6 +11,8 @@ pub(crate) mod branches;
 mod card_receipt;
 pub(crate) mod chosen_kinds;
 mod combat;
+mod combinations;
+pub(crate) use combinations::combinations;
 mod conditional;
 mod controller_role;
 mod counter_payment;
@@ -112,6 +114,16 @@ enum Step {
 
 fn symbol_name(value: &Value) -> Option<&str> {
     value.get("$sym").and_then(Value::as_str)
+}
+
+fn read_path<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
+    for step in path {
+        value = match step {
+            Step::Key(key) => value.get(key)?,
+            Step::Index(index) => value.get(*index)?,
+        }
+    }
+    Some(value)
 }
 
 fn at_path<'a>(mut value: &'a mut Value, path: &[Step]) -> Option<&'a mut Value> {
@@ -922,8 +934,7 @@ fn slot_forms(root: &Value, specs: &[Value], body: &[Step]) -> Vec<Value> {
         let spec = &specs[slot];
         let mut next = Vec::new();
         for (form, chose) in &forms {
-            let mut copy = form.clone();
-            let Some(program) = at_path(&mut copy, body) else {
+            let Some(program) = read_path(form, body) else {
                 continue;
             };
             let mut uses = Vec::new();
@@ -989,53 +1000,76 @@ fn mode_forms(forms: Vec<Value>) -> Vec<Value> {
 }
 
 fn mode_forms_at(forms: Vec<Value>, pointer: &str, depth: usize, work: &mut usize) -> Vec<Value> {
-    let mut out = forms;
-    let count = out
+    let count = forms
         .first()
         .and_then(|f| f.pointer(pointer))
         .and_then(Value::as_array)
         .map_or(0, Vec::len);
-    if count > 0 && depth >= 64 {
+    if count == 0 {
+        return forms;
+    }
+    if depth >= 64 || count > *work {
         return Vec::new();
     }
-    for index in 0..count {
-        let mut next = Vec::new();
-        'forms: for form in &out {
+    let mut out = Vec::new();
+    for mut form in forms {
+        let Some(modes) = form.pointer_mut(pointer).and_then(Value::as_array_mut) else {
+            continue;
+        };
+        if modes.len() < count {
+            continue;
+        }
+        // Each child announcement owns its own target slots. Expand each
+        // sibling once, then fill complete rows in the original order.
+        let mut choices = Vec::with_capacity(count);
+        for mode in &mut modes[..count] {
             if *work == 0 {
                 return Vec::new();
             }
             *work -= 1;
-            let Some(mode) = form.pointer(pointer).and_then(|m| m.get(index)) else {
-                continue;
-            };
             let specs = mode["announcement"]["targets"]
                 .as_array()
-                .cloned()
-                .unwrap_or_default();
-            // Implied target choices can nest inside a printed mode. Each
-            // child's announcement owns its targets, just like the parent.
+                .map_or(&[][..], Vec::as_slice);
             let variants = mode_forms_at(
-                slot_forms(mode, &specs, &path_of(&["body"])),
+                slot_forms(mode, specs, &path_of(&["body"])),
                 "/announcement/modes/options",
                 depth + 1,
                 work,
             );
-            for variant in variants {
+            let mut wrapped = Vec::new();
+            for variant in variants.into_iter().take(64 - out.len()) {
                 if *work == 0 {
                     return Vec::new();
                 }
                 *work -= 1;
-                let mut copy = form.clone();
-                if let Some(slot) = copy.pointer_mut(pointer).and_then(|m| m.get_mut(index)) {
-                    *slot = node!({"$sym": "scope", "args": [variant], "at": 0});
-                }
-                next.push(copy);
-                if next.len() == 64 {
-                    break 'forms;
-                }
+                wrapped.push(node!({"$sym": "scope", "args": [variant], "at": 0}));
             }
+            *mode = Value::Null;
+            choices.push(wrapped);
         }
-        out = next;
+        let mut exhausted = false;
+        combinations(&choices, 64 - out.len(), |row| {
+            if *work < row.len() {
+                exhausted = true;
+                return;
+            }
+            *work -= row.len();
+            let mut copy = form.clone();
+            let modes = copy
+                .pointer_mut(pointer)
+                .and_then(Value::as_array_mut)
+                .expect("mode options");
+            for (mode, &variant) in modes.iter_mut().zip(row) {
+                *mode = variant.clone();
+            }
+            out.push(copy);
+        });
+        if exhausted {
+            return Vec::new();
+        }
+        if out.len() == 64 {
+            break;
+        }
     }
     out
 }
@@ -1086,36 +1120,30 @@ fn nested_forms(forms: Vec<Value>) -> Vec<Value> {
         }
         let mut paths = Vec::new();
         nested_scopes(&form, &mut Vec::new(), &mut paths);
-        let room = 64 - out.len();
-        let mut expanded = vec![form];
-        for path in paths {
-            let mut next = Vec::new();
-            for form in &expanded {
-                let mut copy = form.clone();
-                let Some(inner) = at_path(&mut copy, &path).map(|node| node.clone()) else {
-                    next.push(copy);
-                    continue;
-                };
-                // Literal recipes (for example Map tokens) print their name with a
-                // complete ability in the pattern. Keep that bound form as well as
-                // the forms that introduce targets in a quoted ability's text.
-                let mut variants = unbind_ability(&inner);
-                if !variants.contains(&inner) {
-                    variants.push(inner);
-                }
-                for variant in variants {
-                    if next.len() >= room {
-                        break;
-                    }
-                    if let Some(node) = at_path(&mut copy, &path) {
-                        *node = variant;
-                        next.push(copy.clone());
-                    }
-                }
-            }
-            expanded = next;
+        if paths.is_empty() {
+            out.push(form);
+            continue;
         }
-        out.extend(expanded);
+        // nested_scopes stops at the first scope on each path. Changing
+        // one of these siblings cannot change the variants of another.
+        let mut skeleton = form;
+        let mut choices = Vec::with_capacity(paths.len());
+        for path in &paths {
+            let inner = std::mem::take(at_path(&mut skeleton, path).expect("nested scope"));
+            let mut variants = unbind_ability(&inner);
+            // Literal recipes, such as Map tokens, use a bound ability.
+            if !variants.contains(&inner) {
+                variants.push(inner);
+            }
+            choices.push(variants);
+        }
+        combinations(&choices, 64 - out.len(), |row| {
+            let mut copy = skeleton.clone();
+            for (path, &variant) in paths.iter().zip(row) {
+                *at_path(&mut copy, path).expect("nested scope") = variant.clone();
+            }
+            out.push(copy);
+        });
     }
     out
 }

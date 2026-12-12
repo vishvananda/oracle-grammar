@@ -172,10 +172,7 @@ fn walk<'p>(
                         if let Some(context) = context {
                             found.push((name, hole_context(context, holder)));
                         }
-                        at += bindings
-                            .get(name)
-                            .and_then(Value::as_array)
-                            .map_or(0, Vec::len);
+                        at += bindings.splice_len(name);
                     }
                 }
             }

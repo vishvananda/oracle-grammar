@@ -130,7 +130,7 @@ pub(super) fn bind(
     bind_cached(value, name, None, true, permanent_source)
 }
 
-fn bind_cached(
+pub(super) fn bind_cached(
     value: &Value,
     name: &str,
     mut memo: Option<&mut ParseMemo>,

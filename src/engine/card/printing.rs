@@ -83,13 +83,14 @@ impl Engine {
             }
         } else {
             let surfaces = self.card_surfaces(&wanted, context, !key.is_empty())?;
-            let printed = self.verify_card_surfaces(name, &types, &surfaces, key, &mut verify)?;
+            let printed =
+                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut verify)?;
             if printed.is_some() || !split_retry {
                 return Ok(printed);
             }
         }
         let surfaces = self.card_surfaces(&wanted, context, true)?;
-        self.verify_card_surfaces(name, &types, &surfaces, key, verify)
+        self.verify_card_surfaces(name, &types, &surfaces, key, None, verify)
     }
 
     pub(super) fn verify_card_surfaces(
@@ -98,14 +99,21 @@ impl Engine {
         types: &[String],
         surfaces: &[Value],
         key: &[String],
+        mut compose: Option<&Value>,
         mut verifies: impl FnMut(&str) -> bool,
     ) -> Result<Option<String>, String> {
         let root = self.card_root()?;
         let bare = loyalty::prefers_bare(types, key);
+        let mut retry = None;
         for &ranking in self.style.print_rankings(key) {
             for cap in [8, 32, 128] {
-                let found =
-                    self.enumerated_surfaces(root, surfaces, name, types, (cap, key, ranking))?;
+                let found = self.enumerated_settings(
+                    root,
+                    surfaces,
+                    (name, types),
+                    (cap, key, true, ranking),
+                    retry.as_mut(),
+                )?;
                 if let Some(text) = found
                     .texts
                     .into_iter()
@@ -113,6 +121,24 @@ impl Engine {
                     .find(|text| verifies(text))
                 {
                     return Ok(Some(text));
+                }
+                // Avoid recording large dependency lists on first success.
+                // Subsequent beams share compatible subtrees in this request.
+                let memo = retry.get_or_insert_with(FaceMemo::new);
+                if let Some(abilities) = compose.take() {
+                    let text = if abilities
+                        .as_array()
+                        .is_some_and(|items| (2..=8).contains(&items.len()))
+                    {
+                        self.apart_text(name, abilities, types, (2, key, &[ranking]), Some(memo))?
+                    } else {
+                        self.sentence_text((name, types), abilities, ranking, true)
+                    };
+                    if let Some(text) =
+                        text.and_then(|t| loyalty::spellings(t, bare).find(|t| verifies(t)))
+                    {
+                        return Ok(Some(text));
+                    }
                 }
                 if !found.cut {
                     break;
@@ -199,7 +225,7 @@ impl Engine {
             context,
             None,
             &super::RuleSet::default(),
-            Some(wanted),
+            Some(super::Verification { wanted, memo: None }),
         )
         .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }

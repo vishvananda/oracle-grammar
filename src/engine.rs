@@ -483,15 +483,16 @@ impl Engine {
 }
 
 fn bind_card(value: &Value, name: &str) -> Result<Value, String> {
-    bind_card_with_source(value, name, false)
+    bind_card_with_source(value, name, false, None)
 }
 
 fn bind_card_with_source(
     value: &Value,
     name: &str,
     permanent_source: bool,
+    memo: Option<&mut crate::parse::ParseMemo>,
 ) -> Result<Value, String> {
-    diagnostics::bind(value, name, permanent_source).map_err(|(_, why)| why)
+    diagnostics::bind_cached(value, name, memo, false, permanent_source).map_err(|(_, why)| why)
 }
 
 fn permanent_spell_source(types: &[String]) -> bool {

@@ -99,7 +99,7 @@ impl Engine {
     pub(super) fn surfaces(lowered: &Value, written: bool) -> Result<Vec<Value>, String> {
         let mut abilities = lowered.clone();
         canonical::reduced(&mut abilities)?;
-        let mut surfaces = Self::item_surfaces(&abilities)?;
+        let mut surfaces = Self::item_surfaces(&abilities, 64)?;
         // A few joined and split forms follow the per-ability ones, beyond their cap.
         // Statics lowered apart split where they were lowered, then at each cut.
         let mut views: Vec<Value> = super::ability_joins::joined(&abilities)
@@ -115,7 +115,7 @@ impl Engine {
             views.extend(super::ability_joins::split_events(&abilities));
         }
         for view in views {
-            for surface in Self::item_surfaces(&view)?.into_iter().take(8) {
+            for surface in Self::item_surfaces(&view, 8)? {
                 if !surfaces.contains(&surface) {
                     surfaces.push(surface);
                 }
@@ -130,12 +130,12 @@ impl Engine {
     }
 
     /// Every combination of each ability's unbound forms, at most 64.
-    fn item_surfaces(abilities: &Value) -> Result<Vec<Value>, String> {
+    fn item_surfaces(abilities: &Value, limit: usize) -> Result<Vec<Value>, String> {
         let linked_card_view = bind::linked_card_actions::projection(abilities)?;
         let Some(items) = abilities.as_array() else {
             return Err("abilities must be a list".into());
         };
-        let mut surfaces: Vec<Vec<Value>> = vec![Vec::new()];
+        let mut choices = Vec::with_capacity(items.len());
         for (index, item) in items.iter().enumerate() {
             let mut forms = bind::unbind_ability(item);
             let views = [
@@ -182,19 +182,16 @@ impl Engine {
                     }
                 }
             }
-            let mut next = Vec::new();
-            for head in &surfaces {
-                for form in &forms {
-                    if next.len() < 64 {
-                        let mut joined = head.clone();
-                        joined.push(form.clone());
-                        next.push(joined);
-                    }
-                }
-            }
-            surfaces = next;
+            choices.push(forms);
         }
-        Ok(surfaces.into_iter().map(Value::Array).collect())
+        if choices.iter().all(|forms| forms.len() == 1) {
+            return Ok(vec![Value::Array(choices.into_iter().flatten().collect())]);
+        }
+        let mut surfaces = Vec::new();
+        bind::combinations(&choices, limit, |row| {
+            surfaces.push(Value::Array(row.iter().copied().cloned().collect()));
+        });
+        Ok(surfaces)
     }
 
     pub(super) fn native_surfaces(abilities: &Value, written: bool) -> Result<Vec<Value>, String> {
@@ -356,7 +353,7 @@ impl Engine {
             && key.is_empty()
             && let Some(&ranking) = rankings.first()
             && let Some(text) =
-                self.print_guarded_trigger(abilities, (name, types), ranking, memo.as_deref_mut())
+                self.print_guarded_sentences(abilities, (name, types), ranking, memo.as_deref_mut())
         {
             return Ok(vec![text]);
         }
@@ -485,6 +482,32 @@ impl Engine {
         (cap, key, rankings): (usize, &[String], &[PrintRanking]),
         mut memo: Option<&mut FaceMemo>,
     ) -> Result<Option<String>, String> {
+        let Some(text) = self.apart_text(
+            name,
+            abilities,
+            types,
+            (cap, key, rankings),
+            memo.as_deref_mut(),
+        )?
+        else {
+            return Ok(None);
+        };
+        let wanted = canonical_abilities(abilities)?;
+        Ok(self
+            .reads_as_memo(memo, (name, types), &text, &wanted)
+            .then_some(text))
+    }
+
+    /// Each stretch verifies separately. The caller still has to verify
+    /// the joined text in the context of the whole card.
+    pub(super) fn apart_text(
+        &self,
+        name: &str,
+        abilities: &Value,
+        types: &[String],
+        (cap, key, rankings): (usize, &[String], &[PrintRanking]),
+        mut memo: Option<&mut FaceMemo>,
+    ) -> Result<Option<String>, String> {
         let Some(items) = abilities.as_array().filter(|items| items.len() > 1) else {
             return Ok(None);
         };
@@ -514,11 +537,7 @@ impl Engine {
             lines.push(text);
             at = end;
         }
-        let text = lines.join("\n");
-        let wanted = canonical_abilities(abilities)?;
-        Ok(self
-            .reads_as_memo(memo, (name, types), &text, &wanted)
-            .then_some(text))
+        Ok(Some(lines.join("\n")))
     }
 
     /// Whether one of these trees builds the wanted abilities.
@@ -613,7 +632,7 @@ impl Engine {
         )
     }
 
-    fn enumerated_settings(
+    pub(super) fn enumerated_settings(
         &self,
         root: u32,
         surfaces: &[Value],
@@ -932,15 +951,18 @@ impl Engine {
 
     /// A derivation's alternatives, only for the rules where it leaves the default print.
     pub fn trim_key(steps: &[String], default: &[String]) -> Vec<String> {
-        let rule_of = |step: &String| step.rsplit_once('.').map_or(step.clone(), |p| p.0.into());
-        let differs: rustc_hash::FxHashSet<String> = steps
+        fn rule_of(step: &str) -> &str {
+            step.rsplit_once('.').map_or(step, |p| p.0)
+        }
+        let default: rustc_hash::FxHashSet<_> = default.iter().collect();
+        let differs: rustc_hash::FxHashSet<_> = steps
             .iter()
-            .filter(|step| !default.contains(step))
-            .map(rule_of)
+            .filter(|step| !default.contains(*step))
+            .map(|step| rule_of(step))
             .collect();
         steps
             .iter()
-            .filter(|step| differs.contains(&rule_of(step)))
+            .filter(|step| differs.contains(rule_of(step)))
             .cloned()
             .collect()
     }
@@ -1092,7 +1114,7 @@ fn stopped_in(renderer: &mut Renderer, before: &Value, after: &Value) -> Option<
 struct PrintTrail {
     steps: Vec<(u32, usize)>,
     spellings: Vec<u8>,
-    grouped: Vec<usize>,
+    grouped: rustc_hash::FxHashSet<usize>,
     gaps: Vec<usize>,
 }
 
@@ -1101,14 +1123,14 @@ impl PrintTrail {
         let mut plan = Self {
             steps: Vec::new(),
             spellings: Vec::new(),
-            grouped: Vec::new(),
+            grouped: rustc_hash::FxHashSet::default(),
             gaps: Vec::new(),
         };
         for step in trail {
             if let Some(gap) = step.strip_prefix(GAP) {
                 plan.gaps.push(gap.parse().ok()?);
             } else if let Some(grouped) = step.strip_prefix(GROUPED) {
-                plan.grouped.push(grouped.parse().ok()?);
+                plan.grouped.insert(grouped.parse().ok()?);
             } else if let Some(spelling) = step.strip_prefix(SPELLING) {
                 plan.spellings.push(spelling.parse().ok()?);
             } else {
@@ -1128,7 +1150,7 @@ impl PrintTrail {
     }
 }
 
-fn group_numbers(printed: &mut [tokens::Token], grouped: &[usize]) {
+fn group_numbers(printed: &mut [tokens::Token], grouped: &rustc_hash::FxHashSet<usize>) {
     if grouped.is_empty() {
         return;
     }

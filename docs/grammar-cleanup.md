@@ -264,6 +264,88 @@ The speedup was largest where the default printer could avoid a search
 across several sentences. Standalone enumeration still explores the
 alternatives and took slightly longer in these runs.
 
+## Independent choices and verification retries
+
+Starting from `dce814fc`, the printer can compose two to eight simple
+conditional instructions in a spell, trigger or activation. It gets the
+event or cost, punctuation and clauses from the loaded grammar. It keeps
+the first resolution condition after the action in a trigger. Following a
+failed narrow search it can also try straight-line effects or a sequence
+of compatible triggers or activations before widening the search. Every
+shortcut has to reproduce the requested reading on a whole-card reparse.
+There is no stored wording or lookup by card name.
+
+Some choices require the surrounding text. For example, Polukranos,
+World Eater can refer to the same X across abilities, and City of the
+Daleks needs the whole-card ranking to retain its “where X is” wording.
+Mixed abilities, targets, modes and notes keep the ordinary ranking in
+these cases. Explicit enumeration still returns the alternative wordings.
+
+For independent abilities, sibling modes and nested scopes, compute the
+variants of each child once. A vector of indices selects complete rows in
+the same order as prefix expansion. Copying the selections for a row of
+N children now takes N entries instead of 1 + 2 + … + N. Stop after 64
+rows, or eight for a secondary view, without computing the product size.
+The regression test asks for 64 rows from 100 binary choices. Related
+target references still use the scope-aware binder.
+
+Splice matches borrow slices until a consumer needs an array. Key trimming
+and grouped-number lookup use sets. A renderer remembers complete branch
+summaries for up to 2,048 immutable nodes, preserving the logical depth,
+visit and root limits. Traced and work-limited runs walk the original trees.
+After a failed attempt, later searches can reuse compatible subtrees and
+verification can reuse unchanged token windows and bindings in the same
+request. A different source context or print request starts fresh.
+
+The grammar fingerprint stayed `a7d27e9507837002`. Native outcomes and
+parser work matched for the same 34,896 faces. Display templates and all
+757 refusal probes matched. All 34,933 readings reproduced Oracle with
+a key or trail. With an empty key, 22,830 matched exactly and 12,103 had
+a verified alternative spelling. Sunset Revelry gained the only new exact
+match. No other default spelling changed. All 43,807 family cases and
+four compiled-grammar checks passed.
+
+### Printing measurements
+
+The comparison used the same compiler and settings as the Beza measurement
+above, with separate immutable binaries and interleaved, single-threaded
+passes. The [samples](grammar-optimization-20261212.md#validation-and-measurement)
+used five measured passes for the 128 faces and the four retry cases.
+Seven passes covered five other conditional cards, Belladonna Took,
+Dominaria's Judgment, Timely Reinforcements, Sunset Revelry and Mayael's
+Aria. Their input SHA-256 was
+`463bcc1547c3aaed718f6fcdc3ab751acd0ed964bb03f20bcd549c3acea12d72`.
+Beza used 21 passes after the family suite finished. Times are medians
+of the per-pass mean after warm-up, including whole-card verification.
+Allocations and cumulative allocated bytes came from separate instrumented
+builds. All columns are per face.
+
+| Sample | Before (ms) | After (ms) | Allocations before | Allocations after | Bytes before | Bytes after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 faces | 50.82 | 44.22 | 216,561 | 175,076 | 13,984,259 | 12,058,587 |
+| Five conditional faces | 61.23 | 36.58 | 347,812 | 239,510 | 19,834,799 | 13,751,821 |
+| Four retry cases | 1,585.72 | 850.10 | 6,630,840 | 3,182,353 | 425,068,279 | 249,425,311 |
+| Beza | 10.42 | 10.57 | 61,858 | 61,863 | 3,881,363 | 3,968,463 |
+
+For the 128 faces, grammar load took 5.77 and 3.71 seconds and input
+took 16.39 and 10.02 ms outside the loop. Separate per-face measurements
+were 3.08 and 3.20 ms for parsing, 39.08 and 39.82 ms for enumeration at
+width eight and 3.51 and 3.42 ms for another reparse. Enumeration retained
+the ordered spellings, derivation counts and truncation flags. Branch
+visits dropped from 2,580,956 to 1,627,388. All 917,971 joins remained.
+
+Host load matters. During the family checks the median for Beza was
+19.58 ms before and 18.02 ms after across 15 passes. After those checks,
+all 21 warm prints took under 12 ms. With a fresh thread each time, 30
+of 31 took under 20 ms, with a median of 14.30 ms and a maximum of 20.47 ms.
+
+In separate five-pass measurements, Vincent Valentine fell from 999 to
+105 ms and Hidden Stag from 319 to 49 ms. Polukranos still took 1,436 ms
+and River's Grasp 1,774 ms. The printer still explores bounded combinations
+when clauses share references or the requested reading needs a lower-ranked
+wording. The savings from composing independent clauses do not extend to
+all of those joins.
+
 ## Earlier incidence census
 
 The first exact-duplicate cleanup shares 797 closed leaf declarations in 455

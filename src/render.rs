@@ -141,6 +141,7 @@ pub struct Renderer<'a, const BOUNDED: bool = false> {
     literal_inverses: bool,
     /// Reusable scratch buffer for materializing `Rope<RToken>` without heap allocations.
     tok_buf: Vec<RToken>,
+    branches: branches::Cache,
     /// Dynamic word strings from `Class::Word`/`Capitalized` not present in `grammar.word_table`.
     dyn_words: Vec<String>,
     dyn_ids: HashMap<String, u32>,
@@ -197,6 +198,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             card_name: None,
             literal_inverses: true,
             tok_buf: Vec::with_capacity(64),
+            branches: branches::Cache::default(),
             dyn_words: Vec::new(),
             dyn_ids: HashMap::default(),
         }
@@ -802,7 +804,12 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         let mut passing = true;
         for (alternative, derivation) in self.scored(found, opens) {
             let distinct = if reserved > 0 {
-                let (branch, nodes) = branches::of(self.grammar, rule, alternative, &derivation);
+                // Bounded searches charge the original logical work. A trace
+                // must observe each rule even if a subtree was seen earlier.
+                let cache =
+                    (!BOUNDED && !crate::print_trace::active()).then_some(&mut self.branches);
+                let (branch, nodes) =
+                    branches::of(self.grammar, rule, alternative, &derivation, cache);
                 self.work.branch_nodes += nodes;
                 seen.insert(branch)
             } else {

@@ -6,6 +6,27 @@ use crate::grammar::{Grammar, RuleId};
 use crate::model::ir_schema::Ty;
 use crate::pattern::Pattern;
 use smallvec::SmallVec;
+use std::rc::{Rc, Weak};
+
+/// Beam cuts visit the same immutable nodes through aliases and parents.
+/// Only complete walks are cached. The weak handle keeps the allocation's
+/// address unique without retaining the subtree after the beam drops it.
+#[derive(Default)]
+pub(super) struct Cache(rustc_hash::FxHashMap<*const Node, Summary>);
+
+struct Summary {
+    _identity: Weak<Node>,
+    roots: Roots,
+    visits: u64,
+    pending: usize,
+}
+
+#[derive(Default)]
+struct Walk {
+    visits: u64,
+    saved: u64,
+    pending: usize,
+}
 
 type Roots = SmallVec<[RuleId; 4]>;
 
@@ -20,6 +41,7 @@ pub(super) fn of(
     rule: RuleId,
     alternative: usize,
     derivation: &Derivation,
+    cache: Option<&mut Cache>,
 ) -> (Branch, u64) {
     let supported = |ty: &Ty| matches!(ty, Ty::Named(name) if matches!(name.as_str(), "Ability" | "Condition" | "Instruction" | "Program"));
     // Pass-through rules do not own a type or a node. Their derivation carries
@@ -44,14 +66,26 @@ pub(super) fn of(
         _ => false,
     };
     let mut roots = Roots::new();
-    let mut visited = 0;
-    if complete && let Some(node) = derivation.node.as_deref() {
+    let mut walk = Walk::default();
+    if complete && let Some(node) = derivation.node.as_ref() {
         let mut original = Roots::new();
-        if legacy && !semantic_roots(grammar, node, &mut original, &mut visited, false) {
+        if legacy && !semantic_roots(grammar, node, &mut original, &mut walk, false, None) {
             original.clear();
         }
-        if !semantic_roots(grammar, node, &mut roots, &mut visited, true) {
+        let start = walk.visits;
+        walk.pending = 1;
+        if !semantic_roots(grammar, node, &mut roots, &mut walk, true, cache.as_deref()) {
             roots = original;
+        } else if let Some(cache) = cache
+            && cache.0.len() < 2048
+            && walk.visits - start >= 4
+        {
+            cache.0.entry(Rc::as_ptr(node)).or_insert_with(|| Summary {
+                _identity: Rc::downgrade(node),
+                roots: roots.clone(),
+                visits: walk.visits - start,
+                pending: walk.pending,
+            });
         }
     }
     let branch = if roots.is_empty() {
@@ -59,7 +93,7 @@ pub(super) fn of(
     } else {
         Branch::Semantic(roots)
     };
-    (branch, visited)
+    (branch, walk.visits - walk.saved)
 }
 
 // This key affects only representative selection inside the existing beam.
@@ -68,15 +102,34 @@ fn semantic_roots(
     grammar: &Grammar,
     node: &Node,
     roots: &mut Roots,
-    visited: &mut u64,
+    walk: &mut Walk,
     conditions: bool,
+    cache: Option<&Cache>,
 ) -> bool {
     let mut stack: SmallVec<[(&Node, bool); 32]> = smallvec::smallvec![(node, false)];
     while let Some((node, inside_ability)) = stack.pop() {
-        if *visited >= 8192 {
+        if walk.visits >= 8192 {
             return false;
         }
-        *visited += 1;
+        // A nested ability's own producer is hidden by its parent.
+        // Descend normally there, retaining just its conditions.
+        if !inside_ability
+            && let Some(summary) = cache.and_then(|c| c.0.get(&std::ptr::from_ref(node)))
+        {
+            let peak = stack.len() + summary.pending;
+            if peak > 1024
+                || walk.visits + summary.visits > 8192
+                || roots.len() + summary.roots.len() > 128
+            {
+                return false;
+            }
+            walk.pending = walk.pending.max(peak);
+            walk.visits += summary.visits;
+            walk.saved += summary.visits;
+            roots.extend_from_slice(&summary.roots);
+            continue;
+        }
+        walk.visits += 1;
         let Node::Rule { rule, kids, .. } = node else {
             continue;
         };
@@ -102,6 +155,7 @@ fn semantic_roots(
         if stack.len().saturating_add(kids.len()) > 1024 {
             return false;
         }
+        walk.pending = walk.pending.max(stack.len() + kids.len());
         for kid in kids.iter().rev() {
             stack.push((&kid.node, inside_ability || ability));
         }
@@ -189,7 +243,7 @@ mod tests {
     fn conditions_do_not_replace_the_owning_ability_key() {
         let g = grammar();
         let d = wrapped(0, 5, 99, 0);
-        let (branch, _) = of(&g, 0, 0, &d);
+        let (branch, _) = of(&g, 0, 0, &d, None);
         let Branch::Semantic(roots) = branch else {
             panic!("semantic roots")
         };
@@ -218,7 +272,7 @@ mod tests {
             node: Some(node),
             ..Derivation::default()
         };
-        let (branch, visited) = of(&g, 0, 0, &d);
+        let (branch, visited) = of(&g, 0, 0, &d, None);
         let Branch::Semantic(roots) = branch else {
             panic!("old ability signature")
         };

@@ -1,111 +1,95 @@
-//! A bounded print path for an ordinary trigger with separate guarded sentences.
+//! Compose independent sentences from their current operands. The caller
+//! always reparses the complete text before accepting it.
 use super::{Engine, FaceMemo, Names, Renderer, Sym, canonical_abilities, tokens};
 use crate::model::value::Value;
 use crate::style::PrintRanking;
 
-/// The clauses in this form can each be rendered from one instruction. The
-/// trigger's first clause needs the postposed-condition production because a
-/// leading condition after the event would be read as intervening.
-fn guarded_body(abilities: &Value) -> Option<(&Value, &[Value])> {
-    let [ability] = abilities.as_array()?.as_slice() else {
-        return None;
-    };
-    let args = ability.get("args")?;
-    let event = args.get("event")?.get("ZoneChange")?;
-    if ability["kind"] != "Triggered"
-        || !args["intervening_if"].is_null()
-        || !args["announcement"]["modes"].is_null()
-        || !args["announcement"]["targets"].as_array()?.is_empty()
-        || !args["limits"]["per_turn"].is_null()
-        || !args["limits"]["total"].is_null()
-        || !event["from"].is_null()
-        || event["to"] != "Battlefield"
-        || event["objects"]["kind"] != "SameObject"
-        || event["objects"]["args"]["kind"] != "Source"
-    {
-        return None;
-    }
-    let instructions = args["body"]["instructions"].as_array()?;
-    if !(3..=8).contains(&instructions.len()) || !instructions.iter().all(simple_guard) {
-        return None;
-    }
-    Some((&args["event"], instructions))
+struct Sentences<'a> {
+    ability: &'a Value,
+    instructions: &'a [Value],
 }
 
-fn simple_guard(instruction: &Value) -> bool {
+fn guarded(instruction: &Value) -> bool {
     let branch = &instruction["args"];
-    let condition = &branch["condition"];
-    let Some([action]) = branch["then"]["instructions"].as_array().map(Vec::as_slice) else {
-        return false;
-    };
     instruction["kind"] == "If"
         && branch["otherwise"]["instructions"]
             .as_array()
             .is_some_and(Vec::is_empty)
-        && condition["kind"] == "ExistsPlayer"
-        && condition["args"]["players"]["kind"] == "OpponentsOf"
-        && condition["args"]["players"]["args"]["kind"] == "AbilityController"
-        && condition["args"]["condition"]["kind"] == "Compare"
-        && action["kind"] == "Effect"
+        && matches!(branch["then"]["instructions"].as_array().map(Vec::as_slice),
+            Some([action]) if action["kind"] == "Effect")
+}
+
+fn sentences(abilities: &Value, retry: bool) -> Option<Sentences<'_>> {
+    let [ability] = abilities.as_array()?.as_slice() else {
+        return None;
+    };
+    let args = ability.get("args")?;
+    if !matches!(
+        ability["kind"].as_str()?,
+        "Triggered" | "Spell" | "Activated"
+    ) || !args["intervening_if"].is_null()
+        || !args["announcement"]["modes"].is_null()
+        || !args["announcement"]["targets"].as_array()?.is_empty()
+        || !args["limits"]["per_turn"].is_null()
+        || !args["limits"]["total"].is_null()
+    {
+        return None;
+    }
+    let instructions = args["body"]["instructions"].as_array()?;
+    // Straight-line effects often share one idiomatic production. Give
+    // that production the ordinary narrow search before splitting them.
+    if !(2..=8).contains(&instructions.len())
+        || !instructions
+            .iter()
+            .all(|i| guarded(i) || retry && i["kind"] == "Effect")
+        || retry && instructions.iter().all(guarded)
+    {
+        return None;
+    }
+    Some(Sentences {
+        ability,
+        instructions,
+    })
 }
 
 impl Engine {
-    pub(super) fn print_guarded_trigger(
+    pub(super) fn print_guarded_sentences(
         &self,
         abilities: &Value,
         card: (&str, &[String]),
         ranking: PrintRanking,
         memo: Option<&mut FaceMemo>,
     ) -> Option<String> {
-        guarded_body(abilities)?;
+        sentences(abilities, false)?;
         let wanted = canonical_abilities(abilities).ok()?;
-        let text = self.guarded_text(card, &wanted, ranking)?;
+        let text = self.sentence_text(card, &wanted, ranking, false)?;
         self.reads_as_memo(memo, card, &text, &wanted)
             .then_some(text)
     }
 
-    /// Render from canonical operands only. The caller must verify the whole
-    /// spelling in its own context, including any source characteristics.
-    pub(in crate::engine) fn guarded_text(
+    pub(in crate::engine) fn sentence_text(
         &self,
         (name, types): (&str, &[String]),
         abilities: &Value,
         ranking: PrintRanking,
+        retry: bool,
     ) -> Option<String> {
-        let (event, instructions) = guarded_body(abilities)?;
+        let Sentences {
+            ability,
+            instructions,
+        } = sentences(abilities, retry)?;
         let rule = |name: &str| {
             let id = *self.grammar.names.get(name)?;
             crate::print_trace::rule(id);
             Some(id)
         };
-        // The guard has already established a self-entry event. Render
-        // that phrase directly, using the loaded trigger's lead word.
-        let [Sym::Word(when), Sym::Rule(_)] = self.grammar.rules[rule("event_when")? as usize]
-            .alternatives
-            .first()?
-            .syms
-            .as_slice()
-        else {
-            return None;
+        let symbols = |name| {
+            self.grammar.rules[rule(name)? as usize]
+                .alternatives
+                .first()
+                .map(|a| a.syms.as_slice())
         };
-        let postposed = rule("clause_if_after")?;
-        // Use the join terminals declared for a plain trigger and its program.
-        let [Sym::Rule(_), Sym::Mark(join), Sym::Rule(_)] = self.grammar.rules
-            [rule("triggered_ability")? as usize]
-            .alternatives
-            .first()?
-            .syms
-            .as_slice()
-        else {
-            return None;
-        };
-        let [Sym::Rule(_), Sym::Mark(end)] = self.grammar.rules
-            [rule("program_sentence_plain")? as usize]
-            .alternatives
-            .first()?
-            .syms
-            .as_slice()
-        else {
+        let [Sym::Rule(_), Sym::Mark(end)] = symbols("program_sentence_plain")? else {
             return None;
         };
         let names = Names::for_card(name, types);
@@ -113,17 +97,71 @@ impl Engine {
             .with_ranking(ranking)
             .with_name(name)
             .with_self_name(names.printed(types));
-        let header = renderer.render(rule("event_self_enters")?, event);
-        let mut printed = vec![tokens::Token::Word(when.clone())];
-        printed.extend(renderer.tokens_of(header.first()?));
-        printed.push(tokens::Token::Mark(*join));
+        let mut printed = Vec::new();
+        let args = &ability["args"];
+        let trigger = ability["kind"] == "Triggered";
+        let event = &args["event"]["ZoneChange"];
+        let self_entry = trigger
+            && event["from"].is_null()
+            && event["to"] == "Battlefield"
+            && event["objects"]["kind"] == "SameObject"
+            && event["objects"]["args"]["kind"] == "Source";
+        if trigger || ability["kind"] == "Activated" {
+            let (wrapper, operand) = if trigger {
+                ("triggered_ability", &args["event"])
+            } else {
+                ("activated_ability", &args["cost"])
+            };
+            let [Sym::Rule(header), Sym::Mark(join), Sym::Rule(_)] = symbols(wrapper)? else {
+                return None;
+            };
+            let header = if self_entry {
+                let [Sym::Word(when), Sym::Rule(_)] = symbols("event_when")? else {
+                    return None;
+                };
+                printed.push(tokens::Token::Word(when.clone()));
+                rule("event_self_enters")?
+            } else {
+                *header
+            };
+            let words = renderer.render(header, operand);
+            printed.extend(renderer.tokens_of(words.first()?));
+            printed.push(tokens::Token::Mark(*join));
+        }
+        // Keep repeated instances of a single effect together. Longer
+        // lists of different conditional effects can form spell paragraphs.
+        let paragraphs = !retry
+            && ability["kind"] == "Spell"
+            && instructions.len() > 2
+            && instructions.windows(2).any(|pair| {
+                pair[0]["args"]["then"]["instructions"][0]["args"]["operation"]["kind"]
+                    != pair[1]["args"]["then"]["instructions"][0]["args"]["operation"]["kind"]
+            });
+        if paragraphs {
+            let [
+                Sym::Rule(_),
+                Sym::Class(crate::grammar::Class::Newline),
+                Sym::Rule(_),
+            ] = symbols("abilities_more")?
+            else {
+                return None;
+            };
+        }
         for (index, instruction) in instructions.iter().enumerate() {
-            // Keep parallel sentences parallel. Only subsequent sentences
-            // can safely fall back to a leading condition.
             let value = Value::Array(vec![instruction.clone()]);
-            let mut clause = renderer.render(postposed, &value);
-            if clause.is_empty() && index > 0 {
+            let mut clause = if instruction["kind"] == "Effect" {
+                renderer.render(rule("clause")?, &value)
+            } else if self_entry || trigger && index == 0 {
+                // A leading condition after the event would be intervening.
+                renderer.render(rule("clause_if_after")?, &value)
+            } else {
+                renderer.render(rule("clause_if")?, &value)
+            };
+            if clause.is_empty() && self_entry && index > 0 && guarded(instruction) {
                 clause = renderer.render(rule("clause_if")?, &value);
+            }
+            if index > 0 && paragraphs {
+                printed.push(tokens::Token::Newline);
             }
             printed.extend(renderer.tokens_of(clause.first()?));
             printed.push(tokens::Token::Mark(*end));

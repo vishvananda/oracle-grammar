@@ -7,7 +7,7 @@ use crate::model::ir::{Ability, Characteristics, ManaSymbol, Mechanic};
 use crate::model::ir_schema::Schema;
 use crate::model::mtg_types::{CardType, SubType, SuperType};
 use crate::model::value::{Value, node};
-use crate::parse::{Counters, Parser, RuleSet, Search};
+use crate::parse::{Counters, ParseMemo, Parser, RuleSet, Search};
 use crate::tokens::Names;
 use serde::{Deserialize, Serialize};
 
@@ -232,16 +232,25 @@ fn check_source_types(abilities: &mut Value, types: &[CardType]) -> Result<(), S
     failure.map_or(Ok(()), Err)
 }
 
+/// A verifier is local to one print and its fixed source context. The
+/// first candidate has no cache overhead. Only retries share exact token
+/// windows and the binder's validated per-ability and canonical results.
+struct Verification<'a> {
+    wanted: &'a CardReading,
+    memo: Option<&'a mut ParseMemo>,
+}
+
 fn bind_source_abilities(
     value: &mut Value,
     name: &str,
     context: &Characteristics,
     source: Option<&CardInputContext>,
     permanent_source: bool,
+    memo: Option<&mut ParseMemo>,
 ) -> Result<Vec<CardNote>, Refusal> {
     let notes = station::materialize(value, source).map_err(Refusal::Binding)?;
     check_source_types(&mut value["abilities"], &context.card_types).map_err(Refusal::Binding)?;
-    value["abilities"] = bind_card_with_source(&value["abilities"], name, permanent_source)
+    value["abilities"] = bind_card_with_source(&value["abilities"], name, permanent_source, memo)
         .map_err(Refusal::Binding)?;
     crate::bind::validate_source_payments(&value["abilities"], context.mana_cost.as_deref())
         .map_err(Refusal::Binding)?;
@@ -305,7 +314,7 @@ impl Engine {
         context: &Characteristics,
         source: Option<&CardInputContext>,
         off: &RuleSet,
-        verify: Option<&CardReading>,
+        mut verify: Option<Verification<'_>>,
     ) -> Result<ParsedCard, Refusal> {
         // Check before tokenization/serialization, including externally supplied
         // vectors whose lengths do not contribute to the text's token budget.
@@ -344,7 +353,16 @@ impl Engine {
             card_off.insert(*wrapper);
         }
         let mut parser = Parser::new(&self.grammar, &tokens, self.limits).without(&card_off);
-        let mut values = parser.recognize(root, search).map_err(Refusal::Limit)?;
+        let wanted = verify.as_ref().map(|check| check.wanted);
+        let mut memo = verify.as_mut().and_then(|check| check.memo.as_deref_mut());
+        if let Some(shared) = memo.as_deref_mut() {
+            parser = parser.with_memo(std::mem::take(shared));
+        }
+        let recognized = parser.recognize(root, search);
+        if let Some(shared) = memo.as_deref_mut() {
+            *shared = parser.take_memo();
+        }
+        let mut values = recognized.map_err(Refusal::Limit)?;
         let mut counters = parser.counters.clone();
         let mut scoped_refusal = None;
         if values.is_empty()
@@ -381,7 +399,7 @@ impl Engine {
         // Finish syntax recognition before proving membership. A plain
         // surface yields at most one reading and spends no note budget.
         // Notes can multiply bindings or hit limits even after a match.
-        let witness = verify.filter(|_| {
+        let witness = wanted.filter(|_| {
             values.len() <= self.reading_limit
                 && values.iter().all(|value| CardSurface::plain(value))
         });
@@ -392,10 +410,10 @@ impl Engine {
             match self.bind_card_notes(
                 name,
                 &value,
-                context,
-                source,
+                (context, source),
                 &mut counters,
                 (permanent_source, self.limits.steps),
+                memo.as_deref_mut(),
             ) {
                 Ok(bound) => {
                     for reading in bound {
@@ -470,14 +488,14 @@ impl Engine {
         &self,
         name: &str,
         value: &Value,
-        context: &Characteristics,
-        source: Option<&CardInputContext>,
+        (context, source): (&Characteristics, Option<&CardInputContext>),
         counters: &mut Counters,
         (permanent_source, step_limit): (bool, u64),
+        memo: Option<&mut ParseMemo>,
     ) -> Result<Vec<CardReading>, Refusal> {
         let mut value = value.clone();
         let station_notes =
-            bind_source_abilities(&mut value, name, context, source, permanent_source)?;
+            bind_source_abilities(&mut value, name, context, source, permanent_source, memo)?;
         let surface = CardSurface::decode(value, context).map_err(Refusal::Binding)?;
         if let Some(source) = source {
             source

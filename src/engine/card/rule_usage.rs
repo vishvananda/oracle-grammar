@@ -64,10 +64,10 @@ impl Engine {
                     self.bind_card_notes(
                         name,
                         value,
-                        characteristics,
-                        source,
+                        (characteristics, source),
                         counts,
                         (permanent_spell_source(&types), steps),
+                        None,
                     )
                 })?;
             if !has_roots && let Some(meld) = meld.take() {
