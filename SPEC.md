@@ -98,8 +98,10 @@ when reused.
 
 The normal recognizer consumes the whole text and binds all distinct
 readings. Print verification may stop after binding a matching reading when
-the number of remaining syntax candidates cannot exceed the bound-reading
-limit.
+the total number of syntax candidates fits the bound-reading limit. For
+card verification this also requires every candidate to be a plain surface
+with at most one binding and no note work. Otherwise the verifier finishes
+binding and enforces the usual note and reading limits.
 
 ## IR, context and identity
 
@@ -498,10 +500,19 @@ prints. Exact preservation of the original text is a separate gate. A
 meaning-preserving canonical spelling need not be byte-identical to Oracle.
 
 Guided inverse lookup checks list length and element tags before walking
-pass-through parents. Reuse records include the dependencies of excluded
-candidates. Frontier diagnostics use the unfiltered index. A single print
+pass-through parents. Unrestricted inverses with a root hole can share
+their precomputed parent paths across values. Reuse records include both
+those dependencies and the dependencies of excluded candidates.
+Frontier diagnostics use the unfiltered index. A single print
 request may remember failed spellings within explicit byte and count limits.
 A new target or context gets a fresh verifier.
+
+For a single self-entry trigger with independent opponent comparisons,
+the default printer can render each conditional instruction as a sentence.
+The first condition follows its effect so it applies at resolution. Later
+sentences prefer the same order. Source-aware printing tries this only
+with an empty key and no card notes. It reparses the entire text against
+the supplied source and falls back to the regular search on failure.
 
 Closed literal ability declarations also expose a checked canonical inverse
 view, derived from their sole `@sem` meaning. It preserves access to literal

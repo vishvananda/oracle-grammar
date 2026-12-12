@@ -199,7 +199,7 @@ impl Engine {
             context,
             None,
             &super::RuleSet::default(),
-            super::Search::Verify,
+            Some(wanted),
         )
         .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }

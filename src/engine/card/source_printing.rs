@@ -54,6 +54,14 @@ impl Engine {
         let mut verify = crate::render::memo::remember_rejections(|text| {
             self.reads_as_card_with_source(name, text, &wanted, context)
         });
+        if key.is_empty()
+            && wanted.notes.is_empty()
+            && let Some(text) =
+                self.guarded_text((name, &types), &wanted.abilities, PrintRanking::Default)
+            && verify(&text)
+        {
+            return Ok(Some(text));
+        }
         let independent = wanted.notes.is_empty()
             && wanted
                 .abilities
@@ -204,7 +212,7 @@ impl Engine {
             &context.characteristics,
             Some(context),
             &super::RuleSet::default(),
-            super::Search::Verify,
+            Some(wanted),
         )
         .is_ok_and(|parsed| parsed.readings.contains(wanted))
     }

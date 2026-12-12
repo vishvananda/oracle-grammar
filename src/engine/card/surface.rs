@@ -205,6 +205,21 @@ pub(super) struct CountedPowerExample {
 }
 
 impl CardSurface {
+    /// Syntactic proof that binding cannot multiply mana slots or charge
+    /// note work. Normal decoding and source checks still apply.
+    pub(super) fn plain(value: &crate::model::value::Value) -> bool {
+        value.as_object().is_some_and(|fields| {
+            fields.iter().all(|(key, value)| match key.as_str() {
+                "abilities" => true,
+                "notes" => value.as_array().is_some_and(Vec::is_empty),
+                "no_mana_cost" | "station" | "station_explicit" | "retains_artifact_type" => {
+                    value == false
+                }
+                _ => value.is_null(),
+            })
+        })
+    }
+
     pub(super) fn decode(
         value: crate::model::value::Value,
         context: &Characteristics,

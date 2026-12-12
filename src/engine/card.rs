@@ -295,7 +295,7 @@ impl Engine {
         if dungeon::is_dungeon(context) {
             return self.parse_dungeon(name, text, context, off);
         }
-        self.parse_card_surface(name, text, context, source, off, Search::Read)
+        self.parse_card_surface(name, text, context, source, off, None)
     }
 
     fn parse_card_surface(
@@ -305,7 +305,7 @@ impl Engine {
         context: &Characteristics,
         source: Option<&CardInputContext>,
         off: &RuleSet,
-        search: Search,
+        verify: Option<&CardReading>,
     ) -> Result<ParsedCard, Refusal> {
         // Check before tokenization/serialization, including externally supplied
         // vectors whose lengths do not contribute to the text's token budget.
@@ -332,10 +332,12 @@ impl Engine {
             .map_err(Refusal::Lexical)?;
         // Only explicit ablations need the exhaustive path. The Station
         // wrapper below is disabled as part of the normal card grammar.
-        let search = if off.is_empty() {
-            search
-        } else {
+        let search = if !off.is_empty() {
             Search::Exhaustive
+        } else if verify.is_some() {
+            Search::Verify
+        } else {
+            Search::Read
         };
         let mut card_off = off.clone();
         if let Some(wrapper) = self.grammar.names.get("line_station_explicit") {
@@ -376,6 +378,13 @@ impl Engine {
                 super::vocabulary_hint::refusal(&self.grammar, &tokens, parser.furthest)
             }));
         }
+        // Finish syntax recognition before proving membership. A plain
+        // surface yields at most one reading and spends no note budget.
+        // Notes can multiply bindings or hit limits even after a match.
+        let witness = verify.filter(|_| {
+            values.len() <= self.reading_limit
+                && values.iter().all(|value| CardSurface::plain(value))
+        });
         let mut readings = Vec::new();
         let mut failure = None;
         let permanent_source = permanent_spell_source(&types);
@@ -390,6 +399,12 @@ impl Engine {
             ) {
                 Ok(bound) => {
                     for reading in bound {
+                        if witness == Some(&reading) {
+                            return Ok(ParsedCard {
+                                readings: vec![reading],
+                                counters,
+                            });
+                        }
                         if !readings.contains(&reading) {
                             if readings.len() >= self.reading_limit {
                                 return Err(Refusal::Limit("bound card reading limit".into()));

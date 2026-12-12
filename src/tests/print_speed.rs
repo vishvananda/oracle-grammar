@@ -53,6 +53,66 @@ fn guarded_trigger_prints_current_operands_at_resolution() {
 }
 
 #[test]
+fn source_guarded_sentences_preserve_resolution_edits_and_explicit_wording() {
+    use crate::engine::{PrintedPowerToughness, empty_card_characteristics};
+    use crate::model::mtg_types::{CardType, SuperType};
+    let engine = engine();
+    let name = "Beza, the Bounding Spring";
+    let text = "When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.";
+    let mut characteristics = empty_card_characteristics();
+    characteristics.card_types.push(CardType::Creature);
+    characteristics.supertypes.push(SuperType::Legendary);
+    let source = engine
+        .card_input_context(name, text, &characteristics, PrintedPowerToughness::Absent)
+        .unwrap();
+    let parse = |text| {
+        engine
+            .parse_card_with_source(name, text, &source)
+            .unwrap()
+            .readings
+    };
+    let original = parse(text);
+    assert_eq!(original.len(), 1);
+    let print = |reading, key: &[String]| {
+        engine
+            .print_card_keyed_with_source(name, reading, &source, key)
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(print(&original[0], &[]), text);
+    let mut edited = original[0].clone();
+    edited.abilities[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"][0]["args"]
+        ["operation"]["args"]["amount"]["args"] = crate::model::value::node!(7);
+    let printed = print(&edited, &[]);
+    assert_eq!(printed, text.replace("gain 4", "gain 7"));
+    assert_eq!(parse(&printed), std::slice::from_ref(&edited));
+
+    let alternate = text.replace(
+        "You gain 4 life if an opponent has more life than you.",
+        "If an opponent has more life than you, you gain 4 life.",
+    );
+    assert_eq!(parse(&alternate), original);
+    let key = engine
+        .card_key_of_with_source(name, &original[0], &source, &alternate, false)
+        .unwrap()
+        .unwrap();
+    assert!(!key.is_empty());
+    let keyed = print(&original[0], &key);
+    assert!(keyed.contains("If an opponent has more life than you, you gain 4 life."));
+    assert_eq!(parse(&keyed), original);
+    let trail = engine
+        .card_key_of_with_source(name, &original[0], &source, &alternate, true)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        engine
+            .print_card_trail_with_source(name, &original[0], &source, &trail)
+            .unwrap(),
+        Some(alternate)
+    );
+}
+
+#[test]
 fn guarded_token_requirements_preserve_complete_readings() {
     let engine = engine();
     let suffix = "If an opponent has more life than you, you gain 4 life. If an opponent has more cards in hand than you, draw a card.";

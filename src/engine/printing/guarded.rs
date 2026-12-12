@@ -59,23 +59,36 @@ impl Engine {
     ) -> Option<String> {
         guarded_body(abilities)?;
         let wanted = canonical_abilities(abilities).ok()?;
-        let (event, instructions) = guarded_body(&wanted)?;
-        let text = self.emit_guarded_trigger(card, event, instructions, ranking)?;
+        let text = self.guarded_text(card, &wanted, ranking)?;
         self.reads_as_memo(memo, card, &text, &wanted)
             .then_some(text)
     }
 
-    fn emit_guarded_trigger(
+    /// Render from canonical operands only. The caller must verify the whole
+    /// spelling in its own context, including any source characteristics.
+    pub(in crate::engine) fn guarded_text(
         &self,
         (name, types): (&str, &[String]),
-        event: &Value,
-        instructions: &[Value],
+        abilities: &Value,
         ranking: PrintRanking,
     ) -> Option<String> {
-        let rule = |name| self.grammar.names.get(name).copied();
-        let event_when = rule("event_when")?;
-        let first_clause = rule("clause_if_after")?;
-        let later_clause = rule("clause_if")?;
+        let (event, instructions) = guarded_body(abilities)?;
+        let rule = |name: &str| {
+            let id = *self.grammar.names.get(name)?;
+            crate::print_trace::rule(id);
+            Some(id)
+        };
+        // The guard has already established a self-entry event. Render
+        // that phrase directly, using the loaded trigger's lead word.
+        let [Sym::Word(when), Sym::Rule(_)] = self.grammar.rules[rule("event_when")? as usize]
+            .alternatives
+            .first()?
+            .syms
+            .as_slice()
+        else {
+            return None;
+        };
+        let postposed = rule("clause_if_after")?;
         // Use the join terminals declared for a plain trigger and its program.
         let [Sym::Rule(_), Sym::Mark(join), Sym::Rule(_)] = self.grammar.rules
             [rule("triggered_ability")? as usize]
@@ -100,16 +113,18 @@ impl Engine {
             .with_ranking(ranking)
             .with_name(name)
             .with_self_name(names.printed(types));
-        let header = renderer.render(event_when, event);
-        let mut printed = renderer.tokens_of(header.first()?);
+        let header = renderer.render(rule("event_self_enters")?, event);
+        let mut printed = vec![tokens::Token::Word(when.clone())];
+        printed.extend(renderer.tokens_of(header.first()?));
         printed.push(tokens::Token::Mark(*join));
         for (index, instruction) in instructions.iter().enumerate() {
-            let goal = if index == 0 {
-                first_clause
-            } else {
-                later_clause
-            };
-            let clause = renderer.render(goal, &Value::Array(vec![instruction.clone()]));
+            // Keep parallel sentences parallel. Only subsequent sentences
+            // can safely fall back to a leading condition.
+            let value = Value::Array(vec![instruction.clone()]);
+            let mut clause = renderer.render(postposed, &value);
+            if clause.is_empty() && index > 0 {
+                clause = renderer.render(rule("clause_if")?, &value);
+            }
             printed.extend(renderer.tokens_of(clause.first()?));
             printed.push(tokens::Token::Mark(*end));
         }
