@@ -683,6 +683,9 @@ impl<'a> Scope<'a> {
                 for choice in choices {
                     self.selection_constraints(&choice.constraints)?;
                     self.filter(&choice.filter)?;
+                    if matches!(choice.count, Count::All) {
+                        continue;
+                    }
                     self.count(&choice.count)?;
                     let whole_group =
                         matches!(choice.count, Count::Exactly(_)) && !choice.constraints.is_empty();

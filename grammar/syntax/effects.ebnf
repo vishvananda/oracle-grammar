@@ -1407,11 +1407,6 @@ operation_cast_origin_choice ::= operation "." "if" condition_was_cast_from_exil
 /* @sem %effect_and_continue($operation, $linked_extra_counter_entry) */
 operation_linked_counter_entry ::= operation "," "then" linked_extra_counter_entry
 
-/* The past control test refers to the attempted target, even if destruction
-   did not produce a transition. The following clause keeps its own operands. */
-/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:CardType(Artifact)}), index:0}), regeneration:true}}, If{condition:ObjectMatches{object:$it_ref, filter:ControlledBy(One(AbilityController))}, then:Program{instructions:$clause}, otherwise:Program{}}] */
-clause_destroy_controlled_artifact ::= "destroy" "target" "artifact" "." NEWLINE? "if" "you" "controlled" it_ref "," clause
-
 /* A condition may replace damage to a creature with destroying that same
    announced target. The source, damage amount and condition stay independent. */
 /* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:CardType(Creature)}), index:0}), regeneration:true}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Objects(One(Target{slot:@last_slot, index:0})), amount:$number, preventable:true, additional:[]}}]}}] */
@@ -2804,10 +2799,6 @@ instead_sacrifice_qualified_population ::= players_singular "sacrifices" counter
 /* @prefer always */
 /* @sem %spell($instead_sacrifice_qualified_population) */
 spell_instead_qualified_sacrifice ::= instead_sacrifice_qualified_population "."
-
-/* The conditional consumes the before receipt of this optional single-target destruction. */
-/* @sem Instruction::[Effect{result:@mark, operation:$destroy_optional_single_target}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:ControlledBy(One(AbilityController))}, then:Program{instructions:$clause}, otherwise:Program{}}] */
-instructions_destroy_optional_prior_control ::= destroy_optional_single_target "." NEWLINE? "if" "you" "controlled" "that" "permanent" "," clause
 
 /* Ordinary object sources for a distributed damage producer in a scoped pair. */
 /* @sem Operation::DealDamage{source:$object_ref, recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:$filter_plural, distribute:$number}))), amount:Expr::DistributedShare(@share), preventable:true, additional:[]} */

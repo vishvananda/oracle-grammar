@@ -592,7 +592,8 @@ name_search_count ::= named_search_count | name_search_all
 /* @sem Instruction::[Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:ControllerOf($that_noun), choices:[_{filter:SharesNameWith($that_noun), count:$name_search_count}], also:[Graveyard, Hand]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(ControllerOf($that_noun))}}] */
 /* @prefer always */
 clause_search_same_name_exile ::= "search" "its" "controller's" "graveyard" "," "hand" "," "and" "library" "for" name_search_count "cards" "with" "the" "same" "name" "as" that_noun "and" "exile" "them" "." "then" "that" "player" "shuffles"
-/* @sem Count::AnyNumber */
+/* Every match in a public zone must be found, unlike "any number of". */
+/* @sem Count::All */
 name_search_all ::= "all"
 
 /* A resolving cast of a target card for free. A card named by a pronoun
@@ -2350,18 +2351,18 @@ graveyard_cards_to_library_top ::= "put" card_count "from" "your" "graveyard" "o
 /* @sem () */
 prior_controller_reveals_until ::= "its" "controller" "reveals" "cards" "from" "the" "top" "of" "their" "library" "until" "they" "reveal"
 
-/* @sem Instruction::[Effect{result:@mark, operation:$destroy}, Effect{result:@next, operation:RevealUntil{library:ControllerOf(Result{result:@marked, phase:Before, index:0}), filter:$destroyed_shared_card_filter, count:Constant(1)}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@prior), filter:$destroyed_shared_card_filter}, destination:$destroyed_reveal_destination, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:ControllerOf(Result{result:@marked, phase:Before, index:0}), library_owner:ControllerOf(Result{result:@marked, phase:Before, index:0}), objects:InZone{objects:Difference{objects:Observed(@back(3)), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:$library_order}}] */
-instructions_destroy_reveal_shared ::= destroy "." prior_controller_reveals_until "a" destroyed_shared_card_filter "." "they" "put" "that" "card" destroyed_reveal_destination "and" "the" "rest" "on" "the" "bottom" "of" "their" "library" library_order
+/* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:One($target_object), regeneration:true}}, Effect{result:@next, operation:RevealUntil{library:ControllerOf(Target{slot:@last_slot, index:0}), filter:$destroyed_shared_card_filter, count:Constant(1)}}, Effect{result:@next, operation:Move{objects:Matching{objects:Observed(@prior), filter:$destroyed_shared_card_filter}, destination:$destroyed_reveal_destination, qualifiers:[]}}, Effect{result:@next, operation:ReorderLibrary{chooser:ControllerOf(Target{slot:@last_slot, index:0}), library_owner:ControllerOf(Target{slot:@last_slot, index:0}), objects:InZone{objects:Difference{objects:Observed(@back(3)), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, end:Bottom, order:$library_order}}] */
+instructions_destroy_reveal_shared ::= "destroy" target_object "." prior_controller_reveals_until "a" destroyed_shared_card_filter "." "they" "put" "that" "card" destroyed_reveal_destination "and" "the" "rest" "on" "the" "bottom" "of" "their" "library" library_order
 
-/* @sem ObjectFilter::AllOf([AnyOf([CardType(Artifact), CardType(Battle), CardType(Creature), CardType(Enchantment), CardType(Land), CardType(Planeswalker)]), SharesWithAny{property:CardTypes, with:Transition{result:@marked, phase:Before}}]) */
+/* @sem ObjectFilter::AllOf([AnyOf([CardType(Artifact), CardType(Battle), CardType(Creature), CardType(Enchantment), CardType(Land), CardType(Planeswalker)]), Shares{property:CardTypes, with:Target{slot:@last_slot, index:0}}]) */
 destroyed_shared_card_filter ::= "permanent" "card" "that" "shares" "a" "card" "type" "with" "that" "permanent"
 
 destroyed_reveal_destination ::= destroyed_reveal_battlefield | destroyed_reveal_battlefield_tapped
 
-/* @sem MovementDestination::Battlefield{controller:Player(ControllerOf(Result{result:@marked, phase:Before, index:0})), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}} */
+/* @sem MovementDestination::Battlefield{controller:Player(ControllerOf(Target{slot:@last_slot, index:0})), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}} */
 destroyed_reveal_battlefield ::= "onto" "the" "battlefield"
 
-/* @sem MovementDestination::Battlefield{controller:Player(ControllerOf(Result{result:@marked, phase:Before, index:0})), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}} */
+/* @sem MovementDestination::Battlefield{controller:Player(ControllerOf(Target{slot:@last_slot, index:0})), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}} */
 destroyed_reveal_battlefield_tapped ::= "onto" "the" "battlefield" "tapped"
 
 /* The two consumers refer to the same singular exile arrival, across the shuffle.
@@ -4631,7 +4632,7 @@ draw_kind_complement ::= "nonland"
 exile_target_graveyard_except_basic ::= "exile" "all" "cards" "from" "target" "player's" "graveyard" "other" "than" "basic" noun "cards"
 
 /* Search uses precisely that exile producer's arrival and the targeted owner. */
-/* @sem Instruction::[Effect{result:@next, operation:$exile_target_graveyard_except_basic}, Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:Target{slot:@last_slot, index:0}, choices:[_{filter:SharesNameWithAny(Transition{result:@prior, phase:After}), count:AnyNumber}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
+/* @sem Instruction::[Effect{result:@next, operation:$exile_target_graveyard_except_basic}, Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:Target{slot:@last_slot, index:0}, choices:[_{filter:SharesNameWithAny(Transition{result:@prior, phase:After}), count:All}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
 instructions_graveyard_name_exile ::= exile_target_graveyard_except_basic "." "for" "each" "card" "exiled" "this" "way" "," "search" "that" "player's" "library" "for" "all" "cards" "with" "the" "same" "name" "as" "that" "card" "and" "exile" "them"
 
 /* @sem Instruction::[...$instructions_graveyard_name_exile, Effect{result:@next, operation:Shuffle{players:One($that_player_word)}}] */

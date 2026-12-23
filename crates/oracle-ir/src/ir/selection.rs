@@ -367,6 +367,10 @@ pub enum Count {
         minimum: Expr,
         maximum: Expr,
     },
+    /// "Search ... for all cards ...": every match in a public zone, and in a
+    /// hidden zone as many as the searcher chooses to find (CR 701.23b).
+    /// `AnyNumber` lets the searcher leave matches in a public zone too.
+    All,
 }
 
 impl Announcement {

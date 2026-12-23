@@ -231,6 +231,10 @@ impl Walker<'_> {
                                 _ => {}
                             }
                         }
+                        // Every count was one player's before `AllPlayers` was added.
+                        if self.version <= 242 && owner == "EventSpec::NthEachTurn" {
+                            args["count"] = node!("PerPlayer");
+                        }
                         if self.version < 236 && owner == "Operation::Retarget" {
                             args["suppress_triggers"] = Value::Null;
                         }

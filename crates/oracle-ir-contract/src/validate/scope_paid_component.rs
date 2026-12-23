@@ -416,7 +416,11 @@ impl<'a> Scope<'a> {
     pub(super) fn event_dispatch_1(&self, event: &EventSpec) -> Result {
         match event {
             EventSpec::Player { .. }
-            | EventSpec::NthEachTurn { event: _, test: _ }
+            | EventSpec::NthEachTurn {
+                event: _,
+                count: _,
+                test: _,
+            }
             | EventSpec::Pair { .. }
             | EventSpec::BecomesTarget { .. }
             | EventSpec::Attack {

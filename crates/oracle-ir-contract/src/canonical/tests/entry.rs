@@ -130,7 +130,7 @@ fn entry_wrappers_preserve_grouping_and_filter_conditions() {
             "Filtered" => node!({"Filtered":{"event":event,"condition":{"kind":"PlayerIsActive",
                 "args":{"kind":"AbilityController"}}}}),
             "NthEachTurn" => {
-                node!({"NthEachTurn":{"event":event,"test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":2}}}}})
+                node!({"NthEachTurn":{"event":event,"count":"PerPlayer","test":{"kind":"Compare","args":{"comparison":"Equal","value":{"kind":"Constant","args":2}}}}})
             }
             _ => node!({"FirstEachTurn":event}),
         };

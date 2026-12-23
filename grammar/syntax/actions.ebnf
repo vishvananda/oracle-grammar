@@ -6287,13 +6287,6 @@ instructions_common_controller_sacrifice ::= "choose" same_controller_target_gro
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(EventSubject)), $plural, ControlledBy(One(AbilityController))])}), changes:[GrantAbility($granted_activated_unpunctuated)], duration:$duration, evaluation:Snapshot}}] */
 instructions_other_controlled_grant_quoted ::= "other" plural "you" "control" "gain" granted_activated_unpunctuated duration
 
-/* The callback retains the announced target and can compose with an instruction. */
-/* @sem Instruction::[Effect{result:@next, operation:$return_other_target_owners_hand}, If{condition:ObjectMatches{object:$it_ref, filter:ControlledBy(One(AbilityController))}, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-instructions_return_other_controlled_callback ::= return_other_target_owners_hand "." "if" "you" "controlled" it_ref "," conjoined
-
-/* @sem Operation::Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:AllOf([Not(SameObject($condition_property_it)), $noun])}), index:0}), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]} */
-return_other_target_owners_hand ::= "return" "up" "to" "one" "other" "target" noun "to" condition_property_it "owner's" "hand"
-
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[SetController(AbilityController)], duration:WhileMatches{object:$it_ref, filter:Counters(_{kind:Named(ShieldCounter), comparison:Greater, value:Constant(0)})}, evaluation:Snapshot} */
 control_target_while_shielded ::= "you" "gain" "control" "of" it_ref "for" "as" "long" "as" "it" "has" "a" "shield" "counter" "on" "it"
 
@@ -13639,12 +13632,6 @@ exile_other_delayed_owner_counter ::= "exile" other_target_up_to "." "at" delaye
 /* @sem Ability::Triggered{event:Object{event:Attacks, objects:$event_self}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:$exile_other_delayed_owner_counter}} */
 source_attacks_exile_return_counter ::= "whenever" event_self "attacks" "," exile_other_delayed_owner_counter "."
 
-/* The two branches refer to the target before exile and to the actual exile
-   arrival respectively. Keeping the producer and follow-up together proves
-   the receipt used by the return. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(SameObject(Source)), $adjective_nontype])}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, If{condition:Compare{left:CountPlayers(Intersection([One(AbilityController), One(ControllerOf($it_ref))])), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:_{instructions:[Effect{result:@next, operation:Move{objects:@exile_followup(InZone{objects:One(Result{result:@prior, phase:After, index:0}), zone:Exile}), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:CreateTokens{players:One(ControllerOf($it_ref)), tokens:[_{amount:Constant(1), words:CreatingEffect, recipe:$singular_counted_token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}}]} */
-program_exile_other_controlled_or_controller_token ::= "exile" "another" "target" adjective_nontype "permanent" "." "if" "you" "controlled" it_ref "," "return" "it" "to" "the" "battlefield" "tapped" "." "otherwise" "," "its" "controller" "creates" "a" singular_counted_token_recipe "."
-
 /* A controller choice is scoped to the player currently bound by the loop. */
 /* @also controller_choice_bound_vowel: "a"="an" */
 /* @sem Operation::ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, ControlledBy(One(Bound(0)))])}, count:AsManyAsCan(Constant(1))} */
@@ -13927,16 +13914,16 @@ each_second_chooser_puts_token_counters ::= each_player_who_chose_second_creatur
 /* @sem Ability::Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[...$each_player_choose_one_or_two_creatures, ...$each_player_copy_first_chosen_creature, ...$each_second_chooser_puts_token_counters]}} */
 triggered_chosen_creatures_copy_counters ::= event_clause "," each_player_choose_one_or_two_creatures "." each_player_copy_first_chosen_creature "." "then" each_second_chooser_puts_token_counters "."
 
-/* Only the enclosing producer may bind the counted object's Before receipt. */
-/* @sem Expr::CountCounters(_{recipients:Objects(One(Result{result:@marked, phase:Before, index:0})), information:CurrentOrLastKnown}) */
+/* Only the enclosing producer may bind the counted target. */
+/* @sem Expr::CountCounters(_{recipients:Objects(One(Target{slot:@last_slot, index:0})), information:CurrentOrLastKnown}) */
 destroyed_object_counter_total ::= "that" "many"
 
 /* The two alternatives share the current count, recipient and selection. */
 /* @sem Instruction::ChooseOne{decider:AbilityController, options:[_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}), kind:$counter_kind, amount:$destroyed_object_counter_total, selection:_{player:AbilityController, count:AsManyAsCan($counter_amount)}}]}}]}, _{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}), kind:$counter_kind_2, amount:$destroyed_object_counter_total, selection:_{player:AbilityController, count:AsManyAsCan($counter_amount)}}]}}]}]} */
 put_counted_counter_choice ::= "put" destroyed_object_counter_total counter_kind "counters" "or" counter_kind "counters" "on" counter_amount filter_phrase
 
-/* The antecedent, counter condition and quantity all refer to this destroy's receipt. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Artifact)}), index:0}), regeneration:true}}, If{condition:$destroy_counter_condition, then:Program{instructions:[$put_counted_counter_choice]}, otherwise:Program{}}]} */
+/* The antecedent, counter condition and quantity all refer to the target. */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Destroy{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:CardType(Artifact)}), index:0}), regeneration:true}}, If{condition:$destroy_counter_condition, then:Program{instructions:[$put_counted_counter_choice]}, otherwise:Program{}}]} */
 program_destroy_artifact_counter_choice ::= "destroy" "target" "artifact" "." "if" destroy_counter_condition "," put_counted_counter_choice
 
 /* The life-loss event and its repeated-payment consumer share one scope. */
@@ -22447,10 +22434,6 @@ controller_your_hand_cards_h3 ::= "your" "hand"
 /* Return a target permanent and each matching permanent to owners' hands. */
 /* @sem Operation::Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($target_object), $filter_phrase])}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]} */
 return_reference_and_each_filtered_h3 ::= "return" target_object "and" "each" filter_phrase "to" "their" "owners'" "hands"
-
-/* Bounce with prior-controller check on the returned permanent. */
-/* @sem Instruction::[Effect{result:@next, operation:$move_hand}, If{condition:Compare{left:CountPlayers(Intersection([One(AbilityController), One(ControllerOf($that_noun))])), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:$instructions}, otherwise:Program{}}] */
-clause_return_controlled_followup_h3 ::= move_hand "." "if" "you" "controlled" that_noun "," instructions
 
 /* Optional target group supporting singular "up to one" or plural "up to N" for paired untap. */
 untap_optional_target_set_h3 ::= optional_battlefield_target | untap_up_to_many_targets_h3

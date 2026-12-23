@@ -146,7 +146,7 @@ event_dealt_at_least ::= "an" "opponent" "is" "dealt" number "or" "more" "damage
 /* @sem EventSpec::Player{event:RollsDice, players:One(PlayerRef::AbilityController)} */
 event_dice ::= "you" "roll" "one" "or" "more" "dice"
 
-/* @sem EventSpec::Filtered{event:NthEachTurn{event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:Expr::Constant(1)}}, condition:ExistsPlayer{players:OpponentsOf(PlayerRef::AbilityController), binding:0, condition:PlayerIsActive(Bound(0))}} */
+/* @sem EventSpec::Filtered{event:NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:Expr::Constant(1)}}, condition:ExistsPlayer{players:OpponentsOf(PlayerRef::AbilityController), binding:0, condition:PlayerIsActive(Bound(0))}} */
 event_first_spell_opponents_turn ::= "you" "cast" "your" "first" "spell" "during" "each" "opponent's" "turn"
 
 /* @sem EventSpec::@either_event(EventSpec::Player{event:CreatesToken, players:One(PlayerRef::AbilityController), objects:Token}, EventSpec::Player{event:Sacrifices, players:One(PlayerRef::AbilityController), objects:Token}) */
@@ -263,7 +263,7 @@ event_many_other ::= "other" filter_plural
 /* @sem EventSpec::Batch{event:Counters{change:Put, kind:PowerToughness(1, 1), objects:$event_object}, per:Subject} */
 event_counters_put ::= "one" "or" "more" "+" "1" "/" "+" "1" "counters" "are" "put" "on" event_object
 
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:$event_player}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:$event_player}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 event_draw_nth ::= event_player "draws" "their" ordinal "card" "each" "turn"
 
 /* @sem EventSpec::Player{event:EntersUnderControl, players:All, objects:@and($filter_phrase_without_other, ObjectFilter::ControlledBy(OpponentsOf(PlayerRef::AbilityController)))} */
@@ -403,10 +403,10 @@ event_opponent_discard ::= opponent_spell_or_ability "causes" "you" "to" "discar
 event_sacrifice_third ::= event_player "sacrifices" ("a" | "an") filter_phrase
 
 /* @prefer always */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_cast_nth ::= "you" "cast" "your" spell_ordinal "spell" "each" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_player, spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_player, spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 event_cast_nth_third ::= event_player "casts" "their" ordinal "spell" "each" "turn"
 
 ordinal ::= library_ordinal_second | ordinal_third | library_depth_fourth | ordinal_sixth | ordinal_twelfth | ordinal_first
@@ -1003,7 +1003,7 @@ event_group_combat_damage_to_player ::= "one" "or" "more" filter_plural "deal" p
 
 /* Your second draw each turn. */
 /* @prefer always */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:Constant(2)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:Constant(2)}} */
 event_second_draw_each_turn ::= "you" "draw" "your" "second" "card" "each" "turn"
 
 /* A matching creature attacking alone. */
@@ -1079,7 +1079,7 @@ event_enters_or_leaves ::= entry_or_leave_subject "enters" "or" "leaves" "the" "
 event_enters_and_turn ::= object_ref "enters" "and" "at" turn_event
 
 /* Expending a number of mana this turn. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Expends, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$value}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Expends, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$value}} */
 event_expend ::= "you" "expend" value
 
 /* Trigger events taken over from seeded rules, in their original Oracle words. */
@@ -1135,7 +1135,7 @@ event_cards_put_into_your_graveyard ::= "one" "or" "more" card_filter "cards" "a
 event_you_are_dealt_damage ::= "you're" "dealt" prevent_damage
 
 /* @prefer always */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:$plural_kind}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:$plural_kind}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
 event_cast_first_spell_each_turn ::= "you" "cast" "your" "first" plural_kind "spell" "each" "turn"
 
 /* @sem EventSpec::Discard(_{players:One(AbilityController), cards:$filter_phrase, kind:Any, grouping:Card}) */
@@ -1670,10 +1670,10 @@ opponent_destroyed_controlled_event ::= filter_phrase "under" "your" "control" "
 /* @sem EventSpec::Batch{event:Attack{attackers:$filter_plural, by:OpponentsOf(AbilityController), defenders:Players(One(AbilityController))}, per:Defender, count:[GreaterOrEqual, $value]} */
 event_opponent_attack_you_count ::= "an" "opponent" "attacks" "you" "with" value "or" "more" filter_plural
 
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:OpponentsOf(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:OpponentsOf(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 event_opponent_draw_nth_elided ::= "draws" "their" ordinal "card" "each" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:OpponentsOf(AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:OpponentsOf(AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 event_opponent_cast_nth_elided ::= "casts" "their" ordinal "spell" "each" "turn"
 
 /* @sem EventSpec::AnyOf([$event_opponent_attack_you_count, $event_opponent_draw_nth_elided, $event_opponent_cast_nth_elided]) */
@@ -3110,7 +3110,7 @@ entry_or_unlock_filter ::= event_a | referenced_or_another_controlled
 referenced_or_another_controlled ::= object_ref "or" "another" controlled_entry_filter
 
 /* The ordinal applies to casts matching both the spell filter and its origin. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:@and($plural_kind, $cast_turn_origin)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:@and($plural_kind, $cast_turn_origin)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_cast_nth_filtered_from_graveyard ::= "you" "cast" "your" spell_ordinal plural_kind "spell" "from" "your" cast_turn_origin "each" "turn"
 
 /* @sem ObjectFilter::Cast{from:Players{zone:Graveyard, players:One(AbilityController)}} */
@@ -3342,10 +3342,10 @@ state_source_counters_when ::= "when" SELF_NAME "has" number "or" "more" counter
 
 /* Ordinal events in a turn, used by a once-only triggered ability. */
 /* @prefer always */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 collector_draw_event ::= "you" "draw" "your" ordinal "card" "in" "a" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 collector_cast_event ::= "you" "cast" "your" ordinal adjective_nontype "spell" "in" "a" "turn"
 
 collector_ordinal_event ::= collector_draw_event | collector_cast_event
@@ -3377,18 +3377,18 @@ event_entry_and_controller_nth_draw ::= event_enters "and" "whenever" entry_foll
 
 /* Scoped to the entry-and-draw phrase so this spelling does not compete with
    standalone draw triggers during default printing. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 entry_followup_nth_draw ::= "you" "draw" "your" ordinal "card" "each" "turn"
 
 /* An ordinal exclusion applies to the cast event, independently of any copy. */
 /* @sem NumberTest::Compare{comparison:NotEqual, value:$spell_ordinal} */
 cast_except_ordinal ::= "other" "than" "the" spell_ordinal "spell" "they" "cast" "each" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_enchanted_player, spells:$spell_filter}, test:$cast_except_ordinal} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_enchanted_player, spells:$spell_filter}, test:$cast_except_ordinal} */
 event_cast_except_nth ::= event_enchanted_player "casts" spell_filter cast_except_ordinal
 
 /* The omitted subject of copies is the same player as the cast subject. */
-/* @sem EventSpec::@either_event(EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_enchanted_player, spells:$spell_filter}, test:$cast_except_ordinal}, EventSpec::Spell{event:Copy, players:$event_enchanted_player, spells:$spell_filter_2}) */
+/* @sem EventSpec::@either_event(EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_enchanted_player, spells:$spell_filter}, test:$cast_except_ordinal}, EventSpec::Spell{event:Copy, players:$event_enchanted_player, spells:$spell_filter_2}) */
 event_cast_except_nth_or_copy ::= event_enchanted_player "casts" spell_filter cast_except_ordinal "or" "copies" spell_filter
 
 /* The ability source is the described controlled permanent, independently of the target. */
@@ -3434,7 +3434,7 @@ face_up_counter_placement ::= value "+" "1" "/" "+" "1" "counters" "on" object_r
 scoped_turn_source_zone_condition ::= "at" turn_event "," "if" source_in_graveyard_or_battlefield "," program_sentence
 
 /* The ordinal belongs to the controller performing each draw. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$draw_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$draw_ordinal}} */
 event_you_draw_ordinal ::= "you" "draw" "your" draw_ordinal "card" "each" "turn"
 
 /* @sem EventSpec::@either_event($event_clause, $event_you_draw_ordinal) */
@@ -3586,7 +3586,7 @@ counter_history_you_event ::= counter_kind "counters" "on" "a" filter_phrase
 event_player_attacks_opponents_batch ::= event_player "attacks" "one" "or" "more" "of" "your" "opponents"
 
 /* @prefer always */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$shared_observed_literal_7feb0c98c0b4}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$shared_observed_literal_7feb0c98c0b4}} */
 shared_literal_fold_10f9a45b6176 ::= "you" "cast" "your" shared_observed_literal_7feb0c98c0b4 adjective_nontype "spell" "each" "turn"
 
 shared_observed_literal_7feb0c98c0b4 ::= ordinal_first | library_depth_fourth
@@ -3600,7 +3600,7 @@ kin_enchanted_death_entry ::= "when" kin_enchanted_creature_death "," kin_hand_o
 /* @sem Expr::Constant(1) */
 ordinal_first ::= "first"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(PlayerRef::AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_cast_nth_random_damage ::= "you" "cast" "your" spell_ordinal "spell" "each" "turn"
 
 /* @sem ObjectFilter::AnyOf(@unordered([OnStack($activation_keyword_vowel), OnStack($activation_keyword_vowel_2)])) */
@@ -4321,7 +4321,7 @@ event_you_gain_source_control_opponent ::= "you" "gain" "control" "of" "this" "e
 first_spell_consequence ::= "counter" "that" "spell" "unless" "that" "player" "pays" mana_symbols
 
 /* The drawing player supplies the event subject for follow-up references. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:$event_player}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:$event_player}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
 event_first_draw_each_turn ::= event_player "draws" "their" "first" "card" "each" "turn"
 
 /* A caused draw retains the source-card filter and the ability controller. */
@@ -4957,7 +4957,7 @@ attack_player_opponent ::= "one" "of" "your" "opponents"
 /* @sem EventSpec::Batch{event:Attack{attackers:Any, by:$fewer_an_opponent, defenders:Players($attack_player_opponent)}, per:Defender} */
 event_opponent_attacks_another_defender ::= fewer_an_opponent "attacks" "another" attack_player_opponent
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_cast_nth_in_a_turn ::= "you" "cast" "your" spell_ordinal "spell" "in" "a" "turn"
 
 /* A single event union may trigger any ordinary ability body. */
@@ -5078,7 +5078,7 @@ one_time_boon_outer_event ::= event_clause | enlist_boon_outer_event
 enlist_boon_outer_event ::= "whenever" event_enlists_filtered
 
 /* An ordinal counts only spells matching the postposed cost qualifier. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:$ordinal_spell_cost_qualifier}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:$ordinal_spell_cost_qualifier}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_cast_ordinal_postqualified ::= "you" "cast" "your" spell_ordinal "spell" ordinal_spell_cost_qualifier "each" "turn"
 
 ordinal_spell_cost_qualifier ::= spell_with_x_cost | spell_with_phyrexian_cost
@@ -5102,7 +5102,7 @@ controller_cast_any_spell ::= "you" "cast" spell_any
 /* @sem NumberTest::Compare{comparison:NotEqual, value:$spell_ordinal} */
 controller_cast_excluded_ordinal ::= "other" "than" "your" spell_ordinal "spell" "each" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:$controller_cast_any_spell, test:$controller_cast_excluded_ordinal} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:$controller_cast_any_spell, test:$controller_cast_excluded_ordinal} */
 controller_cast_except_ordinal_clause ::= "whenever" controller_cast_any_spell controller_cast_excluded_ordinal
 
 /* Operations here are enclosed by the matching scry event and count explanation. */
@@ -5491,7 +5491,7 @@ triggered_source_leaves_linked_tokens ::= "when" event_self_leaves "," delayed_l
 triggered_unless_player_pays_defined_x ::= event_clause "," program_unless_player_pays_defined_x "."
 
 /* The ordinal is per casting player, over the qualified spells. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_player, spells:$spell_adjectives}, test:NumberTest::Compare{comparison:Equal, value:Expr::Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_player, spells:$spell_adjectives}, test:NumberTest::Compare{comparison:Equal, value:Expr::Constant(1)}} */
 event_clause_player_first_qualified_spell ::= "whenever" event_player "casts" "their" "first" spell_adjectives "spell" "each" "turn"
 
 /* The condition supplies the object and counter kind counted by the token's
@@ -5653,7 +5653,7 @@ attack_player_initiative_holder ::= "the" "player" "who" "has" "the" "initiative
 /* @sem @and($noun, ObjectFilter::ControlledBy(One(AbilityController)), $past_attached_alternative) */
 event_controlled_attached_alternative ::= "a" noun "you" "control" "that's" past_attached_alternative
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:OpponentsOf(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:OpponentsOf(AbilityController), spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_opponent_cast_nth_nontype ::= "an" "opponent" "casts" "their" spell_ordinal adjective_nontype "spell" "each" "turn"
 
 /* A single named counter placement by the ability controller. */
@@ -5668,7 +5668,7 @@ triggered_revealed_top_lesser ::= "whenever" event_cast_nth "," revealed_top_cas
 triggered_looked_top_damage ::= "whenever" event_combat_damage_player "," looked_top_damage_program
 
 /* Both ordinal tests count draws by the ability controller each turn. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:Draws, players:One(AbilityController)}, test:$draw_ordinal_pair} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:Draws, players:One(AbilityController)}, test:$draw_ordinal_pair} */
 event_you_draw_ordinal_pair ::= "you" "draw" "your" draw_ordinal_pair "card" "each" "turn"
 
 /* @sem NumberTest::AnyOf([NumberTest::Compare{comparison:Equal, value:$spell_ordinal}, NumberTest::Compare{comparison:Equal, value:$spell_ordinal_2}]) */
@@ -5682,7 +5682,7 @@ event_chosen_creature ::= "the" "chosen" "creature"
 /* @sem EventSpec::Spell{event:Cast, players:One(AbilityController), spells:Any} */
 event_you_cast_any_spell ::= "you" "cast" "a" "spell"
 
-/* @sem EventSpec::Filtered{event:NthEachTurn{event:$event_you_cast_any_spell, test:$cast_except_your_ordinal_this_turn}, condition:PlayerIsActive(AbilityController)} */
+/* @sem EventSpec::Filtered{event:NthEachTurn{count:PerPlayer, event:$event_you_cast_any_spell, test:$cast_except_your_ordinal_this_turn}, condition:PlayerIsActive(AbilityController)} */
 event_cast_during_turn_except_ordinal ::= event_you_cast_any_spell "during" "your" "turn" cast_except_your_ordinal_this_turn
 
 /* Dance of Many: the token belongs to this linked creating ability and acquisition. */
@@ -5693,7 +5693,7 @@ event_source_token_subject ::= "the" "token"
 /* roll_ordinal is shared as spell_ordinal. */
 
 /* @prefer recurs */
-/* @sem EventSpec::NthEachTurn{event:Player{event:RollsADie, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:RollsADie, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 whenever_you_roll_ordinal_die ::= "whenever" "you" "roll" "your" spell_ordinal "die" "each" "turn"
 
 /* The event proves the departing host used by the Aura return program. */
@@ -5701,7 +5701,7 @@ whenever_you_roll_ordinal_die ::= "whenever" "you" "roll" "your" spell_ordinal "
 triggered_aura_random_return ::= "when" kin_enchanted_creature_death "," aura_random_choice_return "."
 
 /* A first-card draw event and its draw-step window compose independently. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:DrawsCard, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:DrawsCard, players:One(AbilityController)}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
 controller_ordinal_card_draw ::= "you" "draw" "your" "first" "card"
 
 /* @sem Condition::Window(DrawStep) */
@@ -5738,13 +5738,6 @@ creature_controller_combat_trigger ::= creature_controller_combat_event "," crea
 /* The occurrence is grouped by damaged player; the source population stays controlled. */
 /* @sem EventSpec::Damage(_{source_kind:Permanent, sources:AllOf([$subtype_plural, ControlledBy(One(AbilityController))]), recipients:Players(All), kind:Combat, grouping:Recipient, subject:Source}) */
 event_controlled_subtypes_combat_player ::= "one" "or" "more" subtype_plural "you" "control" "deal" "combat" "damage" "to" "a" "player"
-
-/* The reference "another" is relative to this ability's holder. */
-/* @sem Ability::Triggered{event:Object{event:TurnsFaceUp, objects:$event_self}, limits:TriggerLimits{}, announcement:@announcement, body:$program_exile_other_controlled_or_controller_token} */
-triggered_faceup_exile_controlled_or_token ::= "when" event_self "is" "turned" "face" "up" "," program_exile_other_controlled_or_controller_token
-
-/* @sem Ability::Triggered{event:ZoneChange{objects:$event_self, to:Battlefield}, limits:TriggerLimits{}, announcement:@announcement, body:$program_exile_other_controlled_or_controller_token} */
-triggered_entry_exile_controlled_or_token ::= "when" event_self "enters" "," program_exile_other_controlled_or_controller_token
 
 /* Battlefield entry is independent of the holder of the triggered ability. */
 /* @also retrigger_entry_a: "an"="a" */
@@ -6115,7 +6108,7 @@ source_attack_next_main_trigger ::= "whenever" event_self "attacks" "," source_a
 spell_colored ::= "colored"
 
 /* The ordinal qualifies the entire cast event and its spell filter. */
-/* @sem EventSpec::NthEachTurn{event:$event_cast, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:$event_cast, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
 event_cast_first_time_each_turn ::= event_cast "for" "the" "first" "time" "each" "turn"
 
 /* Any supported event can trigger the shared owned-name intensification. */
@@ -6199,10 +6192,10 @@ triggered_she_past_named_land_return ::= event_clause "," "if" condition_she_was
 /* @sem NumberTest::Compare{comparison:NotEqual, value:$spell_ordinal} */
 cast_except_instant_ordinal ::= "other" "than" "the" spell_ordinal "instant" "spell" "that" "player" "casts" "each" "turn"
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_player, spells:CardType(Instant)}, test:$cast_except_instant_ordinal} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_player, spells:CardType(Instant)}, test:$cast_except_instant_ordinal} */
 event_cast_except_instant ::= event_player "casts" "an" "instant" "spell" cast_except_instant_ordinal
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:$event_player, spells:CardType(Sorcery)}, test:$cast_except_sorcery_ordinal} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_player, spells:CardType(Sorcery)}, test:$cast_except_sorcery_ordinal} */
 event_cast_except_sorcery ::= event_player "casts" "a" "sorcery" "spell" cast_except_sorcery_ordinal
 
 /* @sem EventSpec::$event_cast_except_instant */
@@ -6235,7 +6228,7 @@ event_saddled_controlled ::= "a" "saddled" filter_phrase "you" "control"
 event_entry_or_spell_target ::= event_object "enters" "or" "becomes" "the" "target" "of" spell_filter
 
 /* The ordinal counts spells matching the written filter across all players. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:All, spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:AllPlayers, event:Spell{event:Cast, players:All, spells:$adjective_nontype}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_passive_nth_filtered_spell_turn ::= "the" spell_ordinal adjective_nontype "spell" "of" "a" "turn" "is" "cast"
 
 /* @sem ObjectFilter::AllOf([$filter_phrase, ControlledBy(One(AbilityController)), HasActivatedAbility(Mana)]) */
@@ -6425,7 +6418,7 @@ triggered_controller_nth_draw ::= "whenever" event_you_draw_ordinal "," program_
 triggered_nth_draw_graveyard_return ::= "when" collector_draw_event "," delayed_graveyard_self_move "."
 
 /* The ordinal counts all spells cast during the turn, regardless of caster. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:All, spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:AllPlayers, event:Spell{event:Cast, players:All, spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$ordinal}} */
 event_nth_spell_of_turn_cast ::= "the" ordinal "spell" "of" "a" "turn" "is" "cast"
 
 /* The same player and their planeswalkers form the defending population. */
@@ -6447,7 +6440,7 @@ event_player_chooses_targets ::= "a" "player" "chooses" "one" "or" "more" "targe
 line_game_begins_choice ::= "at" "the" "beginning" "of" "the" "game" "," operation_plain "."
 
 /* The active player is the drawing player; the ordinal counts that player's draws. */
-/* @sem EventSpec::NthEachTurn{event:Player{event:DrawsCard, players:One(Active)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Player{event:DrawsCard, players:One(Active)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 active_player_ordinal_draw ::= "a" "player" "draws" "their" spell_ordinal "card" "during" "their" "turn"
 
 /* @sem EventSpec::$active_player_ordinal_draw */
@@ -6777,7 +6770,7 @@ enchanted_opponent_combat_event ::= "the" "beginning" "of" "combat" "on" "enchan
 triggered_enchanted_opponent_combat_payment ::= "at" enchanted_opponent_combat_event "," event_player_repeated_payment_program
 
 /* A type list ending in a subtype describes one cast event, not three casts. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:AnyOf([CardType(Instant), CardType(Sorcery), $subtype])}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:AnyOf([CardType(Instant), CardType(Sorcery), $subtype])}, test:NumberTest::Compare{comparison:Equal, value:Constant(1)}} */
 event_first_instant_sorcery_subtype ::= "you" "cast" "your" "first" "instant" "," "sorcery" "," "or" subtype "spell" "each" "turn"
 
 /* The attacking population and its aggregate constraint are separate operands. */
@@ -7449,7 +7442,7 @@ event_attacking_damage_you ::= "an" "attacking" noun "deals" prevent_damage "to"
 /* The cast supplies the X consumed by its dependent resolution action. */
 /* cast_x_spell_ordinal is shared as spell_ordinal. */
 
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(AbilityController), spells:State(HasX)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(AbilityController), spells:State(HasX)}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 event_you_cast_x_spell_nth ::= "you" "cast" "your" spell_ordinal "spell" "with" "{" "X" "}" "in" "its" "mana" "cost" "each" "turn"
 
 /* @sem %trigger_effect($event_you_cast_x_spell_nth, $put_event_spell_x_counters) */
@@ -7574,7 +7567,7 @@ controlled_subtypes_combat_opponent ::= "whenever" "one" "or" "more" subtype_plu
 controlled_subtypes_opponent_modal ::= controlled_subtypes_combat_opponent "," opponent_damage_modes
 
 /* The active caster and the ordinal are independent of the triggered program. */
-/* @sem EventSpec::NthEachTurn{event:Spell{event:Cast, players:One(Active), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
+/* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:One(Active), spells:Any}, test:NumberTest::Compare{comparison:Equal, value:$spell_ordinal}} */
 active_player_ordinal_cast ::= "a" "player" "casts" "their" spell_ordinal "spell" "during" "their" "turn"
 
 /* A controlled union deals damage grouped by the player receiving it. */

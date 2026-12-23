@@ -16,7 +16,11 @@ impl<'a> Scope<'a> {
                 scoped.players(players)?;
                 objects.iter().try_for_each(|filter| scoped.filter(filter))
             }
-            EventSpec::NthEachTurn { event, test } => {
+            EventSpec::NthEachTurn {
+                event,
+                count: NthCount::PerPlayer | NthCount::AllPlayers,
+                test,
+            } => {
                 self.event(event)?;
                 self.number_test(test)
             }

@@ -397,9 +397,10 @@ pub enum EventSpec {
         players: PlayerSet,
         objects: Option<ObjectFilter>,
     },
-    /// The event that brings its player's count this turn to `comparison value`.
+    /// The event that brings a count of the turn's matching events to `test`.
     NthEachTurn {
         event: Box<EventSpec>,
+        count: NthCount,
         test: NumberTest,
     },
     /// One object acting on or with another; both are bound by the event.
@@ -749,6 +750,17 @@ pub enum StickerKind {
     Art,
     PowerToughness,
     Ability,
+}
+
+/// Whose events an `NthEachTurn` count adds up.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, bincode::Encode, bincode::Decode,
+)]
+pub enum NthCount {
+    /// "Their second spell each turn": one count for each player.
+    PerPlayer,
+    /// "The fourth spell of a turn": one count for all the event's players.
+    AllPlayers,
 }
 
 #[derive(

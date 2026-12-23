@@ -790,6 +790,7 @@ impl<'a> Scope<'a> {
         let value = match count {
             Count::Exactly(n) | Count::UpTo(n) | Count::AtLeast(n) | Count::AsManyAsCan(n) => n,
             Count::AnyNumber => return Ok(()),
+            Count::All => return Err("only a search finds all of its choices".into()),
             Count::Between { minimum, maximum } => {
                 bounds::interval(minimum, maximum)?;
                 self.expr(minimum)?;
