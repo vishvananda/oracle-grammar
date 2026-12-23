@@ -4491,6 +4491,7 @@ delayed_created_singular_pair ::= "create" "a" token_recipe "." "exile" "it" "at
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:One(AbilityController)} */
 delayed_your_upkeep ::= "the" "beginning" "of" "your" "next" "upkeep"
 
+/* @prefer always */
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:@and(ObjectFilter::CardType(Creature), $modifier_mana_value_numeric)}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{}}, qualifiers:[]}}, Effect{result:@next, operation:CreateDelayedTrigger{event:$delayed_your_upkeep, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:Transition{result:@marked, phase:After}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}]}}}, ...$instructions] */
 delayed_graveyard_creatures_pair_tail ::= "return" "each" "creature" "card" modifier_mana_value_numeric "from" "your" "graveyard" "to" "the" "battlefield" "." "exile" "those" "creatures" "at" delayed_your_upkeep "." instructions
 
@@ -5115,10 +5116,6 @@ move_linked_target_graveyard ::= "put" linked_value_target "into" "its" "owner's
 /* A constrained target group remains a separate operand of the move. */
 /* @sem %onto_battlefield($graveyard_targets_total_value) */
 return_graveyard_targets_total_value ::= "return" graveyard_targets_total_value "to" "the" "battlefield"
-
-/* The follow-up refers to the arrivals of this specific graveyard move. */
-/* @sem Instruction::[Effect{result:@next, operation:$return_all_private_cards}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Transition{result:@prior, phase:After}), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}] */
-instructions_return_all_grant ::= return_all_private_cards "." "they" "gain" keyword_value duration
 
 /* Repeat a composed action while a condition holds. */
 /* @sem Instruction::[Repeatable{instructions:[Effect{result:@next, operation:$operation_plain}, If{condition:$repeat_condition, then:Program{instructions:[Effect{result:@next, operation:RepeatProcess}]}, otherwise:Program{}}]}] */

@@ -3,6 +3,7 @@
 //! result ids. Work runs in reading order, by the token each symbol started on.
 use crate::model::value::{Value, node};
 
+mod acted;
 pub(crate) mod activation_exile;
 pub(crate) mod activation_property;
 mod addresses;
@@ -542,7 +543,12 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 sacrifice_actor::ACTOR => sacrifice_actor::reference(root, &item.path)?,
                 "qualified_members" => qualified::members(node, scope)?,
                 "group_reference" => {
-                    qualified::group_reference(node, prior.before(&item.path, scope))?
+                    let earlier = qualified::group_reference(node, prior.before(&item.path, scope));
+                    let (kind, noun) = (node["args"][0].clone(), node["args"][1].clone());
+                    match earlier {
+                        Ok(group) => group,
+                        Err(why) => acted::group(root, &item.path, &kind, &noun).ok_or(why)?,
+                    }
                 }
                 "return_ref" => scope.event.return_card(node["args"][0].clone())?,
                 "noun_conjunction" => explicit_attachment::noun_conjunction(node),

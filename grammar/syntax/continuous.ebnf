@@ -2,7 +2,7 @@
 
 /* Changes that alter characteristics fix their affected objects when the effect
    starts; changes to rules follow the objects that match while it lasts (CR 611.2c). */
-continuous_snapshot ::= leading_self_base_stats_and_they_grant | leading_double_power_and_grant | controlled_subtype_plural_temporary_grants | continuous_live_blocker_exception | attached_copy_retains_land_and_gains | controlled_subtype_temporary_keyword | controlled_creature_color_pump | continuous_grant_own_mana_cost | continuous_target_additional_count_pump | continuous_each_snapshot | continuous_keyword_pump_own_power | qualified_creature_literal_pump | continuous_snapshot_plain | continuous_spell_grant | copied_base_stats | continuous_lose_all_become | continuous_standalone_base_power | continuous_base_and_keyword_end_turn | continuous_qualified_snapshot | continuous_defined_snapshot | continuous_defined_pump | retained_population_snapshot | continuous_until_object_leaves | temporary_graveyard_grant | defined_pump_power | defined_pump_both | event_subject_snapshot | continuous_defined_equal_pump | continuous_plural_pump_grant | prior_creatures_pump | continuous_defined_x_snapshot | temporary_grant_equal_own_mana | temporary_harmonize_mana_cost | combat_relative_stats | land_animation_retained | switch_each_population_stats | chosen_target_colors_protection | continuous_defined_pump_keyword | targeted_color_scaled_snapshot | controlled_three_subject_temporary_keyword | leading_observed_base_stats | continuous_x_group_snapshot | continuous_switch_characteristics | qualified_creature_timed_quoted_grant | continuous_chosen_type_population_snapshot | self_defined_stat_pump | continuous_each_valued_grant | switch_possessive_stats | continuous_target_basic_land_controller_untap | controlled_subtype_pump_grant_snapshot | continuous_set_named_base_power | continuous_leading_snapshot | continuous_snapshot_leading | continuous_own_stat_difference_pump | continuous_additional_cast_count | other_target_controller_snapshot | controlled_subtype_creatures_snapshot | subtype_creatures_controlled_snapshot | continuous_become_then_lose_grant | continuous_target_pump_followup | controlled_subtype_keyword_pair_snapshot | creature_defined_hand_snapshot | continuous_leading_loses_quoted_replacement | timed_target_activation_grant | continuous_shared_battlefield_hand_abilities | continuous_quoted_activation | continuous_added_color_snapshot | source_leading_animation | controlled_creature_timed_subtype_grant
+continuous_snapshot ::= leading_self_base_stats_and_they_grant | leading_double_power_and_grant | controlled_subtype_plural_temporary_grants | continuous_live_blocker_exception | attached_copy_retains_land_and_gains | controlled_subtype_temporary_keyword | controlled_creature_color_pump | continuous_grant_own_mana_cost | continuous_target_additional_count_pump | continuous_each_snapshot | continuous_keyword_pump_own_power | qualified_creature_literal_pump | continuous_snapshot_plain | continuous_snapshot_they | continuous_spell_grant | copied_base_stats | continuous_lose_all_become | continuous_standalone_base_power | continuous_base_and_keyword_end_turn | continuous_qualified_snapshot | continuous_defined_snapshot | continuous_defined_pump | retained_population_snapshot | continuous_until_object_leaves | temporary_graveyard_grant | defined_pump_power | defined_pump_both | event_subject_snapshot | continuous_defined_equal_pump | continuous_plural_pump_grant | prior_creatures_pump | continuous_defined_x_snapshot | temporary_grant_equal_own_mana | temporary_harmonize_mana_cost | combat_relative_stats | land_animation_retained | switch_each_population_stats | chosen_target_colors_protection | continuous_defined_pump_keyword | targeted_color_scaled_snapshot | controlled_three_subject_temporary_keyword | leading_observed_base_stats | continuous_x_group_snapshot | continuous_switch_characteristics | qualified_creature_timed_quoted_grant | continuous_chosen_type_population_snapshot | self_defined_stat_pump | continuous_each_valued_grant | switch_possessive_stats | continuous_target_basic_land_controller_untap | controlled_subtype_pump_grant_snapshot | continuous_set_named_base_power | continuous_leading_snapshot | continuous_snapshot_leading | continuous_own_stat_difference_pump | continuous_additional_cast_count | other_target_controller_snapshot | controlled_subtype_creatures_snapshot | subtype_creatures_controlled_snapshot | continuous_become_then_lose_grant | continuous_target_pump_followup | controlled_subtype_keyword_pair_snapshot | creature_defined_hand_snapshot | continuous_leading_loses_quoted_replacement | timed_target_activation_grant | continuous_shared_battlefield_hand_abilities | continuous_quoted_activation | continuous_added_color_snapshot | source_leading_animation | controlled_creature_timed_subtype_grant
 
 /* "Loses all abilities and becomes" a new creature until the duration ends; the
    layers, not the written order, decide how the changes combine. */
@@ -11,8 +11,12 @@ continuous_lose_all_become ::= duration "," affected "loses" "all" "abilities" "
 
 /* A continuous effect on one card target outside the battlefield applies only
    while that card stays in the zone it was targeted in. */
-/* @sem Operation::@implicit_return_grant(Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:$changes, duration:$duration, evaluation:Snapshot}) */
-continuous_snapshot_plain ::= affected changes ("↓")? duration
+/* @also continuous_snapshot_they: snapshot_subject=group_subject, changes=plural_changes */
+/* @sem Operation::@implicit_return_grant(Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($snapshot_subject)), changes:$changes, duration:$duration, evaluation:Snapshot}) */
+continuous_snapshot_plain ::= snapshot_subject changes ("↓")? duration
+
+/* "They" takes only a plural verb, so it has its own form. */
+snapshot_subject ::= affected_noun_phrase | self_object_set_him | self_object_set_her
 
 /* A cast spell keeps a temporary grant as the permanent it becomes. The binder
    admits this form, and refuses the continuous effect, only for that spell. */
@@ -110,7 +114,9 @@ clause_damage_and_change ::= object_ref "deals" number "damage" "to" recipients 
 
 affected ::= affected_without_personal_pronoun | self_object_set_him | self_object_set_her
 
-affected_without_personal_pronoun ::= affected_target_player_walker_controlled | same_mana_value_referenced_population | affected_without_counters | affected_other_controlled_attacking_player | affected_union_with_other_controlled | affected_landwalk_family_plural | cross_spells | owned_commander_population | affected_keyword_plural | affected_targets_each | affected_pair_each | group_subject | object_set_without_personal_pronoun | affected_plural | affected_other | counter_choice_reference | affected_chosen_planeswalker_plural | affected_without_keyword_pair | affected_without_keyword_pair_reverse | affected_each_counter_an | affected_nth_chosen_type | affected_all_attacking_defender | named_and_other_controlled_population | affected_controlled_pair_mana_bound | shared_type_with_referent_population | each_controlled_abilityless_population | affected_team_controlled | other_chosen_creature_type_population | affected_damage_recipient_condition | affected_attacking_opponents_and_walkers | controlled_two_color_repeated_population | affected_attached_population | affected_shared_creature_type_targets | affected_subtype_typed_controlled | affected_each_pair_population
+affected_noun_phrase ::= affected_target_player_walker_controlled | same_mana_value_referenced_population | affected_without_counters | affected_other_controlled_attacking_player | affected_union_with_other_controlled | affected_landwalk_family_plural | cross_spells | owned_commander_population | affected_keyword_plural | affected_targets_each | affected_pair_each | object_set_without_personal_pronoun | affected_plural | affected_other | counter_choice_reference | affected_chosen_planeswalker_plural | affected_without_keyword_pair | affected_without_keyword_pair_reverse | affected_each_counter_an | affected_nth_chosen_type | affected_all_attacking_defender | named_and_other_controlled_population | affected_controlled_pair_mana_bound | shared_type_with_referent_population | each_controlled_abilityless_population | affected_team_controlled | other_chosen_creature_type_population | affected_damage_recipient_condition | affected_attacking_opponents_and_walkers | controlled_two_color_repeated_population | affected_attached_population | affected_shared_creature_type_targets | affected_subtype_typed_controlled | affected_each_pair_population
+
+affected_without_personal_pronoun ::= affected_noun_phrase | group_subject
 
 counter_choice_reference ::= counter_choice_singular_reference | counter_choice_group_reference
 /* @sem ObjectSet::@counter_reference_single */
@@ -168,9 +174,15 @@ this_duration ::= this_turn | this_combat
 
 changes ::= changes_artifact_animation_and_pump | changes_pump_and_creature_types | change | changes_and | changes_comma | changes_keyword_loss_and_creature_types | retained_colored_quoted_regeneration | counted_grant_and_pump | changes_gains_and_drawn_pump_h3
 
+/* What a plural subject such as "they" does: every change with a plural verb. */
+plural_changes ::= plural_change | plural_changes_and | plural_changes_comma | plural_counted_grant_and_pump
+plural_change ::= change_grant_plural | change_pump_plural | change_pump_for_each_plural | change_color_set_plural | change_lose_all_abilities_plural | change_has_base_power_toughness_plural | change_also_type_plural | change_lose_keyword | change_are_basic_land_type | change_become_artifact_creatures | change_become_artifact_creatures_base | change_lose_creature_types | change_add_artifact_subtype | change_add_food_artifact | change_are_legendary | change_are_every_basic_land_type | change_have_base_toughness | change_lose_keywords | change_become_named_artifact_retained | change_become_artifacts_retained | plural_creature_animation | plural_granted_animation
+
+/* @also plural_changes_and: change=plural_change, changes=plural_changes */
 /* @sem Change::[...$change, ...$changes] */
 changes_and ::= change "and" changes
 
+/* @also plural_changes_comma: change=plural_change, changes=plural_changes */
 /* @sem Change::[...$change, ...$changes] */
 changes_comma ::= change "," "and"? changes
 
@@ -203,14 +215,20 @@ change_become_artifact_creatures ::= "become" "artifact" "creatures"
 /* @sem Change::[AddCardType(Artifact), AddCardType(Creature), SetBasePowerToughness{power:Some($value), toughness:Some($value_2)}] */
 change_become_artifact_creatures_base ::= "become" "artifact" "creatures" "with" "base" "power" "and" "toughness" value "/" value
 
+change_pump_for_each ::= change_pump_for_each_third | change_pump_for_each_plural
+
+/* @also change_pump_for_each_plural: "gets"="get" */
 /* @sem Change::[Change::Pump{power:@times($signed, $count_each), toughness:@times($signed_2, $count_each)}] */
-change_pump_for_each ::= ("gets" | "get") signed "/" signed "for" "each" count_each
+change_pump_for_each_third ::= "gets" signed "/" signed "for" "each" count_each
+
+change_color_set ::= change_color_set_third | change_color_set_plural
 
 /* Color-only resolution effects replace the color set, independently of
    card types. An omitted duration uses the existing Indefinite/Snapshot route;
    explicit durations still compose through continuous_snapshot. */
+/* @also change_color_set_plural: "becomes"="become" */
 /* @sem Change::[Colors{mode:Set, colors:$token_colors}] */
-change_color_set ::= ("becomes" | "become") token_colors
+change_color_set_third ::= "becomes" token_colors
 
 /* Explicit retention composes separately from ordinary type replacement. */
 change_becomes ::= change_becomes_legendary | change_becomes_plain | change_becomes_with | change_becomes_base
@@ -294,14 +312,20 @@ becomes_type_one ::= becomes_creature_subtype
 /* @sem CreatureType::[@subtype_name($becomes_creature_subtype), ...$becomes_types] */
 becomes_type_more ::= becomes_creature_subtype becomes_types
 
+change_also_type ::= change_also_type_third | change_also_type_plural
+
+/* @also change_also_type_plural: "is"="are", "becomes"="become", "its"="their" */
 /* @sem Change::[Change::Subtypes(Add($becomes_types))] */
-change_also_type ::= ("is" | "are" | "becomes" | "become") ("a" | "an")? becomes_types "in" "addition" "to" ("its" | "their") "other" ("creature")? "types"
+change_also_type_third ::= ("is" | "becomes") ("a" | "an")? becomes_types "in" "addition" "to" "its" "other" "creature"? "types"
 
 /* Bonuses counted out over a set, with the count last in the sentence. */
 continuous_for_each ::= continuous_for_each_gets | continuous_for_each_get
 
+change_pump ::= change_pump_third | change_pump_plural
+
+/* @also change_pump_plural: "gets"="get" */
 /* @sem Change::[Change::Pump{power:$signed, toughness:$signed_2}] */
-change_pump ::= ("gets" | "get") ("an" "additional")? signed "/" signed
+change_pump_third ::= "gets" ("an" "additional")? signed "/" signed
 
 signed ::= signed_plus | signed_minus
 
@@ -313,8 +337,11 @@ signed_plus ::= "+" signed_number
 /* @sem @negate($signed_number) */
 signed_minus ::= "-" signed_number
 
+change_grant ::= change_grant_third | change_grant_plural
+
+/* @also change_grant_plural: "gains"="gain", "has"="have" */
 /* @sem $grants */
-change_grant ::= ("gains" | "gain" | "has" | "have") grants
+change_grant_third ::= ("gains" | "has") grants
 
 grants ::= grant_one | grant_two | grant_many | reminder_group_grants
 
@@ -1600,8 +1627,11 @@ retrigger_holder ::= event_a | event_another
 /* @sem () */
 retrigger_ref ::= "that" "ability" | "it"
 
+change_lose_all_abilities ::= change_lose_all_abilities_third | change_lose_all_abilities_plural
+
+/* @also change_lose_all_abilities_plural: "loses"="lose" */
 /* @sem Change::[RemoveAllAbilities] */
-change_lose_all_abilities ::= ("loses" | "lose") "all" "abilities"
+change_lose_all_abilities_third ::= "loses" "all" "abilities"
 
 /* A definite creature antecedent supports literal boosts here. Variable boosts
    retain their existing definition-scope rules rather than opening an unbound X. */
@@ -1672,9 +1702,12 @@ line_player_objects_protection ::= "you" "and" filter_plural "have" "protection"
 /* @sem Change::[Rule(Prohibit(BeBlocked(Not(@blocker_exception($filter_plural)))))] */
 change_unblockable_except_by ::= "can't" "be" "blocked" "except" "by" filter_plural
 
+change_has_base_power_toughness ::= change_has_base_power_toughness_third | change_has_base_power_toughness_plural
+
 /* A set base power and toughness. */
+/* @also change_has_base_power_toughness_plural: "has"="have" */
 /* @sem Change::[SetBasePowerToughness{power:Some($value), toughness:Some($value_2)}] */
-change_has_base_power_toughness ::= ("has" | "have") "base" "power" "and" "toughness" value "/" value
+change_has_base_power_toughness_third ::= "has" "base" "power" "and" "toughness" value "/" value
 
 /* Each affected permanent skips its controller's untap. */
 /* @sem Change::[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})] */
@@ -3472,18 +3505,10 @@ attachment_optional_copy ::= "for" "as" "long" "as" self_equipment "remains" "at
 /* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($control_all_untap_population), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:Affected(@marked), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$grants, duration:$duration_2, evaluation:Snapshot}}] */
 clause_control_all_untap_grant ::= "gain" "control" "of" control_all_untap_population duration "." "untap" "them" "." "they" "gain" grants duration
 
-control_all_untap_population ::= control_all_untap_goaded_or_suspected | control_all_untap_creatures | control_all_untap_negated_permanents
+control_all_untap_population ::= control_all_untap_goaded_or_suspected | control_all_untap_creatures
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)} */
 control_all_untap_creatures ::= "all" "creatures"
-
-/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:Not(CardType($control_all_untap_excluded_type))} */
-control_all_untap_negated_permanents ::= "all" control_all_untap_excluded_type "permanents"
-
-control_all_untap_excluded_type ::= control_all_untap_nonland | control_all_untap_noncreature
-
-/* @sem CardType::Land */
-control_all_untap_nonland ::= "nonland"
 
 /* @sem CardType::Creature */
 control_all_untap_noncreature ::= "noncreature"
@@ -3741,6 +3766,7 @@ creature_mana_value_remove_abilities ::= "each" "creature" modifier_mana_value_n
 /* @sem Instruction::Effect{result:@next, operation:Destroy{objects:Affected(@prior), regeneration:true}} */
 destroy_affected_creatures ::= "destroy" "those" "creatures"
 
+/* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:$creature_mana_value_remove_abilities}, $destroy_affected_creatures] */
 clause_creature_change_destroy ::= creature_mana_value_remove_abilities "." destroy_affected_creatures
 
@@ -6553,6 +6579,7 @@ counter_follow_rule ::= "as" "it" "moves" "to" "any" "zone" "other" "than" "a" "
 instructions_untap_population_grants ::= "untap" objects_all "." "they" "gain" grants duration
 
 /* The producer's captured affected set remains the subject of both follow-ups. */
+/* @prefer always */
 /* @sem %mark_and_continue($gain_control_opponents_until_turn, $untap_them_grant) */
 instructions_control_untap_them ::= gain_control_opponents_until_turn "." untap_them_grant
 
@@ -6593,6 +6620,7 @@ snapshot_controlled_creature_population ::= "creatures" modifier
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($snapshot_controlled_creature_population), changes:[Pump{power:$signed_literal, toughness:$signed_literal_2}], duration:$duration, evaluation:Snapshot} */
 snapshot_controlled_creature_pump ::= snapshot_controlled_creature_population "get" signed_literal "/" signed_literal duration
 
+/* @prefer always */
 /* @sem Vec<Instruction>::[Effect{result:@next, operation:$snapshot_controlled_creature_pump}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}]}, otherwise:Program{}}] */
 conditional_untap_pumped_creatures ::= snapshot_controlled_creature_pump "." "if" condition "," "untap" "those" "creatures"
 
@@ -7088,7 +7116,8 @@ shared_population_color_static ::= filter_plural static_changes "as" "long" "as"
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Attacking, CardType(Creature), ControlledBy(One(AbilityController))])} */
 attacking_creatures_you_control_group ::= "attacking" "creatures" "you" "control"
 
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($attacking_creatures_you_control_group), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}, If{condition:SubsetMeets{objects:$attacking_creatures_you_control_group, comparison:Equal, amount:CountObjects($attacking_creatures_you_control_group), constraints:[TotalProperty{property:Power, comparison:GreaterOrEqual, amount:$value}]}, then:$then_condition_program, otherwise:Program{}}] */
+/* @prefer always */
+/* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($attacking_creatures_you_control_group), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}, If{condition:Compare{left:Aggregate{objects:Affected(@marked), property:Power, aggregation:Sum}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, then:$then_condition_program, otherwise:Program{}}] */
 instructions_attackers_grant_threshold ::= attacking_creatures_you_control_group "gain" keyword_value duration "." "if" "those" "creatures" "have" "total" "power" value "or" "greater" "," then_condition_program
 
 /* The repeated color denotes the affected population in both positions. */
@@ -8950,6 +8979,7 @@ lost_bands_with_other ::= "all" '"' "↓" "bands" "with" "other" '"' "abilities"
 /* affected_loses_keyword_duration is shared as timed_singular_keyword_loss. */
 
 /* Both follow-ups name the same previously affected population. */
+/* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@back(3))), changes:$kicker_additional_pump, duration:$duration, evaluation:Snapshot}}] */
 prior_creatures_untap_additional ::= "untap" "those" "creatures" "and" "they" kicker_additional_pump duration
 
@@ -8968,13 +8998,6 @@ replacement_named_state ::= it_state | quality_unscoped
 /* Choosing the replaced type is implicit in this text-changing instruction. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:CreatureType, terms:_{count:Exactly(Constant(1)), options:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ReplaceWord{from:Term{family:CreatureTypeVariable, form:TheChosenCreatureType}, to:Vocabulary{family:CreatureType, form:@subtype_name($creature_subtype)}}], duration:Indefinite, evaluation:Snapshot}}] */
 instructions_replace_creature_type_word ::= "change" "the" "text" "of" affected "by" "replacing" "all" "instances" "of" "one" "creature" "type" "with" creature_subtype
-
-/* A creature population gets temporary changes, then that same population is untapped. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($pump_untap_creatures), changes:[...$plural_private_pump, ...$plural_gain_change], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:$pump_untap_creatures}}] */
-instructions_creature_pump_grant_untap ::= pump_untap_creatures plural_private_pump "and" plural_gain_change duration "." "untap" "those" "creatures"
-
-/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $modifier)} */
-pump_untap_creatures ::= "creatures" modifier
 
 /* This producer guarantees that the affected snapshot consists of creatures,
    so the follow-up names precisely that recorded population. */
@@ -10790,6 +10813,7 @@ attack_event_block_requirement ::= "have" affected "block" "it" this_duration "i
 attack_event_optional_block_trigger ::= "whenever" event_attacks "," "you" "may" attack_event_block_requirement "."
 
 /* A keyword grant and a counted bonus share one affected population. */
+/* @also plural_counted_grant_and_pump: change_grant=change_grant_plural, change_pump_for_each=change_pump_for_each_plural */
 /* @sem Change::[...$change_grant, ...$change_pump_for_each] */
 counted_grant_and_pump ::= change_grant "and" change_pump_for_each
 
@@ -10955,11 +10979,6 @@ count_named_card_your_graveyard ::= "card" "named" referenced_card_name "in" "yo
 /* Choosing announces the target; the later anaphor refers to that same object. */
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($chosen_active_controlled_creature)), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects}}] */
 chosen_controlled_attack_requirement ::= "choose" chosen_active_controlled_creature "." "that" "creature" "attacks" this_duration "if" "able"
-
-/* A conditional follow-up refers to the same team immediately after the
-   first snapshot effect, with no intervening action changing its membership. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($conditional_team), changes:$plural_private_pump, duration:$duration, evaluation:Snapshot}}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($conditional_team), changes:[GrantKeyword($keyword_value)], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-clause_creature_group_conditional_grant ::= conditional_team plural_private_pump duration "." NEWLINE "if" condition "," "those" "creatures" "also" "gain" keyword_value duration
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])} */
 conditional_team ::= "creatures" "you" "control"
@@ -11145,6 +11164,7 @@ source_pump_keyword_effect ::= "gets" signed "/" signed "and" "gains" keyword_va
 source_pump_trigger_effect ::= "gets" signed "/" signed "and" "gains" keyword_value "and" shared_granted_trigger_closed
 
 /* Capture the controlled population across untapping and a temporary change. */
+/* @prefer always */
 /* @sem Instruction::[Effect{result:@mark, operation:$gain_control_you}, Effect{result:@next, operation:SetTapped{objects:Affected(@marked)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$static_changes, duration:$duration, evaluation:Snapshot}}] */
 clause_control_untap_changes ::= gain_control_you "." "untap" "those" "permanents" "." "they" static_changes duration
 
@@ -11159,11 +11179,6 @@ controller_note_exiled_mana_value ::= "note" "the" "mana" "value" "of" "each" "c
 /* @prefer always */
 /* @sem %controller_rule($controller_note_exiled_mana_value) */
 static_note_exiled_mana_value ::= controller_note_exiled_mana_value "."
-
-/* The two snapshots name the same controlled, type-defined population. The
-   pump and a pure condition do not change type or control between them. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($plural_atomic, $plural_atomic_2), ControlledBy(One(AbilityController))])}), changes:[Pump{power:$signed, toughness:$signed_2}], duration:$duration, evaluation:Snapshot}}, If{condition:$condition_life, then:_{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($plural_atomic, $plural_atomic_2), ControlledBy(One(AbilityController))])}), changes:[GrantKeyword($keyword_value)], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:_{}}] */
-instructions_controlled_pump_conditional_grant ::= plural_atomic "you" "control" "get" signed "/" signed duration "." NEWLINE "if" condition_life "," "those" plural_atomic "gain" keyword_value duration
 
 /* A subtype qualifying a plural permanent kind shares the controller modifier. */
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(@and($controlled_population_subtype, $plural), $modifier_you_control)} */

@@ -32,6 +32,10 @@ pub(super) fn reference(
         return Ok(current);
     }
     if name == "group_reference" {
+        // A group an earlier instruction acted on already names that instruction's result.
+        if matches!(reference["kind"].as_str(), Some("Affected" | "Transition")) {
+            return Ok(reference);
+        }
         return group_reference(root, path, introductions, reference);
     }
     let counter = if matches!(name, "counter_reference" | "counter_reference_single")
@@ -349,7 +353,7 @@ fn group_base(mut objects: &Value) -> &Value {
     objects
 }
 
-fn population_path(operation: &Value) -> Option<Vec<Step>> {
+pub(super) fn population_path(operation: &Value) -> Option<Vec<Step>> {
     let keys = match operation["kind"].as_str()? {
         "Move" | "SetTapped" => vec![Step::Key("args".into()), Step::Key("objects".into())],
         "CreateContinuousEffect" if operation["args"]["affected"].get("Objects").is_some() => {

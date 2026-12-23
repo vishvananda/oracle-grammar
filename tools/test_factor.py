@@ -149,6 +149,15 @@ them ::= "them"
         self.grammar(GRAMMAR)
         self.assertIn('1 constructions have fewer copies', factor.check(self.root)[0])
 
+    def test_a_declared_form_is_not_a_copy(self):
+        self.grammar(GRAMMAR.replace(
+            '/* @sem %trigger($event, $program) */',
+            '/* @also triggered_attacks: "when"="whenever", event=attacks */\n'
+            '/* @sem %trigger($event, $program) */'))
+        self.assertIn('triggered_attacks', factor.read(self.root))
+        self.assertEqual(list(factor.constructions(factor.read(self.root)).values()),
+                         [['triggered', 'triggered_draw_twice']])
+
     def test_repository_matches_its_baseline(self):
         self.assertEqual(factor.check(), [])
 

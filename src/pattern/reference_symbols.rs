@@ -159,6 +159,7 @@ pub(super) fn unify<'p, 'v>(
         };
         return if shape["kind"] == "EventGroup"
             || shape["kind"] == "Targets" && shape["args"].is_u64()
+            || shape["kind"] == "Affected" && shape["args"].is_u64()
             || shape["kind"] == "Transition" && shape["args"]["phase"] == "After"
         {
             vec![bindings]

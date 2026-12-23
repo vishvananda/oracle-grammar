@@ -19,9 +19,9 @@ or number. `@also` declares it with that rule, so the body and meaning are writt
     factor.py declare RULE=BASE ...    declare rules as forms of others
     factor.py baseline                 record the current copies as the most allowed
 
-Folding and merging are not safe by construction. A larger choice can read a text twice, read one that
-should be refused, or change which spelling prints first. After an edit compare every saved
-outcome with `native-export reading-changes`, then run the affected families and compare
+Folding and merging are not safe by construction. A larger choice can read a text twice, read
+one that should be refused, or change which spelling prints first. After an edit compare every
+saved outcome with `native-export reading-changes`, then run the affected families and compare
 print quality. See docs/factoring.md.
 """
 from collections import Counter, defaultdict
@@ -131,10 +131,13 @@ def read(root=ROOT):
 
 
 def constructions(rules):
-    """Rules by construction, for each construction that more than one rule declares."""
+    """Rules by construction, for each construction that more than one rule declares.
+
+    A form is not a copy: `@also` writes its body and meaning only once.
+    """
     found = defaultdict(list)
     for rule in rules.values():
-        if rule.construction:
+        if rule.construction and not rule.base:
             found[rule.construction].append(rule.name)
     return {key: names for key, names in found.items() if len(names) > 1}
 
