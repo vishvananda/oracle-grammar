@@ -53,3 +53,28 @@ fn look_split_prints_changed_observation_and_selection_counts() {
     assert!(text.contains("three") || text.contains('3'), "{text}");
     assert!(text.contains("two") || text.contains('2'), "{text}");
 }
+
+#[test]
+fn a_choice_made_by_putting_a_card_somewhere_respects_a_ban_on_that_move() {
+    for text in [
+        "Reveal the top four cards of your library. You may put a creature card and/or a land card \
+         from among them into your hand. Put the rest into your graveyard.",
+        "Look at the top five cards of your library. You may reveal a land card or a card with {X} \
+         in its mana cost from among them and put it into your hand. Put the rest on the bottom of \
+         your library in a random order.",
+        "Look at the top five cards of your library. You may reveal a Plains card or nonland \
+         permanent card with mana value 3 or less from among them and put it into your hand. Put \
+         the rest on the bottom in a random order.",
+        "Look at the top four cards of your library. Put up to two of them into your hand and the \
+         rest into your graveyard. You lose 2 life.",
+    ] {
+        let readings = engine().parse("Context example", text).unwrap().readings;
+        assert_eq!(readings.len(), 1, "{text}");
+        let mut choices = Vec::new();
+        visit(&readings[0], "ChooseObjects", &mut choices);
+        assert_eq!(choices.len(), 1, "{text}");
+        let bans = choices[0]["constraints"].as_array().unwrap();
+        let hand = |ban: &&Value| ban["CanMoveTo"]["destination"].get("OwnersHand").is_some();
+        assert_eq!(bans.iter().filter(hand).count(), 1, "{text}");
+    }
+}
