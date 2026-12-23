@@ -538,11 +538,6 @@ mana_list_forests ::= "forests"
    unqualified entry count. This wording does not create a replacement amount. */
 entry_counter_amount ::= entry_counter_normal | entry_counter_twice
 
-/* A creature-cast trigger changes the actual cast spell's entry instructions.
-   It is distinct from a SourceEntering replacement on an ability holder. */
-/* @sem %trigger_effect($entry_counter_cast_event, $cast_spell_entry_counters) */
-triggered_cast_entry_counters ::= entry_counter_cast_event "," cast_spell_entry_counters "."
-
 /* @sem EventSpec::Spell{event:Cast, players:One(AbilityController), spells:CardType(Creature)} */
 entry_counter_cast_event ::= ("when" | "whenever") "you" "cast" ("a" | "an") "creature" "spell"
 
@@ -660,12 +655,6 @@ prevent_distributed_targets ::= "prevent" "the" "next" number "damage" "that" "w
 
 /* @sem Ability::Replacement{active:Battlefield, event:Counters(_{kind:PowerToughness(-1, -1), objects:$counter_replacement_population}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetAmount(Multiply([Constant(2), EventAmount]))}}]}} */
 replacement_counters_double_minus ::= "if" "one" "or" "more" "-" "1" "/" "-" "1" "counters" "would" "be" "put" "on" counter_replacement_population "," "twice" "that" "many" "-" "1" "/" "-" "1" "counters" "are" "put" "on" "it" "instead" "."
-
-/* Close the pronoun over its producer. A chosen opponent and a targeted hand
-   owner cannot share a free-standing hard-coded Chosen condition. The body
-   ends with this sentence, preserving the ordinary conditional scope. */
-/* @sem Instruction::[...$instructions_hand_pick_subset, If{condition:$condition_that_player_more_cards, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-instructions_subset_hand_compare ::= instructions_hand_pick_subset "." "then"? "if" condition_that_player_more_cards "," conjoined
 
 /* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Player, terms:_{count:Exactly(Constant(1)), options:[Players(OpponentsOf(AbilityController))]}} */
 choose_opponent ::= "choose" "an" "opponent"
@@ -1922,9 +1911,6 @@ draw_library_condition ::= draw_library_empty_condition | draw_library_threshold
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}]} */
 draw_skip_body ::= "skip" "that" "draw" "instead" "."
-
-/* @sem Ability::Replacement{active:Battlefield, event:$draw_event, body:$draw_skip_body} */
-draw_skip_replacement ::= "if" draw_event "," draw_skip_body
 
 /* @sem Ability::Conditional{condition:$draw_library_condition, then:[Ability::Replacement{active:Battlefield, event:$draw_event, body:$draw_skip_body}]} */
 draw_skip_while_library ::= "if" draw_event "while" draw_library_condition "," draw_skip_body

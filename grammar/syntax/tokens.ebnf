@@ -61,9 +61,7 @@ conditional_token_creation ::= verb_operation_base
 
 /* @sem Instruction::[$conditional_token_followup] */
 conditional_token_followups_one ::= conditional_token_followup
-/* @sem Instruction::[$conditional_token_followup, ...$conditional_token_followups] */
-conditional_token_followups_more ::= conditional_token_followup "." conditional_token_followups
-conditional_token_followups ::= conditional_token_gains_exile | conditional_token_grant_sacrifice | conditional_token_grant_exile | conditional_token_followups_one | conditional_token_followups_more
+conditional_token_followups ::= conditional_token_gains_exile | conditional_token_grant_sacrifice | conditional_token_grant_exile | conditional_token_followups_one
 
 conditional_token_followup ::= conditional_token_change | conditional_token_grant | conditional_token_cleanup | conditional_token_exile_named
 
@@ -208,7 +206,7 @@ token_statless_artifact_one ::= token_colors token_subtypes "artifact" "token"
 
 /* Oracle's following sentence states intrinsic token abilities too. It is part
    of the recipe, rather than an instruction granting an ability after creation. */
-token_ability_description ::= token_abilities_with | token_abilities_after | token_abilities_with_more | token_abilities_after_more
+token_ability_description ::= token_abilities_with | token_abilities_after | token_abilities_with_more
 
 /* @sem $token_abilities */
 token_abilities_with ::= "with" token_abilities
@@ -218,9 +216,6 @@ token_abilities_after ::= "." token_ability_subject token_abilities
 
 /* @sem Ability::[...$token_abilities, ...$token_ability_description] */
 token_abilities_with_more ::= "with" token_abilities token_ability_description
-
-/* @sem Ability::[...$token_abilities, ...$token_ability_description] */
-token_abilities_after_more ::= "." token_ability_subject token_abilities token_ability_description
 
 /* @sem () */
 token_ability_subject ::= "it" "has" | "they" "have"
@@ -250,7 +245,7 @@ token_toxic ::= "toxic" number
 /* @sem Ability::@holder($token_ability_body) */
 token_quoted ::= '"' token_ability_body '"'
 
-token_ability_body ::= token_targeted_sacrifice | token_upkeep_sacrifice_failure | token_entry_damage_quoted | static_ability | max_speed_ability | token_ability_sentence | keyword_ability | mined_ability | token_labelled_keyword | token_cannot_be_enchanted
+token_ability_body ::= token_targeted_sacrifice | token_upkeep_sacrifice_failure | token_entry_damage_quoted | static_ability | max_speed_ability | token_ability_sentence | keyword_ability | mined_ability | token_cannot_be_enchanted
 
 /* A characteristic-defining ability here describes the token itself. */
 /* @sem Ability::Static{kind:CharacteristicDefining{contributes_to_color_identity:true}, affected:Objects(One(ObjectRef::Source)), changes:[Change::SetBasePowerToughness{power:Some($value), toughness:Some($value)}]} */
@@ -1223,10 +1218,7 @@ singular_created_sacrifice_cleanup ::= "sacrifice" "it" "at" delayed_move_your_e
 /* @sem Instruction::[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[$singular_cleanup_token], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, $singular_created_sacrifice_cleanup] */
 singular_creation_sacrifice ::= "create" singular_cleanup_token "." singular_created_sacrifice_cleanup
 
-/* @sem Instruction::[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[$singular_cleanup_token], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@marked)), changes:$grants, duration:$duration, evaluation:Snapshot}}, $singular_created_sacrifice_cleanup] */
-singular_creation_grant_sacrifice ::= "create" singular_cleanup_token "." "it" "gains" grants duration "." singular_created_sacrifice_cleanup
-
-singular_creation_cleanup_instructions ::= singular_creation_sacrifice | singular_creation_grant_sacrifice
+singular_creation_cleanup_instructions ::= singular_creation_sacrifice
 
 /* Keep the producing destruction and its per-controller receipt together: the
    Before transition records only permanents actually destroyed. */
@@ -1845,9 +1837,6 @@ token_recipe_final_quote ::= token_recipe_base "with" chapter_quoted_token_abili
 
 /* @sem Instruction::[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountPlayers($players_singular), words:CreatingEffect, recipe:$token_recipe_final_quote}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
 clause_per_player_quoted_token ::= "for" players_singular "," "you" "create" "a" token_recipe_final_quote
-
-/* @sem %spell($clause_per_player_quoted_token) */
-spell_per_player_quoted_token ::= clause_per_player_quoted_token
 
 /* The counted receipt is produced by returning the battlefield creatures to
    their owners' hands in this same spell, not by an arbitrary prior action. */

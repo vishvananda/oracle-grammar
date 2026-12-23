@@ -3,7 +3,7 @@
 Review of 0.25.4 (`b4d6a821`, grammar `03c2a99602a462a7`) over the 34,896 released faces.
 Earlier passes looked for rules that are identical or redundant. This one asks why a rule
 had to be written at all, and tests the answers on scratch grammars. Everything up to
-"Limits" describes 0.25.4. The last section says what was then applied.
+"Limits" describes 0.25.4. The last two sections say what was then applied.
 
 ## Summary
 
@@ -204,3 +204,49 @@ to express a general rule. They do not shorten the tail, which still needs gener
 - **"Redundant" is not unused.** 787 rules that one face uses were redundant for reading. 244 are
   gone. The others hold an exact print (416), a wording that a family case or a test checks
   (102), or are used by a rule that stays (25).
+
+## Second pass: references and links
+
+The first pass stopped at rules that wrap one phrase for one card. This pass asked why the
+phrase was not simply offered in the general category of its type. The usual reason was a
+pronoun that counted a position, so the phrase read only behind its own neighbour.
+
+| Step | Result |
+| --- | --- |
+| Name the reference | 619 rules that spelled "it", "that card", "that player", "they" or "its" and counted a position now use the category for that word. 154 more could change without losing their own card, and stay as they were for another reading, a print, a family case or a looser reference. Four rules became exact copies and are gone. |
+| Offer phrases by type | 41 phrases joined a general category such as `clause`, `operation_plain`, `program` or `event`. |
+| Remove what that made unnecessary | 161 rules, each used by one face. |
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Phrase rules | 32,356 | 32,192 |
+| Rules needed by exactly one face | 17,419 | 17,362 |
+| Faces that would not read if they were new cards | 8,406 | 8,399 |
+| Exact default prints gained, with none lost | | 48 |
+| Load, billion instructions | 7.63 | 7.52 |
+| Print 500 cards, billion instructions, load included | 52.90 | 51.34 |
+
+Both costs were measured with one binary, interleaved, so they differ slightly from the table
+above.
+
+The measure that matters is the third, and it moved by seven faces. The grammar is less
+repetitive, but released cards do not show it, because a face with a private wrapper usually
+has private wording inside it too.
+
+### What the second pass showed
+
+- **The corpus accepts almost any link.** 1,128 phrases could join a general category without
+  changing a released reading. Family cases that must be refused caught 33 of them, such as "the
+  discarded card" where nothing was discarded. A filter on such descriptions left 455, of which
+  84 made some rule unnecessary. Reading those by hand removed 15 more, and prints removed 12.
+  Library tests then brought back four rules that no other check missed.
+- **A wider category accepts more nonsense.** 46,870 texts were made from released faces by
+  replacing a trigger or dropping a sentence. The grammar accepted 26,730 before and 97 more
+  now, and refuses none it accepted. In most of the 28 read by hand, "it" has nothing to name
+  and so means the permanent itself, as in the rest of the grammar.
+- **One spelling of "unless" would not pay.** 127 rules say "do this unless someone pays that".
+  Seventeen general rules replaced only 19 of them, and "counter that spell unless its
+  controller pays" then named the wrong controller, because the meaning lists the payment first.
+- **Speed has no hot spot left.** Loading and printing are flat. Allocation is about a quarter
+  of each. Interned keys in the contract crate are the next lever, and a large change.
+

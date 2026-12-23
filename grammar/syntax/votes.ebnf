@@ -40,10 +40,6 @@ clause_investigate_per_vote ::= "for" "each" count_each_vote "," "investigate"
 /* @sem Ability::[Spell{announcement:@announcement, body:Program{instructions:[...$clause_word_vote, ...$clause_vote_search_tapped, ...$clause_vote_graveyard_return_any, ...$vote_exile_source]}}] */
 line_vote_search_return_exile ::= clause_word_vote "." clause_vote_search_tapped "." clause_vote_graveyard_return_any "." NEWLINE vote_exile_source "."
 
-/* @prefer always */
-/* @sem Ability::[Spell{announcement:@announcement, body:Program{instructions:[...$clause_word_vote, ...$clause_vote_search_tapped, ...$clause_vote_graveyard_return, ...$vote_exile_source]}}] */
-line_vote_search_filtered_return_exile ::= clause_word_vote "." clause_vote_search_tapped "." clause_vote_graveyard_return "." NEWLINE vote_exile_source "."
-
 /* @sem Instruction::[Effect{result:@next, operation:Move{objects:One(Source), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
 vote_exile_source ::= "exile" SELF_NAME
 
@@ -159,16 +155,6 @@ spell_instruction_vote_outcomes ::= clause_third "." NEWLINE clause_word_vote ".
 count_each_your_vote ::= "vote" "you" "received"
 
 count_fronted_vote ::= count_each_vote | count_each_your_vote
-
-/* A winning ballot can cause a keyword action followed by a counter placement. */
-/* @sem Instruction::[If{condition:$condition_most_votes, then:Program{instructions:[Effect{result:@next, operation:$operation_plain}, Effect{result:@next, operation:$shared_you_put_counters}]}, otherwise:Program{}}] */
-vote_keyword_counter_winner ::= "if" condition_most_votes "," operation_plain "," "then" shared_you_put_counters
-
-/* @sem Instruction::[If{condition:$condition_most_votes_or_tied, then:Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}, otherwise:Program{}}] */
-vote_draw_winner_or_tied ::= "if" condition_most_votes_or_tied "," "draw" card_count
-
-/* @sem Ability::Triggered{event:$turn_event, intervening_if:$condition_another_entered_this_turn, limits:_{}, announcement:@announcement, body:Program{instructions:[...$clause_word_vote, ...$vote_keyword_counter_winner, ...$vote_draw_winner_or_tied]}} */
-triggered_word_vote_counter ::= "at" turn_event "," "if" condition_another_entered_this_turn "," clause_word_vote "." vote_keyword_counter_winner "." vote_draw_winner_or_tied "."
 
 /* A chosen stack spell can be acted on by two separately tested ballot outcomes.
    The target is announced once and both actions retain that target identity. */

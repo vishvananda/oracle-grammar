@@ -38,16 +38,10 @@ player_keyword_have ::= player_keyword_you_have | player_keyword_many_have
 /* @sem $player_keyword_many */
 player_keyword_many_have ::= player_keyword_many "have"
 
-player_keyword_changes ::= player_keyword_change | player_keyword_changes_and | player_keyword_changes_comma | cast_loyalty_prohibition
+player_keyword_changes ::= player_keyword_change | cast_loyalty_prohibition
 
 /* @sem Change::[Change::PlayerRule(GrantKeyword($player_keyword))] */
 player_keyword_change ::= player_keyword
-
-/* @sem Change::[...$player_keyword_change, ...$player_keyword_changes] */
-player_keyword_changes_and ::= player_keyword_change "and" player_keyword_changes
-
-/* @sem Change::[...$player_keyword_change, ...$player_keyword_changes] */
-player_keyword_changes_comma ::= player_keyword_change "," "and"? player_keyword_changes
 
 player_keyword ::= player_hexproof | player_shroud | player_protection | player_hexproof_from | player_protection_each | player_protection_players
 
@@ -69,11 +63,9 @@ static_player_prohibition_if ::= player_rule_ability "as" "long" "as" condition 
 /* @sem Ability::[$player_rule_ability, ...$player_rule_list] */
 line_player_prohibitions ::= player_rule_ability "and" player_rule_list "."
 
-player_rule_list ::= player_rule_one | player_rule_more
+player_rule_list ::= player_rule_one
 /* @sem Ability::[$player_rule_ability] */
 player_rule_one ::= player_rule_ability
-/* @sem Ability::[$player_rule_ability, ...$player_rule_list] */
-player_rule_more ::= player_rule_ability "and" player_rule_list
 
 player_prohibitions ::= player_prohibition | player_prohibitions_more | zone_cast_prohibitions | player_prohibit_shared_cast_land | player_prohibit_pay_life_pair | player_qualified_prohibition | player_blocker_limit | player_attack_destinations | player_cast_outside_hand
 /* @sem Change::[Change::PlayerRule(Prohibit($player_prohibited_action))] */
@@ -175,11 +167,6 @@ announced_many_players ::= announced_all_players | announced_opponents | control
 announced_all_players ::= "any" "number" "of" "target" "players"
 /* @sem PlayerSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:AnyNumber, filter:Any, players:OpponentsOf(AbilityController)})) */
 announced_opponents ::= "any" "number" "of" "target" "opponents"
-
-/* The group owns all conjoined verbs. A period can start another subject;
-   an unspoken imperative after and cannot change the payer to the controller. */
-/* @sem %sequence($instructions_announced_players, $instructions) */
-instructions_announced_players_more ::= instructions_announced_players "." instructions
 
 /* @sem %static_changes($spell_holders, $grants) */
 static_spell_keywords ::= spell_holders ("has" | "have") grants "."
@@ -400,12 +387,6 @@ instructions_announced_hand ::= announced_many_players "each" "discard" "their" 
 /* The same announced player set supplies both phases, even after earlier targets. */
 /* @sem Instruction::[ForEachPlayer{players:$announced_many_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(Bound(0)), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One(Bound(0))}, kind:Card, filter:Any})}}]}}, Effect{result:@next, operation:Draw{players:$announced_many_players, amount:$card_count}}] */
 instructions_announced_hand_draw ::= announced_many_players "each" "discard" "their" "hands" "," "then" "draw" card_count
-
-/* @sem %sequence($instructions_announced_hand, $instructions) */
-instructions_announced_hand_more ::= instructions_announced_hand "." instructions
-
-/* @sem %sequence($instructions_announced_hand_draw, $instructions) */
-instructions_announced_hand_draw_more ::= instructions_announced_hand_draw "." instructions
 
 /* An opponent makes the choice and performs the enclosed action. */
 /* @sem Operation::PlayersDo{players:OpponentsOf(AbilityController), any_one:true, optional:true, body:[Program{instructions:$acting_choice_action}]} */

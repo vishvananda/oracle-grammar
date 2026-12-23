@@ -15,11 +15,28 @@ keep the number down.
    must be refused or a print that would change, and say which in a comment.
    `python3 tools/factor.py categories` lists each choice that a larger one contains.
 3. **Declare an inflection as a form** of the rule it inflects.
-4. **Refer to a result by what it is.** Prefer a reference that finds its antecedent to a
-   position such as `@back(3)`. A clause that counts positions reads only after the clause
-   it was written for. `@group_reference` finds a plural target, an event's objects, or the
-   population that an earlier effect or mass return settled (`src/bind/acted.rs`), so do
-   not write a rule for "creatures you control gain X. Untap those creatures".
+4. **Refer to a thing by the word the text uses.** Write the pronoun as its category and bind
+   the category's capture. Do not write the word and count a position:
+
+   | Text | Child | Not |
+   | --- | --- | --- |
+   | "it", "that creature" | `it_ref` | `"it"` with `Target{slot:0, index:0}` or `Result{result:@prior, ...}` |
+   | "that card" | `current_card_ref` | `Result{result:@marked, ...}` |
+   | "that player" | `that_player_word` | `EventSubject` |
+   | "they", one player | `they_player` | `Bound(0)` or `EventSubject` |
+   | "them", "those creatures" | `group_pronoun`, `those_creatures` | `Selected(@prior)` |
+   | "its", "that creature's" | `condition_property_it`, `creature_possessive` | |
+
+   A clause that counts positions reads only after the clause it was written for.
+   `@group_reference` finds a plural target, an event's objects, or the population that an
+   earlier effect or mass return settled (`src/bind/acted.rs`), so do not write a rule for
+   "creatures you control gain X. Untap those creatures". Count a position only where the
+   category gives another reading, a worse print, or no antecedent.
+5. **Offer a phrase where its type is offered.** A phrase that names nothing outside itself
+   belongs in the general category of its type (`clause`, `operation_plain`, `program`, `event`,
+   `condition`, `changes`), not in a rule that wraps it for one card. Keep it out if it depends
+   on its neighbour, by a pronoun or by a description such as "the discarded card", "this way"
+   or "those results". The general category would then accept it where no such card exists.
 
 `tools/hygiene.py` refuses a new copy of any construction that three rules already share.
 `tools/copy_baseline.json` records how many copies each may have, and the counts only fall.

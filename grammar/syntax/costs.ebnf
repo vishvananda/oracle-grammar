@@ -1115,10 +1115,6 @@ cost_exile_top_one ::= "exile" "the" "top" "card" "of" "your" "library"
 /* @sem Ability::Scoped{zones:[Command], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$command_self_entry}]}})} */
 activated_command_self_entry ::= cost ":" command_self_entry "."
 
-/* A transfer from the source followed by a grant and a zero-counter conversion. */
-/* @sem %limited_instructions($cost, $transfer_source_grant_convert, $activation_limits) */
-activated_transfer_source_grant_convert ::= cost ":" transfer_source_grant_convert "." activation_limits "."
-
 /* @sem Instruction::[Effect{result:@next, operation:MoveCounters{actor:One(AbilityController), from:One(Source), to:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(SameObject(Source)), CardType(Artifact)])}), index:0}), kind:PowerToughness([1, 1]), amount:Exactly(AnnouncedX)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Source, filter:Counters(_{kind:PowerToughness([1, 1]), comparison:Equal, value:Constant(0)})}, then:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Convert{object:Source}}}]}, otherwise:Program{}}] */
 transfer_source_grant_convert ::= "move" "X" "+" "1" "/" "+" "1" "counters" "from" SELF_NAME "onto" "another" "target" "artifact" "." "that" "artifact" "gains" keyword_value duration "." "if" SELF_NAME "has" "no" "+" "1" "/" "+" "1" "counters" "on" "it" "," "convert" "it"
 
@@ -2557,9 +2553,6 @@ player_optional_payment_continuation ::= player_ref "may" "pay" cost "." "if" "t
 /* The failure condition refers to this immediately preceding random discard. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$that_player_word, cost:Cost{parts:[Discard{count:$card_count, filter:Any, random:true}]}, optional:false}}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
 event_player_random_discard_failure ::= that_player_word "discards" card_count "at" "random" "." "if" "the" "player" "can't" "," program
-
-/* @sem %trigger($event_clause, $event_player_random_discard_failure) */
-triggered_event_player_random_discard_failure ::= event_clause "," event_player_random_discard_failure "."
 
 /* A condition may permit a direct payment to cast the spell. */
 /* @sem Ability::Casting(If{condition:$condition, rule:AlternativeCost($cost)}) */

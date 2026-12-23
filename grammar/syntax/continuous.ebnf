@@ -96,9 +96,6 @@ combat_block_any_requirement ::= affected ("blocks" | "block") this_duration "if
 /* @sem Instruction::[Effect{result:@next, operation:$continuous_snapshot}, $untap_affected] */
 clause_continuous_untap ::= continuous_snapshot "." untap_affected
 
-/* @sem Instruction::[Effect{result:@next, operation:$recorded_counter_choice}, $untap_affected] */
-clause_chosen_counters_untap ::= recorded_counter_choice "." untap_affected
-
 recorded_counter_choice ::= put_counters_choice | put_counters_many_choices
 
 /* @sem Instruction::Effect{result:@next, operation:SetTapped{objects:$group_pronoun}} */
@@ -172,7 +169,7 @@ until_next_end_step ::= "until" top_library_owner "next" "end" "step"
 /* A deadline a sentence states after its verb. */
 this_duration ::= this_turn | this_combat
 
-changes ::= changes_artifact_animation_and_pump | changes_pump_and_creature_types | change | changes_and | changes_comma | changes_keyword_loss_and_creature_types | retained_colored_quoted_regeneration | counted_grant_and_pump | changes_gains_and_drawn_pump_h3
+changes ::= changes_artifact_animation_and_pump | changes_pump_and_creature_types | change | changes_and | changes_comma | changes_keyword_loss_and_creature_types | retained_colored_quoted_regeneration | counted_grant_and_pump | changes_gains_and_drawn_pump_h3 | conditional_supertype_removal | shared_counter_creature_form | static_is_colored_subtypes_base | defender_common_changes_sg
 
 /* What a plural subject such as "they" does: every change with a plural verb. */
 plural_changes ::= plural_change | plural_changes_and | plural_changes_comma | plural_counted_grant_and_pump
@@ -388,10 +385,7 @@ grant_ability ::= '"' ability '"'
 /* @sem Change::GrantAbility(@holder($departure_granted_triggers)) */
 grant_departure_triggers ::= '"' departure_granted_triggers '"'
 
-rule_changes ::= rule_change | rule_changes_and | rule_changes_attached_activation | change_combat_activation_their_plain | combat_required_change
-
-/* @sem Change::[...$rule_change, ...$rule_changes] */
-rule_changes_and ::= rule_change "and" rule_changes
+rule_changes ::= rule_change | rule_changes_attached_activation | change_combat_activation_their_plain | combat_required_change
 
 rule_change ::= attack_controlled_planeswalkers_cost | rule_cant_be_blocked_by_or | attack_cost_each_controller | rule_cant_be_blocked_except_union | rule_attack_noted_player | rule_attack_noted_players | rule_cant_phase_out | combat_attack_block_you | combat_attack_block_controller | attack_group_also_rule | attack_planeswalker_only_cost_rule | defender_damage_sg | defender_damage_pl | rule_block_unlimited | rule_declared_blocker_cost | rule_skip_untap_controller | rule_defending_attack | rule_cant_attack_you | rule_cant_attack_you_only | rule_block_limit | rule_attack_haste | rule_cant_block | rule_cant_be_blocked | rule_cant_be_blocked_by | rule_cant_attack | rule_cant_attack_or_block | rule_cant_attack_player_again | rule_attack_unless_paid | rule_attack_block_unless_paid | rule_block_only | rule_attacks_if_able | rule_blocks_if_able | rule_cant_become_suspected | rule_cant_be_sacrificed | rule_no_combat_assignment | rule_must_be_blocked | rule_tap_power | rule_cant_be_targeted | rule_prohibit_action | change_only_attack_alone | change_cant_attack_block_extra | attack_group_requirement | attack_you_cost_rule | attack_you_or_planeswalkers_cost_rule | attack_you_pay_cost_rule | block_payment_rule | block_group_rule | block_comparison_rule | rule_blocked_greater_power | change_skip_controllers_untap | rule_block_extra_one | rule_block_extra_many | rule_blocked_chosen_color | rule_attack_scoped_players | block_controller_count_rule | blocked_shared_type_rule | combat_tap_payment_rule | rule_attack_player_unless_history | rule_cant_be_attacked | rule_cant_be_blocked_by_ability_qualified | rule_cant_be_attached_type
 
@@ -576,11 +570,9 @@ static_ability_where ::= affected static_numeric_x "," "where" "X" "is" static_d
 /* @sem @where($static_numeric_changes, $value) */
 defined_changes ::= static_numeric_changes "," "where" "X" "is" value
 
-static_numeric_changes ::= static_numeric_x | static_numeric_prefix | static_numeric_suffix | static_numeric_anaphor_prefix
+static_numeric_changes ::= static_numeric_x | static_numeric_prefix | static_numeric_anaphor_prefix
 /* @sem Change::[...$static_change, ...$static_numeric_changes] */
 static_numeric_prefix ::= static_change ("and" | "," "and"?) static_numeric_changes
-/* @sem Change::[...$static_numeric_x, ...$static_changes_plain] */
-static_numeric_suffix ::= static_numeric_x ("and" | "," "and"?) static_changes_plain
 
 /* Independent written definitions apply only to their own stat operand. */
 /* @sem Change::[Pump{power:@times($defined_x_sign, $value), toughness:@times($defined_y_sign, $value_2)}] */
@@ -614,8 +606,8 @@ static_negative_x ::= "-" "X"
 /* @sem Instruction::[Effect{result:@next, operation:CreatePerpetualEffect{objects:One($object_ref), changes:$static_changes}}] */
 clause_perpetual_card_changes ::= object_ref "perpetually" static_changes
 
-static_changes ::= static_pump_two_keywords_legendary_type | retained_plural_vehicle_stats_grants | perpetual_type_pump_keyword | static_retained_land_creature_stats | static_artifact_base_keyword_loss | shared_base_keyword | shared_artifact_stat_type | shared_base_keywords | shared_base_keywords_named | static_pump_keyword_color_type | static_changes_plain | defined_changes | change_independent_stats_where | static_creature_base | static_retained_creature | retained_plural_animation | static_base_and_retained_types | static_base_grant_and_retained_types | static_base_keyword_color_type | retained_colored_land_animation | retained_colored_typed_land_animation | retained_colored_dual_animation | static_base_keyword_other_loss | shared_loss_and_creature_form | static_pump_and_retained_artifact | shared_loss_counter_creature_form | static_pump_and_protection_list | linked_property_defined_changes | singular_base_grant_remove_type | singular_base_grant_set_type | retained_vehicle_stats_grants | static_plural_pump_pair | static_equal_defined_pump | static_card_type_walk_pump | static_have_subtype_equip | resolution_defined_changes | shared_type_grant_changes | activation_ban | change_add_chosen_creature_type_singular | plural_additive_grants | equipment_defined_x_changes | combat_assign_unblocked_neutral | change_attacks_most_life
-static_changes_plain ::= static_changes_last_chosen_protection | static_changes_protection_keeps | static_change | static_changes_and | retained_keyword_and_added_color_type | static_loss_and_colored_base
+static_changes ::= static_pump_two_keywords_legendary_type | retained_plural_vehicle_stats_grants | perpetual_type_pump_keyword | static_retained_land_creature_stats | static_artifact_base_keyword_loss | shared_base_keyword | shared_artifact_stat_type | shared_base_keywords | shared_base_keywords_named | static_pump_keyword_color_type | static_changes_plain | defined_changes | change_independent_stats_where | static_creature_base | static_retained_creature | retained_plural_animation | static_base_and_retained_types | static_base_grant_and_retained_types | static_base_keyword_color_type | retained_colored_land_animation | retained_colored_typed_land_animation | retained_colored_dual_animation | static_base_keyword_other_loss | static_pump_and_retained_artifact | static_pump_and_protection_list | linked_property_defined_changes | singular_base_grant_remove_type | singular_base_grant_set_type | retained_vehicle_stats_grants | static_plural_pump_pair | static_equal_defined_pump | static_card_type_walk_pump | static_have_subtype_equip | resolution_defined_changes | shared_type_grant_changes | activation_ban | change_add_chosen_creature_type_singular | plural_additive_grants | equipment_defined_x_changes | combat_assign_unblocked_neutral | change_attacks_most_life
+static_changes_plain ::= static_changes_last_chosen_protection | static_change | static_changes_and | retained_keyword_and_added_color_type
 
 /* @sem %effect($copy_effect_duration) */
 clause_copy_for_duration ::= copy_effect_duration
@@ -928,9 +920,7 @@ cross_characteristics ::= cross_characteristic_types | change_grant
 /* @sem $cross_traits */
 cross_characteristic_types ::= "are" cross_traits
 
-cross_traits ::= cross_trait | cross_colors_and_card_type
-/* @sem Change::[...$cross_trait, ...$cross_added_types] */
-cross_colors_and_card_type ::= cross_trait "and" cross_added_types
+cross_traits ::= cross_trait
 
 cross_trait ::= cross_chosen_type | cross_chosen_type_add | cross_all_types | cross_added_types | cross_named_types | cross_named_types_add | cross_colors
 /* @sem Change::[ChosenType{kind:CreatureType, mode:Set}] */
@@ -1032,10 +1022,6 @@ program_sentence_indefinite_bonus ::= continuous_bonus_indefinite "."
 /* @sem Ability::[Static(_{kind:Ordinary, affected:Objects(One($attached_ref)), changes:[...$attached_characteristics, ...$attached_restriction]})] */
 line_attached_restrictions ::= attached_ref attached_characteristics (","? "and") attached_restriction "."
 
-/* A rule and "can't be enchanted by other Auras" on the host of this Aura. */
-/* @sem Ability::[Static(_{kind:Ordinary, affected:Objects(One($attached_ref)), changes:[...$rule_change, ...$attached_other_auras]})] */
-line_attached_rule_other_auras ::= attached_ref rule_change "and" attached_other_auras "."
-
 attached_characteristics ::= changes | attached_type_set
 
 attached_restriction ::= rule_change | attached_activation_prohibition | attached_all_blockers
@@ -1075,7 +1061,7 @@ granted_replicate_mana_cost ::= "replicate" "." "the" "replicate" "cost" "is" "e
 
 /* Cast-time grants apply to the matching proposal. In each granted cost,
    Source names the receiving spell. */
-static_mechanic_grant ::= shared_cast_granted_offspring | static_each_other_bloodthirst | static_spell_mana_grant_with_cost_reduction | static_spell_mana_grant | static_spell_keyword_cost_reduction | static_spell_mechanic_grant | static_object_mechanic_grant | static_owned_origin_spell_effect
+static_mechanic_grant ::= shared_cast_granted_offspring | static_each_other_bloodthirst | static_spell_mana_grant_with_cost_reduction | static_spell_mana_grant | static_spell_mechanic_grant | static_object_mechanic_grant | static_owned_origin_spell_effect
 /* @sem Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:$spell_mana_grant_subject, abilities:List([$spell_mana_grant_effect])})]} */
 static_spell_mana_grant ::= spell_mana_grant_subject ("has" | "have") spell_mana_grant_effect "."
 
@@ -1217,13 +1203,7 @@ line_private_zone_static ::= line_private_zone_static_legacy | line_plural_priva
 /* @sem Ability::[Static{kind:Ordinary, affected:Objects($cross_battlefield_subject), changes:$private_static_changes}, Static{kind:Ordinary, affected:Objects($card_population), changes:$private_static_changes}] */
 line_private_zone_static_legacy ::= cross_battlefield_subject "and" card_population private_static_changes "."
 
-static_private_zone ::= static_private_zone_legacy | static_plural_private_zone
-
-/* @sem %static_changes($card_population, $private_static_changes) */
-static_private_zone_legacy ::= card_population private_static_changes "."
-
-/* @sem %static_changes($cross_battlefield_subject, $static_basic) */
-static_battlefield_basic ::= cross_battlefield_subject static_basic "."
+static_private_zone ::= static_plural_private_zone
 
 private_static_changes ::= private_land_type_add | target_ban_plural | static_changes | static_basic
 
@@ -1478,9 +1458,7 @@ plural_private_subject ::= private_any_hands_cards | private_any_libraries_cards
 line_plural_private_zone_static ::= cross_battlefield_subject "and" plural_private_subject plural_private_changes "."
 /* @sem %static_changes($plural_private_subject, $plural_private_changes) */
 static_plural_private_zone ::= plural_private_subject plural_private_changes "."
-plural_private_changes ::= plural_private_change | plural_private_changes_more
-/* @sem Change::[...$plural_private_change, ...$plural_private_changes] */
-plural_private_changes_more ::= plural_private_change ("and" | "," "and"?) plural_private_changes
+plural_private_changes ::= plural_private_change
 plural_private_change ::= private_plural_lose_all_abilities | private_land_type_add | target_ban_plural | static_basic | plural_private_pump | plural_private_grant
 /* @sem Change::[Pump{power:$signed, toughness:$signed_2}] */
 plural_private_pump ::= "get" signed "/" signed
@@ -1542,8 +1520,6 @@ continuous_chosen_creature_type_explicit ::= affected "becomes" "the" "chosen" "
    as well, so printing a merged IR never drops either the grant or reduction. */
 /* @sem Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(SpellsHaveAbilities{spells:$spell_mana_grant_subject, abilities:List([$spell_mana_grant_effect])}), $spell_blitz_cost_rule]} */
 static_spell_mana_grant_with_cost_reduction ::= spell_mana_grant_subject ("has" | "have") spell_mana_grant_effect "." NEWLINE spell_blitz_cost_rule "."
-/* @sem %controller_rule($spell_blitz_cost_rule) */
-static_spell_keyword_cost_reduction ::= spell_blitz_cost_rule "."
 /* @sem Change::PlayerRule(KeywordCost{keyword:Blitz, cards:Any, change:Reduce($generic_alternative), per:$count_each_commander_cast}) */
 spell_blitz_cost_rule ::= "blitz" "costs" "you" "pay" "cost" generic_alternative "less" "for" "each" count_each_commander_cast
 
@@ -6360,9 +6336,6 @@ graveyard_play_or_cast_filter ::= "play" "a" filter_phrase "or" "cast" "a" filte
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:OutsideTheGame($outside_play_lands), origins:CardPlayOrigins([Outside]), action:PlayLand, filter:Any, terms:Some(_{cost:Normal})})], duration:EndOfTurn, evaluation:LiveObjects}}] */
 outside_land_play_this_turn ::= "this" "turn" "," "you" "may" "play" outside_play_lands "from" "outside" "the" "game"
 
-/* @sem %activate_instructions($cost, $outside_land_play_this_turn) */
-activated_outside_land_play ::= cost ":" outside_land_play_this_turn "."
-
 /* @sem @and($quality, ObjectFilter::CardType(Land)) */
 outside_play_lands_qualified ::= quality "lands"
 
@@ -7274,11 +7247,6 @@ top_library_plot_access ::= "plot" adjective_nontype "cards" "from" "the" "top" 
 /* A self animation replaces creature types and grants the quoted ability. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[Subtypes(Replace(Creature($becomes_types))), GrantAbility(@scope($quoted_damage_ring_threshold))], duration:Indefinite, evaluation:Snapshot} */
 self_type_quoted_damage_animation ::= "it" "becomes" "a" becomes_types "with" '"' quoted_damage_ring_threshold '"'
-
-/* Keep a protection exception with the preceding change in the same static ability. */
-/* @prefer always */
-/* @sem Change::[...$static_change, ...$change_protection_keeps] */
-static_changes_protection_keeps ::= static_change "and" change_protection_keeps
 
 /* @sem Operand::Term{family:ProtectableColor, form:AnyColor} */
 protectable_each_color ::= "each" "color"
@@ -8746,10 +8714,6 @@ static_additional_untap_population ::= "untap" objects_all "during" additional_u
 /* @sem Change::[Subtypes(Replace(Creature($becomes_types))), SetCardTypes([Creature]), SetBasePowerToughness{power:Some($value), toughness:Some($value_2)}] */
 shared_is_creature_form ::= "is" "a" becomes_types "creature" "with" "base" "power" "and" "toughness" value "/" value
 
-/* @prefer always */
-/* @sem Change::[...$singular_loss, ...$shared_is_creature_form] */
-shared_loss_and_creature_form ::= singular_loss "and" shared_is_creature_form
-
 /* The anaphoric count is scoped to the immediately preceding graveyard-type threshold. */
 /* @sem Expr::Subtract([$value, CountDistinct{objects:Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}), property:CardTypes}]) */
 graveyard_types_hand_size_value ::= "equal" "to" value "minus" "the" "number" "of" "those" "card" "types"
@@ -8915,11 +8879,6 @@ replacement_named_state ::= it_state | quality_unscoped
 /* @sem Instruction::[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:CreatureType, terms:_{count:Exactly(Constant(1)), options:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[ReplaceWord{from:Term{family:CreatureTypeVariable, form:TheChosenCreatureType}, to:Vocabulary{family:CreatureType, form:@subtype_name($creature_subtype)}}], duration:Indefinite, evaluation:Snapshot}}] */
 instructions_replace_creature_type_word ::= "change" "the" "text" "of" affected "by" "replacing" "all" "instances" "of" "one" "creature" "type" "with" creature_subtype
 
-/* This producer guarantees that the affected snapshot consists of creatures,
-   so the follow-up names precisely that recorded population. */
-/* @sem Instruction::[Effect{result:@next, operation:$controlled_creatures_snapshot}, $untap_affected_creatures] */
-clause_creatures_snapshot_untap ::= controlled_creatures_snapshot "." untap_affected_creatures
-
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), $modifier])}), changes:$event_creatures_changes, duration:$duration, evaluation:Snapshot} */
 controlled_creatures_snapshot ::= "creatures" modifier event_creatures_changes duration
 
@@ -9014,9 +8973,6 @@ free_target_graveyard_cast_redirect ::= duration "," "you" "may" "cast" choose_c
 /* The counted counters belong to each affected permanent. */
 /* @sem Change::[SetCardTypes([Creature]), SetBasePowerToughness{power:Some(CountCounters(_{recipients:Objects(One(Affected)), kind:$counter_kind, information:CurrentOrLastKnown})), toughness:Some(CountCounters(_{recipients:Objects(One(Affected)), kind:$counter_kind, information:CurrentOrLastKnown}))}] */
 shared_counter_creature_form ::= "is" "a" "creature" "with" "power" "and" "toughness" "each" "equal" "to" "the" "number" "of" counter_kind "counters" "on" "it"
-
-/* @sem Change::[...$singular_loss, ...$shared_counter_creature_form] */
-shared_loss_counter_creature_form ::= singular_loss "and" shared_counter_creature_form
 
 /* A cast permission and its filtered spell change retain independent operands. */
 /* @sem %controller_rule($top_cast_with_closed_terms) */
@@ -9583,9 +9539,6 @@ change_gained_all_loyalty_self ::= "has" "all" copied_loyalty_kinds "abilities" 
 /* @sem $base_colored_subtypes */
 static_is_colored_subtypes_base ::= "is" base_colored_subtypes
 
-/* @sem Change::[...$singular_loss, ...$static_is_colored_subtypes_base] */
-static_loss_and_colored_base ::= singular_loss "and" static_is_colored_subtypes_base
-
 /* A linked card's current property defines the written bonus in this static
    change list. Keep this separate from action-result receipt expressions. */
 /* @sem @where($linked_property_changes, $linked_property_value) */
@@ -9989,9 +9942,6 @@ line_combat_conditional_counts ::= combat_conditional_count_stats combat_conditi
 /* Preserve the target and the source defining the duration. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[Subtypes(Replace(Land([@subtype_name($basic_land_type_named)])))], duration:UntilEvent(Object{event:LeavesBattlefield, objects:SameObject($self_explicit_ref)}), evaluation:Snapshot} */
 becomes_basic_until_self_leaves ::= target_object "becomes" basic_land_type_named "until" self_explicit_ref "leaves" "the" "battlefield"
-
-/* @sem %activate_effect($cost, $becomes_basic_until_self_leaves) */
-activated_basic_until_source_leaves ::= cost ":" becomes_basic_until_self_leaves "."
 
 /* A controlled subtype population receives both a stat change and granted abilities. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$temporary_controlled_subtype, ControlledBy(One(AbilityController))])}), changes:$plural_pump_and_grants, duration:$duration, evaluation:Snapshot} */
@@ -10722,11 +10672,6 @@ temporary_controlled_spells_uncounterable ::= "spells" "you" "control" "can't" "
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(GrantKeyword(HexproofFrom(Each([Objects(_{kind:Any, filter:$adjective_color}), Objects(_{kind:Any, filter:$adjective_color_2})]))))], duration:$duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}), changes:[GrantKeyword(HexproofFrom(Each([Objects(_{kind:Any, filter:$adjective_color}), Objects(_{kind:Any, filter:$adjective_color_2})])))], duration:$duration, evaluation:Snapshot}}] */
 clause_you_and_objects_gain_hexproof_colors ::= "you" "and" filter_plural "gain" "hexproof" "from" adjective_color "and" "from" adjective_color duration
 
-/* Keep the three resolution sentences in one paragraph. */
-/* @prefer always */
-/* @sem Instruction::[...$clause_imperative_postcondition, Effect{result:@next, operation:$temporary_controlled_spells_uncounterable}, ...$clause_you_and_objects_gain_hexproof_colors] */
-instructions_postcondition_uncounterable_hexproof ::= clause_imperative_postcondition "." temporary_controlled_spells_uncounterable "." clause_you_and_objects_gain_hexproof_colors
-
 /* The source is the holder of the token ability. */
 /* @prefer always */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[RemoveCardType(Creature)], duration:EndOfTurn, evaluation:Snapshot} */
@@ -11329,9 +11274,6 @@ plural_duration_change ::= plural_duration_color | plural_become_basic_land
 /* @sem Change::[Colors{mode:Set, colors:$token_colors}] */
 plural_duration_color ::= "become" token_colors
 
-/* @sem %spell_sequence($clause_shared_plural_duration) */
-spell_shared_plural_duration ::= clause_shared_plural_duration "."
-
 /* This change is used only inside a line that proves the casting sacrifice receipt. */
 /* @sem Change::Pump{power:Multiply([$value, CountObjects(CostObjects{payment:Casting{ability:0}, component:[0], view:Performed, phase:Before})]), toughness:Multiply([$value_2, CountObjects(CostObjects{payment:Casting{ability:0}, component:[0], view:Performed, phase:Before})])} */
 additional_cast_sacrifice_pump ::= "gets" "an" "additional" "+" value "/" "+" value
@@ -11488,12 +11430,7 @@ turn_spell_discount_face_down ::= "face-down" "spells"
 /* @sem Ability::Static(_{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, $modifier_stat_greater_value])}), changes:[Rule(Prohibit(Block(SameObject($object_ref))))]}) */
 static_greater_stat_population_cant_block ::= filter_plural modifier_stat_greater_value "can't" "block" object_ref "."
 
-/* A comma-separated series can precede a restriction on the subject's owner.
-   The owner follows the actual subject, including a named granting object. */
-/* @sem Change::[...$rule_change, ...$comma_rule_prefix] */
-comma_rule_prefix_more ::= rule_change "," comma_rule_prefix
-
-comma_rule_prefix ::= rule_change | comma_rule_prefix_more
+comma_rule_prefix ::= rule_change
 
 /* @sem Ability::Static(_{kind:Ordinary, affected:Objects(One($self_explicit_ref)), changes:[...$static_change, ...$comma_rule_prefix, Rule(Prohibit(Attack(Players(One(OwnerOf($self_explicit_ref))))))]}) */
 self_comma_rules_owner_ban ::= self_explicit_ref static_change "," comma_rule_prefix "," "and" "can't" "attack" "its" "owner" "."
@@ -11745,11 +11682,6 @@ abilities_during_turn_look_and_play_h3 ::= static_during_turn NEWLINE top_look_a
 /* Controlled-host Aura paired with setting the enchanted permanent's creature subtype. */
 /* @sem Ability::[Enchant{hosts:Permanents(AllOf([$filter_phrase, ControlledBy(One(AbilityController))]))}, Ability::Static(_{kind:Ordinary, affected:Objects(One($attached_ref)), changes:[Subtypes(Replace(Creature($becomes_types)))]}), ...$abilities] */
 abilities_enchant_controlled_is_subtype_h3 ::= "enchant" filter_phrase "you" "control" NEWLINE attached_ref "is" "a" becomes_types "." NEWLINE abilities
-
-/* Delve paired with its linked exiled-creature keyword sharing keeps Soulflayer distinct from generic linked-exile sharing. */
-/* @prefer always */
-/* @sem Ability::[$mechanic_delve, $static_delve_shared_keywords] */
-abilities_delve_shared_keywords_h3 ::= mechanic_delve NEWLINE static_delve_shared_keywords
 
 /* Static type addition for other controlled permanents using "other types" wording. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Source)), $filter_plural, ControlledBy(One(AbilityController))])}), changes:[Subtypes(Add($cross_creature_types))]}) */
