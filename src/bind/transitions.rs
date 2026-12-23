@@ -31,9 +31,12 @@ pub(super) fn reference(
     )? {
         return Ok(current);
     }
-    if name == "group_reference" {
+    if matches!(name, "group_reference" | "noted_group") {
         // A group an earlier instruction acted on already names that instruction's result.
-        if matches!(reference["kind"].as_str(), Some("Affected" | "Transition")) {
+        if matches!(
+            reference["kind"].as_str(),
+            Some("Affected" | "Transition" | "Selected")
+        ) {
             return Ok(reference);
         }
         return group_reference(root, path, introductions, reference);

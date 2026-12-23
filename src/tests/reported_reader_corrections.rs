@@ -34,7 +34,7 @@ fn exported(
 
 /// The single exported reading of one Scryfall face, after proving that its
 /// keyed print reparses to the same reading.
-fn read(name: &str, type_line: &str, mana_cost: &str, text: &str) -> Value {
+pub(super) fn read(name: &str, type_line: &str, mana_cost: &str, text: &str) -> Value {
     let engine = crate::test_support::engine();
     let (reading, context) = exported(name, type_line, mana_cost, text);
     let printed = engine
@@ -66,7 +66,7 @@ fn all<'a>(value: &'a Value, tag: &str, out: &mut Vec<&'a Value>) {
     }
 }
 
-fn found<'a>(value: &'a Value, tag: &str) -> Vec<&'a Value> {
+pub(super) fn found<'a>(value: &'a Value, tag: &str) -> Vec<&'a Value> {
     let mut out = Vec::new();
     all(value, tag, &mut out);
     out

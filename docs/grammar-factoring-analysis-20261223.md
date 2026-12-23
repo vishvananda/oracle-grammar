@@ -184,18 +184,19 @@ to express a general rule. They do not shorten the tail, which still needs gener
   role gives one answer, which changed eight faces.
 - **A corpus with no differences is not enough.** The first plural category changed no released
   face and yet refused eight ordinary sentences, such as "They become blue".
+- **"Those creatures" after a tap are the ones it tried to tap.** The rulings for *Sleep*,
+  *Clinging Mists*, *Kill Switch* and *Kiora Bests the Sea God* include the permanents that were
+  tapped already. "Tapped this way" (*Suppression Ray*, *Angel's Trumpet*) names only those that
+  became tapped. So a tap with a follow-up notes its group first and both effects name the noted
+  group; `Transition` stays for "tapped this way". This corrected seven faces and replaced
+  eleven rules with two clauses over shared parts (`clause_tap_noted_group`).
 - **Private rules now mostly hold a spelling.** Nine of the rules the role made unnecessary for
   reading stay because the printer would otherwise choose "them" or "all" over the card's words.
 
 ### Open
 
-- **What a tap's result means.** `Transition` holds the permanents that changed, but "Tap all
-  creatures. Those creatures don't untap" also means those already tapped. Nine faces name a
-  tapped population that way, rightly for "tapped this way" (*Angel's Trumpet*) and wrongly for
-  *Sleep* or *Breaching Leviathan*. Four use `Affected` after an untap, which the IR defines
-  only for continuous effects. *Cone of Cold* queries again with live objects, which would also
-  catch creatures that arrive later. Noting the group first, as *Kiora Bests the Sea God* does,
-  is right with the present IR. The role leaves taps alone until this is settled.
+- **What an untap's result means.** Four faces use `Affected` after an untap, which the IR
+  defines only for continuous effects.
 - **A bare verb after "they".** "They mill two cards, then draw a card" now has the right reading
   and still has the one in which you draw, so it is reported as ambiguous. No released card
   means "you" there without saying so. Refusing it needs a category of clauses that name their

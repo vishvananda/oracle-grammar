@@ -517,7 +517,7 @@ graveyard_return_optional ::= "you" "may" "return" graveyard_return_one card_fil
 distribute_counters_targets ::= "distribute" counter_amount counter_kind "counters" "among" "any" "number" "of" distribute_counter_filter
 
 /* The limit and both recipients remain operands of the same replacement. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($object_ref)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:$redirect_damage_limit, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$damage_objects_or_recipients, amount:All}}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($object_ref)), kind:Any, grouping:Recipient, subject:Recipient}), limit:$redirect_damage_limit, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$damage_objects_or_recipients, amount:All}}}]}} */
 next_damage_redirect ::= redirect_damage_limit "damage" "that" "would" "be" "dealt" "to" object_ref this_duration "is" "dealt" "to" damage_objects_or_recipients "instead"
 damage_objects_or_recipients ::= redirect_objects | recipients
 /* @sem Recipients::Objects($affected) */
@@ -644,10 +644,50 @@ sticker_ability ::= "ability"
 /* @sem StickerKind::PowerToughness */
 sticker_power_toughness ::= "power" "and" "toughness"
 
-/* Counters follow the original selected population, including objects already
-   tapped. No new battlefield query or successful-state-change subset is used. */
-/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:$static_pump_subject, tapped:true}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Transition{result:@prior, phase:Before}), kind:$counter_kind, amount:$counter_amount}]}}] */
-clause_tap_group_counters ::= "tap" static_pump_subject "," "then" "put" counter_amount counter_kind ("counter" | "counters") "on" "each" "of" counter_group_reference
+/* A tap records only the permanents that change, but "those creatures" after it also names
+   the ones that were tapped already. So the group is noted first, and the follow-up names
+   the noted group. "Tapped this way" names the tap's own result instead. */
+/* @sem Instruction::[Effect{result:@next, operation:NoteObjects{objects:$tapped_population}}, Effect{result:@next, operation:SetTapped{objects:Selected(@prior), tapped:true}}, ...$tapped_group_followup] */
+clause_tap_noted_group ::= "tap" tapped_population tapped_group_followup
+
+/* Targets are recorded when they are announced, so nothing has to be noted. */
+/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:$objects_targets_plain, tapped:true}}, ...$tapped_group_followup] */
+clause_tap_target_group ::= "tap" objects_targets_plain tapped_group_followup
+
+tapped_population ::= objects_all | objects_all_other
+
+tapped_group ::= noted_they | noted_creatures | noted_permanents
+
+/* @sem ObjectSet::@noted_group(ObjectKind::Any, ObjectFilter::Any) */
+noted_they ::= "they"
+
+/* @sem ObjectSet::@noted_group(ObjectKind::Any, ObjectFilter::Any) */
+noted_them ::= "them"
+
+/* @sem ObjectSet::@noted_group(ObjectKind::Permanent, ObjectFilter::CardType(Creature)) */
+noted_creatures ::= "those" "creatures"
+
+/* @sem ObjectSet::@noted_group(ObjectKind::Permanent, ObjectFilter::Any) */
+noted_permanents ::= "those" "permanents"
+
+tapped_group_followup ::= tapped_group_skip_steps | tapped_group_skip_step | tapped_group_skip_target_player | tapped_group_rules_while_tapped | tapped_group_counter | tapped_group_counters
+
+/* @also tapped_group_skip_step: "controllers'"="controller's", "steps"="step" */
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($tapped_group), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:LiveObjects}}] */
+tapped_group_skip_steps ::= "." tapped_group "don't" "untap" "during" "their" "controllers'" "next" "untap" "steps"
+
+/* The player is the one whose permanents were tapped, whoever controls them later. */
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($tapped_group), changes:[Rule(UntapStep{players:One(Target{slot:@last_slot, index:0}), behavior:Skip})], duration:DuringNextUntapStep(Target{slot:@last_slot, index:0}), evaluation:LiveObjects}}] */
+tapped_group_skip_target_player ::= "." tapped_group "don't" "untap" "during" "that" "player's" "next" "untap" "step"
+
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:$object_ref, affected:Objects($tapped_group), changes:$rule_changes, duration:WhileMatches{object:$object_ref, filter:Tapped}, evaluation:LiveObjects}}] */
+tapped_group_rules_while_tapped ::= "." tapped_group rule_changes "for" "as" "long" "as" object_ref "remains" "tapped"
+
+/* @also tapped_group_counters: "counter"="counters", counter_a=number_words */
+/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects($tapped_group_each), kind:$counter_kind, amount:$counter_a}]}}] */
+tapped_group_counter ::= "," "then" "put" counter_a counter_kind "counter" "on" "each" "of" tapped_group_each
+
+tapped_group_each ::= noted_them | noted_creatures | noted_permanents
 
 /* "Tap any number of untapped creatures you control": choose them, then tap the
    chosen ones. "Tapped this way" counts that tap's inputs. */
@@ -1673,11 +1713,11 @@ controlled_extreme_exile ::= target_opponent "exiles" "a" filter_nonlist_head "t
 instead_named_token_count ::= "create" "a" token_named_recipe "token" "." "create" value "of" "those" "tokens" "instead" "if" condition
 
 /* The next damage event uses the target creature as its recipient and subject. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:NextOccurrence, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Destroy{objects:One(EventSubject), regeneration:true}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun_creature}), index:0})), kind:Any, grouping:Recipient, subject:Recipient}), limit:NextOccurrence, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Destroy{objects:One(EventSubject), regeneration:true}}]}} */
 next_damage_destroy_target_creature ::= "the" "next" "time" "damage" "would" "be" "dealt" "to" "target" noun_creature this_duration "," "destroy" "that" "creature" "instead"
 
 /* Prevention has its own cap, recipient, and duration. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($target_permanent)), kind:Any, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($target_permanent)), kind:Any, grouping:Recipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
 prevent_next_damage_target ::= "prevent" "the" "next" value "damage" "that" "would" "be" "dealt" "to" target_permanent this_duration
 
 /* Both actions belong to the named player; the hand uses that same player. */
@@ -2334,7 +2374,7 @@ next_damage_event ::= next_self_damage_event | next_damage_by_object
 
 /* The second quantity replaces the first shield for the same damage recipient,
    damage kind and duration; the conditional checks that announced recipient. */
-/* @sem Instruction::[If{condition:$prevention_recipient_condition, then:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value_2), duration:$this_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:@last_slot, index:0}, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}}] */
+/* @sem Instruction::[If{condition:$prevention_recipient_condition, then:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:$prevent_to_any_target, kind:$prevent_damage, grouping:Recipient, subject:Recipient}), limit:TotalDamage($value_2), duration:$this_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Target{slot:@last_slot, index:0}, kind:$prevent_damage, grouping:Recipient, subject:Recipient}), limit:TotalDamage($value), duration:$this_duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}}}]}}] */
 instead_recipient_prevention ::= "prevent" "the" "next" value prevent_damage "that" "would" "be" "dealt" "to" prevent_to_any_target this_duration "." NEWLINE? "if" prevention_recipient_condition "," "prevent" "the" "next" value "damage" "instead"
 
 /* @sem Condition::ObjectMatches{object:RecipientObject{slot:@last_slot, index:0}, filter:$filter_phrase} */
@@ -2442,7 +2482,7 @@ instead_leading_payment ::= instead_payment_episode "." NEWLINE? "if" condition 
 instead_payment_episode ::= player_loses_life_unless_cost | player_optional_cost_or_lose_life
 
 /* A time-bounded damage replacement retains its damage kind and redirect recipient. */
-/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Players(One(AbilityController)), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$damage_objects_or_recipients, amount:All}}}]}} */
+/* @sem Operation::CreateReplacement{event:Damage(_{source_kind:Any, sources:Any, recipients:Players(One(AbilityController)), kind:$prevent_damage, grouping:Recipient, subject:Recipient}), limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:$damage_objects_or_recipients, amount:All}}}]}} */
 all_damage_redirect_you ::= "all" prevent_damage "that" "would" "be" "dealt" "to" "you" this_duration "is" "dealt" "to" damage_objects_or_recipients "instead"
 
 damage_amount_first ::= preferred_sticker_letter_amount | value
@@ -2799,7 +2839,7 @@ move_any_one_counter_onto ::= "move" "a" "counter" "from" affected "onto" affect
 source_deals_counter_damage_previously_damaged_opponent ::= self_explicit_ref "deals" "X" "damage" "to" "target" "opponent" "previously" "dealt" "damage" "by" "it" "," "where" "X" "is" "the" "number" "of" counter_kind "counters" "on" "it"
 
 /* At end of combat this turn, tap and freeze each permanent blocked by a prior target group. */
-/* @sem Operation::CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, expires:EndOfTurn, body:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, Condition(Compare{left:EventHistory{event:Pair{event:BecomesBlockedBy, objects:SameObject(Candidate), others:InSet(Targets(@last_slot))}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_words}})])}, tapped:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Condition(Compare{left:EventHistory{event:Pair{event:BecomesBlockedBy, objects:SameObject(Candidate), others:InSet(Targets(@last_slot))}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_words}}), @agree($filter_phrase, $filter_plural)])}), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:LiveObjects}}]}} */
+/* @sem Operation::CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, expires:EndOfTurn, body:Program{instructions:[Effect{result:@mark, operation:NoteObjects{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($filter_phrase, $filter_plural), Condition(Compare{left:EventHistory{event:Pair{event:BecomesBlockedBy, objects:SameObject(Candidate), others:InSet(Targets(@last_slot))}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_words}})])}}}, Effect{result:@next, operation:SetTapped{objects:Selected(@marked), tapped:true}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Selected(@marked)), changes:[Rule(UntapStep{players:One(ControllerOf(Affected)), behavior:Skip})], duration:DuringControllersNextUntapStep, evaluation:LiveObjects}}]}} */
 delayed_end_combat_tap_freeze_blocked_by_targets ::= "at" "this" "turn's" "next" "end" "of" "combat" "," "tap" "each" filter_phrase "that" "was" "blocked" "by" number_words "of" "those" filter_plural "this" "turn" "and" "it" "doesn't" "untap" "during" "its" "controller's" "next" "untap" "step"
 
 /* Conditional discard composes a replacement hand observation and selected-set loss. */

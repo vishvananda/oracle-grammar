@@ -21,6 +21,7 @@ pub(super) fn is_context(name: &str) -> bool {
         name,
         "card_name"
             | "group_reference"
+            | "noted_group"
             | "that_much"
             | "that_many"
             | "discard_event_amount"
@@ -151,7 +152,7 @@ pub(super) fn unify<'p, 'v>(
             Vec::new()
         };
     }
-    if name == "group_reference" {
+    if matches!(name, "group_reference" | "noted_group") {
         let shape = if value["kind"] == "InZone" {
             &value["args"]["objects"]
         } else {
@@ -160,6 +161,7 @@ pub(super) fn unify<'p, 'v>(
         return if shape["kind"] == "EventGroup"
             || shape["kind"] == "Targets" && shape["args"].is_u64()
             || shape["kind"] == "Affected" && shape["args"].is_u64()
+            || name == "noted_group" && shape["kind"] == "Selected" && shape["args"].is_u64()
             || shape["kind"] == "Transition" && shape["args"]["phase"] == "After"
         {
             vec![bindings]

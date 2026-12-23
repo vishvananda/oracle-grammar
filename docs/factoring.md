@@ -32,6 +32,8 @@ keep the number down.
    earlier effect or mass return settled (`src/bind/acted.rs`), so do not write a rule for
    "creatures you control gain X. Untap those creatures". Count a position only where the
    category gives another reading, a worse print, or no antecedent.
+   A tap is the exception: its result is what became tapped, but "those creatures" are all it
+   tried to tap. `clause_tap_noted_group` notes the group, and `@noted_group` names it.
 5. **Offer a phrase where its type is offered.** A phrase that names nothing outside itself
    belongs in the general category of its type (`clause`, `operation_plain`, `program`, `event`,
    `condition`, `changes`), not in a rule that wraps it for one card. Keep it out if it depends

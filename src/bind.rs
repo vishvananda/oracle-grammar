@@ -542,11 +542,14 @@ fn bind_scope(root: &mut Value, scope: &mut Scope) -> Result<(), String> {
                 }
                 sacrifice_actor::ACTOR => sacrifice_actor::reference(root, &item.path)?,
                 "qualified_members" => qualified::members(node, scope)?,
-                "group_reference" => {
+                "group_reference" | "noted_group" => {
                     let earlier = qualified::group_reference(node, prior.before(&item.path, scope));
                     let (kind, noun) = (node["args"][0].clone(), node["args"][1].clone());
                     match earlier {
                         Ok(group) => group,
+                        Err(why) if name == "noted_group" => {
+                            acted::noted(root, &item.path, &kind, &noun).ok_or(why)?
+                        }
                         Err(why) => acted::group(root, &item.path, &kind, &noun).ok_or(why)?,
                     }
                 }

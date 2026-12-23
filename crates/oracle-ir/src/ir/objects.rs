@@ -791,6 +791,12 @@ pub enum ObjectFilter {
     HasDefinedCharacteristics,
     /// A member of the fixed rules category, independent of text-changing effects.
     HasBasicLandType,
+    /// Has a value of this property in common with every one of these objects.
+    /// The shared value can differ from one object to the next.
+    SharesWithEach {
+        property: DistinctProperty,
+        with: Box<ObjectSet>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

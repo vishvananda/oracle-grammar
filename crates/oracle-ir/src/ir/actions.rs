@@ -254,9 +254,11 @@ pub struct SpreeMode {
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]
 pub enum NewTargets {
     Same,
-    /// "You may choose new targets."
+    /// "You may choose new targets" (CR 115.7d): any number of the targets can
+    /// stay as they are, even illegal ones.
     May,
-    /// "Change the target of": it changes if there is another legal one.
+    /// "Change the target of" (CR 115.7a): every target changes to another legal
+    /// one, or none of them changes.
     Must,
     /// To the object or objects in this set.
     To(ObjectSet),
@@ -269,6 +271,9 @@ pub enum NewTargets {
     EachLegal,
     /// One copy for each player, targeting them or something they control.
     EachPlayer(PlayerSet),
+    /// "Change any targets of" (CR 115.7c): any number of the targets change,
+    /// each to another legal one.
+    AnyNumber,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

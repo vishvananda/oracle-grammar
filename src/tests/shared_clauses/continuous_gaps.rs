@@ -122,16 +122,16 @@ fn upkeep_payment_retains_event_player_when_cost_and_penalty_change() {
 }
 
 #[test]
-fn tap_then_counters_prints_new_controller_and_keeps_the_before_population() {
+fn tap_then_counters_prints_new_controller_and_keeps_the_noted_group() {
     let mut frame = expected("Monstrosity of the Lake");
     let actions = &mut frame[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"];
     actions[0]["args"]["operation"]["args"]["objects"]["args"]["filter"]["args"][1]["args"] =
         node!({"kind":"One","args":{"kind":"AbilityController"}});
-    let placement = &mut actions[1]["args"]["operation"]["args"]["placements"][0];
+    let placement = &mut actions[2]["args"]["operation"]["args"]["placements"][0];
     assert_eq!(
         placement["recipients"],
         node!({"kind":"Objects","args":{
-            "kind":"Transition","args":{"result":1,"phase":"Before"}
+            "kind":"Selected","args":1
         }})
     );
     placement["kind"] = node!({"Named":"ChargeCounter"});

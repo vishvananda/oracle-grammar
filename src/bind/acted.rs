@@ -6,7 +6,8 @@
 //! the nearest instruction that could: any other action between them takes the focus.
 //!
 //! A tap or an untap settles no group. Its result holds the permanents that changed, and
-//! "those creatures" also means the ones that were tapped already.
+//! "those creatures" also means the ones that were tapped already. So a clause that taps a
+//! group notes it first, and its follow-up asks for the noted group by `@noted_group`.
 use super::{Step, card_receipt::at, movement, symbol_name, transitions::population_path};
 use crate::model::ir::ObjectKind;
 use crate::model::value::{Value, from_value, node};
@@ -96,4 +97,31 @@ pub(super) fn group(root: &Value, path: &[Step], kind: &Value, noun: &Value) -> 
         }
     }
     None
+}
+
+/// Resolve `@noted_group(kind, noun)` at `path`: the group that the same program noted and
+/// then acted on in the instruction just before.
+pub(super) fn noted(root: &Value, path: &[Step], kind: &Value, noun: &Value) -> Option<Value> {
+    let kind: ObjectKind = from_value(kind).ok()?;
+    let depth = path.windows(2).rposition(
+        |steps| matches!(steps, [Step::Key(key), Step::Index(_)] if key == "instructions"),
+    )?;
+    let instructions = at(root, &path[..=depth])?.as_array()?;
+    let Step::Index(index) = path[depth + 1] else {
+        return None;
+    };
+    let [.., note, action] = instructions.get(..index)? else {
+        return None;
+    };
+    let result = note["args"]["result"].as_u64()?;
+    let operation = unchecked(&action["args"]["operation"]);
+    let group = node!({"kind": "Selected", "args": result});
+    let objects = unchecked(at(
+        &note["args"]["operation"],
+        &[Step::Key("args".into()), Step::Key("objects".into())],
+    )?);
+    (note["args"]["operation"]["kind"] == "NoteObjects"
+        && *at(operation, &population_path(operation)?)? == group
+        && proves(objects, &kind, noun))
+    .then_some(group)
 }

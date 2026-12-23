@@ -260,7 +260,11 @@ impl<'a> Scope<'a> {
                 self.players(players)
             }
             NewTargets::Random(except) => except.iter().try_for_each(|o| self.operand(o)),
-            NewTargets::Same | NewTargets::May | NewTargets::Must | NewTargets::EachLegal => Ok(()),
+            NewTargets::Same
+            | NewTargets::May
+            | NewTargets::Must
+            | NewTargets::AnyNumber
+            | NewTargets::EachLegal => Ok(()),
         }
     }
 

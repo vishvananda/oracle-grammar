@@ -218,7 +218,8 @@ impl<'a> Scope<'a> {
             | ObjectFilter::Shares { with: object, .. } => self.object(object),
             ObjectFilter::SharesNameWithAny(objects)
             | ObjectFilter::SharesNameWithAnother(objects)
-            | ObjectFilter::SharesWithAny { with: objects, .. } => self.objects(objects),
+            | ObjectFilter::SharesWithAny { with: objects, .. }
+            | ObjectFilter::SharesWithEach { with: objects, .. } => self.objects(objects),
             ObjectFilter::Property { test, .. } => self.number_test(test),
             ObjectFilter::Counters { value, .. } => self.expr(value),
         }
