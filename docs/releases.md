@@ -70,19 +70,31 @@ still run.
 
 Both preparation commands accept `--record-family-results PATH`,
 `--record-family-traces`, `--reuse-family-results PATH`,
-`--reuse-family-grammar DIR`, and `--verified-same-evaluator`. CI release
-workflows continue to run a full family gate with no reuse flags.
+`--reuse-family-grammar DIR`, and `--verified-same-evaluator`. The release
+workflow uses none of these receipts. It passes `--families-from-ci OWNER/REPO`, which
+skips the family gate only when `main`'s CI passed its `families` job on the exact
+release commit, with the same features. Otherwise, or when the result cannot be read,
+the full gate runs.
 
-### Fast local releases for small syntax changes
+### Local releases
 
-For local patch releases that change only syntax rules and family fixtures
-(leaving Rust code, model crates, lexical tables, schema and toolchain
-unchanged), use `tools/releases.py fast`:
+Release from a local machine by default. It has more cores than a hosted runner and
+keeps its build, source and family caches. After `python3 tools/dev.py check` passes
+on the clean release commit and `main` is pushed:
 
 ```sh
 python3 tools/releases.py fast --tag grammar-v0.25.3
 python3 tools/releases.py fast --tag grammar-v0.25.3 --repo OWNER/REPO --publish
 ```
+
+The first command prepares and verifies both bundles without publishing. The second
+also uploads the crates and both GitHub releases. That creates the code tag, and the
+release workflow then only verifies the finished publication, in about a minute.
+Use `--jobs` and `--threads` to raise the default limits on an idle machine. Pushing
+the tag yourself instead makes the release workflow build and publish everything.
+
+A release that changes only syntax rules and family fixtures reruns only the family
+cases that the change can reach. Any other change runs the full family gate.
 
 `fast` reuses four verified local caches under `.cache/`:
 
@@ -115,6 +127,7 @@ python3 tools/releases.py github .cache/release-code --repo OWNER/REPO --publish
 
 Publication proceeds `oracle-ir`, `oracle-ir-contract`, then `oracle-ir-grammar`.
 A dry run must reproduce the reviewed `.crate` checksum before each upload.
+Preparation compiled that archive, so publication does not compile it again.
 Cargo 1.98 stages `publish --dry-run` candidates under
 `target/package/tmp-crate/`; the checksum check reads that fresh candidate, not
 a previous `cargo package` archive. If the publisher needs repair after a code

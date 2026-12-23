@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -284,6 +285,29 @@ def check_families(binaries, *, reuse_results=None, reuse_grammar=None, record_r
     subprocess.run(family_check, cwd=ROOT, env=environment(), check=True)
 
 
+def families_passed_in_ci(repository, commit):
+    """Whether main's CI passed every phrase family on this exact commit.
+
+    Any doubt, including a failed lookup, answers no, so the caller runs the gate itself.
+    """
+    if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository) or not re.fullmatch(r'[0-9a-f]{40}', commit):
+        raise ValueError('invalid GitHub repository or commit')
+    base = f'repos/{repository}/actions'
+    query = f'head_sha={commit}&event=push&branch=main&status=success'
+    try:
+        runs = json.loads(run('gh', 'api', f'{base}/workflows/ci.yml/runs?{query}'))['workflow_runs']
+        for found in runs:
+            if (found['head_sha'], found['event'], found['head_branch'], found['conclusion']) != \
+                    (commit, 'push', 'main', 'success'):
+                continue
+            jobs = json.loads(run('gh', 'api', f"{base}/runs/{found['id']}/jobs"))['jobs']
+            if any(job['name'] == 'families' and job['conclusion'] == 'success' for job in jobs):
+                return True
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
+        print(f'could not read the CI result: {error}', file=sys.stderr)
+    return False
+
+
 def code_bundle(out, tag, meta, binaries, archives, staging):
     env = environment()
     check_crate_sizes(archives.values())
@@ -313,8 +337,10 @@ def code(out, tag, **family_options):
 
 
 def prepare(out, faces_out, tag, *, print_quality=False, prior_print_bundle=None,
-            source_cache=None, **family_options):
+            source_cache=None, families_from_ci=None, **family_options):
     from face_releases import export_bundle, specification
+    if families_from_ci and any(family_options.values()):
+        raise ValueError('a CI family result cannot be combined with family receipts')
     meta = code_metadata(tag)
     spec = specification(grammar_tag=tag, meta=meta)
     binaries = build()
@@ -325,7 +351,10 @@ def prepare(out, faces_out, tag, *, print_quality=False, prior_print_bundle=None
         if source_cache is not None:
             export_kwargs['source_cache'] = source_cache
         export_bundle(faces_out, spec, meta, binaries, **export_kwargs)
-        check_families(binaries, **family_options)
+        if families_from_ci and families_passed_in_ci(families_from_ci, meta['grammar']['commit']):
+            print('every phrase family passed in CI on this commit', file=sys.stderr)
+        else:
+            check_families(binaries, **family_options)
         code_bundle(out, tag, meta, binaries, archives.result(), staging)
 
 
@@ -515,14 +544,17 @@ def publish_crates(out, root=ROOT):
             if published != expected:
                 raise ValueError(f'existing {package} {version} differs; use a new version')
             continue
-        subprocess.run(['cargo', 'publish', '--locked', '--dry-run', '-p', package], cwd=root, check=True)
+        # Preparation compiled this crate from its archive. A candidate with the same
+        # checksum is that archive, so neither step below compiles it again.
+        publish = ['cargo', 'publish', '--locked', '--no-verify']
+        subprocess.run([*publish, '--dry-run', '-p', package], cwd=root, check=True)
         target = Path(json.loads(run('cargo', 'metadata', '--locked', '--no-deps',
                                      '--format-version=1', cwd=root))['target_directory'])
         # Cargo 1.98 publish stages its candidate separately from cargo package.
         # A previous package archive at the parent path is not dry-run evidence.
         if digest(target/'package'/'tmp-crate'/asset) != expected:
             raise ValueError(f'dry-run package differs from reviewed release: {asset}')
-        subprocess.run(['cargo', 'publish', '--locked', '-p', package], cwd=root, check=True)
+        subprocess.run([*publish, '-p', package], cwd=root, check=True)
         # cargo publish waits for index availability. A retry verifies exact bytes.
         if registry_checksum(package, version) != expected:
             raise ValueError(f'published registry checksum differs: {asset}')
@@ -677,6 +709,8 @@ def main():
                        help='include print/parse traces in the recorded family receipt')
         if command == 'prepare':
             p.add_argument('--faces-out', required=True)
+            p.add_argument('--families-from-ci', metavar='OWNER/REPO',
+                           help="skip the family gate if main's CI passed it on this exact commit")
             p.add_argument('--source-cache', help='SHA-256-verified local file or cache directory for Oracle source')
             print_options(p)
     p = subs.add_parser('fast')
@@ -728,6 +762,7 @@ def main():
         code(args.out, args.tag, **family_options)
     elif args.command == 'prepare':
         prepare(args.out, args.faces_out, args.tag, source_cache=args.source_cache,
+                families_from_ci=args.families_from_ci,
                 **family_options, **quality)
     elif args.command == 'fast':
         from release_fast import fast_release
