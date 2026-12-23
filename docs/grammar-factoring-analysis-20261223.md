@@ -202,9 +202,13 @@ to express a general rule. They do not shorten the tail, which still needs gener
   means "you" there without saying so. Refusing it needs a category of clauses that name their
   subject; a list of "you" clauses also refused "they lose 1 life and target creature gets
   +1/+1".
-- **"Redundant" is not unused.** 787 rules that one face uses were redundant for reading. 244 are
+- **"Redundant" is not unused.** 787 rules that one face uses were redundant for reading. 237 are
   gone. The others hold an exact print (416), a wording that a family case or a test checks
   (102), or are used by a rule that stays (25).
+- **A comparison must cover the whole release.** Seven more rules were removed and put back.
+  `rule-knockout` and `reading-changes` skipped the 48 sticker sheets without saying so, and
+  five of the sheets need rules that no card uses. The release export refused them. Both tools
+  now cover sticker sheets.
 
 ## Second pass: references and links
 

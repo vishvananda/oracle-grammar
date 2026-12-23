@@ -14,12 +14,13 @@ pub(super) struct Face {
 }
 
 impl Face {
-    /// The row's face, or `None` when it has no reading or is a sticker sheet.
+    /// The row's face, or `None` when it has no reading or is a sticker sheet. A caller
+    /// that vouches for the whole population must read those as a [`Sheet`].
     pub fn read(row: &Value) -> Result<Option<Self>, String> {
         let readings = row["readings"]
             .as_array()
             .ok_or("missing outcome readings")?;
-        if readings.is_empty() || row["record_kind"] == "sticker_sheet" {
+        if readings.is_empty() || is_sheet(row) {
             return Ok(None);
         }
         let name = row["name"].as_str().ok_or("missing outcome name")?;
@@ -45,6 +46,36 @@ impl Face {
     pub fn matches(&self, readings: &[CardReading]) -> bool {
         readings.len() == self.readings.len()
             && self.readings.iter().all(|want| readings.contains(want))
+    }
+}
+
+/// A sticker sheet has no ordinary face, but its rows use the same rules as cards do.
+pub(super) struct Sheet {
+    pub name: String,
+    pub text: String,
+    pub readings: Vec<Value>,
+}
+
+fn is_sheet(row: &Value) -> bool {
+    row["record_kind"] == "sticker_sheet"
+}
+
+impl Sheet {
+    /// The row's sticker sheet, or `None` when it has no reading or is an ordinary face.
+    pub fn read(row: &Value) -> Result<Option<Self>, String> {
+        let readings = row["readings"]
+            .as_array()
+            .ok_or("missing outcome readings")?;
+        if readings.is_empty() || !is_sheet(row) {
+            return Ok(None);
+        }
+        let name = row["name"].as_str().ok_or("missing outcome name")?;
+        let text = row["source"]["oracle_text"].as_str().unwrap_or_default();
+        Ok(Some(Self {
+            name: name.to_string(),
+            text: text.to_string(),
+            readings: readings.iter().map(|r| r["card"].clone()).collect(),
+        }))
     }
 }
 

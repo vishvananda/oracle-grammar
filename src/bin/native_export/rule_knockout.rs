@@ -4,7 +4,8 @@
 //! every candidate off, a face that no longer reads the same puts back the fewest of its
 //! own candidates it needs, rarest first, until all faces agree on one set. This checks
 //! readings only: prints, display templates and fixtures need their own comparison.
-use super::saved::{self, rows};
+//! A sticker sheet is not read with rules off, so it keeps every candidate it uses.
+use super::saved::{self, Sheet, rows};
 use oracle_ir_grammar::{
     corpus,
     engine::Engine,
@@ -102,6 +103,21 @@ fn face(
     }))
 }
 
+/// A sticker sheet's name and the rules any derivation of its readings uses.
+fn sheet_uses(engine: &Engine, row: &Value) -> Result<Option<(String, Vec<String>)>, String> {
+    let Some(sheet) = Sheet::read(row)? else {
+        return Ok(None);
+    };
+    let uses = engine
+        .sticker_rule_usage(&sheet.name, &sheet.text, &sheet.readings)
+        .map_err(|why| format!("{}: {why}", sheet.name))?
+        .observed
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    Ok(Some((sheet.name, uses)))
+}
+
 pub(super) fn write(
     engine: &Engine,
     outcomes: &Path,
@@ -120,8 +136,17 @@ pub(super) fn write(
     if let Some(unknown) = off.iter().find(|rule| !ids.contains_key(*rule)) {
         return Err(format!("no rule named {unknown}"));
     }
+    let rows = rows(outcomes)?;
+    let mut kept: BTreeMap<String, String> = BTreeMap::new();
+    for item in corpus::parallel(&rows, |row| sheet_uses(engine, row))? {
+        if let Some((name, uses)) = item? {
+            for rule in uses.into_iter().filter(|rule| off.remove(rule)) {
+                kept.insert(rule, name.clone());
+            }
+        }
+    }
     let mut faces = Vec::new();
-    for item in corpus::parallel(&rows(outcomes)?, |row| face(engine, row, &off))? {
+    for item in corpus::parallel(&rows, |row| face(engine, row, &off))? {
         if let Some(face) = item? {
             faces.push(face);
         }
@@ -135,7 +160,6 @@ pub(super) fn write(
         ids,
         spread,
     };
-    let mut kept: BTreeMap<String, String> = BTreeMap::new();
     for _ in 0..MAX_ROUNDS {
         let needs = corpus::parallel(&faces, |face| knockout.needs(face, &off))?;
         let mut settled = true;

@@ -977,6 +977,7 @@ mod print_speed;
 mod search_pruning;
 mod star_trek;
 mod start_tables;
+mod sticker_sheets;
 mod wave_c_contracts;
 mod wave_f_contracts;
 

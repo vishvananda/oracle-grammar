@@ -101,11 +101,14 @@ not be merged say which earlier result a phrase may name, as in "the sacrificed 
 Check every edit in this order, cheapest first:
 
 1. `native-export reading-changes outcomes.jsonl changes.jsonl` compares every saved reading
-   with the edited grammar in seconds. The file must be empty. Also try sentences that no
-   card has: a narrower category can refuse them without changing any saved reading.
+   with the edited grammar in seconds, on faces and sticker sheets. The file must be empty.
+   Also try sentences that no card has: a narrower category can refuse them without changing
+   any saved reading.
 2. `python3 tools/dev.py families` and `python3 tools/dev.py test`.
 3. `native-export print-quality outcomes.jsonl quality.jsonl` for the whole population, against
    the same file from before the edit. Compare each reading's `status`.
+4. Export the release population again and compare each row's `status`. A release needs one
+   reading for every row, and a comparison of saved readings cannot show what it skips.
 
 When many edits go together and one check fails, repeat the check with each edit alone, then
 with each left out. That is how the edits of
