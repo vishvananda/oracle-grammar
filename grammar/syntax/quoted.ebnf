@@ -217,14 +217,14 @@ perpetual_quote_reference ::= self_ref | exiled_card_ref | target_object | attac
 /* InZone restricts the AnyZone query to existing cards in this graveyard.
    card_permanent supplies all six permanent card types, not Creature only.
    token_quoted_sentence resets the granted holder inside the typed operand. */
-/* @sem Instruction::[Effect{result:@next, operation:EffectOn{subject:Objects(AnyZone(AllOf([$card_noun, InZone(Players{zone:Graveyard, players:One($zone_owner)})]))), effects:[Term{family:PerpetualEffect, form:AddAbility, operands:[Ability($token_quoted_sentence)]}]}}] */
-perpetual_quote_cards_grant ::= "all"? card_noun "cards" "in" zone_owner "graveyard" "perpetually" ("gains" | "gain") token_quoted_sentence
+/* @sem Instruction::[Effect{result:@next, operation:EffectOn{subject:Objects(AnyZone(AllOf([$card_word, InZone(Players{zone:Graveyard, players:One($zone_owner)})]))), effects:[Term{family:PerpetualEffect, form:AddAbility, operands:[Ability($token_quoted_sentence)]}]}}] */
+perpetual_quote_cards_grant ::= "all"? card_word "cards" "in" zone_owner "graveyard" "perpetually" ("gains" | "gain") token_quoted_sentence
 
 /* A literal choice establishes this one current card; generic @it does not
    establish a selection receipt. Require a card noun even after qualities. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:$perpetual_chosen_card_filter}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:CreatePerpetualEffect{objects:One(Result{result:@prior, phase:After, index:0}), changes:$closed_grants}}] */
 perpetual_quote_choose_grant ::= "choose" ("a" | "an") perpetual_chosen_card_filter "card" "in" "your" "hand" "." "it" "perpetually" "gains" closed_grants
-perpetual_chosen_card_filter ::= card_noun | filter_instant_or_sorcery | perpetual_chosen_card_qualified
+perpetual_chosen_card_filter ::= card_word | filter_instant_or_sorcery | perpetual_chosen_card_qualified
 /* @sem @and($quality, $perpetual_chosen_card_filter) */
 perpetual_chosen_card_qualified ::= quality perpetual_chosen_card_filter
 
@@ -525,8 +525,8 @@ conditional_duplicate_your_card ::= "target" "card" "in" "your" "graveyard"
 
 /* The copy consumes the actual exile arrival, and the grant consumes the
    token creation receipt. Keeping the three instructions together proves both links. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:AllOf([AnyOf([$adjective_color, $adjective_color_2, $adjective_color_3]), $noun, InZone(Players{zone:Graveyard, players:One(AbilityController)})])}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:Result{result:@prior, phase:After, index:0}, exceptions:[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@prior)), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]} */
-program_exile_copy_grant ::= "exile" "target" adjective_color "," adjective_color "," "or" adjective_color noun "card" "from" "your" "graveyard" "." "create" "a" "token" "that's" "a" "copy" "of" "that" "card" "," "except" "it's" number_digits "/" number_digits "." "it" "gains" keyword_name duration "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:AllOf([AnyOf([$adjective_color, $adjective_color_2, $adjective_color_3]), $noun, InZone(Players{zone:Graveyard, players:One(AbilityController)})])}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:Result{result:@prior, phase:After, index:0}, exceptions:[CopyException::SetPowerToughness{power:$number_digits, toughness:$number_digits_2}]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@prior)), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]} */
+program_exile_copy_grant ::= "exile" "target" adjective_color "," adjective_color "," "or" adjective_color noun "card" "from" "your" "graveyard" "." "create" "a" "token" "that's" "a" "copy" "of" "that" "card" "," "except" "it's" number_digits "/" number_digits "." "it" "gains" keyword_value duration "."
 
 /* The follow-up refers to the targeted land, while the quoted activation gets
    its own ability frame. The placed and tested counter kinds are independent. */
@@ -554,8 +554,8 @@ named_token_death_quote ::= '"' "when" "this" "token" "dies" "," program_sentenc
 named_token_death_abilities ::= named_token_death_quote
 
 /* A closed quotation ends the grant sentence and retains the created batch. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($created_gains_subject), changes:$closed_grants, duration:Indefinite, evaluation:Snapshot}}] */
-clause_created_gains_quoted ::= created_gains_subject "gains" closed_grants
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($created_reference), changes:$closed_grants, duration:Indefinite, evaluation:Snapshot}}] */
+clause_created_gains_quoted ::= created_reference "gains" closed_grants
 
 /* The condition and fight belong to the newly created token holder. */
 /* @sem Ability::Triggered{event:ZoneChange{objects:SameObject(Source), to:Battlefield}, intervening_if:ObjectMatches{object:Source, filter:$filter_phrase}, limits:_{}, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Fight{first:Source, second:$target_up_to_one}}}]}, announcement:@announcement} */
@@ -628,10 +628,8 @@ linked_duplicate_pump_grants ::= singular_pump "and" "gains" closed_grants
 /* @sem Instruction::[Effect{result:@next, operation:Conjure{actor:One(AbilityController), card:Duplicate(Union([One($linked_optional_target), One($linked_optional_target_2)])), count:Constant(1), destination:Hand(CardArrival{counters:[], states:[]})}}, Effect{result:@next, operation:CreatePerpetualEffect{objects:Zone(_{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:InSet(Transition{result:@prior, phase:After})}), changes:$closed_grants}}] */
 instructions_linked_pair_duplicates_perpetual ::= "choose" linked_optional_target "and" linked_optional_target "from" "among" "cards" "exiled" "with" "this" "creature" "." "conjure" "a" "duplicate" "of" "each" "of" "those" "cards" "into" "your" "hand" "." "the" "duplicates" "perpetually" "gain" closed_grants
 
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:UpTo(Constant(1)), filter:AllOf([$linked_optional_card_filter, ExiledWith(Source)])}), index:0} */
-linked_optional_target ::= "up" "to" "one" "target" linked_optional_card_filter "card"
-
-linked_optional_card_filter ::= noun | filter_instant_or_sorcery
+/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:UpTo(Constant(1)), filter:AllOf([$filter_phrase_without_other, ExiledWith(Source)])}), index:0} */
+linked_optional_target ::= "up" "to" "one" "target" filter_phrase_without_other "card"
 
 /* @sem Change::[GrantAbility($token_quoted_sentence), GrantAbility($token_quoted_sentence_2)] */
 closed_two_quoted_grants ::= token_quoted_sentence "↓" "and" token_quoted_sentence
@@ -724,8 +722,8 @@ noted_spell_creature_type_sentence ::= "note" "one" "of" "its" "creature" "types
 
 /* A duration-led replacement of a single card type can grant a quoted ability.
    The quoted ability retains its own holder and activation scope. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[SetCardTypes([$consonant_card_type]), ...$closed_grants], duration:$duration, evaluation:Snapshot}}] */
-clause_timed_type_grant_quoted ::= duration "," affected "becomes" "a" consonant_card_type "and" "gains" closed_grants
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[SetCardTypes([$singular_a_card_type]), ...$closed_grants], duration:$duration, evaluation:Snapshot}}] */
+clause_timed_type_grant_quoted ::= duration "," affected "becomes" "a" singular_a_card_type "and" "gains" closed_grants
 
 /* The death event records the controller at departure. The quoted ability is
    intrinsic to every token in the created batch. */
@@ -847,8 +845,8 @@ program_sacrifice_token_return_grant ::= sacrifice_token_instruction "and" retur
 /* @sem Instruction::[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Source)})}] */
 sacrifice_token_instruction ::= "sacrifice" "this" "token"
 
-/* @sem Instruction::[Effect{result:@next, operation:Move{objects:$personal_graveyard_named_target_population, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}] */
-return_named_timed_grant ::= "return" personal_graveyard_named_target_population "to" "the" "battlefield" "." "it" "gains" keyword_name duration
+/* @sem Instruction::[Effect{result:@next, operation:Move{objects:$personal_graveyard_named_target_population, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}] */
+return_named_timed_grant ::= "return" personal_graveyard_named_target_population "to" "the" "battlefield" "." "it" "gains" keyword_value duration
 
 /* A named token's following sentence supplies its intrinsic abilities. */
 /* @sem TokenSpec::TokenSpec{amount:$token_amount, words:CreatingEffect, recipe:@token_abilities($named_following_token_recipe, $named_following_token_abilities)} */
@@ -888,8 +886,8 @@ program_sentence_leading_quoted_grant ::= leading_quoted_ability_grant
 instructions_shared_hand_cost_grant ::= hand_cards_sharing_card_type "perpetually" "gain" quoted_cost_reduction
 
 /* Each recipient creates an emblem whose quoted ability has its own holder. */
-/* @sem Instruction::[ForEachPlayer{players:$each_player_group, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(Bound(0)), abilities:[$token_quoted_sentence]}}]}}] */
-clause_each_player_emblem_quoted ::= each_player_group "gets" "an" "emblem" "with" token_quoted_sentence
+/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateEmblem{actor:One(Bound(0)), abilities:[$token_quoted_sentence]}}]}}] */
+clause_each_player_emblem_quoted ::= hand_plural_players "gets" "an" "emblem" "with" token_quoted_sentence
 
 /* The closing quotation ends the conditional sentence. */
 /* @sem %if_effect($condition, $named_legendary_animation_static) */
@@ -951,8 +949,8 @@ instructions_clause_and_chosen_hand_trigger_no_inner_period ::= clause "." instr
 triggered_named_entry_entered_or_cast_if ::= "whenever" SELF_NAME "or" "another" noun "you" "control" "enters" "," "if" condition_event_entered_or_cast_from_owned_zone "," program_sentence
 
 /* Exchanging private zones, shuffling, and creating an unlimited-hand-size emblem keep sequential results. */
-/* @sem Instruction::[Effect{result:@next, operation:$exchange_owned_zones}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}, Effect{result:@next, operation:CreateEmblem{actor:One(AbilityController), abilities:[@holder($static_no_maximum_hand_size)]}}] */
-before_quoted_exchange_shuffle_emblem ::= exchange_owned_zones "," "then" "shuffle" "." "you" "get" "an" "emblem" "with" '"' static_no_maximum_hand_size '"'
+/* @sem Instruction::[Effect{result:@next, operation:$operation_plain}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}, Effect{result:@next, operation:CreateEmblem{actor:One(AbilityController), abilities:[@holder($static_no_maximum_hand_size)]}}] */
+before_quoted_exchange_shuffle_emblem ::= operation_plain "," "then" "shuffle" "." "you" "get" "an" "emblem" "with" '"' static_no_maximum_hand_size '"'
 
 /* The copied creature is the input of this particular blight payment.  Keep
    the payment and its receipt-dependent copy together in both directions. */

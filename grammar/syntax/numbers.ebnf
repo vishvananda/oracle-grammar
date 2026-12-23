@@ -317,13 +317,13 @@ value_mana_value ::= "its" "mana" "value"
 
 /* "That card" is the one card the instruction just before revealed, discarded,
    exiled, moved or paid. With no such producer it names nothing. */
-/* @sem Expr::ObjectProperty{object:ObjectRef::@card_receipt, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-value_that_card_stat ::= "that" "card's" power_toughness_or_mana_value
+/* @sem Expr::ObjectProperty{object:ObjectRef::@card_receipt, property:$stat, information:CurrentOrLastKnown} */
+value_that_card_stat ::= "that" "card's" stat
 /* "The revealed card" and "the discarded card" name only a reveal's or a discard's card. */
-/* @sem Expr::ObjectProperty{object:ObjectRef::@revealed_card_receipt, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-value_revealed_card_stat ::= "the" "revealed" "card's" power_toughness_or_mana_value
-/* @sem Expr::ObjectProperty{object:ObjectRef::@discarded_card_receipt, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-value_discarded_card_stat ::= "the" "discarded" "card's" power_toughness_or_mana_value
+/* @sem Expr::ObjectProperty{object:ObjectRef::@revealed_card_receipt, property:$stat, information:CurrentOrLastKnown} */
+value_revealed_card_stat ::= "the" "revealed" "card's" stat
+/* @sem Expr::ObjectProperty{object:ObjectRef::@discarded_card_receipt, property:$stat, information:CurrentOrLastKnown} */
+value_discarded_card_stat ::= "the" "discarded" "card's" stat
 power_toughness_or_mana_value ::= stat_power | stat_toughness | stat_mana_value
 
 /* A requested single token can become several through replacement effects.
@@ -589,14 +589,14 @@ count_each_object_counter ::= counter_kind "counter" "on" affected
 /* @sem Expr::EventHistory{event:Player{event:Sacrifices, players:One(AbilityController), objects:$filter_plural}, window:ThisTurn, measure:Distinct(CardTypes)} */
 count_each_you_sacrificed_types ::= "card" "type" "among" filter_plural "you've" "sacrificed" "this" "turn"
 
-/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([AnyOf(@unordered([$value_shared_subtype_plural, ...$other_controlled_subtypes_tail])), ControlledBy(One(AbilityController)), Not(SameObject(Source))])}) */
-value_shared_other_subtypes ::= "the" "number" "of" "other" value_shared_subtype_plural "," other_controlled_subtypes_tail "you" "control"
+/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([AnyOf(@unordered([$temporary_controlled_subtype, ...$other_controlled_subtypes_tail])), ControlledBy(One(AbilityController)), Not(SameObject(Source))])}) */
+value_shared_other_subtypes ::= "the" "number" "of" "other" temporary_controlled_subtype "," other_controlled_subtypes_tail "you" "control"
 
 other_controlled_subtypes_tail ::= other_controlled_subtypes_pair | other_controlled_subtypes_more
 /* @sem ObjectFilter::[$value_shared_subtype_plural, $value_shared_subtype_plural_2] */
 other_controlled_subtypes_pair ::= value_shared_subtype_plural ","? "and" value_shared_subtype_plural
-/* @sem ObjectFilter::[$value_shared_subtype_plural, ...$other_controlled_subtypes_tail] */
-other_controlled_subtypes_more ::= value_shared_subtype_plural "," other_controlled_subtypes_tail
+/* @sem ObjectFilter::[$temporary_controlled_subtype, ...$other_controlled_subtypes_tail] */
+other_controlled_subtypes_more ::= temporary_controlled_subtype "," other_controlled_subtypes_tail
 /* The named Saga must have a proven lexical referent, normally the final
    chapter's event subject. An unrelated object cannot supply this property. */
 /* @sem Expr::ObjectProperty{object:@qualified_object(ObjectKind::Permanent, ObjectFilter::Subtype(Saga)), property:ManaValue, information:CurrentOrLastKnown} */
@@ -860,13 +860,11 @@ card_population_stickered_vowel ::= "cards" "in" card_zone_scope modifier_bare_s
 card_population_stickered_consonant ::= "cards" "in" card_zone_scope modifier_bare_sticker_consonant
 
 /* A sum counts each controlled permanent and each independently specified card. */
-/* @sem Expr::Add([$count_each_controlled, $count_each_zone_card]) */
-count_each_controlled_and_zone ::= count_each_controlled "and" "each" count_each_zone_card
+/* @sem Expr::Add([$count_each_controlled, $count_each]) */
+count_each_controlled_and_zone ::= count_each_controlled "and" "each" count_each
 
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, ObjectFilter::ControlledBy(One(PlayerRef::AbilityController)))}) */
 count_each_controlled ::= filter_phrase "you" "control"
-
-count_each_zone_card ::= count_each_hand | count_each_graveyard | count_each_card_hand | count_each_card_graveyard
 
 /* @prefer type(Vehicle) */
 /* @sem () */
@@ -901,10 +899,8 @@ value_attacking_recipient ::= "the" "number" "of" filter_plural "attacking" "the
 
 /* A cast count can qualify its spell filter by the caster's excluded origin.
    The explicit you-cast wording proves whose zone is named. */
-/* @sem Expr::EventHistory{event:Spell{event:Cast, players:One(AbilityController), spells:@and($cast_history_narrow_spell, ObjectFilter::Not(Cast{from:Players{zone:$greatest_card_zone, players:One(CasterOf(Candidate))}}))}, window:ThisTurn, measure:Occurrences} */
-count_each_spell_cast_excluding_origin ::= cast_history_narrow_spell "you've" "cast" "this" "turn" "from" "anywhere" "other" "than" "your" greatest_card_zone
-
-cast_history_narrow_spell ::= cast_history_other_spell | cast_history_filtered_spell
+/* @sem Expr::EventHistory{event:Spell{event:Cast, players:One(AbilityController), spells:@and($cast_history_spell, ObjectFilter::Not(Cast{from:Players{zone:$greatest_card_zone, players:One(CasterOf(Candidate))}}))}, window:ThisTurn, measure:Occurrences} */
+count_each_spell_cast_excluding_origin ::= cast_history_spell "you've" "cast" "this" "turn" "from" "anywhere" "other" "than" "your" greatest_card_zone
 
 /* @sem Expr::EventHistory{event:Spell{event:Cast, players:One(AbilityController), spells:ObjectFilter::Not(Cast{from:Players{zone:$greatest_card_zone, players:One(CasterOf(Candidate))}})}, window:ThisTurn, measure:Occurrences} */
 count_each_any_cast_excluding_origin ::= "spell" "you've" "cast" "this" "turn" "from" "anywhere" "other" "than" "your" greatest_card_zone
@@ -936,9 +932,9 @@ count_sticker_names_fewer ::= "name" "sticker" "on" affected "with" value "or" "
 count_each_lost_players ::= "player" "who" "has" "lost" "the" "game"
 
 /* The craft-linked card retains its anchor and measured property. */
-/* @sem Expr::Aggregate{objects:$craft_exiled_card, property:$power_toughness_or_mana_value, aggregation:Sum} */
+/* @sem Expr::Aggregate{objects:$craft_exiled_card, property:$stat, aggregation:Sum} */
 /* @prefer always */
-life_craft_card_stat ::= "life" "equal" "to" "the" power_toughness_or_mana_value "of" craft_exiled_card
+life_craft_card_stat ::= "life" "equal" "to" "the" stat "of" craft_exiled_card
 
 /* @sem Expr::PlayerNumber{player:AbilityController, number:DungeonsCompleted} */
 count_each_completed_dungeon ::= "differently" "named" "dungeon" "you've" "completed"
@@ -1125,8 +1121,8 @@ count_each_mana_source ::= "mana" "from" "a" filter_phrase "spent" "to" "cast" s
 value_event_spell_mana ::= "that" "spell's" "mana" "value"
 
 /* Live populations compose without assuming an action receipt. */
-/* @sem Expr::Add($count_controlled_population, $count_live_graveyard) */
-count_each_controlled_population_sum ::= count_controlled_population "and" "each" count_live_graveyard
+/* @sem Expr::Add($count_controlled_population, $count_each) */
+count_each_controlled_population_sum ::= count_controlled_population "and" "each" count_each
 
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf(@unordered([$filter_phrase, ControlledBy(One(AbilityController))]))}) */
 count_controlled_population ::= filter_phrase "you" "control"
@@ -1237,8 +1233,8 @@ count_each_controlled_attachment ::= filter_phrase "you" "control" "that's" "att
 value_all_spells_cast_turn ::= "the" "number" "of" "spells" "cast" "this" "turn"
 
 /* This phrase is only used alongside its immediately preceding return to hand. */
-/* @sem Expr::ObjectProperty{object:ObjectRef::@card_receipt, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-returned_card_property ::= "the" power_toughness_or_mana_value "of" "the" "card" "returned" "this" "way"
+/* @sem Expr::ObjectProperty{object:ObjectRef::@card_receipt, property:$stat, information:CurrentOrLastKnown} */
+returned_card_property ::= "the" stat "of" "the" "card" "returned" "this" "way"
 
 /* The anaphor identifies the previously mentioned sticker. */
 /* @sem Expr::Stickers{objects:$sticker_mentioned, measure:UniqueVowels} */
@@ -1311,13 +1307,13 @@ recipient_life_lost_game ::= "the" "life" "that" "player" "lost" "this" "game"
 recipient_life_lost_turn ::= "the" "life" "that" "player" "lost" "this" "turn"
 
 /* A final card type qualifies every member of a list of subtypes. */
-/* @sem @and(ObjectFilter::AnyOf([...$card_subtype_commas, $subtype_spelled]), $card_noun) */
-card_subtype_list_typed ::= card_subtype_commas union_or subtype_spelled card_noun
+/* @sem @and(ObjectFilter::AnyOf([...$card_subtype_commas, $spell_noun]), $card_word) */
+card_subtype_list_typed ::= card_subtype_commas union_or spell_noun card_word
 
 card_subtype_commas ::= card_subtype_commas_more | card_subtype_commas_last
 
-/* @sem ObjectFilter::[$subtype_spelled, ...$card_subtype_commas] */
-card_subtype_commas_more ::= subtype_spelled "," card_subtype_commas
+/* @sem ObjectFilter::[$spell_noun, ...$card_subtype_commas] */
+card_subtype_commas_more ::= spell_noun "," card_subtype_commas
 
 /* @sem ObjectFilter::[$subtype_spelled, $subtype_spelled_2] */
 card_subtype_commas_last ::= subtype_spelled "," subtype_spelled ","
@@ -1337,10 +1333,8 @@ count_each_event_color ::= "color" "among" "those" "cards"
 /* @sem Expr::AsOf{moment:Cast(EventSubject), value:EventHistory{event:Spell{event:Cast, players:All, spells:$shared_history_spell_types}, window:ThisTurn, measure:Occurrences}} */
 shared_before_cast_history ::= "the" "number" "of" shared_history_spell_types "spells" "cast" "before" "that" "spell" "this" "turn"
 
-/* @sem ObjectFilter::AnyOf([$shared_history_spell_kind, $spell_sorcery]) */
-shared_history_spell_types_pair ::= shared_history_spell_kind "and" spell_sorcery
-
-shared_history_spell_kind ::= spell_instant | noun_creature
+/* @sem ObjectFilter::AnyOf([$card_word, $spell_sorcery]) */
+shared_history_spell_types_pair ::= card_word "and" spell_sorcery
 
 shared_history_spell_types ::= shared_history_spell_types_pair | spell_instant | spell_sorcery
 

@@ -30,8 +30,8 @@ cost_parts_more_later ::= cost_part_later "," cost_parts_later
 
 cost_part_later ::= cost_symbols | cost_word_later
 
-/* @sem $cost_words */
-cost_word_later ::= "↑" cost_words
+/* @sem $cost_part */
+cost_word_later ::= "↑" cost_part
 
 cost_part ::= cost_symbols | cost_words | cost_three_word_choices
 
@@ -300,16 +300,14 @@ cost_pay_repeated_mana ::= "pay" number mana_symbols
 next_filtered_spell_reduction ::= next_cost_subject "costs" braced_number "less" "to" "cast"
 
 next_cost_subject ::= next_cost_filtered_turn | next_cost_filtered_pending | next_cost_any_turn | next_cost_any_pending
-/* @sem SpellSubject::Next{spells:$filter_or_nontype_adjective, player:AbilityController, this_turn:true, from_hand:false} */
-next_cost_filtered_turn ::= "the" "next" filter_or_nontype_adjective "spell" "you" "cast" "this" "turn"
-/* @sem SpellSubject::Next{spells:$filter_or_nontype_adjective, player:AbilityController, this_turn:false, from_hand:false} */
-next_cost_filtered_pending ::= "the" "next" filter_or_nontype_adjective "spell" "you" "cast"
+/* @sem SpellSubject::Next{spells:$plural_kind, player:AbilityController, this_turn:true, from_hand:false} */
+next_cost_filtered_turn ::= "the" "next" plural_kind "spell" "you" "cast" "this" "turn"
+/* @sem SpellSubject::Next{spells:$plural_kind, player:AbilityController, this_turn:false, from_hand:false} */
+next_cost_filtered_pending ::= "the" "next" plural_kind "spell" "you" "cast"
 /* @sem SpellSubject::Next{spells:Any, player:AbilityController, this_turn:true, from_hand:false} */
 next_cost_any_turn ::= "the" "next" "spell" "you" "cast" "this" "turn"
 /* @sem SpellSubject::Next{spells:Any, player:AbilityController, this_turn:false, from_hand:false} */
 next_cost_any_pending ::= "the" "next" "spell" "you" "cast"
-
-filter_or_nontype_adjective ::= filter_phrase | adjective_nontype
 
 /* A final quoted ability's period closes the activation body. The following
    activation limit belongs to the outer ability, not to the granted holder. */
@@ -357,16 +355,15 @@ self_return_battlefield_tapped_counter ::= "return" self_ref "from" "your" "grav
 activated_self_zone_put ::= cost ":" "put" "this" "card" "from" your_zone self_put_destination "."
 /* @sem Ability::Scoped{zones:[$your_zone], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:$self_put_destination, qualifiers:[]}}]}})} */
 activated_self_zone_put_limited ::= cost ":" "put" "this" "card" "from" your_zone self_put_destination "." activation_limits "."
-/* @sem Ability::Scoped{zones:[Hand], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:$self_put_battlefield, qualifiers:[]}}]}})} */
-activated_self_hand_put ::= cost ":" "put" "this" "card" "from" "your" "hand" self_put_battlefield "."
-/* @sem Ability::Scoped{zones:[Hand], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:$self_put_battlefield, qualifiers:[]}}]}})} */
-activated_self_hand_put_limited ::= cost ":" "put" "this" "card" "from" "your" "hand" self_put_battlefield "." activation_limits "."
+/* @sem Ability::Scoped{zones:[Hand], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:$dig_destination, qualifiers:[]}}]}})} */
+activated_self_hand_put ::= cost ":" "put" "this" "card" "from" "your" "hand" dig_destination "."
+/* @sem Ability::Scoped{zones:[Hand], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Source), destination:$dig_destination, qualifiers:[]}}]}})} */
+activated_self_hand_put_limited ::= cost ":" "put" "this" "card" "from" "your" "hand" dig_destination "." activation_limits "."
 self_put_destination ::= self_put_top | self_put_depth | self_put_battlefield_transformed
 /* @sem MovementDestination::Library{position:Top, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}} */
 self_put_top ::= "on" "top" "of" "your" "library"
 /* @sem MovementDestination::Library{position:FromTop($ordinal_through_seventh), order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}} */
 self_put_depth ::= "into" "your" "library" ordinal_through_seventh "from" "the" "top"
-self_put_battlefield ::= selected_onto_battlefield | until_battlefield_tapped_attacking
 /* @sem MovementDestination::Battlefield{controller:Player(AbilityController), arrival:$transformed_entry} */
 self_put_battlefield_transformed ::= "onto" "the" "battlefield" transformed_entry
 
@@ -452,8 +449,8 @@ your_cast_spells_kind ::= spell_adjectives "spells" "you" "cast"
 /* One payment, two joined by `and`, or mana the player pays: `you may pay {1}{U}`. */
 alternative_payment ::= alternative_discard_filtered_and_another | alternative_discard_filtered_and_others | alternative_words | alternative_words_two | alternative_mana | alternative_mana_and_words | alternative_other_players_gain_life | alternative_have_gain_life
 
-/* @sem Cost::Cost{parts:[$cost_words]} */
-alternative_words ::= cost_words
+/* @sem Cost::Cost{parts:[$cost_part]} */
+alternative_words ::= cost_part
 
 /* @sem Cost::Cost{parts:[$cost_words, $cost_words_2]} */
 alternative_words_two ::= cost_words "and" cost_words
@@ -462,8 +459,8 @@ alternative_words_two ::= cost_words "and" cost_words
 alternative_mana ::= "pay" cost_mana
 
 /* "Pay {1} and return a basic land you control to its owner's hand": mana first. */
-/* @sem Cost::Cost{parts:[$cost_mana, $cost_words]} */
-alternative_mana_and_words ::= "pay" cost_mana "and" cost_words
+/* @sem Cost::Cost{parts:[$cost_mana, $cost_part]} */
+alternative_mana_and_words ::= "pay" cost_mana "and" cost_part
 
 /* A casting timing restriction names its window. Conjoined parts keep their
    written order. */
@@ -985,8 +982,8 @@ reduction_adventure_graveyard_population ::= "cards" "in" "your" "graveyard" "th
 casting_reduction_adventure_graveyard ::= "this" "spell" "costs" "{" "X" "}" "less" "to" "cast" "," "where" "X" "is" "the" "number" "of" reduction_adventure_graveyard_population "."
 
 /* A live card population scales the extra mana paid for this activation. */
-/* @sem ActivationLimits::ActivationLimits{modifiers:[Change::ActivationRule(Cost{modifier:Increase{parts:[Repeated{part:Mana($mana_symbols), times:$count_each_zone_card}]}})]} */
-limit_cost_more_each ::= "this" "ability" "costs" mana_symbols "more" "to" "activate" "for" "each" count_each_zone_card
+/* @sem ActivationLimits::ActivationLimits{modifiers:[Change::ActivationRule(Cost{modifier:Increase{parts:[Repeated{part:Mana($mana_symbols), times:$count_each}]}})]} */
+limit_cost_more_each ::= "this" "ability" "costs" mana_symbols "more" "to" "activate" "for" "each" count_each
 
 /* The second cost component is the very exile payment measured by this token.
    Keeping the producer and consumer together makes the receipt valid in both directions. */
@@ -1055,10 +1052,8 @@ activated_self_graveyard_restriction ::= cost ":" program_sentence limit_self_in
 cost_flip_coin_series ::= cost_coin_series
 
 /* A chosen type can itself be a cost action by the casting player. */
-/* @sem %cost_action($cost_type_choice) */
-cost_choose_type_action ::= cost_type_choice
-
-cost_type_choice ::= choose_creature_type_plain | choose_land_type | choose_basic_land_type | choose_planeswalker_type
+/* @sem %cost_action($choose_value) */
+cost_choose_type_action ::= choose_value
 
 /* A reduction while a condition holds. */
 /* @sem %reduce_if($braced_amount, $casting_target_card_condition) */
@@ -1139,8 +1134,8 @@ activated_command_self_entry ::= cost ":" command_self_entry "."
 /* @sem %limited_instructions($cost, $transfer_source_grant_convert, $activation_limits) */
 activated_transfer_source_grant_convert ::= cost ":" transfer_source_grant_convert "." activation_limits "."
 
-/* @sem Instruction::[Effect{result:@next, operation:MoveCounters{actor:One(AbilityController), from:One(Source), to:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(SameObject(Source)), CardType(Artifact)])}), index:0}), kind:PowerToughness([1, 1]), amount:Exactly(AnnouncedX)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Source, filter:Counters(_{kind:PowerToughness([1, 1]), comparison:Equal, value:Constant(0)})}, then:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Convert{object:Source}}}]}, otherwise:Program{}}] */
-transfer_source_grant_convert ::= "move" "X" "+" "1" "/" "+" "1" "counters" "from" SELF_NAME "onto" "another" "target" "artifact" "." "that" "artifact" "gains" keyword_name duration "." "if" SELF_NAME "has" "no" "+" "1" "/" "+" "1" "counters" "on" "it" "," "convert" "it"
+/* @sem Instruction::[Effect{result:@next, operation:MoveCounters{actor:One(AbilityController), from:One(Source), to:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([Not(SameObject(Source)), CardType(Artifact)])}), index:0}), kind:PowerToughness([1, 1]), amount:Exactly(AnnouncedX)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Source, filter:Counters(_{kind:PowerToughness([1, 1]), comparison:Equal, value:Constant(0)})}, then:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Convert{object:Source}}}]}, otherwise:Program{}}] */
+transfer_source_grant_convert ::= "move" "X" "+" "1" "/" "+" "1" "counters" "from" SELF_NAME "onto" "another" "target" "artifact" "." "that" "artifact" "gains" keyword_value duration "." "if" SELF_NAME "has" "no" "+" "1" "/" "+" "1" "counters" "on" "it" "," "convert" "it"
 
 /* A choice combines independently described payment parts. */
 /* @sem CostPart::Choice([_{parts:[$cost_reveal_filtered_from_hand]}, _{parts:[$cost_choose_one_permanent]}]) */
@@ -1346,9 +1341,8 @@ activation_mana_amount_note_program ::= instructions "." operation "and" "note" 
 cost_tap_named_source ::= "tap" self_ref_named
 
 /* Choice wording describes the same sacrifice cost, with its current filter and count. */
-/* @sem Cost::Cost{parts:[$ignore_sacrifice_part]} */
-ignore_sacrifice_choice ::= ignore_sacrifice_part "of" "their" "choice"
-ignore_sacrifice_part ::= cost_sacrifice | cost_sacrifice_many
+/* @sem Cost::Cost{parts:[$activation_cost_part]} */
+ignore_sacrifice_choice ::= activation_cost_part "of" "their" "choice"
 
 /* Resolution payments retain the chosen cost component and its operands. */
 /* @sem Operation::PayCost{player:AbilityController, cost:Cost{parts:[$resolution_selection_payment]}, optional:true} */
@@ -1565,8 +1559,8 @@ cast_pay_life_part ::= "paying" value "life"
 cast_life_and_additional_parts ::= cast_pay_life_part "and" cast_additional_cost_part
 
 /* The callback counts the same sacrifice result; both object descriptions must agree. */
-/* @sem CostPart::PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@mark, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, $filter_head)}, choose:AnyNumber}}, Effect{result:@next, operation:@reflexive(Operation::ReflexiveTrigger{performed:@marked, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:Source, times:CountObjects(Transition{result:@reflexive_performed, phase:Before}), targets:Same, exceptions:[]}}]}})}]}} */
-cost_sacrifice_copy_receipt ::= "sacrifice" "one" "or" "more" filter_plural "." "when" "you" "do" "," "copy" "this" "spell" "for" "each" filter_head "sacrificed" "this" "way"
+/* @sem CostPart::PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@mark, operation:Sacrifice{players:One(AbilityController), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, $filter_phrase_without_other)}, choose:AnyNumber}}, Effect{result:@next, operation:@reflexive(Operation::ReflexiveTrigger{performed:@marked, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:Source, times:CountObjects(Transition{result:@reflexive_performed, phase:Before}), targets:Same, exceptions:[]}}]}})}]}} */
+cost_sacrifice_copy_receipt ::= "sacrifice" "one" "or" "more" filter_plural "." "when" "you" "do" "," "copy" "this" "spell" "for" "each" filter_phrase_without_other "sacrificed" "this" "way"
 
 /* A target-free named-card conjuration can also be activated from the graveyard. */
 /* @sem Ability::[Activated{origin:Ordinary, cost:$cost, limits:_{}, body:_{instructions:[Effect{result:@next, operation:$conjure_named_hand}]}, announcement:@announcement}, Scoped{zones:[Graveyard], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, body:_{instructions:[Effect{result:@next, operation:$conjure_named_hand}]}, announcement:@announcement})}] */
@@ -1681,7 +1675,7 @@ revealed_color ::= "color"
 /* @sem ValueKind::Number */
 revealed_number ::= "number"
 
-cast_timing ::= cast_timing_during | cast_timing_after_combat | cast_timing_before_combat_damage_step | window_attacked_declare_attackers | window_before_declaration | casting_timing_choice
+cast_timing ::= cast_timing_during | cast_timing_after_combat | cast_timing_before_combat_damage_step | window_attacked_declare_attackers | activation_window | casting_timing_choice
 
 /* @sem $cast_window */
 cast_timing_during ::= "during" cast_window
@@ -1717,10 +1711,8 @@ casting_alternative_treasure ::= "you" "may" treasure_alternative_payment
 treasure_alternative_payment ::= "pay" mana_symbols rather_than_mana_cost "." "spend" "only" "mana" "produced" "by" "Treasures" "to" "cast" "it" "this" "way" "."
 
 /* The additional payment supplies the cost to cast at flash speed. */
-/* @sem Ability::Casting(Flash{additional_cost:_{parts:[$flash_behold_payment]}}) */
-casting_flash_behold_payment ::= "you" "may" "cast" "this" "spell" "as" "though" "it" "had" "flash" "if" "you" flash_behold_payment "as" "an" "additional" "cost" "to" "cast" "it" "."
-
-flash_behold_payment ::= cost_behold | cost_behold_many
+/* @sem Ability::Casting(Flash{additional_cost:_{parts:[$activation_cost_part]}}) */
+casting_flash_behold_payment ::= "you" "may" "cast" "this" "spell" "as" "though" "it" "had" "flash" "if" "you" activation_cost_part "as" "an" "additional" "cost" "to" "cast" "it" "."
 
 /* @sem Change::[PlayerRule(SpellCost{spells:$limited_cast_spell, modifier:Alternate{cost:Alternate($generic_alternative), limit:EachTurn(1)}})] */
 limited_exile_alternative ::= "you" "may" "pay" generic_alternative "rather" "than" "pay" "the" "mana" "cost" "for" limited_cast_spell
@@ -1868,11 +1860,8 @@ optional_cost_paid_program ::= "you" "may" cost "." "if" "you" "do" "," program 
 /* @sem Operand::Term{family:ActivateModifier, form:ReduceCostIf, operands:[Condition($condition), $generic_reduction_symbols]} */
 activation_mechanic_reduction_if ::= "this" "ability" "costs" generic_reduction_symbols "less" "to" "activate" "if" condition
 
-/* These keyword costs are activated abilities. */
-activation_mechanic_name ::= mechanic_specialize_name | mechanic_outlast_name | mechanic_transmute_name
-
-/* @sem Ability::Modified{ability:Mechanic{mechanic:$activation_mechanic_name, cost:$cost}, modifier:$activation_mechanic_reduction_if} */
-activation_mechanic_conditional_reduction ::= activation_mechanic_name cost "." activation_mechanic_reduction_if "."
+/* @sem Ability::Modified{ability:Mechanic{mechanic:$cost_keyword_name, cost:$cost}, modifier:$activation_mechanic_reduction_if} */
+activation_mechanic_conditional_reduction ::= cost_keyword_name cost "." activation_mechanic_reduction_if "."
 
 /* Scope the comparison to the immediately preceding singular discard payment. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[$discard_one_receipt_cost]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@mark, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[_{filter:Property{property:$discarded_same_property, test:NumberTest::Compare{comparison:Equal, value:ObjectProperty{object:Query{objects:CostObjects{payment:Resolution(0), component:[0], view:Inputs, phase:Before}, index:0}, property:$discarded_same_property, information:CurrentOrLastKnown}}}, count:UpTo(Constant(1))}]}}, ...$search_follow]}, otherwise:Program{}}]} */
@@ -1975,10 +1964,8 @@ cast_this_way_x_nonzero ::= "if" "you" "cast" "this" "spell" "this" "way" "," "�
 /* @sem Ability::Modified{ability:$conditional_activated_mechanic, modifier:$activate_only_if_modifier} */
 conditional_mechanic_activation ::= conditional_activated_mechanic "." activate_only_if_modifier "."
 
-/* @sem Ability::Mechanic{mechanic:$activated_mechanic_name, cost:$keyword_payment} */
-conditional_activated_mechanic ::= activated_mechanic_name keyword_payment
-
-activated_mechanic_name ::= mechanic_specialize_name | mechanic_scavenge_name | mechanic_encore_name | mechanic_embalm_name | mechanic_eternalize_name | mechanic_outlast_name | mechanic_transmute_name | mechanic_reconfigure_name | mechanic_fortify_name | mechanic_aura_swap_name | mechanic_transfigure_name
+/* @sem Ability::Mechanic{mechanic:$cost_keyword_name, cost:$keyword_payment} */
+conditional_activated_mechanic ::= cost_keyword_name keyword_payment
 
 /* @sem Operand::Term{family:ActivateModifier, form:ActivateOnlyIf, operands:[Condition($condition)]} */
 activate_only_if_modifier ::= "activate" "only" "if" condition
@@ -2193,12 +2180,8 @@ activation_sacrifice_receipt_condition ::= "a" filter_phrase "was" "sacrificed" 
 /* @sem Instruction::Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($self_explicit_ref)), changes:[Pump{power:$signed, toughness:$signed_2}], duration:$duration, evaluation:Snapshot}} */
 activation_receipt_pump ::= self_explicit_ref "gets" signed "/" signed duration
 
-/* The second component is exactly one discarded card; the receipt test is
-   scoped to this activation and retains its pre-discard characteristics. */
-discard_receipt_first_cost ::= cost_tap | cost_mana
-
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$discard_receipt_first_cost, $discard_one_receipt_cost]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[...$instructions, If{condition:$discard_payment_card_was, then:$program, otherwise:Program{}}]}} */
-activated_discard_payment_test ::= discard_receipt_first_cost "," "↑" discard_one_receipt_cost ":" instructions "." "if" discard_payment_card_was "," program "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_symbols, $discard_one_receipt_cost]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[...$instructions, If{condition:$discard_payment_card_was, then:$program, otherwise:Program{}}]}} */
+activated_discard_payment_test ::= cost_symbols "," "↑" discard_one_receipt_cost ":" instructions "." "if" discard_payment_card_was "," program "."
 
 /* A spell's controller may replace its mana cost with a scoped payment. */
 /* @sem Ability::Static(_{kind:Ordinary, affected:Players(All), changes:[PlayerRule(SpellCost{spells:$limited_free_spell, modifier:Alternate{cost:Alternate(Cost{parts:[$scoped_spell_payment]})}})]}) */
@@ -2221,8 +2204,8 @@ line_cast_sacrifice_damage_followup ::= "as" "an" "additional" "cost" "to" "cast
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_exile_graveyard]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:LoseLife{players:$players_singular, amount:$activation_exile_input_property}}]}} */
 activated_graveyard_exile_input_loss ::= cost_mana "," "↑" cost_exile_graveyard ":" players_singular "loses" "life" "equal" "to" activation_exile_input_property "."
 
-/* @sem Expr::ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[1], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-activation_exile_input_property ::= "the" "exiled" "card's" power_toughness_or_mana_value
+/* @sem Expr::ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[1], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown} */
+activation_exile_input_property ::= "the" "exiled" "card's" stat
 
 /* The receipt refers to the sole, singular creature selected by this tap cost. */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$tap_creature_receipt_cost]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$tap_creature_receipt_pump}]}} */
@@ -2245,8 +2228,8 @@ tap_creature_other_controlled ::= noun_creature modifier_you_control modifier_ot
 /* @sem @and($adjective_color, $noun_creature, $modifier_you_control, $modifier_other_than_self) */
 tap_creature_color_other_controlled ::= adjective_color noun_creature modifier_you_control modifier_other_than_self
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Pump{power:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown}, toughness:$value}], duration:$duration, evaluation:Snapshot} */
-tap_creature_receipt_pump ::= affected "gets" "+" "X" "/" "+" value duration "," "where" "X" "is" "the" power_toughness_or_mana_value "of" "the" "creature" "tapped" "this" "way"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Pump{power:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}, toughness:$value}], duration:$duration, evaluation:Snapshot} */
+tap_creature_receipt_pump ::= affected "gets" "+" "X" "/" "+" value duration "," "where" "X" "is" "the" stat "of" "the" "creature" "tapped" "this" "way"
 
 /* The receipt belongs to this exact casting sacrifice component. */
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)}, choose:AnyNumber}]}, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$casting_sacrifice_count_pump}]}}] */
@@ -2265,8 +2248,8 @@ activated_exile_value_counters ::= receipt_single_exile_payment ":" receipt_x_co
 /* The second payment is one discarded card, so its performed receipt is the
    card tested by the following replacement. The condition is local to this
    activation and cannot bind an unrelated payment. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$discard_receipt_first_cost, $single_discard_cost]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$discard_damage_replacement}} */
-activated_discard_damage_replacement ::= discard_receipt_first_cost "," "↑" single_discard_cost ":" discard_damage_replacement "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_symbols, $single_discard_cost]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:$discard_damage_replacement}} */
+activated_discard_damage_replacement ::= cost_symbols "," "↑" single_discard_cost ":" discard_damage_replacement "."
 
 single_discard_cost ::= cost_discard | cost_discard_filtered | cost_discard_random_one
 
@@ -2278,8 +2261,8 @@ cost_discard_random_one ::= "discard" "a" "card" "at" "random"
 /* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$discard_replacement_condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$discard_replacement_dealer, recipients:$recipients_any_target, amount:$number_2, preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Targets(@last_slot), amount:$number, preventable:true, additional:[]}}]}})] */
 discard_damage_replacement ::= damage_source_ref "deals" number "damage" "to" recipients_any_target "." NEWLINE? "if" discard_replacement_condition "," discard_replacement_dealer "deals" number "damage" "instead"
 
-/* @sem Condition::Compare{left:CountObjects(Matching{objects:CostObjects{payment:Activation, component:[1], view:Performed, phase:After}, filter:$monocolored_or_multicolored}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}} */
-discard_replacement_condition ::= "the" "discarded" "card" "was" monocolored_or_multicolored
+/* @sem Condition::Compare{left:CountObjects(Matching{objects:CostObjects{payment:Activation, component:[1], view:Performed, phase:After}, filter:$quality_unscoped}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}} */
+discard_replacement_condition ::= "the" "discarded" "card" "was" quality_unscoped
 
 discard_replacement_dealer ::= damage_source_ref
 
@@ -2328,8 +2311,8 @@ casting_sacrifice_draw_then_life ::= casting_sacrifice_you_draw "," "then" casti
 casting_sacrifice_you_draw ::= "you" "draw" "cards" "equal" "to" casting_sacrificed_creature_stat
 
 /* Valid only after the named singleton sacrifice receipt in the same spell. */
-/* @sem Operation::GainLife{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown}} */
-casting_sacrifice_its_life ::= "you" "gain" "life" "equal" "to" "its" power_toughness_or_mana_value
+/* @sem Operation::GainLife{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}} */
+casting_sacrifice_its_life ::= "you" "gain" "life" "equal" "to" "its" stat
 
 /* The repeated counter kind names the removal in the second payment component. */
 /* @sem Ability::Activated{origin:Ordinary, cost:@agree(Cost{parts:[$cost_tap, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($self_explicit_ref)), kind:$counter_kind, amount:All}]}]}, Cost{parts:[$cost_tap, RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($self_explicit_ref)), kind:$counter_kind_2, amount:All}]}]}), limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:Multiply([$value, PaidCountersRemoved{payment:Activation, component:[1]}])}}]}} */
@@ -2417,16 +2400,14 @@ cost_tap_enchanted ::= "tap" enchanted_ref
 
 /* Keep the named singleton sacrifice and the measured payment together. */
 /* @prefer always */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[ $cost_symbols, $measured_payment_part, $measured_payment_part_2, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_phrase, $measured_sacrifice_possessive)}, choose:Exactly(Constant(1))}]}, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[3], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}}}]}} */
-activated_measured_sacrifice_draw ::= cost_symbols "," measured_payment_part "," measured_payment_part "," "↑" "sacrifice" "a" filter_phrase ":" "draw" "cards" "equal" "to" "the" "sacrificed" measured_sacrifice_possessive stat "." activation_limits "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[ $cost_symbols, $measured_payment_part, $measured_payment_part_2, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_phrase, $owner_target_kind)}, choose:Exactly(Constant(1))}]}, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[3], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}}}]}} */
+activated_measured_sacrifice_draw ::= cost_symbols "," measured_payment_part "," measured_payment_part "," "↑" "sacrifice" "a" filter_phrase ":" "draw" "cards" "equal" "to" "the" "sacrificed" owner_target_kind stat "." activation_limits "."
 
 /* The preceding payments exclude sacrifices. */
 measured_payment_part ::= cost_symbols | measured_payment_life
 
 /* @sem $cost_life */
 measured_payment_life ::= "↑" cost_life
-
-measured_sacrifice_possessive ::= chosen_color_creature | chosen_color_artifact | chosen_color_enchantment | chosen_color_land
 
 /* The random draw program and its nonzero activation constraint compose with any cost. */
 /* @sem %limited_instructions($cost, $instructions_random_number_draw, $limit_x_nonzero) */
@@ -2501,10 +2482,8 @@ free_cast_condition ::= condition | condition_cast_opponent_and | condition_cast
 cast_window_attackers_opponent ::= "the" "declare" "attackers" "step" "on" "an" "opponent's" "turn"
 
 /* The casting sacrifice and its named color reference must agree. */
-/* @sem Ability::[Casting(AdditionalCost{cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($article_filter_phrase, $casting_sacrifice_possessive)}, choose:Exactly(Constant(1))}]}, optional:false, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Reveal{objects:Zone{scope:Players{zone:Hand, players:One($target_player_or_opponent)}, kind:Card, filter:Any}}}, Effect{result:@next, operation:DiscardObjects{objects:Zone{scope:Players{zone:Hand, players:One($target_player_or_opponent)}, kind:Card, filter:$casting_sacrifice_colors}}}]}}] */
-line_casting_sacrifice_reveal_discard ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," "sacrifice" article_filter_phrase "." NEWLINE target_player_or_opponent "reveals" "their" "hand" "and" "discards" "all" "cards" "of" "each" "of" "the" "sacrificed" casting_sacrifice_possessive casting_sacrifice_colors "."
-
-casting_sacrifice_possessive ::= chosen_color_creature | chosen_color_artifact | chosen_color_land
+/* @sem Ability::[Casting(AdditionalCost{cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($article_filter_phrase, $owner_target_kind)}, choose:Exactly(Constant(1))}]}, optional:false, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Reveal{objects:Zone{scope:Players{zone:Hand, players:One($target_player_or_opponent)}, kind:Card, filter:Any}}}, Effect{result:@next, operation:DiscardObjects{objects:Zone{scope:Players{zone:Hand, players:One($target_player_or_opponent)}, kind:Card, filter:$casting_sacrifice_colors}}}]}}] */
+line_casting_sacrifice_reveal_discard ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," "sacrifice" article_filter_phrase "." NEWLINE target_player_or_opponent "reveals" "their" "hand" "and" "discards" "all" "cards" "of" "each" "of" "the" "sacrificed" owner_target_kind casting_sacrifice_colors "."
 
 /* Only reachable in a casting line that proves a single sacrifice input. */
 /* @sem ObjectFilter::Shares{property:Colors, with:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}} */
@@ -2634,8 +2613,8 @@ event_subject_counter_mana_reward ::= "they" "add" mana_production "for" "each" 
 event_subject_payment_they_sentence ::= event_subject_payment_cost_phrase "." "if" "they" "do" "," event_subject_payment_reward "."
 
 /* A performed player action supplies the condition for the following program. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$object_keyword_action}]}}]}, optional:false}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[$token_explicit_legendary], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}]} */
-player_action_if_done_create_legendary ::= object_keyword_action "." "if" "you" "do" "," "create" token_explicit_legendary
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$keyword_action}]}}]}, optional:false}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[$token_group], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}]} */
+player_action_if_done_create_legendary ::= keyword_action "." "if" "you" "do" "," "create" token_group
 
 /* @sem %trigger($event_clause, $player_action_if_done_create_legendary) */
 triggered_player_action_if_done_create_legendary ::= event_clause "," player_action_if_done_create_legendary "."
@@ -2646,8 +2625,8 @@ triggered_player_action_if_done_create_legendary ::= event_clause "," player_act
 exile_hand_card_mana_value_counters ::= "exile" "a" adjective_nontype "card" "from" "your" "hand" "with" "a" "number" "of" counter_kind "counters" "on" "it" "equal" "to" "its" "mana" "value"
 
 /* The alternatives are independent complete payments, not cumulative parts. */
-/* @sem Cost::Cost{parts:[Choice([Cost{parts:[$discard_choice_part]}, Cost{parts:[$ignore_sacrifice_part]}])]} */
-discard_or_sacrifice_payment ::= discard_choice_part "or" ignore_sacrifice_part
+/* @sem Cost::Cost{parts:[Choice([Cost{parts:[$discard_choice_part]}, Cost{parts:[$activation_cost_part]}])]} */
+discard_or_sacrifice_payment ::= discard_choice_part "or" activation_cost_part
 
 discard_choice_part ::= cost_discard | cost_discard_many | cost_discard_filtered
 
@@ -2804,8 +2783,8 @@ event_player_repeated_mana_cost ::= mana_symbols "for" "each" noun "they" "contr
 cast_timing_before_combat_damage_step ::= "before" "the" "combat" "damage" "step"
 
 /* One pending spell by the targeted caster receives the stated mana increase. */
-/* @sem Operation::ChangeSpell{subject:Next{spells:$filter_or_nontype_adjective, player:$target_player_or_opponent, this_turn:false, from_hand:false}, changes:[SpellCost(Increase{parts:[Mana($mana_symbols)]})]} */
-next_target_spell_cost_increase ::= "the" "next" filter_or_nontype_adjective "spell" target_player_or_opponent "casts" "costs" mana_symbols "more" "to" "cast"
+/* @sem Operation::ChangeSpell{subject:Next{spells:$plural_kind, player:$target_player_or_opponent, this_turn:false, from_hand:false}, changes:[SpellCost(Increase{parts:[Mana($mana_symbols)]})]} */
+next_target_spell_cost_increase ::= "the" "next" plural_kind "spell" target_player_or_opponent "casts" "costs" mana_symbols "more" "to" "cast"
 
 /* @sem $cost_sacrifice_self_and_one */
 cost_sacrifice_self_and_one_later ::= "↑" cost_sacrifice_self_and_one
@@ -3086,8 +3065,8 @@ self_return_battlefield_tapped_counter_her ::= "return" self_ref "from" "your" "
 cast_spells_outside_starting_deck ::= "spell" "you've" "cast" "this" "game" "that" "wasn't" "from" "your" "starting" "deck"
 
 /* The substituted token amount uses the sacrifice as it existed before payment. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_sacrifice_another]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:Compare{left:CountObjects(Matching{objects:CostObjects{payment:Activation, component:[0], view:Performed, phase:Before}, filter:$st_angel}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown}, words:CreatingEffect, recipe:$token_named_recipe_2}], entry:BattlefieldArrival{}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$token_named_recipe}], entry:BattlefieldArrival{}}}]}}]}} */
-activated_paid_subtype_token_quantity ::= cost_sacrifice_another ":" "create" "a" token_named_recipe "token" "." "if" "you" "sacrificed" "an" st_angel "this" "way" "," "create" "a" "number" "of" token_named_recipe "tokens" "equal" "to" "its" power_toughness_or_mana_value "instead" "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_sacrifice_another]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:Compare{left:CountObjects(Matching{objects:CostObjects{payment:Activation, component:[0], view:Performed, phase:Before}, filter:$st_angel}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:ObjectProperty{object:Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}, words:CreatingEffect, recipe:$token_named_recipe_2}], entry:BattlefieldArrival{}}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$token_named_recipe}], entry:BattlefieldArrival{}}}]}}]}} */
+activated_paid_subtype_token_quantity ::= cost_sacrifice_another ":" "create" "a" token_named_recipe "token" "." "if" "you" "sacrificed" "an" st_angel "this" "way" "," "create" "a" "number" "of" token_named_recipe "tokens" "equal" "to" "its" stat "instead" "."
 
 /* Counters accompany the arrival, and the type change concerns the resulting permanents. */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_sacrifice_many]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$card_filter}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(InZone{objects:Transition{result:@marked, phase:After}, zone:Battlefield}), changes:$cross_named_types_add, duration:Indefinite, evaluation:Snapshot}}]}} */

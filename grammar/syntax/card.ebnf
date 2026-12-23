@@ -19,11 +19,8 @@ common_last ::= keyword_common
 /* @sem Ability::[$keyword_common, ...$abilities] */
 common_then ::= keyword_common NEWLINE abilities
 
-/* @sem Ability::Keyword($keyword_common_name) */
-keyword_common ::= keyword_common_name
-
-keyword_common_name ::= kn_flying | kn_first_strike | kn_double_strike | kn_trample | kn_vigilance | kn_haste
-    | kn_reach | kn_lifelink | kn_menace | kn_deathtouch | kn_indestructible | kn_defender
+/* @sem Ability::Keyword($keyword_value) */
+keyword_common ::= keyword_value
 
 /* @sem Ability::[...$line, ...$abilities] */
 abilities_more ::= line NEWLINE abilities
@@ -121,9 +118,8 @@ activation_limits ::= limit_this_ability_condition | limit_once_graveyard_card_c
 limit_max_per_turn ::= "activate" "no" "more" "than" activation_times "each" "turn"
 activation_times ::= revealed_stat_factor | activation_n_times
 
-/* @sem $activation_times_count */
-activation_n_times ::= activation_times_count "times"
-activation_times_count ::= n3 | n4 | n5 | n6 | n7 | n8 | n9 | n10
+/* @sem $number */
+activation_n_times ::= number "times"
 
 /* @sem ActivationLimits::ActivationLimits{once_each_turn:true, sorcery:true} */
 limit_sorcery_once ::= "activate" "only" "as" "a" "sorcery" "and" "only" "once" "each" "turn"
@@ -775,8 +771,8 @@ instructions_opponent_graveyard_entry ::= move_opponent_graveyard_their_control 
 opponent_graveyard_entry_callback ::= "when" "that" "permanent" "enters" "," "return" "up" "to" "one" "target" card_filter "card" "with" "equal" "or" "lesser" "mana" "value" "from" "your" "graveyard" "to" "the" "battlefield"
 
 /* `while` filters the event occurrence; it is not an intervening-if. */
-/* @sem Ability::Triggered{event:Filtered{event:Object{event:BecomesTapped, objects:SameObject($self_explicit_ref)}, condition:ObjectMatches{object:$self_explicit_ref, filter:Counters{kind:$counter_kind, comparison:Greater, value:Constant(0)}}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($self_explicit_ref)), kind:$counter_kind_2, amount:Count(Exactly($payment_counter_amount))}]}}]}} */
-own_source_reejerey ::= ("when" | "whenever") self_explicit_ref "becomes" "tapped" "while" "it" "has" "a" counter_kind "counter" "on" "it" "," "remove" payment_counter_amount counter_kind ("counter" | "counters") "from" "it" "."
+/* @sem Ability::Triggered{event:Filtered{event:Object{event:BecomesTapped, objects:SameObject($self_explicit_ref)}, condition:ObjectMatches{object:$self_explicit_ref, filter:Counters{kind:$counter_kind, comparison:Greater, value:Constant(0)}}}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($self_explicit_ref)), kind:$counter_kind_2, amount:Count(Exactly($counter_amount))}]}}]}} */
+own_source_reejerey ::= ("when" | "whenever") self_explicit_ref "becomes" "tapped" "while" "it" "has" "a" counter_kind "counter" "on" "it" "," "remove" counter_amount counter_kind ("counter" | "counters") "from" "it" "."
 
 /* The explicitly named cast spell is the copied stack object. */
 /* @sem Ability::Scoped{zones:[Stack], ability:@scope(Ability::Triggered{event:Spell{event:Cast, players:One(AbilityController), spells:SameObject($self_explicit_ref)}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$counter_amount, words:CreatingEffect, recipe:Copy{object:$self_explicit_ref, exceptions:[CopyException::RemoveSupertypes([Legendary])]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}})} */
@@ -1015,17 +1011,16 @@ conjured_counter_object ::= object_ref
 /* @sem Ability::[$named_conjure_total_once] */
 line_named_conjure_total_once ::= named_conjure_total_once
 named_conjure_total_once ::= named_conjure_once_event | named_conjure_once_event_if | named_conjure_once_turn | named_conjure_once_turn_if
-named_conjure_once_action ::= conjure_named_hand | conjure_named_hand_third
 /* @sem () */
 named_conjure_once_suffix ::= "this" "ability" "triggers" "only" "once" "."
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$named_conjure_once_action}]}} */
-named_conjure_once_event ::= event_clause "," named_conjure_once_action "." named_conjure_once_suffix
-/* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$named_conjure_once_action}]}} */
-named_conjure_once_event_if ::= event_clause "," "if" condition "," named_conjure_once_action "." named_conjure_once_suffix
-/* @sem Ability::Triggered{event:$turn_event, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$named_conjure_once_action}]}} */
-named_conjure_once_turn ::= "at" turn_event "," named_conjure_once_action "." named_conjure_once_suffix
-/* @sem Ability::Triggered{event:$turn_event, intervening_if:$condition, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$named_conjure_once_action}]}} */
-named_conjure_once_turn_if ::= "at" turn_event "," "if" condition "," named_conjure_once_action "." named_conjure_once_suffix
+/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$operation_plain}]}} */
+named_conjure_once_event ::= event_clause "," operation_plain "." named_conjure_once_suffix
+/* @sem Ability::Triggered{event:$event_clause, intervening_if:$condition, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$operation_plain}]}} */
+named_conjure_once_event_if ::= event_clause "," "if" condition "," operation_plain "." named_conjure_once_suffix
+/* @sem Ability::Triggered{event:$turn_event, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$operation_plain}]}} */
+named_conjure_once_turn ::= "at" turn_event "," operation_plain "." named_conjure_once_suffix
+/* @sem Ability::Triggered{event:$turn_event, intervening_if:$condition, limits:TriggerLimits{total:1}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$operation_plain}]}} */
+named_conjure_once_turn_if ::= "at" turn_event "," "if" condition "," operation_plain "." named_conjure_once_suffix
 
 /* A card from a hand/library is one physical object. The grant acts on its
    first still-present graveyard incarnation, not the departed event subject.
@@ -1481,13 +1476,11 @@ triggered_player_not_attacking_you ::= "whenever" event_player_attacks "," "if" 
 
 /* A single drafted card can be moved directly to a stated destination. The
    producer remains in the same instruction sequence as its result consumer. */
-/* @sem Instruction::[Effect{result:@next, operation:$draft_single_book}, Effect{result:@next, operation:Move{objects:One(Result{result:@prior, phase:After, index:0}), destination:$battlefield_tapped_or_not, qualifiers:[]}}] */
-instructions_draft_single_entry ::= draft_single_book "and" "put" "it" battlefield_tapped_or_not
+/* @sem Instruction::[Effect{result:@next, operation:$draft_single_book}, Effect{result:@next, operation:Move{objects:One(Result{result:@prior, phase:After, index:0}), destination:$dig_destination, qualifiers:[]}}] */
+instructions_draft_single_entry ::= draft_single_book "and" "put" "it" dig_destination
 
 /* @sem Operation::DraftFromSpellbook{actor:One(AbilityController), spellbook:Planets, times:Constant(1)} */
 draft_single_book ::= "draft" "a" "card" "from" "the" "Planets" "Spellbook"
-
-battlefield_tapped_or_not ::= look_battlefield_tapped | selected_onto_battlefield
 
 /* The timing, blocking predicate, and frequency all constrain this activation. */
 /* @sem ActivationLimits::ActivationLimits{once_each_turn:true, condition:AllOf([$activation_window, $blocking_count_condition])} */
@@ -1646,11 +1639,11 @@ copy_choice_sequence ::= "." NEWLINE | "."
 /* Keep the discarded card and the completed exile as separate receipts. */
 discarded_copy_type ::= discarded_copy_type_an | discarded_copy_type_a
 
-/* @sem $artifact_or_enchantment_noun */
-discarded_copy_type_an ::= "an" artifact_or_enchantment_noun "card"
+/* @sem $noun_atomic */
+discarded_copy_type_an ::= "an" noun_atomic "card"
 
-/* @sem $creature_or_land_noun */
-discarded_copy_type_a ::= "a" creature_or_land_noun "card"
+/* @sem $noun_atomic */
+discarded_copy_type_a ::= "a" noun_atomic "card"
 
 /* @sem Vec<CopyException>::[SetPowerToughness{power:$number_digits, toughness:$number_digits_2}, Subtypes(Add($becomes_types)), AddCardTypes([Artifact, Creature]), AddAbilities([Keyword($keyword_value)])] */
 discarded_copy_token_exceptions ::= "," "except" "it's" "a" number_digits "/" number_digits becomes_types "artifact" "creature" "with" keyword_value "in" "addition" "to" "its" "other" "types"
@@ -1673,10 +1666,8 @@ goaded_creature_opponents ::= "your" "opponents" "control"
 /* @sem PlayerSet::One(Active) */
 goaded_creature_active ::= "the" "active" "player" "controls"
 
-goaded_creatures_rules ::= rule_cant_block | rule_cant_attack_you_only
-
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$goaded_creatures_rules, duration:$duration, evaluation:LiveObjects} */
-goaded_creature_restriction ::= duration "," "those" "creatures" goaded_creatures_rules
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$static_change, duration:$duration, evaluation:LiveObjects} */
+goaded_creature_restriction ::= duration "," "those" "creatures" static_change
 
 /* @sem Instruction::[Effect{result:@mark, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::Goad{}, objects:$goaded_opponents_creatures}}, Effect{result:@next, operation:$goaded_creature_restriction}] */
 instructions_goad_creatures_then_restrict ::= "goad" goaded_opponents_creatures "." goaded_creature_restriction
@@ -1776,8 +1767,8 @@ triggered_source_regeneration_tokens ::= "at" turn_event "," "if" condition_this
 
 /* A controller's library inspection can precede an ordered keyword action. */
 serial_survey_action ::= scry_base | surveil_base
-/* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $serial_survey_action)}, Effect{result:@next, operation:$keyword_action}] */
-serial_survey_keyword_then ::= serial_survey_action "," "then" keyword_action
+/* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $serial_survey_action)}, Effect{result:@next, operation:$operation_plain}] */
+serial_survey_keyword_then ::= serial_survey_action "," "then" operation_plain
 
 /* A serial list can end with an explicitly ordered final action. */
 /* @prefer always */
@@ -1797,8 +1788,8 @@ instructions_conditional_conjunction ::= conditional_continuous_phrase "," "and"
 visit_die_counters_body ::= roll_die_action "." "put" "a" "number" "of" counter_kind "counters" "on" SELF_NAME "equal" "to" "the" "result" "and" "create" "a" token_named_recipe "token" "." "then" "if" "there" "are" number "or" "more" counter_kind "counters" "on" SELF_NAME "," "claim" "the" "prize" "!"
 
 /* A prize can combine a named token creation with sacrificing the Attraction. */
-/* @sem Ability::Spell{body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$number, words:Rules, recipe:$token_named_recipe}], entry:_{}}}, Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:One(Source)}}, Effect{result:@next, operation:$open_attraction_action}]}, announcement:@announcement} */
-visit_token_sacrifice_prize ::= "create" number token_named_recipe "tokens" "," "then" "sacrifice" SELF_NAME "and" open_attraction_action "."
+/* @sem Ability::Spell{body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$number, words:Rules, recipe:$token_named_recipe}], entry:_{}}}, Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:One(Source)}}, Effect{result:@next, operation:$operation_plain}]}, announcement:@announcement} */
+visit_token_sacrifice_prize ::= "create" number token_named_recipe "tokens" "," "then" "sacrifice" SELF_NAME "and" operation_plain "."
 
 /* The visit body retains the scope of its choice and its move. */
 /* @sem %spell($return_extreme_choice) */
@@ -1825,8 +1816,8 @@ clause_hand_condition_instead ::= "if" condition_existential_hand "," instead_po
 
 /* A postfix resolution condition chooses between two complete programs. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[If{condition:$resolution_pair_condition, then:Program{instructions:$clause}, otherwise:Program{instructions:$instructions_may_when_you_do}}]} */
-program_postfix_condition_otherwise ::= clause "if" resolution_pair_condition "." "otherwise" "," instructions_may_when_you_do
+/* @sem Program::Program{instructions:[If{condition:$resolution_pair_condition, then:Program{instructions:$clause}, otherwise:Program{instructions:$instructions}}]} */
+program_postfix_condition_otherwise ::= clause "if" resolution_pair_condition "." "otherwise" "," instructions
 
 /* Selection and its counter placement share the actual selection receipt. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(OthersThan(AbilityController)))}, count:AsManyAsCan($number)}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Selected(@prior)), kind:$counter_kind, amount:$counter_a}]}}] */
@@ -2093,11 +2084,11 @@ casting_sacrifice_modes ::= "choose" "one" "or" "both" "—" NEWLINE casting_sac
 casting_sacrifice_return_mode ::= "•" "return" target_card_your_graveyard "to" "the" "battlefield" "if" casting_sacrifice_comparison "."
 
 /* The second sentence refers to the source just named as the counter recipient. */
-/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Source)), kind:$counter_kind, amount:Constant(1)}]}}, If{condition:$condition_source_exploited_event, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-instructions_source_counter_conditional_keyword ::= "put" "a" counter_kind "counter" "on" "this" "creature" "." "it" "gains" keyword_name duration "if" condition_source_exploited_event
+/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Source)), kind:$counter_kind, amount:Constant(1)}]}}, If{condition:$condition_source_exploited_event, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
+instructions_source_counter_conditional_keyword ::= "put" "a" counter_kind "counter" "on" "this" "creature" "." "it" "gains" keyword_value duration "if" condition_source_exploited_event
 
-/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Source)), kind:$counter_kind, amount:$number}]}}, If{condition:$condition_source_exploited_event, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-instructions_source_counters_conditional_keyword ::= "put" number counter_kind "counters" "on" "this" "creature" "." "it" "gains" keyword_name duration "if" condition_source_exploited_event
+/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Source)), kind:$counter_kind, amount:$number}]}}, If{condition:$condition_source_exploited_event, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
+instructions_source_counters_conditional_keyword ::= "put" number counter_kind "counters" "on" "this" "creature" "." "it" "gains" keyword_value duration "if" condition_source_exploited_event
 
 /* The producer is typed as a counter removal; the captured value belongs to that receipt. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$remove_all_counters_any_kind}, Effect{result:@mark, operation:BindValue{value:CountersRemoved(@prior)}}, Effect{result:@next, operation:$captured_x_action}, Effect{result:@next, operation:$captured_x_action_2}, Effect{result:@next, operation:$captured_x_action_3}]} */
@@ -2269,10 +2260,8 @@ triggered_combat_destroy_counter ::= "whenever" event_blocks_or_blocked "," "des
 card_casting_sacrifice_total_damage ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," "sacrifice" "all" filter_plural "you" "control" "." NEWLINE self_explicit_ref "deals" "damage" "to" recipients "equal" "to" "the" "total" stat "of" "the" "sacrificed" filter_plural "."
 
 /* Keep the casting discard and its measured receipt in the same scope. */
-/* @sem %additional_cost_spell($casting_discard_plural_payment, $casting_discard_total_damage) */
-card_casting_discard_total_damage ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," casting_discard_plural_payment "." NEWLINE casting_discard_total_damage "."
-
-casting_discard_plural_payment ::= cost_discard_many | cost_discard_filtered_many
+/* @sem %additional_cost_spell($activation_cost_part, $casting_discard_total_damage) */
+card_casting_discard_total_damage ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," activation_cost_part "." NEWLINE casting_discard_total_damage "."
 
 /* @sem %activate_effect($cost, $temporary_population_trigger_grant) */
 activated_temporary_population_grant ::= cost ":" temporary_population_trigger_grant
@@ -2325,8 +2314,8 @@ card_casting_reveal_life ::= "as" "an" "additional" "cost" "to" "cast" "this" "s
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost::Cost{parts:[$cost_sacrifice]}, repetition:Once}), Spell{announcement:@announcement, body:$casting_sacrificed_life_program}] */
 card_casting_sacrifice_life ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," cost_sacrifice "." NEWLINE casting_sacrificed_life_program "."
 
-/* @sem Expr::ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown} */
-casting_single_payment_property ::= power_toughness_or_mana_value
+/* @sem Expr::ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown} */
+casting_single_payment_property ::= stat
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:$casting_single_payment_property}}]} */
 casting_revealed_life_program ::= "you" "gain" "life" "equal" "to" "the" "revealed" "card's" casting_single_payment_property
@@ -2423,8 +2412,8 @@ shared_form_modes_one ::= shared_form_mode
 /* @sem Mode::[$shared_form_mode, ...$shared_form_modes] */
 shared_form_modes_more ::= shared_form_mode NEWLINE shared_form_modes
 
-/* @sem @scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0})), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Add($becomes_type_one)), GrantKeyword($keyword_name)], duration:EndOfTurn, evaluation:Snapshot}}]}, weight:1}) */
-shared_form_mode ::= "•" number_digits "/" number_digits becomes_type_one "with" keyword_name "."
+/* @sem @scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0})), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Add($becomes_type_one)), GrantKeyword($keyword_value)], duration:EndOfTurn, evaluation:Snapshot}}]}, weight:1}) */
+shared_form_mode ::= "•" number_digits "/" number_digits becomes_type_one "with" keyword_value "."
 
 /* Keep the source anaphor inside the clause that establishes the targeted ability. */
 /* @sem Instruction::[Effect{result:@next, operation:Counter{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Ability, zones:[Stack]}), count:Exactly(Constant(1)), filter:AllOf([$counter_ability_kind, AbilityOf($counter_source_four_nouns)])}), index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(SourceOf(Target{slot:@last_slot, index:0}))), changes:[Rule(Prohibit(Activate(Any)))], duration:$this_duration, evaluation:LiveObjects}}] */
@@ -2810,8 +2799,8 @@ card_buyback_casting_sacrifice_gain ::= buyback_casting_header NEWLINE "as" "an"
 buyback_casting_header ::= keyword_buyback | buyback_explained
 
 /* The enclosing card proves the producer at casting ability 1. */
-/* @sem Operation::GainLife{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:1}, component:[0], view:Inputs, phase:Before}, index:0}, property:$power_toughness_or_mana_value, information:CurrentOrLastKnown}} */
-buyback_casting_sacrifice_life ::= "you" "gain" "life" "equal" "to" "the" "sacrificed" "creature's" power_toughness_or_mana_value
+/* @sem Operation::GainLife{players:One(AbilityController), amount:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:1}, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat, information:CurrentOrLastKnown}} */
+buyback_casting_sacrifice_life ::= "you" "gain" "life" "equal" "to" "the" "sacrificed" "creature's" stat
 
 /* A labeled mode may remove player counters before another instruction. */
 /* @sem @scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$player_loses_all_kind_counters}, ...$instructions]}, weight:1}) */
@@ -2860,8 +2849,8 @@ instructions_then_current_ability_loss ::= operation "," "then" continuous_loses
 instructions_exile_target_card_was_kind ::= "exile" target_card "." "if" single_exile_was_filter "," instructions
 
 /* A conditional additional copy follows an independently created copy trigger. */
-/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[...$clause_next_cast_copy, If{condition:$condition, then:Program{instructions:$next_cast_additional_copy}, otherwise:Program{}}]}}, $spell_paragraph_break) */
-spell_next_copy_conditional_additional ::= clause_next_cast_copy "." spell_paragraph_break "if" condition "," next_cast_additional_copy "."
+/* @sem Ability::@optional_ability_label(Spell{announcement:@announcement, body:Program{instructions:[...$instructions, If{condition:$condition, then:Program{instructions:$next_cast_additional_copy}, otherwise:Program{}}]}}, $spell_paragraph_break) */
+spell_next_copy_conditional_additional ::= instructions "." spell_paragraph_break "if" condition "," next_cast_additional_copy "."
 
 /* A serial action sentence followed by a counter threshold conditional. */
 /* @sem %sequence($serial_actions_ordered, $clause_counter_threshold_remove_them) */
@@ -2915,10 +2904,8 @@ limit_x_nonzero_your_turn ::= "x" "can't" "be" "0" "." "activate" "only" "during
 casting_forbidden_if_history ::= "you" "can't" "cast" SELF_NAME "if" past_controller_land_history "."
 
 /* The two actions share the value explicitly defined by the sentence. */
-/* @sem Instruction::[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$defined_self_property}}, Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:$defined_self_property}}] */
-draw_life_defined ::= "you" "draw" "X" "cards" "and" "lose" "X" "life" "," "where" "X" "is" defined_self_property
-
-defined_self_property ::= value_self_intensity | value_self_stat
+/* @sem Instruction::[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$value_atom}}, Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:$value_atom}}] */
+draw_life_defined ::= "you" "draw" "X" "cards" "and" "lose" "X" "life" "," "where" "X" "is" value_atom
 
 /* @prefer always */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:$intensify_owned_named}, ...$draw_life_defined]} */
@@ -3291,8 +3278,8 @@ instructions_postcondition_then_note ::= clause_imperative_postcondition "." "th
 /* @sem Mode::@scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$copy_typed_token}]}, weight:1}) */
 mode_copy_typed_token ::= "•" copy_typed_token "."
 
-/* @sem Operation::CreateTokens{players:One(AbilityController), tokens:[_{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:$target_permanent, exceptions:[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Creature]), CopyException::AddAbilities([Keyword($keyword_name)])]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}} */
-copy_typed_token ::= "create" "a" "token" "that's" "a" "copy" "of" target_permanent "," "except" "it's" "a" value "/" value becomes_types "creature" "with" keyword_name "in" "addition" "to" "its" "other" "types"
+/* @sem Operation::CreateTokens{players:One(AbilityController), tokens:[_{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:$target_permanent, exceptions:[CopyException::SetPowerToughness{power:$value, toughness:$value_2}, CopyException::Subtypes(Add($becomes_types)), CopyException::AddCardTypes([Creature]), CopyException::AddAbilities([Keyword($keyword_value)])]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}} */
+copy_typed_token ::= "create" "a" "token" "that's" "a" "copy" "of" target_permanent "," "except" "it's" "a" value "/" value becomes_types "creature" "with" keyword_value "in" "addition" "to" "its" "other" "types"
 
 /* @prefer always */
 /* @sem %trigger_if($turn_end_combat_bare, $condition_attacked, $program_sentence) */
@@ -3593,8 +3580,8 @@ counter_target_other_type_override ::= "put" counter_a "+" "1" "/" "+" "1" "coun
 self_counter_reflexive_damage ::= "put" counter_a "+" "1" "/" "+" "1" "counter" "on" "him" "." "when" "you" "do" "," "he" "deals" "damage" "equal" "to" "the" "number" "of" "+" "1" "/" "+" "1" "counters" "on" "him" "to" self_damage_other_target
 
 /* Each member has the keyword only if it received that counter from this player this turn. */
-/* @sem Ability::Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, ControlledBy(One(AbilityController)), Condition(Compare{left:EventHistory{event:Counters{change:Put, kind:$counter_kind, objects:SameObject(Candidate), by:One(AbilityController)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})] )}), changes:[GrantKeyword($keyword_name)]} */
-controlled_counter_history_keyword ::= "each" filter_phrase "you" "control" "that" "you've" "put" "one" "or" "more" counter_kind "counters" "on" "this" "turn" "has" keyword_name "."
+/* @sem Ability::Static{kind:Ordinary, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, ControlledBy(One(AbilityController)), Condition(Compare{left:EventHistory{event:Counters{change:Put, kind:$counter_kind, objects:SameObject(Candidate), by:One(AbilityController)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})] )}), changes:[GrantKeyword($keyword_value)]} */
+controlled_counter_history_keyword ::= "each" filter_phrase "you" "control" "that" "you've" "put" "one" "or" "more" counter_kind "counters" "on" "this" "turn" "has" keyword_value "."
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::@agree($subtype_plural, $subtype), ObjectFilter::ControlledBy(One(AbilityController)))}), changes:[GrantAbility(Mechanic{mechanic:Annihilator, amount:Expr::@agree($number_digits, $printed_sacrifice_permanents)})], duration:EndOfTurn, evaluation:Snapshot}}]}}} */
 trigger_subtype_annihilator_reminded ::= event_clause "," subtype_plural "you" "control" "gain" "annihilator" number_digits "until" "end" "of" "turn" "." "(" "whenever" "a" subtype "you" "control" "attacks" "," "defending" "player" "sacrifices" printed_sacrifice_permanents "of" "their" "choice" "." ")"
 
@@ -3624,8 +3611,8 @@ labelled_start_player_and_token ::= ability_label "—" "you" "choose" "the" "st
 paid_reflexive_return_attacking_counter ::= "you" "may" pay_mana "." "when" "you" "do" "," "return" target_card_your_graveyard "to" "the" "battlefield" "tapped" "and" "attacking" "with" entry_counter_amount counter_kind "counter" "on" "it"
 
 /* The search, its battlefield arrival, and the conditional shuffle share one receipt. */
-/* @sem Instruction::[Effect{result:@mark, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[SearchChoice{filter:@and($filter_phrase, ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}), count:UpTo(Constant(1))}], also:[Graveyard], either:true}}, Effect{result:@next, operation:Move{objects:Selected(@marked), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, AnnouncedX]], states:[]}}, qualifiers:[]}}, If{condition:Compare{left:AnnouncedX, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}, If{condition:Searched(@marked), then:Program{instructions:[Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}, otherwise:Program{}}] */
-search_two_zones_counter_conditional_keyword ::= "search" "your" search_either_zones "for" "an" filter_phrase "card" "with" "mana" "value" "X" "or" "less" "and" "put" "it" "onto" "the" "battlefield" "with" "X" "additional" counter_kind "counters" "on" "it" "." "if" "X" "is" number_digits "or" "greater" "," "it" "gains" keyword_name duration "." "if" "you" "search" "your" "library" "this" "way" "," "shuffle"
+/* @sem Instruction::[Effect{result:@mark, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[SearchChoice{filter:@and($filter_phrase, ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:AnnouncedX}}), count:UpTo(Constant(1))}], also:[Graveyard], either:true}}, Effect{result:@next, operation:Move{objects:Selected(@marked), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, AnnouncedX]], states:[]}}, qualifiers:[]}}, If{condition:Compare{left:AnnouncedX, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}, If{condition:Searched(@marked), then:Program{instructions:[Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}, otherwise:Program{}}] */
+search_two_zones_counter_conditional_keyword ::= "search" "your" search_either_zones "for" "an" filter_phrase "card" "with" "mana" "value" "X" "or" "less" "and" "put" "it" "onto" "the" "battlefield" "with" "X" "additional" counter_kind "counters" "on" "it" "." "if" "X" "is" number_digits "or" "greater" "," "it" "gains" keyword_value duration "." "if" "you" "search" "your" "library" "this" "way" "," "shuffle"
 
 /* The target untaps, activates, loses, and transfers the same mana. */
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$event_clause, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One($exchange_life_player))])}, tapped:false}}, Effect{result:@next, operation:KeywordEach{actor:One(Target{slot:@last_slot, index:0}), action:ActivateManaAbility, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Land), ControlledBy(One(Target{slot:@last_slot, index:0}))])}}}, Effect{result:@mark, operation:Keyword{actor:One(Target{slot:@last_slot, index:0}), action:LoseUnspentMana}}, Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:LostThisWay(@marked)}}]}}} */
@@ -3672,8 +3659,8 @@ pay_life_reveal_opponent_choose_exile ::= "pay" "any" "amount" "of" "life" "." t
 mill_then_choose_one_battlefield ::= "mill" card_count "." "then" "put" "a" milled_return_filter "card" "from" "among" "them" selected_onto_battlefield
 
 /* The death destination returns under its owner and the following changes affect the new arrival. */
-/* @sem Ability::Triggered{event:$event_self_dies, limits:TriggerLimits{}, announcement:Announcement{}, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:One(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0}), destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $counter_a]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:[RemoveAllAbilities, GrantKeyword($keyword_name)], duration:Indefinite, evaluation:Snapshot}}]}} */
-death_return_her_counter_and_grant ::= "when" event_self_dies "," "return" "her" "to" "the" "battlefield" "under" "her" "owner's" "control" "with" counter_a counter_kind "counter" "on" "her" "." "she" "loses" "all" "abilities" "and" "gains" keyword_name "."
+/* @sem Ability::Triggered{event:$event_self_dies, limits:TriggerLimits{}, announcement:Announcement{}, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:One(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0}), destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $counter_a]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:[RemoveAllAbilities, GrantKeyword($keyword_value)], duration:Indefinite, evaluation:Snapshot}}]}} */
+death_return_her_counter_and_grant ::= "when" event_self_dies "," "return" "her" "to" "the" "battlefield" "under" "her" "owner's" "control" "with" counter_a counter_kind "counter" "on" "her" "." "she" "loses" "all" "abilities" "and" "gains" keyword_value "."
 
 /* The permission names the exact holder of the loyalty abilities. */
 /* @sem Ability::Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(ActivationGrant{abilities:AllOf([OnStack(Loyalty), AbilityOf(SameObject($object_ref))]), grant:InstantSpeedDuring(All)})]} */
@@ -3779,8 +3766,8 @@ spell_each_player_fraction_phases ::= "each" "player" "loses" "half" "their" "li
 triggered_enchantment_body_cast_value ::= "when" event_cast_third "," "if" self_explicit_ref "is" "an" "enchantment" "," "it" "becomes" "an" becomes_types "creature" "with" "power" "and" "toughness" "each" "equal" "to" "that" "spell's" "mana" "value" "."
 
 /* The grant changes the created copy, including the permanent it becomes. */
-/* @sem @scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$target_stack_spell, times:Constant(1), targets:Same}}, Effect{result:@next, operation:ChangeSpell{subject:One(Result{result:@prior, phase:After, index:0}), changes:[Continuing{changes:[GrantKeyword($keyword_name), GrantAbility($copy_sacrifice_token_end_step)], until:Indefinite}]}}]}, weight:1}) */
-mode_copy_spell_grant ::= "•" "copy" target_stack_spell "." "the" "copy" "gains" keyword_name "and" '"' copy_sacrifice_token_end_step '"'
+/* @sem @scope(Mode::Mode{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$target_stack_spell, times:Constant(1), targets:Same}}, Effect{result:@next, operation:ChangeSpell{subject:One(Result{result:@prior, phase:After, index:0}), changes:[Continuing{changes:[GrantKeyword($keyword_value), GrantAbility($copy_sacrifice_token_end_step)], until:Indefinite}]}}]}, weight:1}) */
+mode_copy_spell_grant ::= "•" "copy" target_stack_spell "." "the" "copy" "gains" keyword_value "and" '"' copy_sacrifice_token_end_step '"'
 
 /* Keep one ranked player binding for the draw and the other players' creation. */
 /* @sem Ability::WithPresentation{reminder:true, ability:Triggered{event:$beholder_encounter, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[ForEachPlayerInTurnOrder{players:One($player_farthest_from_home), binding:0, body:Program{instructions:[Effect{result:@next, operation:Draw{players:One(Bound(0)), amount:$card_count}}, Effect{result:@next, operation:CreateTokens{players:OthersThan(Bound(0)), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$tn_lander}], entry:BattlefieldArrival{}}}]}}]}}} */

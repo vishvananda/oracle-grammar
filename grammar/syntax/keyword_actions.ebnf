@@ -331,8 +331,8 @@ loyalty_die_row_single ::= number_digits "—" loyalty_die_body
 
 loyalty_die_body ::= loyalty_die_create | loyalty_die_return | loyalty_die_damage_him | loyalty_die_grant
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[Loyalty($loyalty)]}}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$count_plural, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@prior)), changes:[GrantKeyword($keyword_name)], duration:EndOfTurn, evaluation:Snapshot}}]} */
-loyalty_die_create ::= "[" loyalty "]" "," "then" "create" count_plural token_recipe "." "they" "gain" keyword_name "until" "end" "of" "turn" "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[Loyalty($loyalty)]}}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$count_plural, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@prior)), changes:[GrantKeyword($keyword_value)], duration:EndOfTurn, evaluation:Snapshot}}]} */
+loyalty_die_create ::= "[" loyalty "]" "," "then" "create" count_plural token_recipe "." "they" "gain" keyword_value "until" "end" "of" "turn" "."
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[Loyalty($loyalty)]}}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:$number_digits}}}, count:Exactly(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand{}}}]} */
 loyalty_die_return ::= "[" loyalty "]" "," "then" "return" "a" "card" "with" "mana" "value" number_digits "or" "less" "from" "your" "graveyard" "to" "your" "hand" "."
@@ -464,8 +464,8 @@ die_row_range_sacrifice_choice ::= number "―" number "|" players_singular sacr
 /* @sem Instruction::If{condition:Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:Program{instructions:$die_extreme_that_player}, otherwise:_{}} */
 die_row_exact_extreme_that_player ::= number "|" die_extreme_that_player "."
 
-/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_nonlist_head, ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:Expr::Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($plural_head, ObjectFilter::ControlledBy(One(Bound(0))))}, property:$stat, aggregation:$extreme_aggregation}}})}, choose:AsManyAsCan(Constant(1))})}]}}] */
-die_extreme_that_player ::= hand_plural_players "sacrifices" "a" filter_nonlist_head "with" "the" extreme_aggregation stat "among" plural_head "that" "player" "controls"
+/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_nonlist_head, ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:Expr::Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One(Bound(0))))}, property:$stat, aggregation:$extreme_aggregation}}})}, choose:AsManyAsCan(Constant(1))})}]}}] */
+die_extreme_that_player ::= hand_plural_players "sacrifices" "a" filter_nonlist_head "with" "the" extreme_aggregation stat "among" filter_plural "that" "player" "controls"
 
 discover_amount ::= value | excess_damage_x_amount | discover_cast_spell_mana_value
 
@@ -521,8 +521,8 @@ clause_detain_opponent_controlled ::= "detain" "target" noun "an" "opponent" "co
 instructions_explore_twice ::= object_explores "," "then" "it" "explores" "again"
 
 /* Each named player performs the keyword action with a separately bound actor. */
-/* @sem Instruction::[ForEachPlayer{players:$each_player_or_opponent, binding:0, body:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(Bound(0)), action:$keyword_action_third}}]}}] */
-clause_each_player_keyword_action ::= each_player_or_opponent keyword_action_third
+/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(Bound(0)), action:$keyword_action_third}}]}}] */
+clause_each_player_keyword_action ::= hand_plural_players keyword_action_third
 
 keyword_action_third ::= blights_third | discovers_third
 

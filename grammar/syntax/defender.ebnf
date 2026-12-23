@@ -102,13 +102,13 @@ defender_changes_before_pl ::= defender_common_change defender_join defender_cha
 /* @sem Change::[...$defender_attack_exception_pl, ...$defender_common_changes_pl] */
 defender_changes_after_pl ::= defender_attack_exception_pl defender_join defender_common_changes_pl
 
-defender_rule_changes_pl ::= defender_attack_exception_pl | defender_rule_changes_before_pl | defender_rule_changes_after_pl
+defender_rule_changes_pl ::= defender_changes_pl | defender_rule_changes_before_pl | defender_rule_changes_after_pl
 
 /* @sem Change::[...$rule_change, ...$defender_rule_changes_pl] */
 defender_rule_changes_before_pl ::= rule_change defender_join defender_rule_changes_pl
 
-/* @sem Change::[...$defender_attack_exception_pl, ...$defender_other_rules_pl] */
-defender_rule_changes_after_pl ::= defender_attack_exception_pl defender_join defender_other_rules_pl
+/* @sem Change::[...$defender_changes_pl, ...$defender_other_rules_pl] */
+defender_rule_changes_after_pl ::= defender_changes_pl defender_join defender_other_rules_pl
 
 defender_characteristic_changes_pl ::= change | defender_characteristic_before_pl | defender_characteristic_after_pl
 
@@ -126,11 +126,11 @@ defender_mixed_char_first_pl ::= change defender_join defender_changes_pl
 /* @sem Change::[...$rule_change, ...$defender_mixed_changes_pl] */
 defender_mixed_rule_first_pl ::= rule_change defender_join defender_mixed_changes_pl
 
-/* @sem Change::[...$defender_attack_exception_pl, ...$defender_characteristic_changes_pl] */
-defender_mixed_first_pl ::= defender_attack_exception_pl defender_join defender_characteristic_changes_pl
+/* @sem Change::[...$defender_changes_pl, ...$defender_characteristic_changes_pl] */
+defender_mixed_first_pl ::= defender_changes_pl defender_join defender_characteristic_changes_pl
 
-/* @sem %static_changes($defender_subject_pl, $defender_changes_pl) */
-defender_clause_pl ::= defender_subject_pl defender_changes_pl
+/* @sem %static_changes($affected_without_personal_pronoun, $defender_changes_pl) */
+defender_clause_pl ::= affected_without_personal_pronoun defender_changes_pl
 
 /* @sem %live($defender_subject_pl, $defender_rule_changes_pl, $duration) */
 continuous_defender_pl ::= defender_subject_pl defender_rule_changes_pl duration | duration "," defender_subject_pl defender_rule_changes_pl
@@ -158,8 +158,8 @@ continuous_defender_mixed ::= continuous_defender_mixed_sg | continuous_defender
 required_defender_attack ::= required_defender_sg | required_defender_pl
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($defender_subject_sg), changes:[Rule(RequireCombat{action:Attack(Players(One($target_player_or_opponent))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
 required_defender_sg ::= defender_subject_sg "attacks" target_player_or_opponent this_duration "if" "able"
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($defender_subject_pl), changes:[Rule(RequireCombat{action:Attack(Players(One($target_player_or_opponent))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
-required_defender_pl ::= defender_subject_pl "attack" target_player_or_opponent this_duration "if" "able"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($affected_without_personal_pronoun), changes:[Rule(RequireCombat{action:Attack(Players(One($target_player_or_opponent))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
+required_defender_pl ::= affected_without_personal_pronoun "attack" target_player_or_opponent this_duration "if" "able"
 
 /* The defender has an independent announced player slot. It is never inferred
    from the creature's owner/controller or chosen by a first-opponent fallback. */

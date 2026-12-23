@@ -55,8 +55,8 @@ change_add_snow ::= change_becomes_snow | change_become_snow | change_is_snow | 
 change_remove_snow ::= ("isn't" | "aren't") "snow"
 
 change_becomes_legendary ::= legendary_animation | legendary_animation_with
-/* @sem Change::[AddSupertype(Legendary), SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, ...$legendary_creature_kind] */
-legendary_animation ::= ("becomes" | "become") ("a" | "an") "legendary" number "/" number legendary_creature_kind
+/* @sem Change::[AddSupertype(Legendary), SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, ...$becomes_kind] */
+legendary_animation ::= ("becomes" | "become") ("a" | "an") "legendary" number "/" number becomes_kind
 /* @sem Change::[...$legendary_animation, ...$grants] */
 legendary_animation_with ::= legendary_animation "with" grants
 
@@ -82,9 +82,6 @@ clause_perpetual_source_types ::= self_explicit_ref "perpetually" perpetual_arti
 instructions_draft_perpetual_types ::= draft_one_source_spellbook "." "that" "card" "perpetually" perpetual_artifact_creature
 /* @sem Operation::DraftFromSpellbook{actor:One(AbilityController), spellbook:@card_name, times:Constant(1)} */
 draft_one_source_spellbook ::= "draft" ("a" | "one") "card" "from" self_named "'s" "spellbook"
-
-/* A named creature animation replaces card types unless retention is explicit. */
-legendary_creature_kind ::= bk_named | legendary_colored_creature
 
 /* @sem Change::[Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Replace(Creature($becomes_types))), SetCardTypes([Creature])] */
 legendary_colored_creature ::= mana_color_word becomes_types "creature"
@@ -152,8 +149,8 @@ continuous_retained_type_keyword ::= affected "becomes" "an" becomes_type_one "i
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$retained_land_keyword_quote_changes, duration:$duration, evaluation:Snapshot} */
 retained_land_keyword_quote ::= duration "," self_land retained_land_keyword_quote_changes "it's" "still" "a" "land"
 
-/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Add($becomes_types)), AddCardType(Creature), GrantKeyword($keyword_name), GrantAbility(@scope($token_ability_sentence))] */
-retained_land_keyword_quote_changes ::= "becomes" "a" number "/" number mana_color_word becomes_types "creature" "with" keyword_name "and" '"' token_ability_sentence '"'
+/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Colors{mode:Set, colors:[$mana_color_word]}, Subtypes(Add($becomes_types)), AddCardType(Creature), GrantKeyword($keyword_value), GrantAbility(@scope($token_ability_sentence))] */
+retained_land_keyword_quote_changes ::= "becomes" "a" number "/" number mana_color_word becomes_types "creature" "with" keyword_value "and" '"' token_ability_sentence '"'
 
 /* A leading duration animation may define X after its granted abilities.
    The retention sentence applies to the immediately preceding animation. */
@@ -171,8 +168,8 @@ land_arrival_animation ::= "become" number_digits "/" number_digits becomes_type
 /* @sem CreatureType::[@subtype_name($becomes_creature_subtype), @subtype_name($becomes_creature_subtype_2), ...$becomes_types] */
 animation_three_or_more_types ::= becomes_creature_subtype becomes_creature_subtype becomes_types
 
-/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Subtypes(Replace(Creature($animation_three_or_more_types))), AddCardType(Creature), GrantKeyword($keyword_name)] */
-animation_three_types_keyword ::= "a" number "/" number animation_three_or_more_types "creature" "with" keyword_name
+/* @sem Change::[SetBasePowerToughness{power:Some($number), toughness:Some($number_2)}, Subtypes(Replace(Creature($animation_three_or_more_types))), AddCardType(Creature), GrantKeyword($keyword_value)] */
+animation_three_types_keyword ::= "a" number "/" number animation_three_or_more_types "creature" "with" keyword_value
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$animation_three_types_keyword, duration:EndOfTurn, evaluation:Snapshot} */
 source_retained_turn_keyword_animation ::= "until" "end" "of" "turn" "," self_named "becomes" animation_three_types_keyword "that's" "still" "a" "planeswalker"

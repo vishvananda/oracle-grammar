@@ -465,10 +465,8 @@ comparison_artifact_pair ::= "artifacts" "than" "you" "can't" "cast" "artifact"
 /* @sem ObjectFilter::CardType(Enchantment) */
 comparison_enchantment_pair ::= "enchantments" "than" "you" "can't" "cast" "enchantment"
 
-/* @sem Ability::Static{kind:Ordinary, affected:Players(Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$comparison_spell_type, ControlledBy(One(Bound(0)))])}), test:NumberTest::Compare{comparison:Greater, value:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$comparison_spell_type, ControlledBy(One(AbilityController))])})}}}])), changes:[PlayerRule(Prohibit(CastSpell{filter:$comparison_spell_type}))]} */
-comparison_cast_repeat ::= comparison_spell_type
-
-comparison_spell_type ::= plural_creature | plural_artifact | plural_enchantment
+/* @sem Ability::Static{kind:Ordinary, affected:Players(Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$plural_atomic, ControlledBy(One(Bound(0)))])}), test:NumberTest::Compare{comparison:Greater, value:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$plural_atomic, ControlledBy(One(AbilityController))])})}}}])), changes:[PlayerRule(Prohibit(CastSpell{filter:$plural_atomic}))]} */
+comparison_cast_repeat ::= plural_atomic
 
 /* Players selected by their own current poison counters. */
 /* @sem PlayerSet::Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:CountCounters(_{recipients:Players(One(Bound(0))), kind:Named(PoisonCounter), information:CurrentOrLastKnown}), test:Compare{comparison:GreaterOrEqual, value:$count}}}]) */
@@ -555,8 +553,8 @@ passive_prohibition_filter ::= modifier_chosen_name | prohibited_printed_name
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players($only_player_exclusions), changes:[PlayerRule(Prohibit($player_prohibited_action_2)), PlayerRule(Prohibit($player_prohibited_action))], duration:$duration, evaluation:LiveObjects} */
 continuous_only_player_actions ::= duration "," only_player_exclusions "can" player_prohibited_action "and" player_prohibited_action
 
-/* @sem PlayerSet::Intersection([OthersThan($shared_payment_first_player), OthersThan(Chosen)]) */
-only_player_exclusions ::= "only" shared_payment_first_player "and" "the" "chosen" "player"
+/* @sem PlayerSet::Intersection([OthersThan($payment_actor), OthersThan(Chosen)]) */
+only_player_exclusions ::= "only" payment_actor "and" "the" "chosen" "player"
 
 /* @sem PlayerAction::AttackInto($recipients) */
 player_prohibit_attack_recipient ::= "attack" recipients
@@ -596,11 +594,11 @@ willing_opponents ::= "any" "opponent"
 
 players_with_controlled_permanent ::= players_with_controlled_permanent_a | players_with_controlled_permanent_an
 
-/* @sem PlayerSet::Intersection([$players_unqualified, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
-players_with_controlled_permanent_a ::= players_unqualified "who" "controls" "a" filter_phrase
+/* @sem PlayerSet::Intersection([$players_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
+players_with_controlled_permanent_a ::= players_singular "who" "controls" "a" filter_phrase
 
-/* @sem PlayerSet::Intersection([$players_unqualified, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
-players_with_controlled_permanent_an ::= players_unqualified "who" "controls" "an" filter_phrase
+/* @sem PlayerSet::Intersection([$players_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
+players_with_controlled_permanent_an ::= players_singular "who" "controls" "an" filter_phrase
 
 /* Three separately announced optional opponents must be pairwise distinct.
    The final sentence constrains all three targets, not a fourth action. */
@@ -726,11 +724,9 @@ player_attack_controller_and_planeswalkers ::= "you" "or" "planeswalkers" "you" 
 /* @sem AttackDefenders::PlayersAndPlaneswalkers(One(EventSubject)) */
 player_attack_event_and_planeswalkers ::= "them" "or" "planeswalkers" "they" "control"
 
-graveyard_move_player ::= up_to_one_copy_player | target_player | target_opponent
-
 /* Player sources remain distinct from protection against object qualities. */
-/* @sem PlayerKeyword::Protection(Players($you_or_each_player)) */
-player_protection_players ::= "protection" "from" you_or_each_player
+/* @sem PlayerKeyword::Protection(Players($player_rule_subject)) */
+player_protection_players ::= "protection" "from" player_rule_subject
 
 /* Each player has a distinct next turn for spell-level cast prohibitions. */
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(Bound(0))), changes:$target_repeated_first, duration:DuringNextTurn(Bound(0)), evaluation:LiveObjects}}]}}]}} */

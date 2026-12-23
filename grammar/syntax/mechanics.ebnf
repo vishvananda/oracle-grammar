@@ -472,11 +472,10 @@ line_backup_terminal ::= "backup" NUMBER
 /* @sem Vec<Ability>::@backup_following($number, $backup_mixed_tail) */
 line_backup_mixed ::= "backup" NUMBER NEWLINE backup_mixed_tail
 
-backup_mixed_tail ::= backup_abilities | backup_mixed_line
-backup_line_abilities ::= stage_line | stage_keyword | backup_stage_keywords
+backup_mixed_tail ::= abilities | backup_mixed_line
 
-/* @sem Ability::[...$backup_line_abilities, ...$backup_mixed_tail] */
-backup_mixed_line ::= backup_line_abilities NEWLINE backup_mixed_tail
+/* @sem Ability::[...$backup_stage_abilities, ...$backup_mixed_tail] */
+backup_mixed_line ::= backup_stage_abilities NEWLINE backup_mixed_tail
 
 /* The reminder's counter count and its singular or plural stage agree with
    the keyword and the complete set of following abilities. */
@@ -569,8 +568,8 @@ companion_all_cards ::= "your" "starting" "deck" "contains" "only" companion_all
 
 companion_all_filter ::= companion_cards_except | companion_cards_one
 /* The two populations are a union, despite Oracle spelling the list with and. */
-/* @sem ObjectFilter::AnyOf([$permanent_card_type, $companion_cards_one]) */
-companion_cards_except ::= companion_cards_one "and" permanent_card_type "cards"
+/* @sem ObjectFilter::AnyOf([$card_noun, $companion_cards_one]) */
+companion_cards_except ::= companion_cards_one "and" card_noun "cards"
 companion_cards_one ::= companion_cards_parity | companion_cards_value
 
 /* @sem ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:SameParity, value:$companion_parity}} */
@@ -612,7 +611,7 @@ companion_deck_size ::= "your" "starting" "deck" "contains" "at" "least" number 
    noun's Any would lose that restriction, so card populations own this domain. */
 /* companion_permanent is shared as chosen_permanent_card_filter. */
 
-companion_type ::= chosen_permanent_card_filter | permanent_card_type | adjective_nontype | subtype | companion_folded_type
+companion_type ::= chosen_permanent_card_filter | card_noun | adjective_nontype | subtype | companion_folded_type
 
 companion_type_filter ::= companion_type_five | companion_type_pair | companion_type
 /* @sem ObjectFilter::AnyOf([$companion_type, $companion_type_2]) */
@@ -821,11 +820,11 @@ bare_decayed ::= "decayed"
 /* A permanent or suspended card is an implied target-domain choice inside one
    printed mode. Each alternative owns its target scope and target kind. */
 
-/* @sem @scope(Mode::Mode{announcement:_{targets:[], modes:_{count:ModeCount{minimum:Constant(1), maximum:Constant(1)}, options:[@scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$filter_head}), index:0})), kind:$counter_kind, amount:Count(Exactly($value))}]}}]}, weight:1}), @scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:State(Suspended)}), index:0})), kind:$counter_kind, amount:Count(Exactly($value))}]}}]}, weight:1})], rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Implied}}, body:_{}, weight:1}) */
-suspended_counter_remove_mode ::= "•" "remove" value counter_kind "counters" "from" "target" filter_head "or" "suspended" "card" "."
+/* @sem @scope(Mode::Mode{announcement:_{targets:[], modes:_{count:ModeCount{minimum:Constant(1), maximum:Constant(1)}, options:[@scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$filter_phrase_without_other}), index:0})), kind:$counter_kind, amount:Count(Exactly($value))}]}}]}, weight:1}), @scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:State(Suspended)}), index:0})), kind:$counter_kind, amount:Count(Exactly($value))}]}}]}, weight:1})], rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Implied}}, body:_{}, weight:1}) */
+suspended_counter_remove_mode ::= "•" "remove" value counter_kind "counters" "from" "target" filter_phrase_without_other "or" "suspended" "card" "."
 
-/* @sem @scope(Mode::Mode{announcement:_{targets:[], modes:_{count:ModeCount{minimum:Constant(1), maximum:Constant(1)}, options:[@scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($exchange_kind, ObjectFilter::@agree(ObjectFilter::Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)}), ObjectFilter::Counters(_{kind:$counter_kind_2, comparison:Greater, value:Constant(0)})))}), index:0})), kind:$counter_kind, amount:$value}]}}]}, weight:1}), @scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:State(Suspended)}), index:0})), kind:$counter_kind, amount:$value}]}}]}, weight:1})], rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Implied}}, body:_{}, weight:1}) */
-suspended_counter_put_mode ::= "•" "put" value counter_kind "counters" "on" "target" exchange_kind "with" "a" counter_kind "counter" "on" "it" "or" "suspended" "card" "."
+/* @sem @scope(Mode::Mode{announcement:_{targets:[], modes:_{count:ModeCount{minimum:Constant(1), maximum:Constant(1)}, options:[@scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($noun_atomic, ObjectFilter::@agree(ObjectFilter::Counters(_{kind:$counter_kind, comparison:Greater, value:Constant(0)}), ObjectFilter::Counters(_{kind:$counter_kind_2, comparison:Greater, value:Constant(0)})))}), index:0})), kind:$counter_kind, amount:$value}]}}]}, weight:1}), @scope(Mode::Mode{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Exile]}), count:Exactly(Constant(1)), filter:State(Suspended)}), index:0})), kind:$counter_kind, amount:$value}]}}]}, weight:1})], rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Implied}}, body:_{}, weight:1}) */
+suspended_counter_put_mode ::= "•" "put" value counter_kind "counters" "on" "target" noun_atomic "with" "a" counter_kind "counter" "on" "it" "or" "suspended" "card" "."
 
 /* Permanent/Battlefield is already the target domain. Typeless permanents
    remain eligible when they have the printed counter. */
@@ -881,8 +880,8 @@ commander_pregame_action ::= "choose" "a" "color"
 commander_color_property ::= commander_chosen_property | commander_defined_property
 /* @sem Ability::Static{kind:Ordinary, affected:Objects(AnyZone(SameObject(Source))), changes:[ChosenColor{mode:Set}]} */
 commander_chosen_property ::= self_text "is" "the" "chosen" "color" "."
-/* @sem Ability::Static{kind:CharacteristicDefining{contributes_to_color_identity:true}, affected:Objects(One(Source)), changes:$cross_colors} */
-commander_defined_property ::= self_text "is" cross_colors "."
+/* @sem Ability::Static{kind:CharacteristicDefining{contributes_to_color_identity:true}, affected:Objects(One(Source)), changes:$cross_trait} */
+commander_defined_property ::= self_text "is" cross_trait "."
 
 /* @prefer always */
 crew_ability ::= crew_unrestricted | crew_restricted | crew_reminded | crew_restricted_reminded
@@ -1361,8 +1360,8 @@ line_spree_reminded ::= "spree" "(" "choose" "one" "or" "more" "additional" "cos
 /* @sem @scope(SpreeMode::SpreeMode{cost:$cost, ability:Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}), changes:[RemoveAllAbilities], duration:$duration, evaluation:Snapshot}}]}}}) */
 spree_mode_lose_abilities ::= "+" cost "—" "all" filter_plural "lose" "all" "abilities" duration "."
 
-/* @sem @scope(SpreeMode::SpreeMode{cost:$cost, ability:Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, ObjectFilter::ControlledBy(One(AbilityController)))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]}}}) */
-spree_mode_choose_grant ::= "+" cost "—" "choose" "a" filter_phrase "you" "control" "." "it" "gains" keyword_name duration "."
+/* @sem @scope(SpreeMode::SpreeMode{cost:$cost, ability:Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, ObjectFilter::ControlledBy(One(AbilityController)))}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]}}}) */
+spree_mode_choose_grant ::= "+" cost "—" "choose" "a" filter_phrase "you" "control" "." "it" "gains" keyword_value duration "."
 
 /* @sem @scope(SpreeMode::SpreeMode{cost:$cost, ability:Ability::Spell{announcement:@announcement, body:$program}}) */
 spree_mode_plain ::= "+" cost "—" program "."

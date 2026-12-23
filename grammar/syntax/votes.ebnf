@@ -28,8 +28,8 @@ vote_word ::= choice_war_peace | vote_innocent | vote_guilty
 
 /* The ballot and its outcome are scoped together: the unqualified winning
    cards refer to this graveyard vote, not an arbitrary preceding vote. */
-/* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:GraveyardCards(AllOf([AnyOf([$artifact_or_enchantment_noun, $permanent_card_type, $permanent_card_type_2]), InZone(Players{zone:Graveyard, players:One(AbilityController)})])), secret:false}}]}}, Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:State(MostVotes)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
-instructions_graveyard_vote_return ::= "starting" "with" "you" "," "each" "player" "votes" "for" "an" artifact_or_enchantment_noun "," permanent_card_type "," "or" permanent_card_type "card" "in" "your" "graveyard" "." "return" "each" "card" "with" "the" "most" "votes" "or" "tied" "for" "most" "votes" "to" "your" "hand"
+/* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:GraveyardCards(AllOf([AnyOf([$noun_atomic, $permanent_card_type, $permanent_card_type_2]), InZone(Players{zone:Graveyard, players:One(AbilityController)})])), secret:false}}]}}, Effect{result:@next, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:All}, kind:Card, filter:State(MostVotes)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
+instructions_graveyard_vote_return ::= "starting" "with" "you" "," "each" "player" "votes" "for" "an" noun_atomic "," permanent_card_type "," "or" permanent_card_type "card" "in" "your" "graveyard" "." "return" "each" "card" "with" "the" "most" "votes" "or" "tied" "for" "most" "votes" "to" "your" "hand"
 
 /* The controller investigates once for each vote for the named option. */
 /* @sem Instruction::[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::Investigate{times:$count_each_vote}}}] */
@@ -52,8 +52,8 @@ vote_exile_source ::= "exile" SELF_NAME
 secret_required_object_vote ::= players_singular "secretly" "votes" "for" "a" filter_phrase "," "then" "those" "votes" "are" "revealed"
 
 /* This bounded ballot guarantees every object receiving a vote is a creature. */
-/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $you_control_or_do_not_control)}), secret:true}}]}}, Effect{result:@next, operation:RevealChoices{kind:Object}}] */
-secret_controlled_creature_vote ::= players_singular "secretly" "votes" "for" "a" "creature" you_control_or_do_not_control "," "then" "those" "votes" "are" "revealed"
+/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $modifier)}), secret:true}}]}}, Effect{result:@next, operation:RevealChoices{kind:Object}}] */
+secret_controlled_creature_vote ::= players_singular "secretly" "votes" "for" "a" "creature" modifier "," "then" "those" "votes" "are" "revealed"
 you_control_or_do_not_control ::= modifier_you_control | modifier_not_controlled
 
 /* The consumer is used only after the creature ballot above, which proves the
@@ -69,9 +69,8 @@ spell_creature_vote_counters_tap ::= secret_controlled_creature_vote "." voted_c
 extra_turn_per_vote ::= "for" "each" count_each_vote "," "take" "an" "extra" "turn" "after" "this" "one"
 
 /* Each voter supplies a separate selection; control applies to all selections. */
-/* @sem Instruction::[ForEachPlayer{players:Matching{binding:0, condition:VotedFor{player:Bound(0), option:Word($vote_word)}}, binding:0, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($vote_owned_noun, ObjectFilter::OwnedBy(One(Bound(0))))}, count:AsManyAsCan(Constant(1))}}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Selected(@prior)), changes:[SetController(AbilityController)], duration:Indefinite, evaluation:Snapshot}}] */
-clause_vote_owned_control ::= "for" "each" vote_word "vote" "," "choose" "a" vote_owned_noun "owned" "by" "the" "voter" "and" "gain" "control" "of" "it"
-vote_owned_noun ::= noun_permanent | noun_creature | noun_land | noun_planeswalker
+/* @sem Instruction::[ForEachPlayer{players:Matching{binding:0, condition:VotedFor{player:Bound(0), option:Word($vote_word)}}, binding:0, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($noun_atomic, ObjectFilter::OwnedBy(One(Bound(0))))}, count:AsManyAsCan(Constant(1))}}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Selected(@prior)), changes:[SetController(AbilityController)], duration:Indefinite, evaluation:Snapshot}}] */
+clause_vote_owned_control ::= "for" "each" vote_word "vote" "," "choose" "a" noun_atomic "owned" "by" "the" "voter" "and" "gain" "control" "of" "it"
 
 /* Both outcomes use their own printed vote conditions and actions. */
 /* @sem Instruction::[If{condition:$condition_most_votes, then:Program{instructions:[Effect{result:@next, operation:$planeswalk_action}]}, otherwise:Program{instructions:[]}}, If{condition:$condition_most_votes_or_tied, then:Program{instructions:[Effect{result:@next, operation:$temporary_chaos_action}]}, otherwise:Program{instructions:[]}}] */
@@ -147,7 +146,7 @@ instructions_public_vote_exile ::= public_object_ballot "." vote_winner_exile
    keyword action. The tie condition is a separate printed shape. */
 /* vote_chaos_ensues_action is shared as temporary_chaos_action. */
 
-vote_outcome_action ::= keyword_action | temporary_chaos_action
+vote_outcome_action ::= operation_plain | temporary_chaos_action
 
 /* @sem %if_effect($condition_most_votes, $vote_outcome_action) */
 vote_outcome_winner ::= "if" condition_most_votes "," vote_outcome_action
@@ -165,8 +164,8 @@ count_each_your_vote ::= "vote" "you" "received"
 count_fronted_vote ::= count_each_vote | count_each_your_vote
 
 /* A winning ballot can cause a keyword action followed by a counter placement. */
-/* @sem Instruction::[If{condition:$condition_most_votes, then:Program{instructions:[Effect{result:@next, operation:$keyword_action}, Effect{result:@next, operation:$shared_you_put_counters}]}, otherwise:Program{}}] */
-vote_keyword_counter_winner ::= "if" condition_most_votes "," keyword_action "," "then" shared_you_put_counters
+/* @sem Instruction::[If{condition:$condition_most_votes, then:Program{instructions:[Effect{result:@next, operation:$operation_plain}, Effect{result:@next, operation:$shared_you_put_counters}]}, otherwise:Program{}}] */
+vote_keyword_counter_winner ::= "if" condition_most_votes "," operation_plain "," "then" shared_you_put_counters
 
 /* @sem Instruction::[If{condition:$condition_most_votes_or_tied, then:Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:$card_count}}]}, otherwise:Program{}}] */
 vote_draw_winner_or_tied ::= "if" condition_most_votes_or_tied "," "draw" card_count
@@ -189,8 +188,8 @@ vote_copy_outcome ::= "if" condition_most_votes_or_tied "," "copy" "the" "spell"
 /* @sem Instruction::[ForEachPlayer{players:All, binding:0, starting_with:AbilityController, body:_{instructions:[Effect{result:@next, operation:Vote{actor:One(Bound(0)), ballot:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:$public_creature_vote_filter})}}]}}] */
 public_creature_ballot ::= "starting" "with" "you" "," "each" "player" "votes" "for" "a" public_creature_vote_filter
 
-/* @sem @and(ObjectFilter::CardType(Creature), $you_control_or_do_not_control) */
-public_creature_vote_filter ::= "creature" you_control_or_do_not_control
+/* @sem @and(ObjectFilter::CardType(Creature), $modifier) */
+public_creature_vote_filter ::= "creature" modifier
 
 /* Only the adjacent creature ballot proves the winner's creature type. */
 /* @sem Instruction::[...$public_creature_ballot, Effect{result:@next, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$modifier_vote_winner}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */

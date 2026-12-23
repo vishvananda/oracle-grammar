@@ -410,7 +410,7 @@ defending_mana_abilities_and_loss ::= "defending" "player" "activate" "a" "mana"
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:DefendingPlayerOf(Source), body:_{instructions:[Effect{result:@next, operation:$defending_mana_abilities_and_loss}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[Rule(CombatDamage(NoAssignment))], duration:$this_duration, evaluation:LiveObjects}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:MainPhaseBegins, players:All}, start:Immediately, expires:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:Repeat{amount:Game(ManaLostThisWay), production:Amount{color:Colorless, amount:Constant(1)}, choice:Once}}}]}}}]}, otherwise:_{}}]} */
 defending_mana_loss_delayed_program ::= "you" "may" "have" defending_mana_abilities_and_loss "." "if" "you" "do" "," "this" "creature" "assigns" "no" "combat" "damage" this_duration "and" "at" "the" "beginning" "of" "your" "next" "main" "phase" "this" "turn" "," "you" "add" "an" "amount" "of" "{" "C" "}" "equal" "to" "the" "amount" "of" "mana" "that" "player" "lost" "this" "way" "."
 
-mana_spell_keyword ::= keyword_name | kn_devoid
+mana_spell_keyword ::= keyword_value | kn_devoid
 
 /* Any portion of the produced mana qualifies the spell in the same way. */
 /* @sem ManaUse::SpentOn{spells:$filter_phrase, changes:$static_changes, until:EndOfTurn} */
@@ -448,8 +448,8 @@ activated_sacrifice_producible_mana_an ::= "sacrifice" "an" filter_phrase ":" "a
 
 /* The counted receipt is the sacrifice in the second activation-cost component;
    matching the two filters keeps the printed population tied to that producer. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[TapSymbol, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, $filter_head)}, choose:AtLeast(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$choose_a_color}, Effect{result:@next, operation:AddMana{players:$players_singular, mana:Repeat{amount:Multiply([$value, CountObjects(CostObjects{payment:Activation, component:[1], view:Performed, phase:Before})]), production:Amount{color:Chosen, amount:Constant(1)}, choice:Once}}}]}} */
-activated_sacrifice_chosen_mana ::= "{" "T" "}" "," "↑" "sacrifice" "one" "or" "more" filter_plural ":" choose_a_color "." players_singular "adds" value "mana" "of" "the" "chosen" "color" "for" "each" filter_head "sacrificed" "this" "way" "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[TapSymbol, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_plural, $filter_phrase_without_other)}, choose:AtLeast(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$choose_a_color}, Effect{result:@next, operation:AddMana{players:$players_singular, mana:Repeat{amount:Multiply([$value, CountObjects(CostObjects{payment:Activation, component:[1], view:Performed, phase:Before})]), production:Amount{color:Chosen, amount:Constant(1)}, choice:Once}}}]}} */
+activated_sacrifice_chosen_mana ::= "{" "T" "}" "," "↑" "sacrifice" "one" "or" "more" filter_plural ":" choose_a_color "." players_singular "adds" value "mana" "of" "the" "chosen" "color" "for" "each" filter_phrase_without_other "sacrificed" "this" "way" "."
 
 /* The activation cost fixes the receipt's component and its sacrificed object.
    The mana and spending qualification remain independently composable. */
@@ -675,8 +675,8 @@ mana_combination_total_restricted ::= "add" mana_combination_total "." mana_spen
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_production, restriction:WhenSpent{spells:$spent_qualified_spell, body:Program($program)}}}] */
 instructions_mana_spent_passive_program ::= "add" mana_production "." "when" "that" "mana" "is" "spent" "to" "cast" spent_qualified_spell "," program
 
-/* @sem @and($spell_post_base, $spell_shares_commander_type) */
-spent_qualified_spell ::= spell_post_base spell_shares_commander_type
+/* @sem @and($spell_filter, $spell_shares_commander_type) */
+spent_qualified_spell ::= spell_filter spell_shares_commander_type
 
 /* The history anaphor is scoped to the owned commander in this spending clause. */
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_production, restriction:WhenSpent{spells:$owned_commander_singular, body:Program($spent_commander_history_program)}}}] */
@@ -769,8 +769,8 @@ spent_event_entry_counter_keyword ::= spent_entry_counter "and" spent_entry_keyw
 /* @sem Operand::Term{family:SpellEffect, form:EntersWithACounter, operands:[$entry_face_pt_counter]} */
 spent_entry_counter ::= "it" "enters" "with" "an" "additional" entry_face_pt_counter "counter" "on" "it"
 
-/* @sem Operand::Term{family:SpellEffect, form:AddAbilityUntil, operands:[Ability(Keyword($keyword_name)), Duration($until_your_next_turn)]} */
-spent_entry_keyword ::= "gains" keyword_name until_your_next_turn
+/* @sem Operand::Term{family:SpellEffect, form:AddAbilityUntil, operands:[Ability(Keyword($keyword_value)), Duration($until_your_next_turn)]} */
+spent_entry_keyword ::= "gains" keyword_value until_your_next_turn
 
 /* The restriction lists the two allowed purposes of the same units. */
 /* @sem ManaUse::Either([$mana_use_cast, $mana_use_activate_sources]) */

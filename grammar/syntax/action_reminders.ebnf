@@ -151,9 +151,8 @@ scry_context_amount ::= scry_look_explanation
 surveil_context_amount ::= surveil_look_explanation
 /* @sem Operand::List([Text(Surveil), Number(@agree($number_digits, $surveil_look_many))]) */
 surveil_defining_amount ::= "to" "surveil" number_digits "," surveil_look_many
-/* @sem Operand::List([Text(Surveil), Number(@agree($number_digits, $surveil_look_one_explanation))]) */
-surveil_defining_one_explanation ::= "to" "surveil" number_digits "," surveil_look_one_explanation
-surveil_look_one_explanation ::= surveil_look_one | surveil_look_one_named
+/* @sem Operand::List([Text(Surveil), Number(@agree($number_digits, $surveil_look_explanation))]) */
+surveil_defining_one_explanation ::= "to" "surveil" number_digits "," surveil_look_explanation
 /* @sem Operand::List([Text(ControllerMill), Number($number_words)]) */
 mill_controller_explanation ::= "put" "the" "top" number_words "cards" "of" "your" "library" "into" "your" "graveyard" "."
 /* @sem Operand::List([Text(OptionalControllerMill), Number($number_words)]) */
@@ -1017,13 +1016,12 @@ destroy_text_reminder ::= "damage" "and" "effects" "that" "say" '"' "↓" "destr
 /* Both sentences prove a claim in the same native ability. */
 line_combat_notes ::= line_lifelink_target_indestructible_note | line_vigilance_fear_note | line_first_strike_immediate_haste_note | line_deathtouch_lifelink_note | line_menace_treasure_note
 
-deathtouch_lifelink_head ::= deathtouch_creature_explanation | deathtouch_they_explanation | deathtouch_destroy_it_explanation
 deathtouch_lifelink_tail ::= lifelink_keyword_explanation | lifelink_this_explanation | lifelink_those_creatures_explanation
 /* @sem String::'Lifelink' */
 lifelink_those_creatures_explanation ::= "damage" "dealt" "by" "those" "creatures" "also" "causes" "their" "controller" "to" "gain" "that" "much" "life" "."
 
-/* @sem Vec<Ability>::@contextual_reminder(@contextual_reminder($remindable_line, $deathtouch_lifelink_head), $deathtouch_lifelink_tail) */
-line_deathtouch_lifelink_note ::= remindable_line "(" deathtouch_lifelink_head deathtouch_lifelink_tail ")"
+/* @sem Vec<Ability>::@contextual_reminder(@contextual_reminder($remindable_line, $ability_explanation), $deathtouch_lifelink_tail) */
+line_deathtouch_lifelink_note ::= remindable_line "(" ability_explanation deathtouch_lifelink_tail ")"
 
 /* A permission grants access to a card with the written cost and timing terms. */
 payment_permission_explanation ::= pay_costs_explanation | pay_costs_timing_explanation
@@ -1943,8 +1941,8 @@ exiled_undaunted_reminded ::= look_top "." look_exile_card "." look_put_remainde
 line_top_card_copied_abilities_reminded ::= line_native_top_card_copied_reminded | line_top_condition_copied_reminded
 /* @sem Ability::[WithPresentation{reminder:true, ability:$conditional_own_top_card_abilities}] */
 line_native_top_card_copied_reminded ::= conditional_own_top_card_abilities "(" copied_top_card_name_words ")"
-/* @sem Ability::[WithPresentation{reminder:true, ability:Conditional{condition:$condition_top_card_kind, then:[Static{kind:Ordinary, affected:Objects(One(Source)), changes:[$grant_activated_battlefield_abilities]}]}}] */
-line_top_condition_copied_reminded ::= "as" "long" "as" condition_top_card_kind "," self_creature "has" grant_activated_battlefield_abilities "." "(" copied_top_card_name_words ")"
+/* @sem Ability::[WithPresentation{reminder:true, ability:Conditional{condition:$condition_one, then:[Static{kind:Ordinary, affected:Objects(One(Source)), changes:[$grant_activated_battlefield_abilities]}]}}] */
+line_top_condition_copied_reminded ::= "as" "long" "as" condition_one "," self_creature "has" grant_activated_battlefield_abilities "." "(" copied_top_card_name_words ")"
 /* @sem () */
 copied_top_card_name_words ::= "if" "any" "of" "the" "abilities" "use" "that" "card's" copied_ability_holder_name
 /* @sem () */
@@ -2016,12 +2014,12 @@ ward_controlled_type_group ::= plural_atomic "you" "control"
 /* @sem ObjectFilter::@and($plural_atomic, ObjectFilter::ControlledBy(One(AbilityController)), ObjectFilter::Not(SameObject(Source))) */
 ward_other_controlled_type_group ::= "other" plural_atomic "you" "control"
 ward_controlled_group_note ::= ward_one_controlled_type | ward_an_controlled_type | ward_another_controlled_type
-/* @sem ObjectFilter::@and($filter_head, ObjectFilter::ControlledBy(One(AbilityController))) */
-ward_one_controlled_type ::= "a" filter_head "you" "control"
-/* @sem ObjectFilter::@and($filter_head, ObjectFilter::ControlledBy(One(AbilityController))) */
-ward_an_controlled_type ::= "an" filter_head "you" "control"
-/* @sem ObjectFilter::@and($filter_head, ObjectFilter::ControlledBy(One(AbilityController)), ObjectFilter::Not(SameObject(Source))) */
-ward_another_controlled_type ::= "another" filter_head "you" "control"
+/* @sem ObjectFilter::@and($filter_phrase_without_other, ObjectFilter::ControlledBy(One(AbilityController))) */
+ward_one_controlled_type ::= "a" filter_phrase_without_other "you" "control"
+/* @sem ObjectFilter::@and($filter_phrase_without_other, ObjectFilter::ControlledBy(One(AbilityController))) */
+ward_an_controlled_type ::= "an" filter_phrase_without_other "you" "control"
+/* @sem ObjectFilter::@and($filter_phrase_without_other, ObjectFilter::ControlledBy(One(AbilityController)), ObjectFilter::Not(SameObject(Source))) */
+ward_another_controlled_type ::= "another" filter_phrase_without_other "you" "control"
 
 /* The Aura grants ward only while its attached creature satisfies the filter. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Conditional{condition:ObjectMatches{object:$enchanted_creature_ref, filter:$condition_supertype}, then:[Static{kind:Ordinary, affected:Objects(One(AttachedTo(Source))), changes:[...$change_pump, GrantKeyword(@agree($keyword_ward, Ward($ward_reminder_effect)))]}]}}] */
@@ -2067,8 +2065,8 @@ vigilance_attack_comma_explanation ::= "attacking" "doesn't" "cause" "it" "to" "
 nonbasicwalk_it_context_explanation ::= "it" "can't" "be" "blocked" "as" "long" "as" "defending" "player" "controls" "a" "nonbasic" "land" "."
 
 /* The target gains exactly the specified landwalk for the specified duration. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($kicker_pump_creature)), changes:[GrantKeyword(@agree($keyword_walk, $granted_landwalk_an_explanation))], duration:$duration, evaluation:Snapshot}}] */
-granted_landwalk_reminded ::= kicker_pump_creature "gains" keyword_walk duration "." "(" granted_landwalk_an_explanation ")"
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($kicker_pump_creature)), changes:[GrantKeyword(@agree($keyword_value, $granted_landwalk_an_explanation))], duration:$duration, evaluation:Snapshot}}] */
+granted_landwalk_reminded ::= kicker_pump_creature "gains" keyword_value duration "." "(" granted_landwalk_an_explanation ")"
 /* @sem Keyword::Landwalk($reminder_walk_land) */
 granted_landwalk_an_explanation ::= "it" "can't" "be" "blocked" "as" "long" "as" "defending" "player" "controls" "an" reminder_walk_land "."
 
@@ -2701,8 +2699,8 @@ provoke_recipient_words ::= "attacks" "," "its" "controller" "may" "have" "targe
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects($affected), changes:[GrantAbility($bare_exploit)]}}] */
 line_shared_exploit_reminded ::= affected "have" bare_exploit "." "(" "when" "a" "creature" "with" "exploit" "enters" "," "you" "may" "sacrifice" "a" "creature" "." ")"
 
-/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($attached_ref)), changes:[GrantKeyword($keyword_name), GrantAbility(Mechanic{mechanic:$mechanic_mobilize_name, amount:ObjectProperty{object:AttachedTo(Source), property:$creature_stat, information:CurrentOrLastKnown}})]}}] */
-line_host_mobilize_reminded ::= attached_ref "has" keyword_name "and" mechanic_mobilize_name "X" "," "where" "X" "is" "its" creature_stat "." "(" "whenever" "it" "attacks" "," mobilize_variable_warriors ")"
+/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($attached_ref)), changes:[GrantKeyword($keyword_value), GrantAbility(Mechanic{mechanic:$mechanic_mobilize_name, amount:ObjectProperty{object:AttachedTo(Source), property:$creature_stat, information:CurrentOrLastKnown}})]}}] */
+line_host_mobilize_reminded ::= attached_ref "has" keyword_value "and" mechanic_mobilize_name "X" "," "where" "X" "is" "its" creature_stat "." "(" "whenever" "it" "attacks" "," mobilize_variable_warriors ")"
 
 /* Each granted Modular ability keeps the same single extra counter. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects($other_nontoken_controlled_union), changes:[GrantAbility(Mechanic{mechanic:Modular, amount:Constant(1)})]}}] */
@@ -3310,8 +3308,8 @@ line_raid_junk_opponents_reminded ::= "raid" "—" triggered_raid_opponents_junk
 
 /* Both granted abilities belong to the enchanted creature. The reminder
    repeats the price that the targeting spell or ability controller can pay. */
-/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($enchanted_creature_ref)), changes:[...$change_pump, GrantKeyword($keyword_name), GrantKeyword(@agree($keyword_ward, Ward($ward_reminder_effect)))]}}] */
-line_enchanted_pump_two_abilities_ward_reminded ::= enchanted_creature_ref change_pump "and" "has" keyword_name "and" keyword_ward "." "(" "whenever" "enchanted" "creature" ward_reminder_effect "." ")"
+/* @sem Ability::[WithPresentation{reminder:true, ability:Static{kind:Ordinary, affected:Objects(One($enchanted_creature_ref)), changes:[...$change_pump, GrantKeyword($keyword_value), GrantKeyword(@agree($keyword_ward, Ward($ward_reminder_effect)))]}}] */
+line_enchanted_pump_two_abilities_ward_reminded ::= enchanted_creature_ref change_pump "and" "has" keyword_value "and" keyword_ward "." "(" "whenever" "enchanted" "creature" ward_reminder_effect "." ")"
 
 /* The shield explanation describes the counter on the entering source. */
 /* @sem Vec<Ability>::@contextual_reminder([$entry_modified], $shield_him_explanation) */

@@ -204,17 +204,17 @@ chapter_seek_battlefield ::= clause_seek_card "and" "put" "it" "onto" "the" "bat
 
 /* The plural chapter subject fixes agreement while retaining each operand. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController)), $modifier_mana_value_bound])}), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]} */
-chapter_controlled_plural_keyword ::= filter_plural "you" "control" modifier_mana_value_bound "gain" keyword_name duration
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController)), $modifier_mana_value_bound])}), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]} */
+chapter_controlled_plural_keyword ::= filter_plural "you" "control" modifier_mana_value_bound "gain" keyword_value duration
 
 /* A controller chooses one matching card from each player's graveyard. */
-/* @sem Program::Program{instructions:[ForEachPlayer{players:All, binding:0, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone(_{scope:Players{zone:Graveyard, players:One(Bound(0))}, kind:Card, filter:$random_an_card_filter}), count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:_{}}}}]}}]} */
-chapter_exile_each_graveyard ::= "exile" "an" random_an_card_filter "card" "from" "each" "graveyard"
+/* @sem Program::Program{instructions:[ForEachPlayer{players:All, binding:0, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone(_{scope:Players{zone:Graveyard, players:One(Bound(0))}, kind:Card, filter:$plural_kind}), count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:_{}}}}]}}]} */
+chapter_exile_each_graveyard ::= "exile" "an" plural_kind "card" "from" "each" "graveyard"
 
 /* The linked cast is scoped with the lore-counted mana sentence; its filter
    and mana production are independent current operands. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:Repeat{amount:CountCounters(_{recipients:Objects(One(Source)), kind:Named(LoreCounter), information:CurrentOrLastKnown}), production:$mana_unit, choice:Once}}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([$random_an_card_filter, InSet(Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}))])}), count:Exactly(Constant(1)), terms:_{cost:Normal, spend_as:AnyType}}}]}}]} */
-chapter_lore_mana_linked_cast ::= "add" mana_unit "for" "each" "lore" "counter" "on" "this" "Saga" "." "you" "may" "cast" "an" random_an_card_filter "card" "exiled" "with" "this" "Saga" "," "and" "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" "that" "spell"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:Repeat{amount:CountCounters(_{recipients:Objects(One(Source)), kind:Named(LoreCounter), information:CurrentOrLastKnown}), production:$mana_unit, choice:Once}}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([$plural_kind, InSet(Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}))])}), count:Exactly(Constant(1)), terms:_{cost:Normal, spend_as:AnyType}}}]}}]} */
+chapter_lore_mana_linked_cast ::= "add" mana_unit "for" "each" "lore" "counter" "on" "this" "Saga" "." "you" "may" "cast" "an" plural_kind "card" "exiled" "with" "this" "Saga" "," "and" "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" "that" "spell"
 
 /* The type change applies to the arrivals of this exact return. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:Move{objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo($number_words), filter:AllOf([$noun, InZone(Players{zone:Graveyard, players:One(AbilityController)})]), constraints:[TotalProperty{property:ManaValue, comparison:LessOrEqual, amount:$number}]})), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Transition{result:@prior, phase:After}), changes:[AddCardType(Artifact)], duration:Indefinite, evaluation:Snapshot}}]} */
@@ -249,8 +249,8 @@ chapter_exile_targets_gain_per_type ::= "exile" "up" "to" number "target" "cards
 
 /* Domain counts the distinct basic land types in the controlled population;
    the target and granted keyword remain independently printable operands. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:BindValue{value:CountDistinct{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$plural, ControlledBy(One(AbilityController))])}, property:BasicLandTypes}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$noun, ControlledBy(One(AbilityController))])}), index:0})), changes:[Pump{power:BoundValue(@prior), toughness:BoundValue(@prior)}, GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]} */
-chapter_domain_pump_keyword ::= "domain" "—" "target" noun "you" "control" "gets" "+" "X" "/" "+" "X" "and" "gains" keyword_name duration "," "where" "X" "is" "the" "number" "of" "basic" "land" "types" "among" plural "you" "control"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:BindValue{value:CountDistinct{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$plural, ControlledBy(One(AbilityController))])}, property:BasicLandTypes}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$noun, ControlledBy(One(AbilityController))])}), index:0})), changes:[Pump{power:BoundValue(@prior), toughness:BoundValue(@prior)}, GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]} */
+chapter_domain_pump_keyword ::= "domain" "—" "target" noun "you" "control" "gets" "+" "X" "/" "+" "X" "and" "gains" keyword_value duration "," "where" "X" "is" "the" "number" "of" "basic" "land" "types" "among" plural "you" "control"
 
 /* A quoted static ability supplies its own final period inside the quotation. */
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_quoted_grant_program})] */
@@ -309,8 +309,8 @@ chapter_defined_token_damage ::= "create" "an" "X" "/" "X" token_colors token_su
 
 /* Each opponent supplies one independently chosen target; its transformation
    retains its own stats, type, keyword and source duration. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo(Constant(1))}, filter:AllOf([Not(CardType(Creature)), $noun])}))), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Replace(Creature($becomes_types))), AddCardType(Artifact), AddCardType(Creature), GrantKeyword($keyword_name)], duration:WhileOnBattlefield(Source), evaluation:Snapshot}}]} */
-chapter_opponent_animation ::= "for" "each" "opponent" "," "up" "to" "one" "target" "noncreature" noun "they" "control" "becomes" "a" number_digits "/" number_digits becomes_types "artifact" "creature" "with" keyword_name "for" "as" "long" "as" "you" "control" "this" "Saga"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo(Constant(1))}, filter:AllOf([Not(CardType(Creature)), $noun])}))), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Replace(Creature($becomes_types))), AddCardType(Artifact), AddCardType(Creature), GrantKeyword($keyword_value)], duration:WhileOnBattlefield(Source), evaluation:Snapshot}}]} */
+chapter_opponent_animation ::= "for" "each" "opponent" "," "up" "to" "one" "target" "noncreature" noun "they" "control" "becomes" "a" number_digits "/" number_digits becomes_types "artifact" "creature" "with" keyword_value "for" "as" "long" "as" "you" "control" "this" "Saga"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$opponents_control_threshold_count, words:Rules, recipe:$token_named_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]} */
 chapter_named_tokens_opponent_control_count ::= "create" "X" token_named_recipe "tokens" "," "where" "X" "is" opponents_control_threshold_count
@@ -401,13 +401,13 @@ saga_generic_cost ::= "{" NUMBER "}"
 /* Separate article shapes preserve grammatical printing for the current filter. */
 saga_cost_card ::= an_artifact_or_enchantment | saga_cost_a_card
 
-/* @sem $artifact_or_enchantment_noun */
-an_artifact_or_enchantment ::= "an" artifact_or_enchantment_noun
+/* @sem $noun_atomic */
+an_artifact_or_enchantment ::= "an" noun_atomic
 
 artifact_or_enchantment_noun ::= noun_artifact | noun_enchantment
 
-/* @sem $consonant_permanent_type */
-saga_cost_a_card ::= "a" consonant_permanent_type
+/* @sem $noun_atomic */
+saga_cost_a_card ::= "a" noun_atomic
 
 /* @prefer always */
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(1), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_target_mill_exile_graveyard}), @scope(Ability::Triggered{event:SagaChapter(2), limits:TriggerLimits{}, announcement:@announcement, body:$chapter_target_mill_exile_graveyard})] */
@@ -459,8 +459,8 @@ chapter_2_quoted_program ::= "II" "—" chapter_controlled_quoted_grant
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[$grant_quoted_activation], duration:$duration, evaluation:Snapshot}}]} */
 chapter_controlled_quoted_grant ::= duration "," filter_plural "you" "control" "gain" grant_quoted_activation
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}]} */
-chapter_controlled_keyword_plain ::= filter_plural "you" "control" "gain" keyword_name duration
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}]} */
+chapter_controlled_keyword_plain ::= filter_plural "you" "control" "gain" keyword_value duration
 
 /* Five consecutive chapters each retain a separate ability scope. */
 /* @prefer always */
@@ -579,16 +579,16 @@ chapters_ring_tempts_three_pref ::= chapters_ring_tempts_three
 chapters_ring_tempts_three ::= "i" "—" "the" "Ring" "tempts" "you" "," "then" "each" "player" "mills" ring_bearer_mill_amount "." NEWLINE chapter_2 NEWLINE "III" "—" clause_each_player_graveyard_life "."
 
 /* The condition and both destinations refer to the same linked exiled card. */
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
-chapter_linked_card_conditional_put_a ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "a" filter_or_nontype_adjective "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
-chapter_linked_card_conditional_put_an ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "an" filter_or_nontype_adjective "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$plural_kind}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
+chapter_linked_card_conditional_put_a ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "a" plural_kind "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$linked_exiled_card, filter:$plural_kind}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:Move{objects:InZone{objects:One($linked_exiled_card), zone:Exile}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
+chapter_linked_card_conditional_put_an ::= "you" "may" "put" linked_exiled_card "onto" "the" "battlefield" "if" "it's" "an" plural_kind "card" "." "if" "you" "don't" "put" "it" "onto" "the" "battlefield" "," "put" "it" "into" "its" "owner's" "hand"
 chapter_linked_card_conditional_put ::= chapter_linked_card_conditional_put_a | chapter_linked_card_conditional_put_an
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
-chapter_turn_linked_each_life_a ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "a" filter_or_nontype_adjective "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$filter_or_nontype_adjective}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
-chapter_turn_linked_each_life_an ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "an" filter_or_nontype_adjective "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$plural_kind}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
+chapter_turn_linked_each_life_a ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "a" plural_kind "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::TurnFaceUp, objects:One($linked_exiled_card)}}, If{condition:ObjectMatches{object:$linked_exiled_card, filter:$plural_kind}, then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:ObjectProperty{object:$linked_exiled_card, property:ManaValue, information:CurrentOrLastKnown}}}]}, otherwise:Program{}}]} */
+chapter_turn_linked_each_life_an ::= "turn" linked_exiled_card "face" "up" "." "if" "it's" "an" plural_kind "card" "," "you" "lose" "life" "equal" "to" "its" "mana" "value"
 chapter_turn_linked_each_life ::= chapter_turn_linked_each_life_a | chapter_turn_linked_each_life_an
 
 /* Pair the linked face-down search, face-up turn (KeywordEach), and conditional entry chapters
@@ -700,8 +700,8 @@ chapter_3_quoted_token ::= "III" "—" chapter_quoted_token_program
 chapter_2_quoted_token ::= "II" "—" chapter_quoted_token_program
 
 /* A temporary trigger retains its event and independently composed action. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTrigger{event:$saga_controlled_combat_damage, duration:$this_duration, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:$keyword_action}}]}}}]} */
-chapter_temporary_controlled_damage ::= "whenever" saga_controlled_combat_damage this_duration "," keyword_action
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateTrigger{event:$saga_controlled_combat_damage, duration:$this_duration, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:$operation_plain}}]}}}]} */
+chapter_temporary_controlled_damage ::= "whenever" saga_controlled_combat_damage this_duration "," operation_plain
 
 /* @sem EventSpec::Damage(_{source_kind:Permanent, sources:AllOf([$noun, ControlledBy(One(AbilityController))]), recipients:Players(All), kind:Combat, grouping:SourceRecipient, subject:Source}) */
 saga_controlled_combat_damage ::= "a" noun "you" "control" "deals" "combat" "damage" "to" "a" "player"
@@ -710,8 +710,8 @@ saga_controlled_combat_damage ::= "a" noun "you" "control" "deals" "combat" "dam
 chapter_1_flavored_quoted_token ::= "i" "—" saga_flavor_heading "—" chapter_quoted_token_program
 
 /* Both instructions refer to the same explicitly described population. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[GrantKeyword($keyword_name)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), kind:$counter_kind, amount:Constant(1)}]}}]} */
-chapter_controlled_keyword_each_counter ::= filter_plural "you" "control" "gain" keyword_name duration "." "put" "a" counter_kind "counter" "on" "each" "of" "them"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), changes:[GrantKeyword($keyword_value)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(AbilityController))])}), kind:$counter_kind, amount:Constant(1)}]}}]} */
+chapter_controlled_keyword_each_counter ::= filter_plural "you" "control" "gain" keyword_value duration "." "put" "a" counter_kind "counter" "on" "each" "of" "them"
 
 /* Prefer "For each opponent, you create..." inside Saga chapters without changing non-Saga activated abilities. */
 /* @prefer always */
@@ -785,8 +785,8 @@ chapter_next_spell_free ::= next_cost_subject "can" "be" "cast" "without" "payin
 
 /* Both changes affect the same announced creature; the stats are sampled once. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($chosen_controlled_fighter)), changes:[...$double_stat_change, GrantKeyword($keyword_name)], duration:$until_end_of_turn, evaluation:Snapshot}}]} */
-chapter_double_stats_with_keyword ::= "choose" chosen_controlled_fighter "." until_end_of_turn "," "double" "its" double_stat_change "and" "it" "gains" keyword_name
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($chosen_controlled_fighter)), changes:[...$double_stat_change, GrantKeyword($keyword_value)], duration:$until_end_of_turn, evaluation:Snapshot}}]} */
+chapter_double_stats_with_keyword ::= "choose" chosen_controlled_fighter "." until_end_of_turn "," "double" "its" double_stat_change "and" "it" "gains" keyword_value
 
 /* @sem Ability::[@scope(Ability::Triggered{event:SagaChapter(4), limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[$token_galactus_attack], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}})] */
 chapter_4_named_token_quote ::= "IV" "—" "create" token_galactus_attack
