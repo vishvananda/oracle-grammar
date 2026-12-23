@@ -2,8 +2,8 @@
 
 Review of 0.25.4 (`b4d6a821`, grammar `03c2a99602a462a7`) over the 34,896 released faces.
 Earlier passes looked for rules that are identical or redundant. This one asks why a rule
-had to be written at all, and tests the answers on scratch grammars. Nothing here has
-been applied to the grammar.
+had to be written at all, and tests the answers on scratch grammars. Everything up to
+"Limits" describes 0.25.4. The last section says what was then applied.
 
 ## Summary
 
@@ -140,3 +140,54 @@ Do not set a target for the number of rules. Track the share of faces that need 
   none of the 9,288 removed rules.
 - Scripts, plans and the diagnostic patches are in `.cache/grammar-factoring-20261223/`,
   which Git ignores.
+
+## What was applied
+
+Branch `grammar-factoring`. Each step kept every default print and passed every family case.
+
+| Step | Result |
+| --- | --- |
+| 1. Fold the copies | 406 folded. 50 stay: 49 for an exact print, a refusal or an extra reading, 1 for a library test. |
+| 2. Make the check a tool | `tools/factor.py`. The hygiene gate refuses new copies. |
+| 3. Merge the restricted categories | 311 of 374 merged, and 222 categories are gone. |
+| 4. Let one declaration cover words too | `@also` ([factoring](factoring.md)). 422 rules are now forms of another. |
+| 5. Pilot references by role | `src/bind/acted.rs`. 14 rules gone, 2 corrected. |
+| `CanMoveTo` check | 10 faces corrected, 8 from the 20 rules above and 2 found beside them. The rest choose first or at random, and are right. |
+
+| Measure | 0.25.4 | Now |
+| --- | ---: | ---: |
+| Faces that would not read if they were new cards | 8,460 | 8,420 |
+| Rules needed by exactly one face | 17,893 | 17,416 |
+| Load, billion instructions | 7.61 | 7.60 |
+| Print 500 cards, billion instructions | 53.82 | 52.61 |
+
+The first row moved by half a percent. These steps stop duplication and make the notation able
+to express a general rule. They do not shorten the tail, which still needs general rules.
+
+### What the work showed
+
+- **Few restricted categories stood in for case or number.** Most of those that could not merge
+  guard *where a result came from*, as in "the sacrificed creature". Features alone would not
+  replace them. Number did matter for verbs: "they" now takes a category of plural changes,
+  made of seven split productions.
+- **A rule for one pair hides a wrong meaning.** After "creatures you control get +1/+1", some
+  rules let "those creatures" query the battlefield again and some named the affected group. The
+  role gives one answer, which changed eight faces.
+- **A corpus with no differences is not enough.** The first plural category changed no released
+  face and yet refused eight ordinary sentences, such as "They become blue".
+- **Private rules now mostly hold a spelling.** Nine of the rules the role made unnecessary for
+  reading stay because the printer would otherwise choose "them" or "all" over the card's words.
+
+### Open
+
+- **What a tap's result means.** `Transition` holds the permanents that changed, but "Tap all
+  creatures. Those creatures don't untap" also means those already tapped. Nine faces name a
+  tapped population that way, rightly for "tapped this way" (*Angel's Trumpet*) and wrongly for
+  *Sleep* or *Breaching Leviathan*. Four use `Affected` after an untap, which the IR defines
+  only for continuous effects. *Cone of Cold* queries again with live objects, which would also
+  catch creatures that arrive later. Noting the group first, as *Kiora Bests the Sea God* does,
+  is right with the present IR. The role leaves taps alone until this is settled.
+- `sacrifice_choice_third` still cannot become `verb_operation_third`: printing *Oko, the
+  Ringleader* would take about 15.7 billion instructions instead of 0.2.
+- 785 rules that one face uses are redundant for reading, taken one at a time. Removing them
+  needs the print check.

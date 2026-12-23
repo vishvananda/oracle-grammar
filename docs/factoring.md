@@ -15,9 +15,11 @@ keep the number down.
    must be refused or a print that would change, and say which in a comment.
    `python3 tools/factor.py categories` lists each choice that a larger one contains.
 3. **Declare an inflection as a form** of the rule it inflects.
-4. **Refer to a result by what it is.** Prefer a reference that finds its antecedent, such as
-   `@group_reference`, to a position such as `@back(3)`. A clause that counts positions
-   reads only after the clause it was written for.
+4. **Refer to a result by what it is.** Prefer a reference that finds its antecedent to a
+   position such as `@back(3)`. A clause that counts positions reads only after the clause
+   it was written for. `@group_reference` finds a plural target, an event's objects, or the
+   population that an earlier effect or mass return settled (`src/bind/acted.rs`), so do
+   not write a rule for "creatures you control gain X. Untap those creatures".
 
 `tools/hygiene.py` refuses a new copy of any construction that three rules already share.
 `tools/copy_baseline.json` records how many copies each may have, and the counts only fall.
@@ -54,7 +56,8 @@ not be merged say which earlier result a phrase may name, as in "the sacrificed 
 Check every edit in this order, cheapest first:
 
 1. `native-export reading-changes outcomes.jsonl changes.jsonl` compares every saved reading
-   with the edited grammar in seconds. The file must be empty.
+   with the edited grammar in seconds. The file must be empty. Also try sentences that no
+   card has: a narrower category can refuse them without changing any saved reading.
 2. `python3 tools/dev.py families` and `python3 tools/dev.py test`.
 3. `native-export print-quality outcomes.jsonl quality.jsonl` for the whole population, against
    the same file from before the edit. Compare each reading's `status`.
