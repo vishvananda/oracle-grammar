@@ -863,8 +863,8 @@ modifier_entered_this_turn ::= "that" "entered" ("the" "battlefield")? "this" "t
 /* @sem ObjectFilter::Shares{property:Colors, with:@it} */
 modifier_shares_color ::= "that" "shares" "a" "color" "with" "it"
 
-/* @sem ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:Equal, value:Expr::ObjectProperty{object:EventSubject, property:ManaValue, information:CurrentOrLastKnown}}} */
-modifier_same_mana_value_as_spell ::= "with" "that" "spell's" "mana" "value"
+/* @sem ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:Equal, value:Expr::ObjectProperty{object:$spell_possessive, property:ManaValue, information:CurrentOrLastKnown}}} */
+modifier_same_mana_value_as_spell ::= "with" spell_possessive "mana" "value"
 
 /* The exception owns its complete qualified population and is terminal in
    the outer modifier chain. Following qualifiers remain inside the negation. */
@@ -2580,8 +2580,8 @@ graveyard_event_optional_targets ::= "up" "to" "one" "target" noun "card" "from"
 graveyard_range_targets ::= "one" "," "two" "," "or" "three" "target" noun "cards" "from" "graveyards"
 
 /* The event player both controls and chooses the announced target. */
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:AllOf([$filter_phrase, ControlledBy(One(EventSubject))]), chooser:EventSubject}), index:0} */
-target_event_player_choice ::= "target" filter_phrase "that" "player" "controls" "of" "their" "choice"
+/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:AllOf([$filter_phrase, ControlledBy(One($that_player_word))]), chooser:$that_player_word}), index:0} */
+target_event_player_choice ::= "target" filter_phrase that_player_word "controls" "of" "their" "choice"
 
 /* Three alternative colors qualify the same kind of permanent. */
 /* @sem ObjectFilter::AllOf([AnyOf([$adjective_color, $adjective_color_2, $adjective_color_3]), $noun]) */
@@ -2887,8 +2887,8 @@ target_extreme_battlefield ::= "target" filter_phrase_without_other modifier_ext
 
 /* linked_exiled_filtered_all is shared as linked_filtered_ability_origin. */
 
-/* @sem ObjectSet::@exile_followup(InZone{objects:One(Result{result:@prior, phase:After, index:0}), zone:Exile}) */
-prior_exiled_it ::= "it"
+/* @sem ObjectSet::@exile_followup(InZone{objects:One($it_ref), zone:Exile}) */
+prior_exiled_it ::= it_ref
 
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:All, each:UpTo($number)}, filter:$adjective_nontype})) */
 per_player_permanent_targets ::= "up" "to" number "target" adjective_nontype "permanent" "that" "player" "controls"
@@ -3984,8 +3984,8 @@ discard_event_card_in_your_graveyard ::= discard_event_card "from" "your" "grave
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Any, zones:[Stack]}), count:Exactly(Constant(1)), filter:TargetCount(GreaterOrEqual, $number_words)}), index:0} */
 retarget_announced_targeted ::= "target" "spell" "or" "ability" "with" number_words "or" "more" "targets"
 
-/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One(EventSubject)))} */
-historical_event_subject_population ::= filter_plural "they" "controlled"
+/* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One($they_player)))} */
+historical_event_subject_population ::= filter_plural they_player "controlled"
 
 /* The defender is a player in the current combat, independent of the source. */
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($filter_phrase, ObjectFilter::ControlledBy(Matching{binding:0, condition:PlayerState{player:Bound(0), state:PossibleDefender}}))}), index:0} */
@@ -4744,8 +4744,8 @@ objects_blocked_by ::= "all" filter_plural "blocked" "by" object_ref
 chosen_active_controlled_creature ::= "target" subtype_negated "creature" "the" "active" "player" "has" "controlled" "continuously" "since" "the" "beginning" "of" "the" "turn"
 
 /* The dying object's controller announces a target controlled by an opponent. */
-/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$event_opponent_creature_filter, ControlledBy($event_controller_target_control)]), chooser:ControllerOf(EventSubject)}), index:0} */
-event_controller_opponent_creature_target ::= "its" "controller" "chooses" "target" event_opponent_creature_filter event_controller_target_control
+/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$event_opponent_creature_filter, ControlledBy($event_controller_target_control)]), chooser:$its_controller}), index:0} */
+event_controller_opponent_creature_target ::= its_controller "chooses" "target" event_opponent_creature_filter event_controller_target_control
 
 event_controller_target_control ::= event_controller_opponents_control | event_controller_they_control
 
@@ -4832,8 +4832,8 @@ copy_controlled_noncreature_target ::= "target" "noncreature" noun "you" "contro
 target_attacking_same_event ::= "another" "target" noun "attacking" "the" "same" "player" "or" "planeswalker"
 
 /* The two target alternatives refer to the same event player. */
-/* @sem Recipients::Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AnyOf([AllOf([$noun, ControlledBy(One(EventSubject))]), AllOf([CardType(Battle), ProtectedBy(One(EventSubject))])])}), index:0})) */
-recipients_target_controlled_or_protected ::= "target" noun "that" "player" "controls" "or" "battle" "that" "player" "protects"
+/* @sem Recipients::Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AnyOf([AllOf([$noun, ControlledBy(One($that_player_word))]), AllOf([CardType(Battle), ProtectedBy(One($that_player_word))])])}), index:0})) */
+recipients_target_controlled_or_protected ::= "target" noun that_player_word "controls" "or" "battle" "that" "player" "protects"
 
 /* A tied maximum uses the same stated property for the candidate and population. */
 /* @sem ObjectFilter::AllOf([$filter_phrase, Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, property:$stat, aggregation:Maximum}}}]) */

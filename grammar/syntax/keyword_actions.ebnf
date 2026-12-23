@@ -390,8 +390,8 @@ game_draw_result ::= "the" "game" "is" "a" "draw"
 game_win_result ::= "you" "win" "the" "game"
 
 /* Announce one graveyard target before the die roll; both rows use that target. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:$roll_die_action}, If{condition:AllOf([Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:One($target_card_your_graveyard), destination:Library{position:Top, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}]}}]}, otherwise:_{}}, If{condition:AllOf([Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_3}}, Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_4}}]), then:_{instructions:[Effect{result:@next, operation:Move{objects:One(Target{slot:0, index:0}), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{}}]} */
-program_sentence_target_die_ranges ::= "choose" target_card_your_graveyard "," "then" roll_die_action "." NEWLINE number "―" number "|" "you" "may" "put" "that" "card" "on" "top" "of" "your" "library" "." NEWLINE number "―" number "|" "return" "that" "card" "to" "your" "hand" "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:$roll_die_action}, If{condition:AllOf([Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:Move{objects:One($target_card_your_graveyard), destination:Library{position:Top, order:DestinationDefault, arrival:CardArrival{counters:[], states:[]}}, qualifiers:[]}}]}}]}, otherwise:_{}}, If{condition:AllOf([Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_3}}, Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_4}}]), then:_{instructions:[Effect{result:@next, operation:Move{objects:One($current_card_ref), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{}}]} */
+program_sentence_target_die_ranges ::= "choose" target_card_your_graveyard "," "then" roll_die_action "." NEWLINE number "―" number "|" "you" "may" "put" current_card_ref "on" "top" "of" "your" "library" "." NEWLINE number "―" number "|" "return" "that" "card" "to" "your" "hand" "."
 
 /* The impersonal day transition belongs to the ability controller. */
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::BecomeDay} */
@@ -464,8 +464,8 @@ die_row_range_sacrifice_choice ::= number "―" number "|" players_singular sacr
 /* @sem Instruction::If{condition:Compare{left:DieResult(@marked), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:Program{instructions:$die_extreme_that_player}, otherwise:_{}} */
 die_row_exact_extreme_that_player ::= number "|" die_extreme_that_player "."
 
-/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_nonlist_head, ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:Expr::Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One(Bound(0))))}, property:$stat, aggregation:$extreme_aggregation}}})}, choose:AsManyAsCan(Constant(1))})}]}}] */
-die_extreme_that_player ::= hand_plural_players "sacrifices" "a" filter_nonlist_head "with" "the" extreme_aggregation stat "among" filter_plural "that" "player" "controls"
+/* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One($that_player_word), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_nonlist_head, ObjectFilter::Property{property:$stat, test:NumberTest::Compare{comparison:Equal, value:Expr::Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One($that_player_word)))}, property:$stat, aggregation:$extreme_aggregation}}})}, choose:AsManyAsCan(Constant(1))})}]}}] */
+die_extreme_that_player ::= hand_plural_players "sacrifices" "a" filter_nonlist_head "with" "the" extreme_aggregation stat "among" filter_plural that_player_word "controls"
 
 discover_amount ::= value | excess_damage_x_amount | discover_cast_spell_mana_value
 
@@ -587,8 +587,8 @@ program_target_retarget_added_table ::= "choose" retarget_announced_targeted "."
 /* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Retarget{actor:One(AbilityController), object:Target{slot:@last_slot, index:0}, targets:May}}]}}] */
 retarget_announced_sentence ::= "you" "may" "choose" "new" "targets" "for" "that" "spell" "or" "ability" "."
 
-/* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:Target{slot:@last_slot, index:0}, times:Constant(1), targets:May}}] */
-copy_announced_sentence ::= "then" "copy" "it" "." "you" "may" "choose" "new" "targets" "for" "the" "copy" "."
+/* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$it_ref, times:Constant(1), targets:May}}] */
+copy_announced_sentence ::= "then" "copy" it_ref "." "you" "may" "choose" "new" "targets" "for" "the" "copy" "."
 
 /* @sem Program::Program{instructions:[...$retarget_announced_sentence, ...$copy_announced_sentence]} */
 retarget_and_copy_announced ::= retarget_announced_sentence copy_announced_sentence
@@ -702,8 +702,8 @@ chosen_players_controlled_total ::= "the" "total" "number" "of" filter_plural "t
 
 /* The amount measures the spell which caused the cast trigger. */
 /* @prefer always */
-/* @sem Expr::ObjectProperty{object:EventSubject, property:$discover_spell_property, information:CurrentOrLastKnown} */
-discover_cast_spell_mana_value ::= "X" "," "where" "X" "is" "that" "spell's" discover_spell_property
+/* @sem Expr::ObjectProperty{object:$spell_possessive, property:$discover_spell_property, information:CurrentOrLastKnown} */
+discover_cast_spell_mana_value ::= "X" "," "where" "X" "is" spell_possessive discover_spell_property
 
 /* @prefer always */
 /* @sem ObjectProperty::ManaValue */
@@ -785,27 +785,27 @@ exile_copy_die_row_exact ::= number "|" exile_copy_die_body
 
 exile_copy_die_body ::= exile_copy_die_body_normal | exile_copy_die_body_alternate | exile_copy_die_body_linked
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@marked, phase:After, index:0}), times:Constant(1)}}, $copy_cast_normal]} */
-exile_copy_die_body_normal ::= "copy" "that" "card" "." copy_cast_normal "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One($current_card_ref), times:Constant(1)}}, $copy_cast_normal]} */
+exile_copy_die_body_normal ::= "copy" current_card_ref "." copy_cast_normal "."
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@marked, phase:After, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:_{cost:Alternate(Cost{parts:[Mana($mana_symbols)]})}}}]}}]} */
-exile_copy_die_body_alternate ::= "copy" "that" "card" "." "you" "may" "cast" "the" "copy" "by" "paying" mana_symbols "rather" "than" "paying" "its" "mana" "cost" "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One($current_card_ref), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:_{cost:Alternate(Cost{parts:[Mana($mana_symbols)]})}}}]}}]} */
+exile_copy_die_body_alternate ::= "copy" current_card_ref "." "you" "may" "cast" "the" "copy" "by" "paying" mana_symbols "rather" "than" "paying" "its" "mana" "cost" "."
 
 /* @sem %program($clause_copy_linked_cards_free) */
 exile_copy_die_body_linked ::= clause_copy_linked_cards_free "."
 
 /* A spell exiled before a die roll supplies both its last-known mana value
    and the exact exile receipt used by each permission in the result table. */
-/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:One($target_stack_spell), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:$roll_die_action}, If{condition:AllOf([Compare{left:Add([DieResult(@last_result), ObjectProperty{object:Target{slot:@last_slot, index:0}, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:Add([DieResult(@last_result), ObjectProperty{object:Target{slot:@last_slot, index:0}, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:Program{instructions:[Effect{result:@next, operation:$exile_table_permission}]}, otherwise:Program{}}, If{condition:Compare{left:Add([DieResult(@prior), ObjectProperty{object:Target{slot:@last_slot, index:0}, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_3}}, then:Program{instructions:[Effect{result:@next, operation:$exile_table_permission_2}]}, otherwise:Program{}}]}} */
-spell_exiled_die_permission_table ::= "exile" target_stack_spell "," "then" roll_die_action "and" "add" "that" "spell's" "mana" "value" "." NEWLINE number "―" number "|" exile_table_permission "." NEWLINE number "⁺" "|" exile_table_permission "."
+/* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:One($target_stack_spell), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:$roll_die_action}, If{condition:AllOf([Compare{left:Add([DieResult(@last_result), ObjectProperty{object:$spell_possessive, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:Add([DieResult(@last_result), ObjectProperty{object:$spell_possessive, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:Program{instructions:[Effect{result:@next, operation:$exile_table_permission}]}, otherwise:Program{}}, If{condition:Compare{left:Add([DieResult(@prior), ObjectProperty{object:$spell_possessive, property:ManaValue, information:CurrentOrLastKnown}]), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_3}}, then:Program{instructions:[Effect{result:@next, operation:$exile_table_permission_2}]}, otherwise:Program{}}]}} */
+spell_exiled_die_permission_table ::= "exile" target_stack_spell "," "then" roll_die_action "and" "add" spell_possessive "mana" "value" "." NEWLINE number "―" number "|" exile_table_permission "." NEWLINE number "⁺" "|" exile_table_permission "."
 
 exile_table_permission ::= exile_table_permission_spending | exile_table_permission_free
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@marked, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(_{cost:Normal, spend_as:$exile_table_spending})})], duration:WhileExiled(Result{result:@marked, phase:After, index:0}), evaluation:LiveObjects} */
-exile_table_permission_spending ::= "you" "may" "cast" "the" "exiled" "card" "for" "as" "long" "as" "it" "remains" "exiled" "," "and" exile_table_spending
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($it_ref), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(_{cost:Normal, spend_as:$exile_table_spending})})], duration:WhileExiled(Result{result:@marked, phase:After, index:0}), evaluation:LiveObjects} */
+exile_table_permission_spending ::= "you" "may" "cast" "the" "exiled" "card" "for" "as" "long" "as" it_ref "remains" "exiled" "," "and" exile_table_spending
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@marked, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(_{cost:Free})})], duration:WhileExiled(Result{result:@marked, phase:After, index:0}), evaluation:LiveObjects} */
-exile_table_permission_free ::= "you" "may" "cast" "the" "exiled" "card" "without" "paying" "its" "mana" "cost" "for" "as" "long" "as" "it" "remains" "exiled"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($it_ref), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(_{cost:Free})})], duration:WhileExiled(Result{result:@marked, phase:After, index:0}), evaluation:LiveObjects} */
+exile_table_permission_free ::= "you" "may" "cast" "the" "exiled" "card" "without" "paying" "its" "mana" "cost" "for" "as" "long" "as" it_ref "remains" "exiled"
 
 exile_table_spending ::= choice_two_zones_spending_color | exile_table_spending_it | exiled_spending_any_type | exiled_spending_colorless
 

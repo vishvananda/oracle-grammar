@@ -101,8 +101,8 @@ clause_chosen_counters_untap ::= recorded_counter_choice "." untap_affected
 
 recorded_counter_choice ::= put_counters_choice | put_counters_many_choices
 
-/* @sem Instruction::Effect{result:@next, operation:SetTapped{objects:Affected(@prior)}} */
-untap_affected ::= "untap" "them"
+/* @sem Instruction::Effect{result:@next, operation:SetTapped{objects:$group_pronoun}} */
+untap_affected ::= "untap" group_pronoun
 
 /* @sem () */
 counter_group_reference ::= "they" | "those" "creatures" | "those" "permanents"
@@ -1165,8 +1165,8 @@ clause_post_move_grant_exile ::= post_grant_move "." "it" "gains" grants "." "ex
 
 /* The quoted ability belongs to the newly moved object. Its Source and you
    reset at @holder, while the granting effect retains its creating source. */
-/* @sem Instruction::[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantAbility(@holder($ability))], duration:Indefinite, evaluation:Snapshot}}] */
-clause_post_move_grant_quoted ::= post_grant_move "." "it" "gains" '"' ability '"'
+/* @sem Instruction::[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[GrantAbility(@holder($ability))], duration:Indefinite, evaluation:Snapshot}}] */
+clause_post_move_grant_quoted ::= post_grant_move "." it_ref "gains" '"' ability '"'
 
 /* BeBlocked already applies the cost once per declared blocker. The printed
    per-blocker wording does not add a second multiplier to its inner cost. */
@@ -2568,8 +2568,8 @@ double_of_characteristics ::= "double" "the" double_stat_change "of" affected du
 
 double_possessive_subject ::= double_possessive_target_creature | double_event_possessive | double_equipped_possessive
 
-/* @sem ObjectSet::One(EventSubject) */
-double_event_possessive ::= "its"
+/* @sem ObjectSet::One($condition_property_it) */
+double_event_possessive ::= condition_property_it
 
 /* @sem ObjectSet::One(AttachedTo(Source)) */
 double_equipped_possessive ::= "equipped" "creature's"
@@ -3377,8 +3377,8 @@ indefinite_subtype_animation ::= "a" value "/" value becomes_types "and" "gains"
 
 animation_grants ::= grants | animation_spell_color_protection
 
-/* @sem Change::[GrantKeyword(Protection(Objects(_{kind:Any, filter:SharesColorWith(EventSubject)})))] */
-animation_spell_color_protection ::= "protection" "from" "each" "of" "that" "spell's" "colors"
+/* @sem Change::[GrantKeyword(Protection(Objects(_{kind:Any, filter:SharesColorWith($spell_possessive)})))] */
+animation_spell_color_protection ::= "protection" "from" "each" "of" spell_possessive "colors"
 
 /* A graveyard casting permission composes with its payment and entry terms. */
 /* @sem Ability::Scoped{zones:[Graveyard], ability:Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$affected, origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:Any, terms:Some($graveyard_cast_terms)})]})} */
@@ -3491,8 +3491,8 @@ attachment_other_population_copy ::= "each" "other" filter_phrase "becomes" "a" 
 attachment_optional_copy ::= "for" "as" "long" "as" self_equipment "remains" "attached" "to" "it" "," "you" "may" "have" "that" "creature" "become" "a" "copy" "of" "another" "target" filter_phrase
 
 /* The follow-ups use the same snapshot captured by the control effect. */
-/* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($control_all_untap_population), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:Affected(@marked), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$grants, duration:$duration_2, evaluation:Snapshot}}] */
-clause_control_all_untap_grant ::= "gain" "control" "of" control_all_untap_population duration "." "untap" "them" "." "they" "gain" grants duration
+/* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($control_all_untap_population), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:$group_pronoun, tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($group_pronoun), changes:$grants, duration:$duration_2, evaluation:Snapshot}}] */
+clause_control_all_untap_grant ::= "gain" "control" "of" control_all_untap_population duration "." "untap" group_pronoun "." "they" "gain" grants duration
 
 control_all_untap_population ::= control_all_untap_goaded_or_suspected | control_all_untap_creatures
 
@@ -3752,8 +3752,8 @@ attached_supertype_conditional ::= attached_ref static_changes "as" "long" "as" 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::CardType(Creature), $modifier_mana_value_numeric)}), changes:[RemoveAllAbilities], duration:$duration, evaluation:Snapshot} */
 creature_mana_value_remove_abilities ::= "each" "creature" modifier_mana_value_numeric "loses" "all" "abilities" duration
 
-/* @sem Instruction::Effect{result:@next, operation:Destroy{objects:Affected(@prior), regeneration:true}} */
-destroy_affected_creatures ::= "destroy" "those" "creatures"
+/* @sem Instruction::Effect{result:@next, operation:Destroy{objects:$those_creatures, regeneration:true}} */
+destroy_affected_creatures ::= "destroy" those_creatures
 
 /* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:$creature_mana_value_remove_abilities}, $destroy_affected_creatures] */
@@ -4095,8 +4095,8 @@ retirement_quoted_trigger ::= defender_property_difference_trigger | retirement_
 retirement_created_attachment_trigger ::= event_clause "," "create" token_group "." "put" "a" counter_kind "counter" "on" "that" "token" "for" "each" filter_phrase "attached" "to" object_ref "other" "than" SELF_NAME "."
 
 /* The event and the additional counter are independent typed operands. */
-/* @sem Ability::Triggered{event:Batch{event:Counters(_{change:Put, kind:$counter_kind, objects:SameObject(Source)}), per:Subject}, limits:_{per_turn:1}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(EventSubject)), kind:$counter_kind_2, amount:Constant(1)}]}}]}} */
-retirement_counter_batch_trigger ::= "whenever" "one" "or" "more" counter_kind "counters" "are" "put" "on" "this" "permanent" "," "put" "an" "additional" counter_kind "counter" "on" "it" "." "this" "ability" "triggers" "only" "once" "each" "turn" "."
+/* @sem Ability::Triggered{event:Batch{event:Counters(_{change:Put, kind:$counter_kind, objects:SameObject(Source)}), per:Subject}, limits:_{per_turn:1}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One($it_ref)), kind:$counter_kind_2, amount:Constant(1)}]}}]}} */
+retirement_counter_batch_trigger ::= "whenever" "one" "or" "more" counter_kind "counters" "are" "put" "on" "this" "permanent" "," "put" "an" "additional" counter_kind "counter" "on" it_ref "." "this" "ability" "triggers" "only" "once" "each" "turn" "."
 
 /* The loop's optional placement and its receipt-dependent protection stay together. */
 /* @sem %trigger($retirement_entry_upkeep_event, $retirement_each_player_counter_protection) */
@@ -5326,8 +5326,8 @@ replacement_continuous_base ::= object_ref singular_pump until_end_of_turn
 instructions_conditional_continuous_instead ::= replacement_continuous_base "." "if" replacement_object_condition "," "instead" program
 
 /* The grant and delayed sacrifice refer to the same battlefield arrival. */
-/* @sem Instruction::[Effect{result:@mark, operation:$returned_creature_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One(Result{result:@marked, phase:After, index:0})})}]}}}] */
-clause_return_grant_sacrifice ::= returned_creature_move "." "that" "creature" "gains" grants "." "at" "the" "beginning" "of" "the" "next" "end" "step" "," "sacrifice" "it"
+/* @sem Instruction::[Effect{result:@mark, operation:$returned_creature_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:One($it_ref)})}]}}}] */
+clause_return_grant_sacrifice ::= returned_creature_move "." it_ref "gains" grants "." "at" "the" "beginning" "of" "the" "next" "end" "step" "," "sacrifice" "it"
 
 /* The creature anaphor is licensed by the explicit creature target. */
 /* @sem Operation::Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:Exactly(Constant(1)), filter:@and($noun_creature, ObjectFilter::InZone(Players{zone:Graveyard, players:One(AbilityController)}))}), index:0}), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]} */
@@ -6459,8 +6459,8 @@ shared_defender_copy_trigger_closed ::= '"' "whenever" "this" "creature" "attack
 
 /* The returned incarnation is shared by the grant, delayed exile, and
    replacement; the complete move anchors every reference in both directions. */
-/* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject(Result{result:@marked, phase:After, index:0})}, limit:NextOccurrence, duration:EndOfTurn, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
-clause_post_move_grant_delayed_exile_replacement ::= post_grant_move "." "it" "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
+/* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One($it_ref), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject($it_ref)}, limit:NextOccurrence, duration:EndOfTurn, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
+clause_post_move_grant_delayed_exile_replacement ::= post_grant_move "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
 
 /* Any event clause may frame the scoped move-and-followups program. */
 /* @sem %trigger_instructions($event_clause, $clause_post_move_grant_delayed_exile_replacement) */
@@ -6530,8 +6530,8 @@ instructions_exchange_untap_creatures ::= exchange_creature_control "." untap_th
 /* @sem Operation::Exchange{kind:Control, first:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:CardType(Creature)}), second:Player($player_ref), until:$duration} */
 exchange_creature_control ::= "you" "and" player_ref "each" "gain" "control" "of" "all" "creatures" "the" "other" "controls" duration
 
-/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@marked)}}, $affected_grant_followup] */
-untap_them_grant ::= "untap" "them" "." "they" affected_grant_followup
+/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:$group_pronoun}}, $affected_grant_followup] */
+untap_them_grant ::= "untap" group_pronoun "." "they" affected_grant_followup
 
 /* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@marked)}}, $affected_grant_followup] */
 untap_those_creatures_grant ::= "untap" "those" "creatures" "." "those" "creatures" affected_grant_followup
@@ -6559,8 +6559,8 @@ snapshot_controlled_creature_population ::= "creatures" modifier
 snapshot_controlled_creature_pump ::= snapshot_controlled_creature_population "get" signed_literal "/" signed_literal duration
 
 /* @prefer always */
-/* @sem Vec<Instruction>::[Effect{result:@next, operation:$snapshot_controlled_creature_pump}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}]}, otherwise:Program{}}] */
-conditional_untap_pumped_creatures ::= snapshot_controlled_creature_pump "." "if" condition "," "untap" "those" "creatures"
+/* @sem Vec<Instruction>::[Effect{result:@next, operation:$snapshot_controlled_creature_pump}, If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:SetTapped{objects:$those_creatures, tapped:false}}]}, otherwise:Program{}}] */
+conditional_untap_pumped_creatures ::= snapshot_controlled_creature_pump "." "if" condition "," "untap" those_creatures
 
 /* Quantities are evaluated for the affected object, or for the controller's opponents. */
 /* @sem Expr::CountCounters(_{recipients:Players(OpponentsOf(AbilityController)), kind:$counter_kind, information:CurrentOrLastKnown}) */
@@ -6796,8 +6796,8 @@ static_paid_die_adjustment ::= "after" "you" "roll" "a" "die" "," paid_die_adjus
 paid_die_adjustment ::= "you" "may" cost "." "if" "you" "do" "," "increase" "or" "decrease" "the" "result" "by" "1" "." "do" "this" "only" turn_cast_limit "each" "turn" "."
 
 /* A controlled subtype population copies the target already named in this program. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$copy_controlled_subtype, ControlledBy(One(AbilityController))])}), changes:[CopyOf{object:Target{slot:@last_slot, index:0}, exceptions:[]}], duration:UntilNext{point:EndStepBegins, players:All}, evaluation:Snapshot} */
-controlled_subtypes_copy_target_until_end ::= copy_controlled_subtype "you" "control" "become" "copies" "of" "it" "until" "the" "next" "end" "step"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$copy_controlled_subtype, ControlledBy(One(AbilityController))])}), changes:[CopyOf{object:$it_ref, exceptions:[]}], duration:UntilNext{point:EndStepBegins, players:All}, evaluation:Snapshot} */
+controlled_subtypes_copy_target_until_end ::= copy_controlled_subtype "you" "control" "become" "copies" "of" it_ref "until" "the" "next" "end" "step"
 
 /* Sentence-initial Clues folds to the existing lower-case vocabulary token. */
 copy_controlled_subtype ::= subtype_plural | copy_controlled_clues
@@ -7184,16 +7184,16 @@ retained_colored_dual_animation ::= "are" colored_plural_stats becomes_types "cr
 plural_granted_animation ::= plural_named_animation "with" grants
 
 /* The counted objects share a creature type with the trigger's subject. */
-/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(EventSubject)), $noun, ControlledBy(One(ControllerOf(EventSubject))), Shares{property:CreatureTypes, with:EventSubject}])}) */
-shared_attacker_controller_count ::= "other" noun "its" "controller" "controls" "that" "shares" "a" "creature" "type" "with" "it"
+/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject($it_ref)), $noun, ControlledBy(One($its_controller)), Shares{property:CreatureTypes, with:$it_ref}])}) */
+shared_attacker_controller_count ::= "other" noun its_controller "controls" "that" "shares" "a" "creature" "type" "with" it_ref
 
-/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(EventSubject)), Attacking, $noun, Shares{property:CreatureTypes, with:EventSubject}])}) */
-shared_attacking_type_count ::= "other" "attacking" noun "that" "shares" "a" "creature" "type" "with" "it"
+/* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject($it_ref)), Attacking, $noun, Shares{property:CreatureTypes, with:$it_ref}])}) */
+shared_attacking_type_count ::= "other" "attacking" noun "that" "shares" "a" "creature" "type" "with" it_ref
 
 shared_event_type_count ::= shared_attacker_controller_count | shared_attacking_type_count | other_attacking_event_subtype_count
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[Pump{power:@times($signed, $shared_event_type_count), toughness:@times($signed_2, $shared_event_type_count)}], duration:$duration, evaluation:Snapshot}}]} */
-shared_event_subject_count_pump ::= "it" "gets" signed "/" signed duration "for" "each" shared_event_type_count
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[Pump{power:@times($signed, $shared_event_type_count), toughness:@times($signed_2, $shared_event_type_count)}], duration:$duration, evaluation:Snapshot}}]} */
+shared_event_subject_count_pump ::= it_ref "gets" signed "/" signed duration "for" "each" shared_event_type_count
 
 /* @sem %trigger($event_clause, $shared_event_subject_count_pump) */
 shared_event_subject_count_trigger ::= event_clause "," shared_event_subject_count_pump "."
@@ -7508,8 +7508,8 @@ static_among_landwalk_has ::= basic_land_types_among "," static_affected "has" "
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Ability, terms:_{count:Exactly(Constant(1)), options:[Ability(Keyword($keyword_name)), Ability(Keyword($keyword_name_2))]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject(Source), SameObject(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:AllOf([Not(SameObject(Source)), $noun, ControlledBy(One(AbilityController))])}), index:0})])}), changes:[ChosenAbility], duration:$duration, evaluation:Snapshot}}]} */
 shared_source_and_other_choice ::= "this" "creature" "and" "up" "to" number "other" "target" noun "you" "control" "both" "gain" "your" "choice" "of" keyword_name "or" keyword_name duration
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:AllOf([AnyOf([$noun, CardType(Creature), $noun_2]), ControlledBy(OpponentsOf(AbilityController))])}), index:0})), changes:[RemoveAllAbilities], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:Target{slot:0, index:0}, filter:CardType(Creature)}, then:_{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[SetBasePowerToughness{power:Some($number_2), toughness:Some($number_3)}], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:_{}}]} */
-shared_target_ability_loss_conditional_base ::= "up" "to" number "target" noun "," "creature" "," "or" noun "an" "opponent" "controls" "loses" "all" "abilities" duration "." "if" "it's" "a" "creature" "," "it" "also" "has" "base" "power" "and" "toughness" number "/" number duration
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:AllOf([AnyOf([$noun, CardType(Creature), $noun_2]), ControlledBy(OpponentsOf(AbilityController))])}), index:0})), changes:[RemoveAllAbilities], duration:$duration, evaluation:Snapshot}}, If{condition:ObjectMatches{object:$it_ref, filter:CardType(Creature)}, then:_{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[SetBasePowerToughness{power:Some($number_2), toughness:Some($number_3)}], duration:$duration_2, evaluation:Snapshot}}]}, otherwise:_{}}]} */
+shared_target_ability_loss_conditional_base ::= "up" "to" number "target" noun "," "creature" "," "or" noun "an" "opponent" "controls" "loses" "all" "abilities" duration "." "if" "it's" "a" "creature" "," it_ref "also" "has" "base" "power" "and" "toughness" number "/" number duration
 
 fronted_permission_duration ::= until_end_of_combat_next_turn | until_end_of_turn | until_end_of_combat | until_end_of_your_next_turn
 
@@ -7822,12 +7822,12 @@ static_attached_keyword_defined_mechanic ::= attached_ref "has" keyword_value "a
 block_extra_ninety_nine ::= "ninety-nine" "creatures" "each" "combat"
 
 /* The quoted combat event and its counter-kind count share the event source. */
-/* @sem Change::GrantAbility(@scope(Ability::Triggered{event:$granted_creature_combat_player, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:CountDistinct{objects:One(EventSubject), property:CounterTypes}}}]}})) */
-grant_combat_counter_kind_draw ::= '"' "whenever" granted_creature_combat_player "," "draw" "a" "card" "for" "each" "kind" "of" "counter" "on" "it" '"'
+/* @sem Change::GrantAbility(@scope(Ability::Triggered{event:$granted_creature_combat_player, limits:_{}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:CountDistinct{objects:One($it_ref), property:CounterTypes}}}]}})) */
+grant_combat_counter_kind_draw ::= '"' "whenever" granted_creature_combat_player "," "draw" "a" "card" "for" "each" "kind" "of" "counter" "on" it_ref '"'
 
 /* Two independent continuous effects retain the target and granted holder. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[$temporary_quoted_trigger], duration:EndOfTurn, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[Rule(Prohibit(BeBlocked(Any)))], duration:EndOfTurn, evaluation:LiveObjects}}] */
-instructions_target_quoted_grant_unblockable ::= "until" "end" "of" "turn" "," target_object "gains" temporary_quoted_trigger "and" "it" "can't" "be" "blocked" "this" "turn"
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[$temporary_quoted_trigger], duration:EndOfTurn, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[Rule(Prohibit(BeBlocked(Any)))], duration:EndOfTurn, evaluation:LiveObjects}}] */
+instructions_target_quoted_grant_unblockable ::= "until" "end" "of" "turn" "," target_object "gains" temporary_quoted_trigger "and" it_ref "can't" "be" "blocked" "this" "turn"
 
 temporary_quoted_trigger ::= grant_combat_counter_kind_draw | grant_unpunctuated_trigger
 
@@ -7999,8 +7999,8 @@ population_base_stats_indefinite ::= "the" "base" "power" "and" "toughness" "of"
 /* @sem Change::[GrantAbility(@scope(Ability::Triggered{event:$event_combat_damage_player, limits:_{}, announcement:@announcement, body:$combat_subject_draw_program}))] */
 change_combat_subject_draw_grant ::= "gains" '"' "whenever" event_combat_damage_player "," combat_subject_draw_program "," '"'
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:ObjectProperty{object:EventSubject, property:$stat_toughness, information:CurrentOrLastKnown}}}]} */
-combat_subject_draw_program ::= "draw" "cards" "equal" "to" "its" stat_toughness
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:Draw{players:One(AbilityController), amount:ObjectProperty{object:$condition_property_it, property:$stat_toughness, information:CurrentOrLastKnown}}}]} */
+combat_subject_draw_program ::= "draw" "cards" "equal" "to" condition_property_it stat_toughness
 
 /* The named copy subject is the antecedent of “it”; the target's linked
    exile set remains associated with that same source. */
@@ -8015,8 +8015,8 @@ copy_self_linked_card_stats ::= self_ref_named "becomes" "a" "copy" "of" copy_ta
 
 /* The entrant is the antecedent of "it" even when the recipient is named
    between the event and the copy action. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@copy_subject(ObjectSet::$affected, ObjectRef::EventSubject)), changes:[CopyOf{object:EventSubject, exceptions:$copy_exceptions_plain}], duration:$duration, evaluation:Snapshot} */
-event_copy_become_duration_except ::= affected "become" "a" "copy" "of" "it" duration "," "except" copy_exceptions_plain
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@copy_subject($affected, $it_ref)), changes:[CopyOf{object:EventSubject, exceptions:$copy_exceptions_plain}], duration:$duration, evaluation:Snapshot} */
+event_copy_become_duration_except ::= affected "become" "a" "copy" "of" it_ref duration "," "except" copy_exceptions_plain
 
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$event_copy_become_duration_except}]}}]}} */
 triggered_optional_event_copy ::= event_clause "," "you" "may" "have" event_copy_become_duration_except "."
@@ -8074,8 +8074,8 @@ ordered_spell_cost_per_counter ::= braced_number "less" "to" "cast" "for" "each"
 ordered_counter_count ::= counter_kind "counter" "on" affected
 
 /* Both plural follow-ups use the movement's own arrival receipt. */
-/* @sem Instruction::[Effect{result:@mark, operation:$put_single_graveyard_targets}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Transition{result:@marked, phase:After}), changes:$static_changes, duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Transition{result:@marked, phase:After}})}]}}}] */
-put_graveyard_targets_grant_sacrifice ::= put_single_graveyard_targets "." "they" static_changes duration "." "sacrifice" "them" "at" "the" "beginning" "of" "the" "next" "end" "step"
+/* @sem Instruction::[Effect{result:@mark, operation:$put_single_graveyard_targets}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($group_pronoun), changes:$static_changes, duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:$group_pronoun})}]}}}] */
+put_graveyard_targets_grant_sacrifice ::= put_single_graveyard_targets "." "they" static_changes duration "." "sacrifice" group_pronoun "at" "the" "beginning" "of" "the" "next" "end" "step"
 
 /* Spell timing permission retains the current spell filter. */
 /* @sem Change::[PlayerRule(SpellTiming{spells:$flash_spells, timing:Flash})] */
@@ -8599,8 +8599,8 @@ target_count_cast_union ::= "each" card_filter_and "spell" /* @prefer always */
 target_count_cast_single ::= "each" card_word "spell"
 
 /* Capture the controlled creature population once for both follow-ups. */
-/* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($controlled_creature_population), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:Affected(@marked), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$grants, duration:$duration_2, evaluation:Snapshot}}] */
-clause_control_creatures_untap_grant ::= "gain" "control" "of" controlled_creature_population duration "." "untap" "those" "creatures" "." "they" "gain" grants duration
+/* @sem Instruction::[Effect{result:@mark, operation:CreateContinuousEffect{source:Source, affected:Objects($controlled_creature_population), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:$those_creatures, tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($those_creatures), changes:$grants, duration:$duration_2, evaluation:Snapshot}}] */
+clause_control_creatures_untap_grant ::= "gain" "control" "of" controlled_creature_population duration "." "untap" those_creatures "." "they" "gain" grants duration
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), ControlledBy(One($target_player_or_opponent))])} */
 controlled_creature_population ::= "all" "creatures" target_player_or_opponent "controls"
@@ -8643,8 +8643,8 @@ random_grant_options_tail ::= random_grant_options_last_pair | random_grant_opti
 /* @sem Operand::[$random_grant_option, $random_grant_option_2] */
 random_grant_options_last_pair ::= random_grant_option "," "and" random_grant_option
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Ability, terms:_{options:$random_grant_options, random:true, count:Exactly($number)}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:[ChosenAbility], duration:Indefinite, evaluation:Snapshot}}]} */
-random_grant_event_subject_program ::= "it" "gains" number "abilities" "chosen" "at" "random" "from" "among" random_grant_options "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:Ability, terms:_{options:$random_grant_options, random:true, count:Exactly($number)}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[ChosenAbility], duration:Indefinite, evaluation:Snapshot}}]} */
+random_grant_event_subject_program ::= it_ref "gains" number "abilities" "chosen" "at" "random" "from" "among" random_grant_options "."
 
 /* The intervening condition establishes the antecedent of "it". */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Add($becomes_types)), AddCardType(Creature)], duration:Indefinite, evaluation:Snapshot} */
@@ -8681,8 +8681,8 @@ event_snapshot_subject ::= event_attacker_subject | event_other_vehicle_subject
 granted_freerunning ::= "freerunning" cost
 
 /* The event subject is the player receiving control. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[SetController(EventSubject)], duration:Indefinite, evaluation:Snapshot} */
-event_player_gains_control ::= "they" "gain" "control" "of" affected
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[SetController($they_player)], duration:Indefinite, evaluation:Snapshot} */
+event_player_gains_control ::= they_player "gain" "control" "of" affected
 
 /* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:CreatureType, terms:_{count:Exactly(Constant(1))}} */
 embedded_creature_type_choice ::= "the" "creature" "type" "of" "your" "choice"
@@ -8896,8 +8896,8 @@ lost_bands_with_other ::= "all" '"' "↓" "bands" "with" "other" '"' "abilities"
 
 /* Both follow-ups name the same previously affected population. */
 /* @prefer always */
-/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:Affected(@prior), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@back(3))), changes:$kicker_additional_pump, duration:$duration, evaluation:Snapshot}}] */
-prior_creatures_untap_additional ::= "untap" "those" "creatures" "and" "they" kicker_additional_pump duration
+/* @sem Instruction::[Effect{result:@next, operation:SetTapped{objects:$those_creatures, tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($group_subject), changes:$kicker_additional_pump, duration:$duration, evaluation:Snapshot}}] */
+prior_creatures_untap_additional ::= "untap" those_creatures "and" group_subject kicker_additional_pump duration
 
 /* A complete choice program is replaced when the subsequent condition holds. */
 /* @sem %program($instructions_gains_keyword_choice) */
@@ -8923,8 +8923,8 @@ clause_creatures_snapshot_untap ::= controlled_creatures_snapshot "." untap_affe
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Creature), $modifier])}), changes:$event_creatures_changes, duration:$duration, evaluation:Snapshot} */
 controlled_creatures_snapshot ::= "creatures" modifier event_creatures_changes duration
 
-/* @sem Instruction::Effect{result:@next, operation:SetTapped{objects:Affected(@prior)}} */
-untap_affected_creatures ::= "untap" "those" "creatures"
+/* @sem Instruction::Effect{result:@next, operation:SetTapped{objects:$those_creatures}} */
+untap_affected_creatures ::= "untap" those_creatures
 
 /* A controlled target remains the same object through untapping and a temporary grant. */
 /* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$control_untap_creature_filter}), index:0})), changes:[SetController(AbilityController)], duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:SetTapped{objects:One(Target{slot:0, index:0}), tapped:false}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:0, index:0})), changes:[GrantKeyword($keyword_value)], duration:$duration_2, evaluation:Snapshot}}] */
@@ -9054,8 +9054,8 @@ block_each_attacker ::= "it" "blocks" "each" "attacking" "creature" "this" "turn
 program_choice_timed_player_rule ::= operation_plain "." duration "," players_singular singular_shared_player_rule "."
 
 /* The rule restricts the event player, not the controller of the ability. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:[PlayerRule(Prohibit(AttackInto($recipients)))], duration:$this_duration, evaluation:LiveObjects} */
-event_player_creatures_attack_prohibition ::= "creatures" "they" "control" "can't" "attack" recipients this_duration
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One($they_player)), changes:[PlayerRule(Prohibit(AttackInto($recipients)))], duration:$this_duration, evaluation:LiveObjects} */
+event_player_creatures_attack_prohibition ::= "creatures" they_player "control" "can't" "attack" recipients this_duration
 
 /* @sem Change::[...$change_becomes_artifact_creature, ...$singular_pump] */
 changes_artifact_animation_and_pump ::= change_becomes_artifact_creature "and" singular_pump
@@ -9098,8 +9098,8 @@ qualified_creature_timed_quoted_grant ::= boosted_creature "gains" '"' unpunctua
 
 /* The moved incarnation anchors the grant, delayed action and replacement.
    The replacement lasts while that incarnation remains on the battlefield. */
-/* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@marked, phase:After, index:0})), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject(Result{result:@marked, phase:After, index:0})}, limit:UntilExpired, duration:WhileOnBattlefield(Result{result:@marked, phase:After, index:0}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
-clause_move_grant_exile_while_present ::= post_grant_move "." "it" "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
+/* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject(Result{result:@marked, phase:After, index:0})}, limit:UntilExpired, duration:WhileOnBattlefield(Result{result:@marked, phase:After, index:0}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
+clause_move_grant_exile_while_present ::= post_grant_move "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
 
 /* @sem %limited_instructions($cost, $clause_move_grant_exile_while_present, $activation_limits) */
 activated_move_grant_exile_while_present ::= cost ":" clause_move_grant_exile_while_present "." activation_limits "."
@@ -9325,8 +9325,8 @@ graveyard_granted_encore ::= "encore" "." "its" "encore" "cost" "is" "equal" "to
 replacement_entry_greatest_union_where ::= replacement_enters_counters_clause "," "where" "X" "is" greatest_union_power "."
 
 /* Temporary spell costs for the player identified by the event. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:[PlayerRule(SpellCost{spells:$cast_spells_filter, modifier:$spell_cost_change})], duration:$this_duration, evaluation:LiveObjects} */
-event_player_turn_spell_cost ::= cast_spells_filter "they" "cast" this_duration "cost" spell_cost_change "to" "cast"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One($they_player)), changes:[PlayerRule(SpellCost{spells:$cast_spells_filter, modifier:$spell_cost_change})], duration:$this_duration, evaluation:LiveObjects} */
+event_player_turn_spell_cost ::= cast_spells_filter they_player "cast" this_duration "cost" spell_cost_change "to" "cast"
 
 /* A loyalty ability selection retains the actual object that owns the abilities. */
 /* @also activated_loyalty_referenced: "the"="a", "abilities"="ability" */
@@ -10350,8 +10350,8 @@ post_grant_finality_graveyard_entry ::= "put" "target" noun_creature "card" "wit
 clause_finality_entry_grant_exile ::= post_grant_finality_graveyard_entry "." "that" "creature" "gains" grants "." "at" "the" "beginning" "of" "your" "next" scheduled_end_step "," "exile" "that" "creature"
 
 /* A battlefield arrival receives independently scoped quoted abilities. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:@return_grant(Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[$grant, $shared_granted_trigger_closed], duration:Indefinite, evaluation:Snapshot})}]} */
-program_sentence_arrival_grant_pair ::= post_grant_move "." "it" "gains" grant "and" shared_granted_trigger_closed
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:@return_grant(Operation::CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[$grant, $shared_granted_trigger_closed], duration:Indefinite, evaluation:Snapshot})}]} */
+program_sentence_arrival_grant_pair ::= post_grant_move "." it_ref "gains" grant "and" shared_granted_trigger_closed
 
 /* Keep the recorded population tied to the snapshot that created it.  The
    repeated noun must agree even though its modifiers occur only once. */
@@ -10492,8 +10492,8 @@ static_damaged_cannot_regenerate ::= filter_plural "dealt" "damage" "by" object_
 copy_revealed_for_duration ::= affected "becomes" "a" "copy" "of" "that" "card" duration "," "except" copy_exceptions_plain
 
 /* The replacement belongs to the arriving object, not the grant source. */
-/* @sem Instruction::[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantAbility(@holder($graveyard_return_granted_ability))], duration:Indefinite, evaluation:Snapshot}}] */
-clause_post_move_quoted_replacement ::= post_grant_move "." "it" "gains" '"' graveyard_return_granted_ability '"'
+/* @sem Instruction::[Effect{result:@next, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[GrantAbility(@holder($graveyard_return_granted_ability))], duration:Indefinite, evaluation:Snapshot}}] */
+clause_post_move_quoted_replacement ::= post_grant_move "." it_ref "gains" '"' graveyard_return_granted_ability '"'
 
 /* @sem Program::Program{instructions:[...$clause_post_move_quoted_replacement]} */
 program_sentence_post_move_quoted_replacement ::= clause_post_move_quoted_replacement
@@ -10667,8 +10667,8 @@ snapshot_other_controlled_creature_population ::= "other" "creatures" modifier
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($snapshot_other_controlled_creature_population), changes:[Pump{power:$signed_literal, toughness:$signed_literal_2}], duration:$duration, evaluation:Snapshot} */
 snapshot_other_controlled_creature_pump ::= snapshot_other_controlled_creature_population "get" signed_literal "/" signed_literal duration
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$snapshot_other_controlled_creature_pump}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Affected(@prior)), kind:$an_named_counter, amount:Constant(1)}]}}]} */
-program_other_pump_each_counter ::= snapshot_other_controlled_creature_pump "." "put" "an" an_named_counter "counter" "on" "each" "of" "them"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$snapshot_other_controlled_creature_pump}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects($group_pronoun), kind:$an_named_counter, amount:Constant(1)}]}}]} */
+program_other_pump_each_counter ::= snapshot_other_controlled_creature_pump "." "put" "an" an_named_counter "counter" "on" "each" "of" group_pronoun
 
 an_named_counter ::= cn_indestructible | cn_age | cn_aim
 
@@ -10704,8 +10704,8 @@ counted_grant_and_pump ::= change_grant "and" change_pump_for_each
 duration_affected_counted_grant ::= duration "," affected counted_grant_and_pump
 
 /* A singular target remains the subject of both the rule and the conditional grant. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_permanent)), changes:$rule_change, duration:$rule_duration, evaluation:LiveObjects}}, If{condition:ObjectMatches{object:Target{slot:@last_slot, index:0}, filter:$subtype}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:$grants, duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
-instructions_target_rule_conditional_grant ::= target_permanent rule_change rule_duration "." "if" "it's" "a" subtype "," "it" "also" "gains" grants duration
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($target_permanent)), changes:$rule_change, duration:$rule_duration, evaluation:LiveObjects}}, If{condition:ObjectMatches{object:$it_ref, filter:$subtype}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:$duration, evaluation:Snapshot}}]}, otherwise:Program{}}] */
+instructions_target_rule_conditional_grant ::= target_permanent rule_change rule_duration "." "if" "it's" "a" subtype "," it_ref "also" "gains" grants duration
 
 /* A player's casting permission carries the same zone in its source and card set. */
 /* @sem Change::[PlayerRule(PlayPermission{cards:Zone(_{scope:Players{zone:$own_cast_zone, players:One(Affected)}, kind:Card, filter:Any}), origins:CardPlayOrigins([$own_cast_zone]), action:CastSpell, filter:$cast_spells_filter, terms:Some(_{cost:Free})})] */
@@ -10830,8 +10830,8 @@ prohibit_become_untapped ::= "become" "untapped"
 instructions_chosen_type_combat ::= chosen_type_population_bare next_turn_attack this_duration "if" "able"
 
 /* The later combat rule refers to the same announced creature target. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($resolution_combat_target)), changes:[Rule(Prohibit(Block(Any)))], duration:$this_duration, evaluation:LiveObjects}}, If{condition:$condition_nth_resolution_this_turn, then:Program{instructions:[Effect{result:@next, operation:EffectOn{subject:Objects(One(Target{slot:@last_slot, index:0})), effects:[Vocabulary{family:PermanentRule, form:AttacksEachCombatIfAble}], until:UntilNext{point:CombatEnds, players:One(ControllerOf(Target{slot:@last_slot, index:0}))}}}]}, otherwise:Program{}}]} */
-resolution_combat_program ::= resolution_combat_target "can't" "block" this_duration "." "if" condition_nth_resolution_this_turn "," "that" "creature" "attacks" "during" "its" "controller's" "next" "combat" "phase" "if" "able" "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($resolution_combat_target)), changes:[Rule(Prohibit(Block(Any)))], duration:$this_duration, evaluation:LiveObjects}}, If{condition:$condition_nth_resolution_this_turn, then:Program{instructions:[Effect{result:@next, operation:EffectOn{subject:Objects(One($it_ref)), effects:[Vocabulary{family:PermanentRule, form:AttacksEachCombatIfAble}], until:UntilNext{point:CombatEnds, players:One(ControllerOf($it_ref))}}}]}, otherwise:Program{}}]} */
+resolution_combat_program ::= resolution_combat_target "can't" "block" this_duration "." "if" condition_nth_resolution_this_turn "," it_ref "attacks" "during" "its" "controller's" "next" "combat" "phase" "if" "able" "."
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), $opponent_or_you_control])}), index:0} */
 resolution_combat_target ::= "target" "creature" opponent_or_you_control
@@ -11047,8 +11047,8 @@ source_pump_trigger_effect ::= "gets" signed "/" signed "and" "gains" keyword_va
 
 /* Capture the controlled population across untapping and a temporary change. */
 /* @prefer always */
-/* @sem Instruction::[Effect{result:@mark, operation:$gain_control_you}, Effect{result:@next, operation:SetTapped{objects:Affected(@marked)}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$static_changes, duration:$duration, evaluation:Snapshot}}] */
-clause_control_untap_changes ::= gain_control_you "." "untap" "those" "permanents" "." "they" static_changes duration
+/* @sem Instruction::[Effect{result:@mark, operation:$gain_control_you}, Effect{result:@next, operation:SetTapped{objects:$group_subject}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($group_subject), changes:$static_changes, duration:$duration, evaluation:Snapshot}}] */
+clause_control_untap_changes ::= gain_control_you "." "untap" "those" "permanents" "." group_subject static_changes duration
 
 /* The attacked player is the owner of each affected object. */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Affected(@prior)), changes:[Rule(RequireCombat{action:Attack(Players(One(OwnerOf(Affected)))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
@@ -11382,8 +11382,8 @@ milled_card_value ::= "the" "milled" "card's" "mana" "value"
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($self_ref_named)), changes:[CopyOf{object:$retrigger_other_controlled_target, exceptions:$copy_exceptions_plain}], duration:$duration, evaluation:Snapshot} */
 copy_named_as_controlled_creature ::= self_ref_named "become" "a" "copy" "of" retrigger_other_controlled_target duration "," "except" copy_exceptions_plain
 
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$copy_named_as_controlled_creature}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject(Target{slot:0, index:0})])}), changes:[Pump{power:$signed, toughness:$signed_2}, GrantKeyword($keyword_value)], duration:EndOfTurn, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject(Target{slot:0, index:0})])}), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:EndOfTurn, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
-program_optional_copy_pair_combat ::= "you" "may" "have" copy_named_as_controlled_creature "." "if" "you" "do" "," self_ref_named "and" "that" "creature" "each" "get" signed "/" signed "and" "gain" keyword_value "until" "end" "of" "turn" "and" "attack" "this" "turn" "if" "able" "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$copy_named_as_controlled_creature}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject($it_ref)])}), changes:[Pump{power:$signed, toughness:$signed_2}, GrantKeyword($keyword_value)], duration:EndOfTurn, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf([SameObject($self_ref_named), SameObject($it_ref)])}), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:EndOfTurn, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
+program_optional_copy_pair_combat ::= "you" "may" "have" copy_named_as_controlled_creature "." "if" "you" "do" "," self_ref_named "and" it_ref "each" "get" signed "/" signed "and" "gain" keyword_value "until" "end" "of" "turn" "and" "attack" "this" "turn" "if" "able" "."
 
 /* The quoted static belongs to its own holder, not to the damage source. */
 /* @sem Ability::Static{kind:Ordinary, affected:Objects(One(Source)), changes:$cleanup_marked_rule} */

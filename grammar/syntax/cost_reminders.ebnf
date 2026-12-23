@@ -100,11 +100,11 @@ keyword_equip_three_types ::= "equip" equip_three_types keyword_payment
 keyword_equip_target_reduction ::= "equip" keyword_payment "." equip_target_reduction
 equip_target_reduction ::= equip_target_stat_reduction | equip_target_color_reduction | equip_target_counter_reduction
 
-/* @sem Expr::ObjectProperty{object:Target{slot:0, index:0}, property:$stat, information:CurrentOrLastKnown} */
-equip_target_stat_reduction ::= "this" "ability" "costs" "{" "X" "}" "less" "to" "activate" "," "where" "X" "is" "the" stat "of" "the" "creature" "it" "targets" "."
+/* @sem Expr::ObjectProperty{object:$it_ref, property:$stat, information:CurrentOrLastKnown} */
+equip_target_stat_reduction ::= "this" "ability" "costs" "{" "X" "}" "less" "to" "activate" "," "where" "X" "is" "the" stat "of" "the" "creature" it_ref "targets" "."
 
-/* @sem Expr::ObjectProperty{object:Target{slot:0, index:0}, property:ColorCount, information:CurrentOrLastKnown} */
-equip_target_color_reduction ::= "this" "ability" "costs" "{" "1" "}" "less" "to" "activate" "for" "each" "color" "of" "the" "creature" "it" "targets" "."
+/* @sem Expr::ObjectProperty{object:$it_ref, property:ColorCount, information:CurrentOrLastKnown} */
+equip_target_color_reduction ::= "this" "ability" "costs" "{" "1" "}" "less" "to" "activate" "for" "each" "color" "of" "the" "creature" it_ref "targets" "."
 
 /* A choice retains each complete payment as its own cost. */
 /* @sem CostPart::[Choice([$cost, $cost_2])] */
@@ -154,8 +154,8 @@ shared_subtype_equip ::= "equip" subtype keyword_payment
 equip_target_compound ::= "equip" filter_type_prefix
 
 /* The generic discount reads the announced equip target's live counters. */
-/* @sem Expr::CountCounters{recipients:Objects(One(Target{slot:0, index:0})), kind:$counter_kind, information:CurrentOrLastKnown} */
-equip_target_counter_reduction ::= "this" "ability" "costs" "{" "1" "}" "less" "to" "activate" "for" "each" counter_kind "counter" "on" "the" "creature" "it" "targets" "."
+/* @sem Expr::CountCounters{recipients:Objects(One($it_ref)), kind:$counter_kind, information:CurrentOrLastKnown} */
+equip_target_counter_reduction ::= "this" "ability" "costs" "{" "1" "}" "less" "to" "activate" "for" "each" counter_kind "counter" "on" "the" "creature" it_ref "targets" "."
 
 /* Worthy qualifies only the equip target, not other attachment effects. */
 /* @sem Ability::WithPresentation{reminder:true, ability:Activated{origin:Equip, cost:$keyword_payment, limits:_{sorcery:true}, announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:Attach{attachments:One(Source), host:Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), Supertype(Legendary), AnyOf([Color(Red), Color(White)]), Not(Subtype(Villain)), ControlledBy(One(AbilityController))])}), index:0}}}]}}} */

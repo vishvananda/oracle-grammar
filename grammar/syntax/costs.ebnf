@@ -1585,8 +1585,8 @@ granting_object_exile_cost ::= mana_symbols "," "↑" "exile" SELF_NAME
 /* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{modifiers:[ActivationRule(Cost{modifier:Reduce{reductions:[_{amount:@times($braced_number, $count_each_land_type)}], spill_into_generic:true}})]}, announcement:@announcement, body:Program{instructions:[...$graveyard_return_quoted_grant]}})} */
 activated_graveyard_return_grant_reduced ::= cost ":" graveyard_return_quoted_grant "this" "ability" "costs" braced_number "less" "to" "activate" "for" "each" count_each_land_type "."
 
-/* @sem Instruction::[Effect{result:@next, operation:$self_graveyard_return}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Result{result:@prior, phase:After, index:0})), changes:[GrantAbility(@holder($graveyard_return_granted_ability))], duration:Indefinite, evaluation:Snapshot}}] */
-graveyard_return_quoted_grant ::= self_graveyard_return "." "it" "gains" '"' graveyard_return_granted_ability '"'
+/* @sem Instruction::[Effect{result:@next, operation:$self_graveyard_return}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:[GrantAbility(@holder($graveyard_return_granted_ability))], duration:Indefinite, evaluation:Snapshot}}] */
+graveyard_return_quoted_grant ::= self_graveyard_return "." it_ref "gains" '"' graveyard_return_granted_ability '"'
 
 /* A modal activation whose timing limit follows its choice header. */
 /* @sem Ability::Activated{origin:Ordinary, cost:$cost, limits:ActivationLimits{sorcery:true}, announcement:Announcement{modes:ModeSelection{count:ModeCount{minimum:$number_words, maximum:$number_words}, options:$modes, rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Announced{chooser:Controller, method:PlayerChoice}}}, body:Program{}} */
@@ -2114,8 +2114,8 @@ activated_face_up_payment_play ::= face_up_single_permanent_payment ":" play_act
 
 /* The source's controller makes the payment and receives the conditional draw. */
 /* @prefer always */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:ControllerOf(EventSubject), cost:Cost{parts:[$cost_life]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Draw{players:One(Performer(@marked)), amount:$card_count}}]}, otherwise:Program{}}]} */
-program_event_controller_payment_draw ::= "its" "controller" "may" cost_life "." "if" "they" "do" "," "they" "draw" card_count "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$its_controller, cost:Cost{parts:[$cost_life]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Draw{players:One(Performer(@marked)), amount:$card_count}}]}, otherwise:Program{}}]} */
+program_event_controller_payment_draw ::= its_controller "may" cost_life "." "if" "they" "do" "," "they" "draw" card_count "."
 
 /* A player may pay a defined X to prevent the ensuing program. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:$ward_defined_x_cost, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
@@ -2263,8 +2263,8 @@ event_player_mana_payment ::= "they" "may" "pay" mana_symbols
 
 event_subject_payment_reward ::= event_subject_draw_reward | event_subject_delayed_draw_reward | event_subject_counter_mana_reward
 
-/* @sem Operation::Draw{players:One(EventSubject), amount:$card_count} */
-event_subject_draw_reward ::= "they" "draw" card_count
+/* @sem Operation::Draw{players:One($they_player), amount:$card_count} */
+event_subject_draw_reward ::= they_player "draw" card_count
 
 /* @sem %delayed_effect($resolving_return_time, $event_subject_draw_reward) */
 event_subject_delayed_draw_reward ::= event_subject_draw_reward resolving_return_time
@@ -2325,8 +2325,8 @@ casting_sacrifice_property_draw ::= "draw" "cards" "equal" "to" "the" casting_si
 optional_any_resource_draw_program ::= "you" "may" "pay" "any" "amount" "of" payment_resource "." "if" "you" "do" "," "draw" "that" "many" "cards" "."
 
 /* The pronoun refers to the player bound by the enclosing event. */
-/* @sem Operation::PayCost{player:EventSubject, cost:$cost, optional:true} */
-event_subject_pay_cost_offer ::= "they" "may" "pay" cost
+/* @sem Operation::PayCost{player:$they_player, cost:$cost, optional:true} */
+event_subject_pay_cost_offer ::= they_player "may" "pay" cost
 
 /* Bind the declined payment test to its immediately preceding payment. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:$event_subject_pay_cost_offer}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
@@ -2390,8 +2390,8 @@ casting_alternative_if_filtered_hand ::= "if" casting_no_filtered_hand "," "you"
 casting_no_filtered_hand ::= "you" "have" "no" filter_phrase "cards" "in" "hand"
 
 /* A required random discard and its conditional continuation share one payment result. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:EventSubject, cost:Cost{parts:[Discard{count:$card_count, filter:Any, random:true}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:$program, otherwise:Program{}}]} */
-event_subject_required_discard_followup ::= "that" "player" "discards" card_count "at" "random" "." "if" "the" "player" "does" "," program "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$that_player_word, cost:Cost{parts:[Discard{count:$card_count, filter:Any, random:true}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:$program, otherwise:Program{}}]} */
+event_subject_required_discard_followup ::= that_player_word "discards" card_count "at" "random" "." "if" "the" "player" "does" "," program "."
 
 /* @prefer always */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Pump{power:Multiply([Constant(-1), AnnouncedX]), toughness:Multiply([Constant(-1), AnnouncedX])}], duration:$duration, evaluation:Snapshot} */
@@ -2499,8 +2499,8 @@ graveyard_exile_counted_other_filtered ::= number "other" filter_phrase "cards" 
 event_player_graveyard_exile_cost ::= "exile" card_count "from" "their" "graveyard"
 
 /* The event player offers the cost, and the next sentence tests that payment. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:EventSubject, cost:$event_player_graveyard_exile_cost, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$event_player_creatures_attack_prohibition}]}, otherwise:Program{}}]} */
-event_player_declined_exile_program ::= "that" "player" "may" event_player_graveyard_exile_cost "." "if" "the" "player" "doesn't" "," event_player_creatures_attack_prohibition "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$that_player_word, cost:$event_player_graveyard_exile_cost, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$event_player_creatures_attack_prohibition}]}, otherwise:Program{}}]} */
+event_player_declined_exile_program ::= that_player_word "may" event_player_graveyard_exile_cost "." "if" "the" "player" "doesn't" "," event_player_creatures_attack_prohibition "."
 
 /* The unpaid branch retains the complete referenced-object effect. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:Cost{parts:[$cost_mana]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$referenced_singular_temporary_pump}]}, otherwise:Program{}}]} */
@@ -2555,8 +2555,8 @@ activated_scoped_free_play_condition ::= cost ":" fronted_single_free_play_progr
 player_optional_payment_continuation ::= player_ref "may" "pay" cost "." "if" "the" "player" "does" "," program "."
 
 /* The failure condition refers to this immediately preceding random discard. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:EventSubject, cost:Cost{parts:[Discard{count:$card_count, filter:Any, random:true}]}, optional:false}}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
-event_player_random_discard_failure ::= "that" "player" "discards" card_count "at" "random" "." "if" "the" "player" "can't" "," program
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$that_player_word, cost:Cost{parts:[Discard{count:$card_count, filter:Any, random:true}]}, optional:false}}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
+event_player_random_discard_failure ::= that_player_word "discards" card_count "at" "random" "." "if" "the" "player" "can't" "," program
 
 /* @sem %trigger($event_clause, $event_player_random_discard_failure) */
 triggered_event_player_random_discard_failure ::= event_clause "," event_player_random_discard_failure "."
@@ -2576,11 +2576,11 @@ your_cast_spells_any_that ::= "spells" "that" "you" "cast"
 /* @sem Cost::Cost{parts:[PutCounters([_{recipients:Objects(One($self_explicit_ref)), kind:$counter_kind, amount:Constant(1)}])]} */
 event_player_counter_payment ::= "that" "player" "may" "put" "a" counter_kind "counter" "on" self_explicit_ref
 
-/* @sem Operation::AddMana{players:One(EventSubject), mana:Repeat{amount:$count_each_counter_on, production:$mana_production, choice:Once}} */
-event_subject_counter_mana_reward ::= "they" "add" mana_production "for" "each" count_each_counter_on
+/* @sem Operation::AddMana{players:One($they_player), mana:Repeat{amount:$count_each_counter_on, production:$mana_production, choice:Once}} */
+event_subject_counter_mana_reward ::= they_player "add" mana_production "for" "each" count_each_counter_on
 
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:EventSubject, cost:$event_subject_payment_cost_phrase, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:$event_subject_payment_reward}]}, otherwise:Program{}}]} */
-event_subject_payment_they_sentence ::= event_subject_payment_cost_phrase "." "if" "they" "do" "," event_subject_payment_reward "."
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$they_player, cost:$event_subject_payment_cost_phrase, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:$event_subject_payment_reward}]}, otherwise:Program{}}]} */
+event_subject_payment_they_sentence ::= event_subject_payment_cost_phrase "." "if" they_player "do" "," event_subject_payment_reward "."
 
 /* A performed player action supplies the condition for the following program. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$keyword_action}]}}]}, optional:false}}, If{condition:PaymentChosen(@prior), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[$token_group], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}]} */
@@ -2743,8 +2743,8 @@ activated_single_sacrifice_counter_condition ::= singular_sacrifice_payment ":" 
 cost_one_source_permanent ::= self_explicit_ref
 
 /* The counted permanents are controlled by the player making the payment. */
-/* @sem Cost::Cost{parts:[Repeated{part:Mana($mana_symbols), times:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$noun, ControlledBy(One(EventSubject))])})}]} */
-event_player_repeated_mana_cost ::= mana_symbols "for" "each" noun "they" "control"
+/* @sem Cost::Cost{parts:[Repeated{part:Mana($mana_symbols), times:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$noun, ControlledBy(One($they_player))])})}]} */
+event_player_repeated_mana_cost ::= mana_symbols "for" "each" noun they_player "control"
 
 /* @sem Condition::Window(BeforeCombatDamage) */
 cast_timing_before_combat_damage_step ::= "before" "the" "combat" "damage" "step"
@@ -2764,8 +2764,8 @@ activated_graveyard_attached_offer ::= cost ":" return_with_attached_offer "."
 return_with_attached_offer ::= self_return_battlefield "." "you" "may" attached_hand_payment "." "if" "you" "don't" "," "exile" "this" "creature"
 
 /* This payment attaches to the marked returned permanent in its enclosing phrase. */
-/* @sem CostPart::Move{selections:[_{objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:AllOf([$filter_phrase, Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:$number}}])}, choose:Exactly($counter_amount)}], destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo(Result{result:@marked, phase:After, index:0})]}}} */
-attached_hand_payment ::= "put" counter_amount filter_phrase "card" "with" "mana" "value" number "or" "less" "from" "your" "hand" "onto" "the" "battlefield" "attached" "to" "it"
+/* @sem CostPart::Move{selections:[_{objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:AllOf([$filter_phrase, Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:$number}}])}, choose:Exactly($counter_amount)}], destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo($it_ref)]}}} */
+attached_hand_payment ::= "put" counter_amount filter_phrase "card" "with" "mana" "value" number "or" "less" "from" "your" "hand" "onto" "the" "battlefield" "attached" "to" it_ref
 
 /* A singleton creature payment proves the linked receipt's producer and kind. */
 
@@ -2988,8 +2988,8 @@ program_paid_mana_graveyard_exile_callback ::= "you" "may" "pay" mana_symbols "a
 casting_required_condition ::= "you" "can't" "cast" "this" "spell" "unless" condition_there_graveyard_threshold "."
 
 /* The reduction reads the target of the current activation proposal. */
-/* @sem ActivationLimits::ActivationLimits{modifiers:[ActivationRule(Cost{modifier:Reduce{reductions:[ManaReduction{amount:$braced_amount}], spill_into_generic:true}, condition:ObjectMatches{object:Target{slot:@last_slot, index:0}, filter:$filter_phrase}})]} */
-limit_targeted_activation_reduction ::= "this" "ability" "costs" braced_amount "less" "to" "activate" "if" "it" "targets" "a" filter_phrase
+/* @sem ActivationLimits::ActivationLimits{modifiers:[ActivationRule(Cost{modifier:Reduce{reductions:[ManaReduction{amount:$braced_amount}], spill_into_generic:true}, condition:ObjectMatches{object:$it_ref, filter:$filter_phrase}})]} */
+limit_targeted_activation_reduction ::= "this" "ability" "costs" braced_amount "less" "to" "activate" "if" it_ref "targets" "a" filter_phrase
 
 /* @sem Operand::Filter(Subtype(Jace)) */
 behold_jace ::= "Jace"
@@ -3017,8 +3017,8 @@ target_controlled_permanent_or_owned_suspended ::= "target" "permanent" "you" "c
 
 /* Either change uses the same announced target. Removing a counter is one
    optional branch, and the option to place another has the same condition. */
-/* @sem Ability::Activated{origin:Ordinary, cost:$activation_cost, limits:_{}, announcement:@announcement, body:_{instructions:[If{condition:ObjectMatches{object:$target_controlled_permanent_or_owned_suspended, filter:Counters{kind:Named(TimeCounter), comparison:GreaterOrEqual, value:Constant(1)}}, then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[ChooseOne{decider:AbilityController, options:[_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:@last_slot, index:0})), kind:Named(TimeCounter), amount:Count(Exactly(Constant(1)))}]}}]}, _{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@last_slot, index:0})), kind:Named(TimeCounter), amount:Constant(1)}]}}]}]}]}}]}, otherwise:_{}}]}} */
-activated_counter_choice_permanent_or_suspended ::= activation_cost ":" "choose" target_controlled_permanent_or_owned_suspended "." "if" "that" "permanent" "or" "card" "has" "a" "time" "counter" "on" "it" "," "you" "may" "remove" "a" "time" "counter" "from" "it" "or" "put" "another" "time" "counter" "on" "it" "."
+/* @sem Ability::Activated{origin:Ordinary, cost:$activation_cost, limits:_{}, announcement:@announcement, body:_{instructions:[If{condition:ObjectMatches{object:$target_controlled_permanent_or_owned_suspended, filter:Counters{kind:Named(TimeCounter), comparison:GreaterOrEqual, value:Constant(1)}}, then:_{instructions:[Optional{decider:AbilityController, body:_{instructions:[ChooseOne{decider:AbilityController, options:[_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($it_ref)), kind:Named(TimeCounter), amount:Count(Exactly(Constant(1)))}]}}]}, _{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One($it_ref)), kind:Named(TimeCounter), amount:Constant(1)}]}}]}]}]}}]}, otherwise:_{}}]}} */
+activated_counter_choice_permanent_or_suspended ::= activation_cost ":" "choose" target_controlled_permanent_or_owned_suspended "." "if" it_ref "or" "card" "has" "a" "time" "counter" "on" "it" "," "you" "may" "remove" "a" "time" "counter" "from" "it" "or" "put" "another" "time" "counter" "on" "it" "."
 
 /* The feminine reference names the same returned source. */
 /* @also self_return_battlefield_tapped_counters: entry_counter_amount=value, "counter"="counters", "her"="it" */
@@ -3034,8 +3034,8 @@ cast_spells_outside_starting_deck ::= "spell" "you've" "cast" "this" "game" "tha
 activated_paid_subtype_token_quantity ::= cost_sacrifice_another ":" "create" "a" token_named_recipe "token" "." "if" "you" "sacrificed" "an" st_angel "this" "way" "," "create" "a" "number" "of" token_named_recipe "tokens" "equal" "to" "its" stat "instead" "."
 
 /* Counters accompany the arrival, and the type change concerns the resulting permanents. */
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_sacrifice_many]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$card_filter}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(InZone{objects:Transition{result:@marked, phase:After}, zone:Battlefield}), changes:$cross_named_types_add, duration:Indefinite, evaluation:Snapshot}}]}} */
-activated_return_graveyard_with_counters_add_types ::= cost_mana "," "↑" cost_sacrifice_many ":" "return" "each" card_filter "card" "from" "your" "graveyard" "to" "the" "battlefield" "with" "a" counter_kind "counter" "on" "it" "." "those" "creatures" "are" cross_named_types_add "."
+/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[$cost_mana, $cost_sacrifice_many]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$card_filter}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(InZone{objects:$those_creatures, zone:Battlefield}), changes:$cross_named_types_add, duration:Indefinite, evaluation:Snapshot}}]}} */
+activated_return_graveyard_with_counters_add_types ::= cost_mana "," "↑" cost_sacrifice_many ":" "return" "each" card_filter "card" "from" "your" "graveyard" "to" "the" "battlefield" "with" "a" counter_kind "counter" "on" "it" "." those_creatures "are" cross_named_types_add "."
 
 /* The discarded card shares its name with a legendary permanent controlled now. */
 /* @sem CostPart::Discard{count:Constant(1), filter:AllOf([Supertype(Legendary), SharesWithAny{property:Names, with:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Supertype(Legendary), ControlledBy(One(AbilityController))])}}])} */

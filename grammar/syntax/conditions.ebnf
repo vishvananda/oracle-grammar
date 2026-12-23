@@ -268,8 +268,8 @@ condition_not_that_players_turn ::= "it's" "not" "that" "player's" "turn"
 /* @sem Condition::Compare{left:EventHistory{event:ZoneChange{objects:@and($filter_plural, ObjectFilter::ControlledBy(One(PlayerRef::AbilityController))), to:Battlefield}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}} */
 condition_entered_under_you ::= number "or" "more" filter_plural "entered" "the" "battlefield" "under" "your" "control" "this" "turn"
 
-/* @sem Condition::Compare{left:Expr::ManaSpent{object:EventSubject, filter:SpentManaFilter{}, aggregation:MaximumPerColor}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}} */
-condition_same_color_spent ::= "at" "least" number "mana" "of" "the" "same" "color" "was" "spent" "to" "cast" "it"
+/* @sem Condition::Compare{left:Expr::ManaSpent{object:$it_ref, filter:SpentManaFilter{}, aggregation:MaximumPerColor}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}} */
+condition_same_color_spent ::= "at" "least" number "mana" "of" "the" "same" "color" "was" "spent" "to" "cast" it_ref
 
 /* When an activated ability may be activated. */
 activation_window ::= cast_timing_before_combat_damage_step | window_attacking_opponents_threshold | window_during_and_if | window_your_turn | window_before_attackers | window_your_upkeep | window_any_upkeep_step | window_during | window_if_shared_names | window_if | window_attacked_declare_attackers | window_before_combat_end | window_opponent_margin | window_before_declaration
@@ -1188,8 +1188,8 @@ exile_quantity_types ::= "card" "types" "among" linked_exile_cards
 /* @sem Condition::Compare{left:CountObjects(Matching{objects:$owned_exile_population, filter:OwnedBy(One(AbilityController))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$card_count}} */
 condition_own_exile_cards ::= "you" "own" card_count owned_exile_population
 
-/* @sem Condition::Compare{left:CountObjects(Matching{objects:$exile_counter_population, filter:OwnedBy(One(EventSubject))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
-condition_they_own_exile_cards ::= "they" "own" value "or" "more" exile_counter_population
+/* @sem Condition::Compare{left:CountObjects(Matching{objects:$exile_counter_population, filter:OwnedBy(One($they_player))}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
+condition_they_own_exile_cards ::= they_player "own" value "or" "more" exile_counter_population
 
 /* An opponent's cast history retains the quantified player in the event. */
 /* @sem Condition::ExistsPlayer{players:OpponentsOf(AbilityController), binding:0, condition:Compare{left:EventHistory{event:Spell{event:Cast, players:One(Bound(0)), spells:$opponent_cast_spell_filter}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}} */
@@ -1337,8 +1337,8 @@ window_main_phase ::= "during" "a" "main" "phase"
 /* @sem ObjectFilter::AllOf([$filter_phrase, ControlledBy(One(AbilityController))]) */
 history_attacker_you_controlled_an ::= "an" filter_phrase "you" "controlled"
 
-/* @sem Condition::PlayerDid{player:EventSubject, event:AttackedBy($history_attacker_you_controlled_an), window:ThisTurn} */
-condition_event_subject_attacked_history ::= "they" "were" "attacked" "this" "turn" "by" history_attacker_you_controlled_an
+/* @sem Condition::PlayerDid{player:$they_player, event:AttackedBy($history_attacker_you_controlled_an), window:ThisTurn} */
+condition_event_subject_attacked_history ::= they_player "were" "attacked" "this" "turn" "by" history_attacker_you_controlled_an
 
 /* The history actor and the owner of the last turn are the same bound player. */
 /* @sem Condition::ExistsPlayer{players:$event_player, binding:0, condition:$bound_player_last_turn_history} */
@@ -2237,14 +2237,14 @@ adjective_player_state ::= "poisoned"
 controlled_type_attack_history ::= "you" "attacked" "with" number "or" "more" subtype_plural "this" "turn"
 
 /* These comparisons refer to the player receiving the preceding combat damage. */
-/* @sem Condition::Compare{left:PlayerNumber{player:EventSubject, number:CardsInHand}, test:NumberTest::Compare{comparison:Greater, value:AmongPlayers{players:OthersThan(EventSubject), number:CardsInHand, aggregation:Maximum}}} */
-condition_damaged_player_most_cards ::= "that" "player" "has" "more" "cards" "in" "hand" "than" "each" "other" "player"
+/* @sem Condition::Compare{left:PlayerNumber{player:$that_player_word, number:CardsInHand}, test:NumberTest::Compare{comparison:Greater, value:AmongPlayers{players:OthersThan($that_player_word), number:CardsInHand, aggregation:Maximum}}} */
+condition_damaged_player_most_cards ::= that_player_word "has" "more" "cards" "in" "hand" "than" "each" "other" "player"
 
-/* @sem Condition::Compare{left:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One(EventSubject))])}), test:NumberTest::Compare{comparison:Greater, value:AmongPlayers{players:OthersThan(EventSubject), number:Permanents($filter_plural), aggregation:Maximum}}} */
-condition_damaged_player_most_permanents ::= "that" "player" "controls" "more" filter_plural "than" "each" "other" "player"
+/* @sem Condition::Compare{left:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, ControlledBy(One($that_player_word))])}), test:NumberTest::Compare{comparison:Greater, value:AmongPlayers{players:OthersThan($that_player_word), number:Permanents($filter_plural), aggregation:Maximum}}} */
+condition_damaged_player_most_permanents ::= that_player_word "controls" "more" filter_plural "than" "each" "other" "player"
 
-/* @sem Condition::Compare{left:CountPlayers(Intersection([OthersThan(EventSubject), Matching{binding:0, condition:Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:PlayerNumber{player:EventSubject, number:Life}}}}])), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
-condition_damaged_player_most_life ::= "that" "player" "has" "more" "life" "than" "each" "other" "player"
+/* @sem Condition::Compare{left:CountPlayers(Intersection([OthersThan($that_player_word), Matching{binding:0, condition:Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:PlayerNumber{player:$that_player_word, number:Life}}}}])), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
+condition_damaged_player_most_life ::= that_player_word "has" "more" "life" "than" "each" "other" "player"
 
 damaged_player_comparison ::= condition_damaged_player_most_cards | condition_damaged_player_most_permanents | condition_damaged_player_most_life
 
@@ -2445,8 +2445,8 @@ condition_event_group_none_cast ::= "none" "of" "them" "were" "cast"
 condition_event_group_no_mana_spent_normalized ::= "no" "mana" "was" "spent" "to" "cast" "them"
 
 /* The event subject is excluded from the comparison population. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:Property{property:$stat, test:NumberTest::Compare{comparison:Greater, value:Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(EventSubject)), CardType(Creature)])}, property:$stat_2, aggregation:Maximum}}}} */
-event_subject_extreme_condition ::= "its" stat "is" "greater" "than" "each" "other" "creature's" stat
+/* @sem Condition::ObjectMatches{object:$condition_property_it, filter:Property{property:$stat, test:NumberTest::Compare{comparison:Greater, value:Aggregate{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject($condition_property_it)), CardType(Creature)])}, property:$stat_2, aggregation:Maximum}}}} */
+event_subject_extreme_condition ::= condition_property_it stat "is" "greater" "than" "each" "other" "creature's" stat
 
 /* @sem Condition::Compare{left:ManaSpent{object:$spent_spell, filter:_{colors:[White, Blue, Black, Red, Green]}, aggregation:Count}, test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
 condition_no_colored_mana_spent ::= "no" "colored" "mana" "was" "spent" "to" "cast" spent_spell
@@ -2614,8 +2614,8 @@ condition_targeting_one ::= "a" condition_targeted_population
 condition_targeting_one_or_more ::= "one" "or" "more" affected
 
 /* Used only under the matching single-creature casting cost. */
-/* @sem Condition::ObjectMatches{object:Target{slot:0, index:0}, filter:Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat_2, information:CurrentOrLastKnown}}}} */
-casting_sacrifice_comparison ::= "its" stat "is" stat_comparison "the" "sacrificed" "creature's" stat
+/* @sem Condition::ObjectMatches{object:$condition_property_it, filter:Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:ObjectProperty{object:Query{objects:CostObjects{payment:Casting{ability:0}, component:[0], view:Inputs, phase:Before}, index:0}, property:$stat_2, information:CurrentOrLastKnown}}}} */
+casting_sacrifice_comparison ::= condition_property_it stat "is" stat_comparison "the" "sacrificed" "creature's" stat
 
 /* The death subject's graveyard incarnation is both the unspecialize payment
    and the object returned. The conditional cannot bind another payment. */
@@ -2638,8 +2638,8 @@ unspecialize_return_destination ::= unspecialize_return_destination_tapped | uns
 clause_linked_source_transform ::= "then" "if" "there" "are" number "or" "more" "cards" "exiled" "with" self_ref_named "," "transform" "it"
 
 /* The source exploited the subject of the enclosing event. */
-/* @sem Condition::ObjectMatches{object:Source, filter:History{event:Exploited(EventSubject), window:ThisGame}} */
-condition_source_exploited_event ::= "it" "exploited" "that" "creature"
+/* @sem Condition::ObjectMatches{object:Source, filter:History{event:Exploited($it_ref), window:ThisGame}} */
+condition_source_exploited_event ::= it_ref "exploited" "that" "creature"
 
 /* An individual opponent received at least the stated total damage this turn. */
 /* condition_opponent_damage_threshold is shared as linked_play_opponent_damage. */
@@ -2702,8 +2702,8 @@ object_counter_fewer_than ::= "has" "fewer" "than" value counter_kind "counters"
 condition_object_exact_counter ::= object_ref "has" condition_exact_counter_plural "on" "it"
 
 /* The event recipient loses if the controller has reached the threshold. */
-/* @sem Program::Program{instructions:[If{condition:$condition_ring_temptations_at_least, then:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(EventSubject), action:KeywordAction::LoseGame}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::RingTempts}}]}}]} */
-ring_threshold_recipient_loss ::= "that" "player" "loses" "the" "game" "if" condition_ring_temptations_at_least "." "otherwise" "," "the" "Ring" "tempts" "you" "."
+/* @sem Program::Program{instructions:[If{condition:$condition_ring_temptations_at_least, then:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One($that_player_word), action:KeywordAction::LoseGame}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::RingTempts}}]}}]} */
+ring_threshold_recipient_loss ::= that_player_word "loses" "the" "game" "if" condition_ring_temptations_at_least "." "otherwise" "," "the" "Ring" "tempts" "you" "."
 
 /* @sem ObjectFilter::AnyOf([EnteredFrom(Players{zone:Graveyard, players:All}), Cast{from:Players{zone:Graveyard, players:All}}]) */
 event_group_graveyard_origin_plural ::= "entered" "or" "were" "cast" "from" "a" "graveyard"
@@ -2913,8 +2913,8 @@ program_conditional_postposed_else ::= program "if" condition "." "otherwise" ",
 fight_before_condition ::= "you" "control" "a" noun "with" stat number "or" bound
 
 /* The cast or copy event supplies the stack object being tested. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:OnStack(SingleTarget)} */
-condition_event_spell_single_target ::= "it" "has" "a" "single" "target"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:OnStack(SingleTarget)} */
+condition_event_spell_single_target ::= it_ref "has" "a" "single" "target"
 
 /* The single discard and its conditional return share the same receipt. */
 /* @sem Instruction::[Effect{result:@mark, operation:Discard{players:One(AbilityController), amount:Constant(1), random:true}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:$filter_phrase}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:PayCost{player:FirstWilling(All), cost:_{parts:[Life($value)]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}, otherwise:Program{}}]}, otherwise:Program{}}] */
@@ -2990,8 +2990,8 @@ spent_cast_object ::= "to" "cast" object_ref
 condition_snow_mana_spent ::= "{" "S" "}" "was" "spent" spent_cast_object
 
 /* The antecedent is supplied by the enclosing combat-recipient trigger. */
-/* @sem Condition::Compare{left:PlayerNumber{player:EventSubject, number:Life}, test:NumberTest::Compare{comparison:$bound_words, value:$number}} */
-combat_recipient_life_condition ::= "that" "player" "has" number bound_words "life"
+/* @sem Condition::Compare{left:PlayerNumber{player:$that_player_word, number:Life}, test:NumberTest::Compare{comparison:$bound_words, value:$number}} */
+combat_recipient_life_condition ::= that_player_word "has" number bound_words "life"
 
 /* The revealed card supplies the comparison value independently of the target. */
 /* @sem Condition::ObjectMatches{object:ObjectRef::@it, filter:Property{property:$stat, test:NumberTest::Compare{comparison:$stat_comparison, value:Earlier{what:Revealed, measure:Of($power_toughness_or_mana_value)}}}} */
@@ -3070,8 +3070,8 @@ condition_this_permanent_is_an ::= "this" "permanent" "is" "an" noun
 condition_holder_counters_at_least ::= self_ref_holder "has" value "or" "more" counter_kind "counters" "on" "it"
 
 /* The threshold describes the last-known mana value of the event subject. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:Property{property:ManaValue, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}} */
-event_mana_value_was_at_least ::= "its" "mana" "value" "was" number_digits "or" "greater"
+/* @sem Condition::ObjectMatches{object:$condition_property_it, filter:Property{property:ManaValue, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}} */
+event_mana_value_was_at_least ::= condition_property_it "mana" "value" "was" number_digits "or" "greater"
 
 /* Other attackers exclude the trigger subject and are counted against the named defender. */
 /* @sem Condition::Compare{left:CountObjects(Matching{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:Not(SameObject(EventSubject))}, filter:AttackingDefender(Players($players_singular))}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
@@ -3088,8 +3088,8 @@ spell_paid_cost_condition ::= spell_paid_cost_additional | spell_paid_cost_mayhe
 
 /* The entry and exile uses refer to different aspects of unearth. Keep the
    condition paired with its event so neither meaning leaks to the other. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:State(Unearthed)} */
-entrant_was_unearthed ::= "it" "was" "unearthed"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:State(Unearthed)} */
+entrant_was_unearthed ::= it_ref "was" "unearthed"
 
 /* @sem Condition::Outcome(Unearthed) */
 exiled_was_unearthed ::= "it" "was" "unearthed"
@@ -3110,8 +3110,8 @@ unearthed_exile_trigger ::= unearthed_exile_event "," "if" exiled_was_unearthed 
 
 unearthed_entry_program ::= program_sentence | entrant_indefinite_pump
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(EventSubject)), changes:$singular_pump, duration:Indefinite, evaluation:Snapshot}}]} */
-entrant_indefinite_pump ::= "it" singular_pump "."
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$singular_pump, duration:Indefinite, evaluation:Snapshot}}]} */
+entrant_indefinite_pump ::= it_ref singular_pump "."
 
 /* Keep the return and its counted receipt together, including its destination. */
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:AllOf([$filter_plural_2, ControlledBy(One(AbilityController))])}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, then:Program{instructions:$clause}, otherwise:Program{}}] */
@@ -3191,11 +3191,11 @@ condition_attacked_or_blocked_turn ::= object_ref "attacked" "or" "blocked" "thi
 event_subject_is_a_filter ::= "it's" "a" filter_phrase
 
 /* Both explicit tests concern the same triggering creature and are complements. */
-/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:EventSubject, filter:ControlledBy(One(AbilityController))}, then:$program, otherwise:Program{instructions:$event_creature_controller_clause}}]} */
-creature_control_branch ::= program "if" "you" "control" "that" "creature" "." "if" "you" "don't" "control" "it" "," event_creature_controller_clause
+/* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$it_ref, filter:ControlledBy(One(AbilityController))}, then:$program, otherwise:Program{instructions:$event_creature_controller_clause}}]} */
+creature_control_branch ::= program "if" "you" "control" it_ref "." "if" "you" "don't" "control" "it" "," event_creature_controller_clause
 
-/* @sem @apply(PlayerSet::One(PlayerRef::ControllerOf(EventSubject)), $verbs_third) */
-event_creature_controller_clause ::= "its" "controller" verbs_third
+/* @sem @apply(PlayerSet::One($its_controller), $verbs_third) */
+event_creature_controller_clause ::= its_controller verbs_third
 
 /* The discard and its conditional consumer share the selected player and the Before receipt. */
 /* @sem Instruction::[Effect{result:@mark, operation:Discard{players:One($randomly_selected_target_player), amount:$card_count, random:false}}, If{condition:Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:$filter_phrase}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:Program{}}] */
@@ -3227,8 +3227,8 @@ condition_hand_more_one_card ::= "you" "have" "more" "than" "one" played_card_fi
 
 /* The condition is scoped to the immediately preceding whole-hand reveal of
    the event player; no other reveal or intervening action can supply it. */
-/* @sem Instruction::[$callback_choose_name, Effect{result:@next, operation:Reveal{objects:Zone{scope:Players{zone:Hand, players:One(EventSubject)}, kind:Card, filter:Any}}}, If{condition:Compare{left:CountObjects(Matching{objects:Zone{scope:Players{zone:Hand, players:One(EventSubject)}, kind:Card, filter:Any}, filter:Chosen(CardName)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$card_count_one}}, then:Program{instructions:$instructions}, otherwise:Program{}}] */
-instructions_chosen_name_revealed_hand ::= callback_choose_name "." "that" "player" "reveals" "their" "hand" "." "if" card_count_one "with" "the" "chosen" "name" "is" "revealed" "this" "way" "," instructions
+/* @sem Instruction::[$callback_choose_name, Effect{result:@next, operation:Reveal{objects:Zone{scope:Players{zone:Hand, players:One($that_player_word)}, kind:Card, filter:Any}}}, If{condition:Compare{left:CountObjects(Matching{objects:Zone{scope:Players{zone:Hand, players:One($that_player_word)}, kind:Card, filter:Any}, filter:Chosen(CardName)}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$card_count_one}}, then:Program{instructions:$instructions}, otherwise:Program{}}] */
+instructions_chosen_name_revealed_hand ::= callback_choose_name "." that_player_word "reveals" "their" "hand" "." "if" card_count_one "with" "the" "chosen" "name" "is" "revealed" "this" "way" "," instructions
 
 /* A casting condition composes the opponent predicate with another condition. */
 /* @sem Condition::AllOf([$condition_opponent_controls_an, $condition_one]) */
@@ -3601,9 +3601,9 @@ activation_defending_controls_one ::= "defending" "player" "controls" "a" filter
 activation_defending_controls_no_snow ::= "defending" "player" "controls" "no" "snow" plural
 
 /* The same property is compared for the event subject and the holder. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:Property{property:$creature_stat, test:Compare{comparison:$stat_comparison, value:ObjectProperty{object:Source, property:$creature_stat, information:CurrentOrLastKnown}}}} */
+/* @sem Condition::ObjectMatches{object:$creature_possessive, filter:Property{property:$creature_stat, test:Compare{comparison:$stat_comparison, value:ObjectProperty{object:Source, property:$creature_stat, information:CurrentOrLastKnown}}}} */
 /* @prefer always */
-event_creature_stat_comparison ::= "that" "creature's" creature_stat "is" stat_comparison "this" "creature's"
+event_creature_stat_comparison ::= creature_possessive creature_stat "is" stat_comparison "this" "creature's"
 
 /* The land play and filtered spell cast share this-turn history and the controller. */
 /* @sem Condition::AnyOf([PlayerDid{player:AbilityController, event:PlayedLandNotFromHand, window:ThisTurn}, Compare{left:EventHistory{event:Spell{event:Cast, players:One(AbilityController), spells:@and($spell_filter, ObjectFilter::Not(Cast{from:Players{zone:Hand, players:One(CasterOf(Candidate))}}))}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}]) */
@@ -3670,8 +3670,8 @@ object_condition_devoured_creature ::= "devoured" "a" "creature"
 condition_mana_from_spent_to_activate ::= "mana" "from" "a" filter_phrase "was" "spent" "to" "activate" "this" "ability"
 
 /* The turn-event subject is the player whose spell history is counted. */
-/* @sem Condition::Compare{left:EventHistory{event:Spell{event:Cast, players:One(EventSubject), spells:Any}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
-opponent_turn_cast_threshold ::= "they" "cast" value "or" "more" "spells" "this" "turn"
+/* @sem Condition::Compare{left:EventHistory{event:Spell{event:Cast, players:One($they_player), spells:Any}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
+opponent_turn_cast_threshold ::= they_player "cast" value "or" "more" "spells" "this" "turn"
 
 /* The holder's battlefield-entry history is tested for the current turn. */
 /* @sem Condition::ObjectMatches{object:$self_ref_holder, filter:Condition(Not(Compare{left:EventHistory{event:ZoneChange{objects:SameObject(Candidate), to:Battlefield}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}))} */
@@ -3707,8 +3707,8 @@ history_player_attack_batch ::= player_ref "attacked" condition_player
 condition_attack_batch_last_turn ::= history_player_attack_batch "during" "their" "last" "turn"
 
 /* The cast event subject is the spell whose spending is tested. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:Condition(Not(Compare{left:ManaSpent{object:Candidate, filter:_{colors:[$unspent_mana_symbol]}, aggregation:Count}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}))} */
-condition_cast_event_symbol_unspent ::= "{" unspent_mana_symbol "}" "wasn't" "spent" "to" "cast" "it"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:Condition(Not(Compare{left:ManaSpent{object:Candidate, filter:_{colors:[$unspent_mana_symbol]}, aggregation:Count}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}))} */
+condition_cast_event_symbol_unspent ::= "{" unspent_mana_symbol "}" "wasn't" "spent" "to" "cast" it_ref
 
 unspent_mana_symbol ::= mana_letter | unspent_colorless_symbol
 
@@ -3754,12 +3754,12 @@ condition_targeting_one_an ::= "an" condition_targeted_population
 condition_damaged_population_threshold ::= number "or" "more" filter_plural "are" "damaged"
 
 /* Both origins refer to the event subject; the casting actor stays explicit. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:AnyOf([EnteredFrom(Players{zone:$greatest_card_zone, players:One(AbilityController)}), Cast{by:One(AbilityController), from:Players{zone:$greatest_card_zone_2, players:One(AbilityController)}}])} */
-condition_event_entered_or_cast_from_owned_zone ::= "it" "entered" "from" "your" greatest_card_zone "or" "you" "cast" "it" "from" "your" greatest_card_zone
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:AnyOf([EnteredFrom(Players{zone:$greatest_card_zone, players:One(AbilityController)}), Cast{by:One(AbilityController), from:Players{zone:$greatest_card_zone_2, players:One(AbilityController)}}])} */
+condition_event_entered_or_cast_from_owned_zone ::= it_ref "entered" "from" "your" greatest_card_zone "or" "you" "cast" "it" "from" "your" greatest_card_zone
 
 /* The event subject was cast by the controller from outside their hand. */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:AllOf([Cast{by:One(AbilityController)}, Not(Cast{from:Players{zone:Hand, players:One(AbilityController)}})])} */
-entrant_cast_outside_hand ::= "you" "cast" "it" "from" "anywhere" "other" "than" "your" "hand"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:AllOf([Cast{by:One(AbilityController)}, Not(Cast{from:Players{zone:Hand, players:One(AbilityController)}})])} */
+entrant_cast_outside_hand ::= "you" "cast" it_ref "from" "anywhere" "other" "than" "your" "hand"
 
 /* Scoped named-or-other controlled entry with cast-outside-hand check, avoiding event_controlled_self_or_enters collision. */
 /* @sem Ability::Triggered{event:ZoneChange{objects:AnyOf([SameObject(Source), AllOf([Not(SameObject(Source)), $filter_phrase, ControlledBy(One(AbilityController))])]), to:Battlefield}, intervening_if:$entrant_cast_outside_hand, limits:TriggerLimits{}, announcement:@announcement, body:$program_sentence} */
@@ -3874,8 +3874,8 @@ bound_player_controls_another ::= "controls" "another" filter_phrase
 /* @sem Condition::Compare{left:CountObjects(Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$graveyard_counted_cards}), test:$condition_at_least} */
 condition_there_graveyard_threshold ::= "there" "are" condition_at_least graveyard_counted_cards "in" "your" "graveyard"
 
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:SharesNameWithAny(Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}))} */
-condition_event_name_linked_exile ::= "it" "has" "the" "same" "name" "as" "one" "of" "the" "cards" "exiled" "with" "this" "artifact"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:SharesNameWithAny(Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}))} */
+condition_event_name_linked_exile ::= it_ref "has" "the" "same" "name" "as" "one" "of" "the" "cards" "exiled" "with" "this" "artifact"
 
 /* Counter parity is independent of the object being tested. */
 /* @sem %object_matches($object_ref, $counter_parity_filter) */
@@ -3893,8 +3893,8 @@ condition_control_no_named ::= "you" "don't" "control" "a" filter_phrase "named"
 
 /* This population is scoped to an attack on the ability controller; only there
    does "another opponent" prove that the controller is excluded. */
-/* @sem Condition::ExistsPlayer{players:Intersection([OthersThan(AbilityController), OpponentsOf(EventSubject)]), binding:0, condition:$bound_player_predicate} */
-attacker_other_opponent_condition ::= "that" "player" "has" "another" "opponent" "who" bound_player_predicate
+/* @sem Condition::ExistsPlayer{players:Intersection([OthersThan(AbilityController), OpponentsOf($that_player_word)]), binding:0, condition:$bound_player_predicate} */
+attacker_other_opponent_condition ::= that_player_word "has" "another" "opponent" "who" bound_player_predicate
 
 /* @sem Condition::Not(PlayerState{player:Bound(0), state:BeingAttacked}) */
 bound_player_not_being_attacked ::= "isn't" "being" "attacked"
@@ -4044,8 +4044,8 @@ condition_permanent_returned_to_hand_this_turn ::= "a" "permanent" "was" "return
 /* @sem Condition::Compare{left:ObjectProperty{object:Source, property:Power, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 condition_feminine_power_at_least ::= "her" "power" "is" value "or" "greater"
 
-/* @sem Condition::Compare{left:ObjectProperty{object:EventSubject, property:Power, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:Greater, value:ObjectProperty{object:$self_explicit_ref, property:Power, information:CurrentOrLastKnown}}} */
-condition_event_has_more_power_than_source ::= "it" "has" "greater" "power" "than" self_explicit_ref
+/* @sem Condition::Compare{left:ObjectProperty{object:$it_ref, property:Power, information:CurrentOrLastKnown}, test:NumberTest::Compare{comparison:Greater, value:ObjectProperty{object:$self_explicit_ref, property:Power, information:CurrentOrLastKnown}}} */
+condition_event_has_more_power_than_source ::= it_ref "has" "greater" "power" "than" self_explicit_ref
 
 /* @sem Condition::ObjectMatches{object:EventSubject, filter:$spell_filter} */
 condition_event_spell_kind ::= "it's" spell_filter
@@ -4129,8 +4129,8 @@ condition_control_an_or_a ::= condition_control_subject "an" filter_type_prefix 
 condition_attacked_with_subtype ::= "you" "attacked" "with" "a" subtype "this" "turn"
 
 /* @prefer always */
-/* @sem Condition::ObjectMatches{object:EventSubject, filter:State(CostPaid(Emerge))} */
-condition_event_emerged ::= "it" "emerged"
+/* @sem Condition::ObjectMatches{object:$it_ref, filter:State(CostPaid(Emerge))} */
+condition_event_emerged ::= it_ref "emerged"
 
 /* The history counts matching sacrifices in the current turn. */
 /* @sem Condition::Compare{left:EventHistory{event:Player{event:Sacrifices, players:One(AbilityController), objects:$filter_plural}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}} */

@@ -546,8 +546,8 @@ triggered_cast_entry_counters ::= entry_counter_cast_event "," cast_spell_entry_
 /* @sem EventSpec::Spell{event:Cast, players:One(AbilityController), spells:CardType(Creature)} */
 entry_counter_cast_event ::= ("when" | "whenever") "you" "cast" ("a" | "an") "creature" "spell"
 
-/* @sem Operation::ChangeSpell{subject:One(EventSubject), changes:[EntersWithCounters{kind:$counter_kind, amount:$entry_counter_amount}]} */
-cast_spell_entry_counters ::= ("that" "creature" | "it") "enters" "with" entry_counter_amount counter_kind ("counter" | "counters") "on" "it"
+/* @sem Operation::ChangeSpell{subject:One($it_ref), changes:[EntersWithCounters{kind:$counter_kind, amount:$entry_counter_amount}]} */
+cast_spell_entry_counters ::= ("that" "creature" | "it") "enters" "with" entry_counter_amount counter_kind ("counter" | "counters") "on" it_ref
 
 /* A boon owns its creature-cast event and changes that event's spell. Its
    closing quoted period also closes the granting instruction. */
@@ -2176,8 +2176,8 @@ chosen_color_prevention ::= "prevent" "all" prevent_damage "that" "would" "be" "
 chosen_color_prevention_sources ::= "prevent" "all" prevent_damage "that" "sources" "of" "the" "color" "of" "your" "choice" "would" "deal" this_duration
 
 /* The owner and returned card both refer to the immediately preceding exile receipt. */
-/* @sem Instruction::[Instruction::Effect{result:@mark, operation:$exile_objects}, Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:One(OwnerOf(Result{result:@marked, phase:After, index:0}))}, start:Immediately, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::Move{objects:@exile_followup(InZone{objects:One(ObjectRef::Result{result:@marked, phase:After, index:0}), zone:Exile}), destination:$battlefield_control, qualifiers:[]}}]}}}] */
-clause_exile_return_owner_end ::= exile_objects return_join "return" "that" "card" "to" "the" "battlefield" battlefield_control "at" "the" "beginning" "of" "that" "player's" "next" "end" "step"
+/* @sem Instruction::[Instruction::Effect{result:@mark, operation:$exile_objects}, Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:One(OwnerOf($current_card_ref))}, start:Immediately, body:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::Move{objects:@exile_followup(InZone{objects:One($current_card_ref), zone:Exile}), destination:$battlefield_control, qualifiers:[]}}]}}}] */
+clause_exile_return_owner_end ::= exile_objects return_join "return" current_card_ref "to" "the" "battlefield" battlefield_control "at" "the" "beginning" "of" "that" "player's" "next" "end" "step"
 
 /* The singular chosen permanent is the prior choice receipt; the pronoun
    denotes the same target whose combat damage is prevented. */
@@ -2346,8 +2346,8 @@ untap_counter_payment_response ::= "remove" counter_amount counter_kind "counter
 replacement_untap_counter_payment ::= untap_step_replacement_event "," untap_counter_payment_response
 
 /* Both moves share the producer result, including its exile destination. */
-/* @sem Instruction::[Effect{result:@mark, operation:$exile_objects}, Effect{result:@next, operation:Move{objects:@exile_followup(InZone{objects:One(Result{result:@marked, phase:After, index:0}), zone:Exile}), destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[], states:[FaceDown]}}, qualifiers:[]}}] */
-clause_exile_return_face_down ::= exile_objects "," "then" "return" "it" "to" "the" "battlefield" "face" "down" "under" "its" "owner's" "control"
+/* @sem Instruction::[Effect{result:@mark, operation:$exile_objects}, Effect{result:@next, operation:Move{objects:@exile_followup(InZone{objects:One($it_ref), zone:Exile}), destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[], states:[FaceDown]}}, qualifiers:[]}}] */
+clause_exile_return_face_down ::= exile_objects "," "then" "return" it_ref "to" "the" "battlefield" "face" "down" "under" "its" "owner's" "control"
 
 /* This plural return consumes the union produced by the preceding exile. */
 /* @sem Instruction::[Effect{result:@mark, operation:$exile_two_groups}, Effect{result:@next, operation:Move{objects:InZone{objects:Transition{result:@marked, phase:After}, zone:Exile}, destination:Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}] */
@@ -2442,8 +2442,8 @@ entry_return_payment_program ::= "you" "may" payment_return_controlled_permanent
 source_another_yours ::= "another" "source" "you" "control"
 
 /* The return consumes the immediately preceding exile arrival. */
-/* @sem Instruction::[Instruction::Effect{result:@mark, operation:$exile_objects}, Instruction::Effect{result:@next, operation:Operation::Move{objects:@exile_followup(InZone{objects:One(ObjectRef::Result{result:@marked, phase:After, index:0}), zone:Exile}), destination:Battlefield{controller:Owner, arrival:$transformed_entry}, qualifiers:[]}}] */
-clause_exile_return_her_transformed ::= exile_objects return_join "return" "her" "to" "the" "battlefield" transformed_entry "under" "her" "owner's" "control"
+/* @sem Instruction::[Instruction::Effect{result:@mark, operation:$exile_objects}, Instruction::Effect{result:@next, operation:Operation::Move{objects:@exile_followup(InZone{objects:One($her_ref), zone:Exile}), destination:Battlefield{controller:Owner, arrival:$transformed_entry}, qualifiers:[]}}] */
+clause_exile_return_her_transformed ::= exile_objects return_join "return" her_ref "to" "the" "battlefield" transformed_entry "under" "her" "owner's" "control"
 
 /* The excluded card is the arrival of this exact resolution payment. */
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:AllOf([Not(SameObject(Source)), @agree($noun, $counter_source_filter)])})), choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[ExiledFor(WhileOnBattlefield($self_ref))]}}}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Move{objects:@zone_members(ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:AllOf([ExiledWith($object_ref), Not(SameObject(Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}))])}), destination:$linked_exile_return_destination, qualifiers:[]}}]}, otherwise:Program{}}] */
@@ -2904,8 +2904,8 @@ damage_holder_while_condition ::= condition_monarch | damage_holder_has_counter
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(One(Source)), kind:$counter_kind, amount:EventAmount}]} */
 damage_holder_put_counters ::= "put" "that" "many" counter_kind "counters" "on" "it"
 
-/* @sem Operation::RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(EventSubject)), kind:$counter_kind, amount:Count(Exactly(EventAmount))}]} */
-damage_holder_remove_counters ::= "remove" "that" "many" counter_kind "counters" "from" "it"
+/* @sem Operation::RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($it_ref)), kind:$counter_kind, amount:Count(Exactly(EventAmount))}]} */
+damage_holder_remove_counters ::= "remove" "that" "many" counter_kind "counters" "from" it_ref
 
 damage_holder_counter_followup ::= damage_holder_put_counters | damage_holder_remove_counters
 
@@ -3964,8 +3964,8 @@ replacement_create_each_clue_food_treasure ::= "if" "you" "would" "create" "a" t
 
 /* The replacement and its follow-up are scoped together: "it" is the card
    moved from the event subject's library, not an arbitrary prior result. */
-/* @sem Operation::CreateReplacement{event:Player{event:Draw, players:One(EventSubject)}, limit:NextOccurrence, duration:$this_turn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@prior, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:$cast_or_play_verb, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]}} */
-next_subject_draw_top_exile_permission ::= "the" "next" "time" "they" "would" "draw" "a" "card" this_turn "," "instead" "they" "exile" "the" "top" "card" "of" "their" "library" "." "they" "may" cast_or_play_verb "it" this_duration
+/* @sem Operation::CreateReplacement{event:Player{event:Draw, players:One($they_player)}, limit:NextOccurrence, duration:$this_turn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One($they_player)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:Exile{visibility:FaceUp, arrival:_{}}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One($they_player)), changes:[PlayerRule(PlayPermission{cards:One(Result{result:@prior, phase:After, index:0}), origins:CardPlayOrigins([Exile]), action:$cast_or_play_verb, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]}} */
+next_subject_draw_top_exile_permission ::= "the" "next" "time" they_player "would" "draw" "a" "card" this_turn "," "instead" "they" "exile" "the" "top" "card" "of" "their" "library" "." "they" "may" cast_or_play_verb "it" this_duration
 
 /* @sem %trigger_effect($subject_upkeep_event, $next_subject_draw_top_exile_permission) */
 triggered_subject_draw_top_exile_permission ::= subject_upkeep_event "," next_subject_draw_top_exile_permission "."

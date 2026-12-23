@@ -26,8 +26,8 @@ clause_copy_ref_new_targets ::= "copy" object_ref "." "you" "may" "choose" "new"
 /* "Copy that spell. The copy targets that token": the copy's new target is the
    token the instruction before created, or this card itself. The copied spell is
    named, never "it". */
-/* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$that_noun, times:Constant(1), targets:Each(Created(@prior))}}] */
-clause_copy_ref_targets_created ::= "copy" that_noun "." "the" "copy" "targets" "that" "token"
+/* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$that_noun, times:Constant(1), targets:Each($created_named_reference)}}] */
+clause_copy_ref_targets_created ::= "copy" that_noun "." "the" "copy" "targets" created_named_reference
 /* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$that_noun, times:Constant(1), targets:To(One($self_ref))}}] */
 clause_copy_ref_targets_self ::= "copy" that_noun "." "the" "copy" "targets" self_ref
 
@@ -202,8 +202,8 @@ triggered_activation_copy_that_ability ::= activation_event_for_that_ability_cop
 /* @sem Operation::Move{objects:One($target_card_arrived_this_turn), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]} */
 exile_arrived_card ::= "exile" target_card_arrived_this_turn
 
-/* @sem Instruction::Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Result{result:@prior, phase:After, index:0}), times:Constant(1)}} */
-copy_singular_exile_result ::= "copy" "it"
+/* @sem Instruction::Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One($it_ref), times:Constant(1)}} */
+copy_singular_exile_result ::= "copy" it_ref
 
 /* @sem Instruction::[Effect{result:@next, operation:$exile_arrived_card}, $copy_singular_exile_result, $copy_cast] */
 clause_exile_arrived_copy_cast ::= exile_arrived_card "." copy_singular_exile_result "." copy_cast
@@ -213,8 +213,8 @@ clause_exile_arrived_copy_cast ::= exile_arrived_card "." copy_singular_exile_re
 conditional_copy_pair ::= "copy" object_ref "if" condition_one "," "then" "copy" object_ref "if" condition_one "." "you" "may" "choose" "new" "targets" "for" "the" "copies"
 
 /* The conditional continuation supplies both branches of the future copy. */
-/* @sem Instruction::If{condition:$condition, then:_{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May}}, Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May}}]}, otherwise:_{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May}}]}} */
-next_copy_conditional_twice ::= "if" condition "," "copy" "that" "spell" "twice" "instead" "." "you" "may" "choose" "new" "targets" "for" "the" "copies"
+/* @sem Instruction::If{condition:$condition, then:_{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$it_ref, times:Constant(1), targets:May}}, Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$it_ref, times:Constant(1), targets:May}}]}, otherwise:_{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$it_ref, times:Constant(1), targets:May}}]}} */
+next_copy_conditional_twice ::= "if" condition "," "copy" it_ref "twice" "instead" "." "you" "may" "choose" "new" "targets" "for" "the" "copies"
 
 /* @sem Instruction::[Effect{result:@next, operation:@scope(Operation::CreateTrigger{event:Spell{event:Cast, players:One(AbilityController), spells:$next_spell_filter}, duration:$this_duration, announcement:@announcement, body:_{instructions:[$next_copy_conditional_twice]}, once:true})}] */
 copy_next_spell_conditional ::= "copy" "the" "next" next_spell_filter "you" "cast" this_duration "when" "you" "cast" "it" "." next_copy_conditional_twice
@@ -367,8 +367,8 @@ clause_copy_permanent_grants_sentence ::= "copy" object_ref "." "you" "may" "cho
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_sacrifice]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:$copy_cast_event_joined_targets}]}, otherwise:Program{}}]} */
 paid_sacrifice_event_copy ::= "you" "may" cost_sacrifice "." "if" "you" "do" "," copy_cast_event_joined_targets "."
 
-/* @sem Operation::CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:May} */
-copy_cast_event_joined_targets ::= "copy" "that" "spell" "and" "you" "may" "choose" "new" "targets" "for" "the" "copy"
+/* @sem Operation::CopyOnStack{actor:One(AbilityController), object:$it_ref, times:Constant(1), targets:May} */
+copy_cast_event_joined_targets ::= "copy" it_ref "and" "you" "may" "choose" "new" "targets" "for" "the" "copy"
 
 /* @sem %trigger($event_cast, $paid_sacrifice_event_copy) */
 triggered_paid_sacrifice_cast_copy ::= "whenever" event_cast "," paid_sacrifice_event_copy

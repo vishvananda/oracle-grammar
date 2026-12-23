@@ -331,8 +331,8 @@ chosen_target_other_population ::= "choose" target_permanent "." "each" "other" 
 /* @sem CopyException::RemoveSupertypes([Legendary]) */
 copy_those_creatures_not_legendary ::= "those" "creatures" "aren't" "legendary"
 
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($chosen_target_other_population), changes:[CopyOf{object:Target{slot:@last_slot, index:0}, exceptions:[$copy_those_creatures_not_legendary]}], duration:$duration, evaluation:Snapshot}}] */
-clause_chosen_target_other_copy ::= chosen_target_other_population "becomes" "a" "copy" "of" "it" duration "," "except" copy_those_creatures_not_legendary
+/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($chosen_target_other_population), changes:[CopyOf{object:$it_ref, exceptions:[$copy_those_creatures_not_legendary]}], duration:$duration, evaluation:Snapshot}}] */
+clause_chosen_target_other_copy ::= chosen_target_other_population "becomes" "a" "copy" "of" it_ref duration "," "except" copy_those_creatures_not_legendary
 
 /* The producer is a one-card hand-to-exile payment; the copy consumes that
    exact payment's arrival, including during inverse rendering. */
@@ -487,8 +487,8 @@ copy_type_and_linked_return ::= copy_add_creature_type "and" copy_linked_departu
 
 /* The payment and its consumer form one contract: the entry link is the
    after-incarnation of this exact exile payment. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:_{parts:[Move{selections:[_{objects:One(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0})}], destination:Exile{visibility:FaceUp, arrival:_{}}}]}}}, If{condition:PaymentChosen(@marked), then:_{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:EventSubject, exceptions:$copy_type_and_linked_return}}], entry:_{states:[LinkExiledCards(InZone{objects:One(Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}), zone:Exile})]}}}]}, otherwise:_{}}]} */
-death_exile_linked_copy_program ::= "exile" "it" "." "if" "you" "do" "," "create" token_copy_quantity "that" "creature" "," "except" copy_type_and_linked_return
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:_{parts:[Move{selections:[_{objects:One(Query{objects:InZone{objects:One(EventDestination), zone:Graveyard}, index:0})}], destination:Exile{visibility:FaceUp, arrival:_{}}}]}}}, If{condition:PaymentChosen(@marked), then:_{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[_{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:$it_ref, exceptions:$copy_type_and_linked_return}}], entry:_{states:[LinkExiledCards(InZone{objects:One(Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}), zone:Exile})]}}}]}, otherwise:_{}}]} */
+death_exile_linked_copy_program ::= "exile" it_ref "." "if" "you" "do" "," "create" token_copy_quantity "that" "creature" "," "except" copy_type_and_linked_return
 
 /* The history predicate applies to the candidate in the copied population. */
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, ObjectFilter::Condition(Compare{left:EventHistory{event:ZoneChange{objects:SameObject(Candidate), to:Battlefield}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}))} */

@@ -611,8 +611,8 @@ tn_spellgorger_weird ::= "Spellgorger" "Weird"
 
 /* The counted population also identifies the different opponents fought by
    the created batch. Both noun forms must denote the same filter. */
-/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($filter_phrase, $filter_plural), ControlledBy(OpponentsOf(AbilityController))])}), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}, Effect{result:@next, operation:FightEach{fighters:Created(@marked), others:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($filter_phrase, $filter_plural), ControlledBy(OpponentsOf(AbilityController))])}}}] */
-create_each_opponent_and_fight ::= "for" "each" filter_phrase "your" "opponents" "control" "," "create" "a" token_recipe "." "each" "of" "those" "tokens" "fights" "a" "different" "one" "of" "those" filter_plural
+/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($filter_phrase, $filter_plural), ControlledBy(OpponentsOf(AbilityController))])}), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}, Effect{result:@next, operation:FightEach{fighters:$created_batch_reference, others:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($filter_phrase, $filter_plural), ControlledBy(OpponentsOf(AbilityController))])}}}] */
+create_each_opponent_and_fight ::= "for" "each" filter_phrase "your" "opponents" "control" "," "create" "a" token_recipe "." "each" "of" created_batch_reference "fights" "a" "different" "one" "of" "those" filter_plural
 
 /* Named rules-defined token recipes compose with the ordinary arrival and amount. */
 /* @sem TokenRecipe::Named(Mutavault) */
@@ -811,9 +811,9 @@ create_coin_wins_attacking ::= "for" "each" "flip" "you" "win" "," "create" "a" 
 instructions_mill_exile_stat_token ::= "each" "player" "mills" card_count_many "." "exile" "up" "to" count_plural filter_phrase "cards" "put" "into" "graveyards" "this" "way" "." "create" counter_amount "X" "/" "X" token_colors token_subtypes token_types "token" "," "where" "X" "is" "the" "total" stat "of" "the" "cards" "exiled" "this" "way"
 
 /* The delayed sacrifice refers to the tokens created by this instruction. */
-/* @sem Instruction::[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$linked_copy_added_type}], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Created(@marked)})}]}}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$linked_copy_added_type}], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:$created_named_reference})}]}}}] */
 /* @prefer always */
-clause_linked_copy_combat_cleanup ::= "create" "a" "tapped" "and" "attacking" linked_copy_added_type "." "sacrifice" "that" "token" "at" "end" "of" "combat"
+clause_linked_copy_combat_cleanup ::= "create" "a" "tapped" "and" "attacking" linked_copy_added_type "." "sacrifice" created_named_reference "at" "end" "of" "combat"
 
 /* @sem TokenRecipe::Copy{object:Query{objects:Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)}, index:0}, exceptions:[CopyException::Subtypes(Add([@subtype_name($creature_subtype)]))]} */
 linked_copy_added_type ::= "token" "that's" "a" "copy" "of" "the" "exiled" "card" "," "except" "it's" "an" creature_subtype "in" "addition" "to" "its" "other" "types"
@@ -829,8 +829,8 @@ attached_aura_each ::= "for" "each" "of" target_up_to "target" "creatures" "," a
 /* @sem Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Defined{name:Explicit('Smoke Blessing'), colors:[$mana_color_word], card_types:[Enchantment], subtypes:[Aura], abilities:[Enchant{hosts:Permanents(CardType(Creature))}, $attached_aura_death_trigger]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo(Bound(0))]}} */
 attached_aura_creation ::= "create" "a" mana_color_word "Aura" "enchantment" "token" "named" "Smoke" "Blessing" "attached" "to" "that" "creature" "." "those" "tokens" "have" "enchant" "creature" "and" '"' attached_aura_death_trigger '"'
 
-/* @sem Ability::@scope(Ability::Triggered{event:ZoneChange{objects:SameObject(AttachedTo(Source)), from:Battlefield, to:Graveyard}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:Players(One(ControllerOf(EventSubject))), amount:$number_digits, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:Rules, recipe:$token_named_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}}) */
-attached_aura_death_trigger ::= "when" "enchanted" "creature" "dies" "," "it" "deals" number_digits "damage" "to" "its" "controller" "and" "you" "create" "a" token_named_recipe "token" "."
+/* @sem Ability::@scope(Ability::Triggered{event:ZoneChange{objects:SameObject(AttachedTo(Source)), from:Battlefield, to:Graveyard}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ref, recipients:Players(One(ControllerOf($it_ref))), amount:$number_digits, preventable:true, additional:[]}}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:Rules, recipe:$token_named_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}}) */
+attached_aura_death_trigger ::= "when" "enchanted" "creature" "dies" "," it_ref "deals" number_digits "damage" "to" "its" "controller" "and" "you" "create" "a" token_named_recipe "token" "."
 
 /* Named rules tokens retain their intrinsic name separately from created recipes. */
 /* @sem TokenRecipe::Named('Feroz''s Ban') */
@@ -1285,8 +1285,8 @@ token_copy_population ::= token_copy_quantity "a" filter_phrase
 
 /* @prefer always */
 /* The copy consumes the arrival of this exile, while its recipient is the target's controller. */
-/* @sem Instruction::[Effect{result:@mark, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::Not(SameObject(Source)), @and($adjective_nontype, ObjectFilter::Not(Token)))}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(ControllerOf(Target{slot:0, index:0})), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:Result{result:@marked, phase:After, index:0}, exceptions:$copy_nonlegendary_added_card_type}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
-exile_target_controller_copy ::= "exile" "up" "to" "one" "other" "target" adjective_nontype "," "nontoken" "permanent" "." "its" "controller" "creates" "a" "token" "that's" "a" "copy" "of" "it" "," "except" copy_nonlegendary_added_card_type
+/* @sem Instruction::[Effect{result:@mark, operation:Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:@and(ObjectFilter::Not(SameObject(Source)), @and($adjective_nontype, ObjectFilter::Not(Token)))}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:CreateTokens{players:One(ControllerOf($it_ref)), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:Result{result:@marked, phase:After, index:0}, exceptions:$copy_nonlegendary_added_card_type}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}] */
+exile_target_controller_copy ::= "exile" "up" "to" "one" "other" "target" adjective_nontype "," "nontoken" "permanent" "." "its" "controller" "creates" "a" "token" "that's" "a" "copy" "of" it_ref "," "except" copy_nonlegendary_added_card_type
 
 copy_nonlegendary_added_card_type ::= copy_nonlegendary_artifact | copy_nonlegendary_enchantment
 
@@ -1308,8 +1308,8 @@ created_damage_counter_program ::= create_one_defined "." "put" "a" "number" "of
 triggered_group_damage_created_counters ::= "whenever" event_group_combat_damage_to_player "," created_damage_counter_program "."
 
 /* The delayed action refers to this creation's result, irrespective of earlier effects. */
-/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:CopyEach{objects:$owned_exile_card_with_counter, exceptions:[]}}], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}})}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:Created(@marked), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}] */
-instructions_copy_owned_exile_combat ::= "for" "each" owned_exile_card_with_counter "," "create" "a" "tapped" "and" "attacking" "token" "that's" "a" "copy" "of" "it" "." "exile" "those" "tokens" "at" "end" "of" "combat"
+/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:CopyEach{objects:$owned_exile_card_with_counter, exceptions:[]}}], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}})}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:$created_ordinary_singular, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}] */
+instructions_copy_owned_exile_combat ::= "for" "each" owned_exile_card_with_counter "," "create" "a" "tapped" "and" "attacking" "token" "that's" "a" "copy" "of" created_ordinary_singular "." "exile" "those" "tokens" "at" "end" "of" "combat"
 
 /* The Rock name proves that the named sacrifice pays with this granting token. */
 /* @sem TokenRecipe::Defined{ name:Explicit(Rock), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, abilities:[$token_rock_quoted, $keyword_equip] } */
@@ -1451,8 +1451,8 @@ program_each_mana_paid_tokens ::= "each" "player" "may" "pay" "any" "amount" "of
 paid_mana_plural_token_recipe ::= signed_number "/" signed_number token_colors token_subtypes token_types "tokens"
 
 /* The damage recipients create the token, and its creation receipt identifies the goaded object. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One(EventSubject), tokens:[$token_defined_quoted], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@marked)), changes:[Rule(GoadedBy(AbilityController))], duration:Indefinite, evaluation:LiveObjects}}]} */
-combat_recipient_creates_goaded_token ::= "that" "player" "creates" token_defined_quoted "the" "token" "is" "goaded" "for" "the" "rest" "of" "the" "game"
+/* @sem Program::Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One($that_player_word), tokens:[$token_defined_quoted], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@marked)), changes:[Rule(GoadedBy(AbilityController))], duration:Indefinite, evaluation:LiveObjects}}]} */
+combat_recipient_creates_goaded_token ::= that_player_word "creates" token_defined_quoted "the" "token" "is" "goaded" "for" "the" "rest" "of" "the" "game"
 
 /* @sem %trigger($event_controlled_subtypes_combat_player, $combat_recipient_creates_goaded_token) */
 triggered_controlled_group_recipient_token ::= "whenever" event_controlled_subtypes_combat_player "," combat_recipient_creates_goaded_token "."
@@ -1585,8 +1585,8 @@ instructions_linked_graveyard_tokens_more ::= instructions_linked_graveyard_toke
 named_snow_artifact_recipe ::= "colorless" "snow" "artifact" "tokens" "named" created_token_name "with" token_quoted
 
 /* The entering token is both the event subject and the damage source. */
-/* @sem Ability::Triggered{event:ZoneChange{objects:SameObject(Source), to:Battlefield}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:EventSubject, recipients:$recipients, amount:$number, preventable:true, additional:[]}}]}} */
-token_entry_damage_quoted ::= "when" "this" "token" "enters" "," "it" "deals" number "damage" "to" recipients
+/* @sem Ability::Triggered{event:ZoneChange{objects:SameObject(Source), to:Battlefield}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$it_ref, recipients:$recipients, amount:$number, preventable:true, additional:[]}}]}} */
+token_entry_damage_quoted ::= "when" "this" "token" "enters" "," it_ref "deals" number "damage" "to" recipients
 
 /* A completed coin series supplies the quantity; the recipe remains independent. */
 /* @sem Expr::CountCoinOutcomes{source:CoinCountSource::Latest, outcome:Won} */
@@ -1781,8 +1781,8 @@ loop_tapped_linked_copies ::= counter_amount "tapped" "tokens" "that" "are" "cop
 loop_tapped_copy_spec ::= loop_tapped_linked_copy | loop_tapped_linked_copies
 
 /* The delayed sacrifice consumes the creation result inside this exact loop. */
-/* @sem Program::Program{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[$loop_tapped_copy_spec], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{player:Bound(0)}]}}}]}}, Effect{result:@next, operation:CreateDelayedTrigger{event:$delayed_move_end_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Created(@marked)})}]}}}]} */
-per_opponent_linked_copy_cleanup ::= "for" "each" "opponent" "," "create" loop_tapped_copy_spec "attacking" "that" "opponent" "." "at" delayed_move_end_event "," "sacrifice" "those" "tokens"
+/* @sem Program::Program{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[$loop_tapped_copy_spec], entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{player:$that_opponent}]}}}]}}, Effect{result:@next, operation:CreateDelayedTrigger{event:$delayed_move_end_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Created(@marked)})}]}}}]} */
+per_opponent_linked_copy_cleanup ::= "for" "each" "opponent" "," "create" loop_tapped_copy_spec "attacking" that_opponent "." "at" delayed_move_end_event "," "sacrifice" "those" "tokens"
 
 /* @sem %trigger($event_clause, $per_opponent_linked_copy_cleanup) */
 triggered_per_opponent_linked_copy_cleanup ::= event_clause "," per_opponent_linked_copy_cleanup "."
@@ -1872,8 +1872,8 @@ tn_gingerbrute ::= "Gingerbrute"
 
 /* The counter placement refers to the token produced by this creation, while
    the quantity is the X announced for the spell in the enclosing cast event. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$create_one_defined}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Created(@prior)), kind:$counter_kind, amount:CastX(EventSubject)}]}}]} */
-created_cast_x_counter_program ::= create_one_defined "," "then" "put" "X" counter_kind "counters" "on" "it"
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$create_one_defined}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Created(@prior)), kind:$counter_kind, amount:CastX($it_ref)}]}}]} */
+created_cast_x_counter_program ::= create_one_defined "," "then" "put" "X" counter_kind "counters" "on" it_ref
 
 /* Both alternatives copy the same target; the conditional changes only the
    number created when that target has the stated subtype. */
@@ -2214,8 +2214,8 @@ attacked_player_copy_trigger ::= "whenever" event "," attacked_player_copy_clean
 random_shared_token_characteristics ::= "choose" "one" "at" "random" "." "create" "a" token_colors token_types "token" "with" "those" "characteristics" "." NEWLINE "•" signed_number "/" signed_number token_subtypes "with" token_abilities "." NEWLINE "•" signed_number "/" signed_number token_subtypes "with" token_abilities "." NEWLINE "•" signed_number "/" signed_number token_subtypes "with" token_abilities_quoted
 
 /* The plural pronoun names precisely the tokens produced by this creation. */
-/* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $create_base_or_tapped)}, Effect{result:@next, operation:DealDamageFromEach{sources:Created(@prior), recipients:$recipients, amount:$value}}] */
-instructions_created_each_damage ::= create_base_or_tapped "." "they" "each" "deal" value "damage" "to" recipients
+/* @sem Instruction::[Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $create_base_or_tapped)}, Effect{result:@next, operation:DealDamageFromEach{sources:$created_group_reference, recipients:$recipients, amount:$value}}] */
+instructions_created_each_damage ::= create_base_or_tapped "." created_group_reference "each" "deal" value "damage" "to" recipients
 
 create_base_or_tapped ::= create_tapped_base | create_base
 
@@ -2349,8 +2349,8 @@ instructions_explicit_legendary_quoted ::= "create" token_explicit_legendary_quo
 /* @sem Instruction::Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:$counter_a, words:CreatingEffect, recipe:Defined{name:Explicit(Contract), colors:$token_colors, card_types:[Enchantment], subtypes:[Aura], abilities:[$enchant_permanents, @scope($attached_aura_conditional_trigger)]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo($object_ref)]}}} */
 create_attached_aura_quoted ::= "create" counter_a token_colors "Aura" "enchantment" "token" "named" "Contract" "attached" "to" object_ref "." "the" "token" "has" enchant_permanents "and" '"' attached_aura_conditional_trigger '"'
 
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:ObjectMatches{object:EventSubject, filter:AttackingDefender(Players(OpponentsOf(AbilityController)))}, then:$program, otherwise:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(ControllerOf(EventSubject)), amount:$value}}]}}]}} */
-attached_aura_conditional_trigger ::= event_clause "," program "if" "it's" "attacking" "one" "of" "your" "opponents" "." "otherwise" "," "its" "controller" "loses" value "life" "."
+/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[If{condition:ObjectMatches{object:EventSubject, filter:AttackingDefender(Players(OpponentsOf(AbilityController)))}, then:$program, otherwise:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One($its_controller), amount:$value}}]}}]}} */
+attached_aura_conditional_trigger ::= event_clause "," program "if" "it's" "attacking" "one" "of" "your" "opponents" "." "otherwise" "," its_controller "loses" value "life" "."
 
 /* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[$create_attached_aura_quoted]}} */
 triggered_attached_aura_quoted ::= event_clause "," create_attached_aura_quoted
@@ -2494,8 +2494,8 @@ equipment_quote_counter_population ::= counter_kind "counter" "among" filter_plu
 tn_heartwood ::= "Heartwood"
 
 /* Both amounts use the definition at the end of the printed sentence. */
-/* @sem Instruction::[Effect{result:@mark, operation:@apply(PlayerSet::One(AbilityController), $create_base)}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(Created(@marked)), kind:$counter_kind, amount:@written_x($value)}]}}, Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:@written_x($value)}}] */
-instructions_create_counted_counters_and_life ::= create_base "." "put" "X" counter_kind "counters" "on" "each" "of" "them" "and" "you" "gain" "X" "life" "," "where" "X" "is" value
+/* @sem Instruction::[Effect{result:@mark, operation:@apply(PlayerSet::One(AbilityController), $create_base)}, Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects($created_group_reference), kind:$counter_kind, amount:@written_x($value)}]}}, Effect{result:@next, operation:GainLife{players:One(AbilityController), amount:@written_x($value)}}] */
+instructions_create_counted_counters_and_life ::= create_base "." "put" "X" counter_kind "counters" "on" "each" "of" created_group_reference "and" "you" "gain" "X" "life" "," "where" "X" "is" value
 
 /* The variable payment supplies the number of tokens, including zero. */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Mana($mana_symbols), TapSymbol, $cost_remove_any_counters]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:PaidCountersRemoved{payment:Activation,component:[2]}, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}}}]}} */
@@ -2540,8 +2540,8 @@ instructions_copy_with_arrival_sentence ::= "create" "a" "token" "that's" "a" "c
 plural_nontoken_entry_self_copies ::= "when" event_self "enter" "," "if" "they're" "not" "a" "token" "," "create" number_words "tokens" "that" "are" "copies" "of" "them" "," "except" "the" "tokens" "aren't" "legendary" "."
 
 /* The created token receives copies of the departed event subject's last known counters. */
-/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}})}, Effect{result:@next, operation:DuplicateCounters{from:CounterSource::On(Objects(One(@event_subject))), to:Objects(Created(@marked)), copies:All}}] */
-create_then_duplicate_departed_counters ::= "create" "a" token_recipe "," "then" "put" "this" "creature's" "counters" "on" "that" "token"
+/* @sem Instruction::[Effect{result:@mark, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}})}, Effect{result:@next, operation:DuplicateCounters{from:CounterSource::On(Objects(One(@event_subject))), to:Objects($created_named_reference), copies:All}}] */
+create_then_duplicate_departed_counters ::= "create" "a" token_recipe "," "then" "put" "this" "creature's" "counters" "on" created_named_reference
 
 /* An artifact token without stated colors is colorless; its abilities belong to it. */
 /* @sem TokenRecipe::Defined{ name:FromSubtypes, colors:[], card_types:[Artifact], subtypes:$token_subtypes, power_toughness:[$signed_number, $signed_number_2], abilities:$token_abilities } */
@@ -2603,8 +2603,8 @@ camera_token_name ::= "Camera"
 equipment_token_attack_surveillance ::= "whenever" "equipped" "creature" "attacks" "," "surveil" number
 
 /* Both the type test and animation consume the created-token receipt. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Mana($mana_symbols)]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:EventSubject, exceptions:[]}}], entry:BattlefieldArrival{}}}, If{condition:Compare{left:CountObjects(Matching{objects:Created(@marked), filter:Not(CardType(Creature))}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Matching{objects:Created(@marked), filter:Not(CardType(Creature))}), changes:[SetBasePowerToughness{power:Some($signed_number), toughness:Some($signed_number_2)}, Subtypes(Add($becomes_types)), AddCardType(Creature)], duration:Indefinite, evaluation:Snapshot}}]}, otherwise:Program{}}]}, otherwise:Program{}}] */
-optional_paid_copy_then_noncreature_animation ::= "you" "may" "pay" mana_symbols "." "if" "you" "do" "," "create" "a" "token" "that's" "a" "copy" "of" "it" "." "if" "the" "token" "isn't" "a" "creature" "," "it" "becomes" "a" signed_number "/" signed_number becomes_types "creature" "in" "addition" "to" "its" "other" "types"
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Mana($mana_symbols)]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@mark, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:$it_ref, exceptions:[]}}], entry:BattlefieldArrival{}}}, If{condition:Compare{left:CountObjects(Matching{objects:Created(@marked), filter:Not(CardType(Creature))}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Matching{objects:Created(@marked), filter:Not(CardType(Creature))}), changes:[SetBasePowerToughness{power:Some($signed_number), toughness:Some($signed_number_2)}, Subtypes(Add($becomes_types)), AddCardType(Creature)], duration:Indefinite, evaluation:Snapshot}}]}, otherwise:Program{}}]}, otherwise:Program{}}] */
+optional_paid_copy_then_noncreature_animation ::= "you" "may" "pay" mana_symbols "." "if" "you" "do" "," "create" "a" "token" "that's" "a" "copy" "of" it_ref "." "if" "the" "token" "isn't" "a" "creature" "," "it" "becomes" "a" signed_number "/" signed_number becomes_types "creature" "in" "addition" "to" "its" "other" "types"
 
 /* @prefer always */
 /* @sem Ability::Triggered{event:$event_self_enters, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Defined{name:Explicit($redwing_token_name), supertypes:[Legendary], colors:$token_colors, subtypes:$token_subtypes, card_types:$token_types, power_toughness:[$signed_number, $signed_number_2], abilities:[Keyword($keyword_value), @scope(Ability::Triggered{event:Object{event:Attacks, objects:SameObject(Source)}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:Surveil{players:One(AbilityController), amount:$number_digits}}]}})]}}], entry:BattlefieldArrival{}}}]}} */

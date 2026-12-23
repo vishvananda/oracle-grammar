@@ -384,8 +384,8 @@ player_blocker_limit ::= "block" "with" "more" "than" value "creature"
 player_attack_destinations ::= "attack" recipients "or" affected
 
 /* This anaphor and its possessive deadline identify the event subject. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:$player_prohibitions, duration:DuringNextTurn(EventSubject), evaluation:LiveObjects} */
-continuous_event_subject_next_turn ::= "that" "player" "can't" player_prohibitions "during" "their" "next" "turn"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One($that_player_word)), changes:$player_prohibitions, duration:DuringNextTurn($that_player_word), evaluation:LiveObjects} */
+continuous_event_subject_next_turn ::= that_player_word "can't" player_prohibitions "during" "their" "next" "turn"
 
 /* The second player retains its own target or anaphoric identity. */
 you_and_player_set ::= shared_you_and_player | you_and_chosen_player_set
@@ -700,8 +700,8 @@ shared_skip_your_step_if ::= shared_skip_your_step "if" condition "."
 conditional_player_rule_list ::= "if" condition "," player_rule_ability "and" player_rule_list "."
 
 /* Keep event-subject defender prohibitions separate from player_attack_destinations (which emits two AttackInto rules). */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(EventSubject)), changes:[PlayerRule(Prohibit(AttackDefender($player_attack_defenders)))], duration:$this_duration, evaluation:LiveObjects} */
-continuous_event_subject_attack_defenders ::= "they" "can't" "attack" player_attack_defenders this_duration
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One($they_player)), changes:[PlayerRule(Prohibit(AttackDefender($player_attack_defenders)))], duration:$this_duration, evaluation:LiveObjects} */
+continuous_event_subject_attack_defenders ::= they_player "can't" "attack" player_attack_defenders this_duration
 
 player_attack_defenders ::= player_attack_controller_and_planeswalkers | player_attack_event_and_planeswalkers
 
@@ -734,5 +734,5 @@ player_prohibit_sacrifice_tokens ::= "sacrifice" "Treasure" "tokens"
 
 /* It is the turn player who chooses to draw and cannot attack. The
    counter is placed by the triggered ability's controller. */
-/* @sem Program::Program{instructions:[Optional{decider:EventSubject,body:_{instructions:[Effect{result:@next,operation:Draw{players:One(EventSubject),amount:$card_count_one}},Effect{result:@next,operation:CreateContinuousEffect{source:Source,affected:Players(One(EventSubject)),changes:[PlayerRule(Prohibit(AttackWith(Any)))],duration:EndOfTurn,evaluation:LiveObjects}},Effect{result:@next,operation:$put_counters_direct}]}}]} */
-program_active_draw_prevents_attacking ::= "that" "player" "may" "draw" card_count_one "." "if" "they" "do" "," "they" "can't" "attack" "this" "turn" "and" "you" put_counters_direct "."
+/* @sem Program::Program{instructions:[Optional{decider:$that_player_word,body:_{instructions:[Effect{result:@next,operation:Draw{players:One($that_player_word),amount:$card_count_one}},Effect{result:@next,operation:CreateContinuousEffect{source:Source,affected:Players(One($that_player_word)),changes:[PlayerRule(Prohibit(AttackWith(Any)))],duration:EndOfTurn,evaluation:LiveObjects}},Effect{result:@next,operation:$put_counters_direct}]}}]} */
+program_active_draw_prevents_attacking ::= that_player_word "may" "draw" card_count_one "." "if" "they" "do" "," "they" "can't" "attack" "this" "turn" "and" "you" put_counters_direct "."
