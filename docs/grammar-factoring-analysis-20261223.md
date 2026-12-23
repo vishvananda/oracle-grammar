@@ -149,27 +149,36 @@ Branch `grammar-factoring`. Each step kept every default print and passed every 
 | --- | --- |
 | 1. Fold the copies | 406 folded. 50 stay: 49 for an exact print, a refusal or an extra reading, 1 for a library test. |
 | 2. Make the check a tool | `tools/factor.py`. The hygiene gate refuses new copies. |
-| 3. Merge the restricted categories | 311 of 374 merged, and 222 categories are gone. |
-| 4. Let one declaration cover words too | `@also` ([factoring](factoring.md)). 422 rules are now forms of another. |
+| 3a. Fix *Oko* | Its print searched "that player" for "you". It took 23.9 billion instructions with the last merge and now takes 7.8, load included. |
+| 3b. Give categories person and number | `@third=@they` in `@also` ([factoring](factoring.md)). The verb lists of "each player", "they", "may" and the event verbs come from one list each. |
+| 3c. Merge the restricted categories | 312 of 374 merged, and 222 categories are gone. |
+| 4. Let one declaration cover words too | `@also`. 469 rules are now forms of another. |
 | 5. Pilot references by role | `src/bind/acted.rs`. 14 rules gone, 2 corrected. |
 | `CanMoveTo` check | 10 faces corrected, 8 from the 20 rules above and 2 found beside them. The rest choose first or at random, and are right. |
 
 | Measure | 0.25.4 | Now |
 | --- | ---: | ---: |
-| Faces that would not read if they were new cards | 8,460 | 8,420 |
-| Rules needed by exactly one face | 17,893 | 17,416 |
-| Load, billion instructions | 7.61 | 7.60 |
-| Print 500 cards, billion instructions | 53.82 | 52.61 |
+| Faces that would not read if they were new cards | 8,460 | 8,406 |
+| Rules needed by exactly one face | 17,893 | 17,419 |
+| Phrase rules | 33,169 | 32,356 |
+| Exact default prints gained, with none lost | | 46 |
+| Load, billion instructions | 7.61 | 7.56 |
+| Print 500 cards, billion instructions | 53.82 | 51.76 |
 
-The first row moved by half a percent. These steps stop duplication and make the notation able
+The first row moved by 0.6%. These steps stop duplication and make the notation able
 to express a general rule. They do not shorten the tail, which still needs general rules.
 
 ### What the work showed
 
 - **Few restricted categories stood in for case or number.** Most of those that could not merge
-  guard *where a result came from*, as in "the sacrificed creature". Features alone would not
-  replace them. Number did matter for verbs: "they" now takes a category of plural changes,
-  made of seven split productions.
+  guard *where a result came from*, as in "the sacrificed creature". Features do not replace
+  them.
+- **Features were missing where a list is written once for each person.** The lists had drifted.
+  "Each player discards their hand" read and "they discard their hand" did not, while "they
+  discard *your* hand" did. "They mill two cards, then draw a card" had one reading, in which
+  *you* draw. No released card shows any of this.
+- **Case has not drifted.** Of eleven references tried as subject, object and possessive, only
+  "enchanted creature's power" was missing.
 - **A rule for one pair hides a wrong meaning.** After "creatures you control get +1/+1", some
   rules let "those creatures" query the battlefield again and some named the affected group. The
   role gives one answer, which changed eight faces.
@@ -187,7 +196,11 @@ to express a general rule. They do not shorten the tail, which still needs gener
   only for continuous effects. *Cone of Cold* queries again with live objects, which would also
   catch creatures that arrive later. Noting the group first, as *Kiora Bests the Sea God* does,
   is right with the present IR. The role leaves taps alone until this is settled.
-- `sacrifice_choice_third` still cannot become `verb_operation_third`: printing *Oko, the
-  Ringleader* would take about 15.7 billion instructions instead of 0.2.
-- 785 rules that one face uses are redundant for reading, taken one at a time. Removing them
-  needs the print check.
+- **A bare verb after "they".** "They mill two cards, then draw a card" now has the right reading
+  and still has the one in which you draw, so it is reported as ambiguous. No released card
+  means "you" there without saying so. Refusing it needs a category of clauses that name their
+  subject; a list of "you" clauses also refused "they lose 1 life and target creature gets
+  +1/+1".
+- **"Redundant" is not unused.** 787 rules that one face uses were redundant for reading. 244 are
+  gone. The others hold an exact print (416), a wording that a family case or a test checks
+  (102), or are used by a rule that stays (25).
