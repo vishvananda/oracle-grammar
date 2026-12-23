@@ -4,6 +4,11 @@
 //! production declares `exile_you` as well: the same body and meaning with those words and
 //! rules replaced. Each form is a production of its own, so no production offers two
 //! inflections of a word, and the meaning is written once for all of them.
+//!
+//! `@third=@they` replaces that part in the name of every rule the body takes, so a
+//! category's form offers the matching form of each member: `draw_third` gives `draw_they`.
+//! A member without the part must be changed by name, and a form that is not declared does
+//! not load. A category therefore cannot offer a verb in one person and forget another.
 use super::{HashMap, HashSet, Notes, Production};
 use tabnas_ebnf::{Element, Kind};
 
@@ -16,6 +21,8 @@ pub(super) struct Form {
     name: String,
     words: HashMap<String, String>,
     rules: HashMap<String, String>,
+    /// One part of every rule's name, such as `third`, and what replaces it.
+    part: Option<(String, String)>,
 }
 
 fn is_name(text: &str) -> bool {
@@ -27,6 +34,12 @@ fn is_name(text: &str) -> bool {
 fn quoted(text: &str) -> Option<&str> {
     let word = text.strip_prefix('"')?.strip_suffix('"')?;
     (!word.is_empty() && !word.contains(['"', '\\'])).then_some(word)
+}
+
+/// The part of a rule's name after `@`.
+fn part(text: &str) -> Option<&str> {
+    let part = text.strip_prefix('@')?;
+    (!part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric())).then_some(part)
 }
 
 /// Split at commas outside quotes, so a form can replace a comma.
@@ -54,6 +67,7 @@ impl Form {
             name: name.to_string(),
             words: HashMap::default(),
             rules: HashMap::default(),
+            part: None,
         };
         let changes = changes(rest);
         if changes.len() > MAX_CHANGES {
@@ -64,6 +78,13 @@ impl Form {
                 .split_once('=')
                 .map(|(from, to)| (from.trim(), to.trim()))
                 .ok_or_else(|| format!("{name}: expected FROM=TO, found {change:?}"))?;
+            if let (Some(from), Some(to)) = (part(from), part(to)) {
+                if from == to || form.part.is_some() {
+                    return Err(format!("{name}: one part of a name may change, once"));
+                }
+                form.part = Some((from.to_string(), to.to_string()));
+                continue;
+            }
             let (map, from, to) = match (quoted(from), quoted(to)) {
                 (Some(from), Some(to)) => (&mut form.words, from, to),
                 (None, None) if is_name(from) && is_name(to) => (&mut form.rules, from, to),
@@ -80,6 +101,39 @@ impl Form {
 
     /// The production and its meaning in this form.
     fn apply(&self, base: &Production, notes: &Notes) -> Result<(Production, Notes), String> {
+        let mut form = self.clone();
+        for element in base.alts.iter().flatten() {
+            form.agree(element, &base.name)?;
+        }
+        form.rewrite(base, notes)
+    }
+
+    /// Name the change of every rule in the body that the changed part stands for.
+    fn agree(&mut self, element: &Element, base: &str) -> Result<(), String> {
+        let Some((from, to)) = &self.part else {
+            return Ok(());
+        };
+        match &element.kind {
+            Kind::Ref { name, .. } if !self.rules.contains_key(name.as_str()) => {
+                let mut parts: Vec<&str> = name.split('_').collect();
+                let at = parts.iter().position(|part| part == from).ok_or_else(|| {
+                    format!("{}: {base} takes {name}, which has no {from}", self.name)
+                })?;
+                parts[at] = to;
+                let changed = parts.join("_");
+                self.rules.insert(name.clone(), changed);
+            }
+            Kind::Group { alts, .. } => {
+                for element in alts.iter().flatten() {
+                    self.agree(element, base)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn rewrite(&self, base: &Production, notes: &Notes) -> Result<(Production, Notes), String> {
         let mut used = HashSet::default();
         let mut present = HashSet::default();
         let mut alts = base.alts.clone();

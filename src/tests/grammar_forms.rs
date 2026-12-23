@@ -70,6 +70,13 @@ fn a_form_that_does_not_fit_its_production_is_refused() {
         ("base: they=rest", "already takes rest"),
         ("they: \"exiles\"=\"exile\"", "declared twice"),
         ("base: they=missing", "missing"),
+        ("base: @third=@third", "one part of a name may change, once"),
+        (
+            "base: @third=@a, @base=@b",
+            "one part of a name may change, once",
+        ),
+        ("base: @third=base", "mixes a word and a rule"),
+        ("base: @third=@base", "takes they, which has no third"),
     ] {
         let source = format!(
             r#"{CHILDREN}
@@ -80,4 +87,63 @@ fn a_form_that_does_not_fit_its_production_is_refused() {
         let message = load(&source).expect_err(form);
         assert!(message.contains(expected), "{form}: {message}");
     }
+}
+
+const VERBS: &str = r#"
+    root ::= verb_third | verb_they
+    /* @also draw_they: "draws"="draw" */
+    /* @sem Operation::Draw{players:@subject, amount:Constant(1)} */
+    draw_third ::= "draws" "a" "card"
+    /* @also shuffle_they: "shuffles"="shuffle" */
+    /* @sem Operation::Shuffle{players:@subject} */
+    shuffle_third ::= "shuffles" "their" "library"
+    /* @sem Operation::Shuffle{players:@subject} */
+    reorder ::= "reorders" "their" "library"
+"#;
+
+#[test]
+fn a_category_offers_every_member_in_its_own_person() {
+    let children = |members: &str, changes: &str| {
+        load(&format!(
+            "{VERBS} /* @also verb_they: {changes} */ verb_third ::= {members}"
+        ))
+        .map(|grammar| {
+            let rule = grammar
+                .rules
+                .iter()
+                .find(|r| r.name == "verb_they")
+                .unwrap();
+            let names = rule.alternatives.iter().flat_map(|a| &a.syms);
+            names
+                .map(|sym| match sym {
+                    grammar::Sym::Rule(id) => grammar.rules[*id as usize].name.clone(),
+                    other => panic!("not a rule: {other:?}"),
+                })
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(
+        children("draw_third | shuffle_third", "@third=@they").unwrap(),
+        ["draw_they", "shuffle_they"]
+    );
+    // A member that says no person is named, or the category does not load.
+    let message = children("draw_third | reorder", "@third=@they").unwrap_err();
+    assert!(
+        message.contains("takes reorder, which has no third"),
+        "{message}"
+    );
+    assert_eq!(
+        children("draw_third | reorder", "@third=@they, reorder=shuffle_they").unwrap(),
+        ["draw_they", "shuffle_they"]
+    );
+    // Neither does one whose member never declared the form.
+    let message = load(&format!(
+        r#"{VERBS}
+        /* @sem Operation::Shuffle{{players:@subject}} */
+        scry_third ::= "scries"
+        /* @also verb_they: @third=@they */
+        verb_third ::= draw_third | scry_third"#
+    ))
+    .unwrap_err();
+    assert!(message.contains("scry_they"), "{message}");
 }

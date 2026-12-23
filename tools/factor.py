@@ -39,8 +39,6 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE_PATH = 'tools/copy_baseline.json'
 TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'|[A-Za-z_]\w*|\S')
 NOTE = re.compile(r'@(sem|prefer)\s+(.*?)\s*(?:\*/|(?=@sem\b|@prefer\b)|$)', re.S)
-ALSO = re.compile(r'/\*\s*@also\s+(\w+)\s*:\s*(.*?)\s*\*/')
-CHANGE = re.compile(r'("[^"]*"|\w+)\s*=\s*("[^"]*"|\w+)')
 CAPTURE = re.compile(r'\$([A-Za-z_]\w*)')
 NAME = re.compile(r'[A-Za-z_]\w*')
 WORD = re.compile(r'"[A-Za-z][^"\\]*"')
@@ -67,7 +65,7 @@ class Rule:
         self.note_lines = notes
         found = dict(NOTE.findall('\n'.join(lines[i] for i in notes)))
         self.sem, self.prefer = found.get('sem'), found.get('prefer')
-        self.forms = [ALSO.search(lines[i]).groups() for i in notes if ALSO.search(lines[i])]
+        self.forms = [found.groups() for i in notes if (found := mined.ALSO.search(lines[i]))]
         self.prose = any(not re.search(r'/\*\s*@', lines[i]) for i in notes)
 
     def form(self, name, changes):
@@ -126,7 +124,7 @@ def read(root=ROOT):
             rules[name] = Rule(name, path, found, notes[name], lines)
     for rule in list(rules.values()):
         for name, changes in rule.forms:
-            rules[name] = rule.form(name, dict(CHANGE.findall(changes)))
+            rules[name] = rule.form(name, mined.changes(changes, rule.children))
     return rules
 
 

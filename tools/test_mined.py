@@ -168,6 +168,35 @@ gets ::= "gets"
         self.assertIn('verb ::= gets\n\n/* Who gets it is said before. */\n/* @sem G */\n'
                       'gets ::= "gets"\n', self.read('hand.ebnf'))
 
+    def test_a_category_form_keeps_the_forms_it_takes(self):
+        (self.root/'src').mkdir()
+        path = self.root/'grammar/syntax/hand.ebnf'
+        path.write_text(HAND + """
+verb ::= verb_third | verb_they
+
+/* @also verb_they: @third=@they, gets=get */
+verb_third ::= draw_third | gets
+
+/* @sem D */
+draw_third ::= "draws"
+
+/* @sem D */
+draw_they ::= "draw"
+
+/* @sem G */
+gets ::= "gets"
+
+/* @sem G */
+get ::= "get"
+""")
+        self.assertEqual(mined.changes('@third=@they, gets=get', ['draw_third', 'gets']),
+                         {'gets': 'get', 'draw_third': 'draw_they'})
+        for name in ('draw_they', 'get'):
+            self.assertEqual(mined.remove(self.root, [name], True), ([], {name: 'verb_they'}))
+        self.assertEqual(mined.remove(self.root, ['draw_they', 'draw_third'], True),
+                         (['draw_they', 'draw_third'], {}))
+        self.assertIn('verb_third ::= gets\n', self.read('hand.ebnf'))
+
     def test_any_rule_refuses_undefined_names(self):
         with self.assertRaisesRegex(ValueError, 'not rules: absent'):
             mined.remove(self.root, ['absent'], any_rule=True)

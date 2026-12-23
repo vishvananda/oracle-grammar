@@ -43,6 +43,32 @@ there. Several `@also` lines declare several forms. `@prefer` carries over.
 `python3 tools/factor.py forms` lists the rules that could be declared this way, and
 `declare RULE=BASE` rewrites one.
 
+### Person and number of a category
+
+Never write the same list of verbs once for each person. The lists drift, and no released card
+need show it: "each player discards their hand" read while "they discard their hand" did not.
+Declare the second list as a form of the first instead:
+
+```ebnf
+/* @also verb_own_they: @third=@they */
+verb_own_third ::= shuffle_third | sacrifice_choice_third | turn_keyword_third
+```
+
+`@third=@they` takes the form of every member: `shuffle_third` gives `shuffle_they`. A member
+whose name has no such part must be changed by name (`a=b`), and a member without the form stops
+the grammar from loading. So a new verb is offered in every person or in none.
+
+A possessive agrees as well as the verb, so there are more than two:
+
+| Subject | Verb and possessive | Category |
+| --- | --- | --- |
+| "each player", "that player" | "shuffles their library" | `verb_operation_third` |
+| "they" | "shuffle their library" | `verb_operation_they` |
+| "that player may" | the same, without the sacrifices, which are payments | `verb_operation_may` |
+| "you", an instruction | "shuffle" | `verb_operation_base` |
+
+Verbs with no possessive are in `verb_plain_third`, whose bare form serves both others.
+
 ## Folding and merging
 
 ```sh

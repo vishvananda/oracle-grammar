@@ -954,6 +954,7 @@ mod graveyard_triggers;
 mod kicked_spells;
 mod migration_floor;
 mod optional_costs;
+mod person_agreement;
 mod player_exiles;
 mod target_bans;
 mod top_card_tests;

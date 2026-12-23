@@ -8,11 +8,16 @@ verbs_base_one ::= verb_base
 /* @sem Instruction::[$verb_base, ...$verbs_base] */
 verbs_base_more ::= verb_base "and" verbs_base
 
+/* @also verbs_they: @third=@they, life_exile_verbs=life_exile_verbs_they, verbs_third_named_graveyard_life=verbs_base_and_history_draw_they */
 verbs_third ::= verbs_third_one | verbs_third_more | verbs_third_serial | verbs_third_serial_then | verbs_third_named_graveyard_life | verbs_third_serial_prefix_then | life_exile_verbs
 
+/* @also verbs_may_one: @third=@may */
+/* @also verbs_they_one: @third=@they */
 /* @sem Instruction::[$verb_third] */
 verbs_third_one ::= verb_third
 
+/* @also verbs_may_more: @third=@may */
+/* @also verbs_they_more: @third=@they */
 /* @sem Instruction::[$verb_third, ...$verbs_third] */
 verbs_third_more ::= verb_third ("and" | "," "then") verbs_third
 
@@ -33,21 +38,50 @@ verb_life ::= verb_operation_base
 /* @sem Instruction::Effect{result:@next, operation:$verb_operation_base} */
 verb_base ::= verb_operation_base
 
+/* @also verb_may: @third=@may */
+/* @also verb_they: @third=@they */
 /* @sem Instruction::Effect{result:@next, operation:$verb_operation_third} */
 verb_third ::= verb_operation_third
 
-verb_operation_base ::= lose_unspent_mana_base | shuffle_base | energy_get_base | create_base | create_tapped_base | create_attacking_base | mill_base | scry_base | scry_equal | surveil_base | draw_base | discard_random_base | discard_base | discard_hand_base | discard_all_base | gain_life_base | lose_life_base | lose_life_all_but_base | lose_game_base | win_game_base | surveil_defined_base
-verb_operation_third ::= sacrifice_chosen_pile_third | discover_third | discard_event_damage_third | choose_number_third | sacrifice_keep_chosen_third | shuffle_third | energy_get_third | create_third | create_tapped_third | create_attacking_third | mill_third | scry_third | surveil_third | draw_third | discard_random_third | discard_third | gain_life_third | lose_life_third | sacrifice_choice_third | lose_game_third | win_game_third | turn_keyword_third | surveil_defined_third | create_spell_mana_value_third | lose_unspent_mana_third | sacrifice_ordered_later
+verb_operation_they ::= verb_plain_base | verb_own_they | scry_equal | lose_life_all_but_base
+
+/* What a player may do is said as "they" do it. A sacrifice they may make is an optional payment
+   instead: see clause_player_optional_sacrifice_choice. */
+verb_operation_may ::= verb_plain_base | choose_number_they | shuffle_they | turn_keyword_they | scry_equal
+    | lose_life_all_but_base
+
+verb_operation_base ::= verb_plain_base | shuffle_base | scry_equal | discard_hand_base | discard_all_base
+    | lose_life_all_but_base
+/* Verbs that only change with their subject: "draws" and "draw". "They" and "you" share the
+   second, so the form serves both. */
+/* @also verb_plain_base: @third=@base */
+verb_plain_third ::= discover_third | discard_event_damage_third | energy_get_third
+    | create_third | create_tapped_third | create_attacking_third | mill_third | scry_third
+    | surveil_third | draw_third | discard_random_third | discard_third | gain_life_third
+    | lose_life_third | lose_game_third | win_game_third | surveil_defined_third
+    | create_spell_mana_value_third | lose_unspent_mana_third
+
+/* Verbs that also say whose, as in "shuffles their library". "They" keeps "their", so "you"
+   has its own few below. */
+/* @also verb_own_they: @third=@they, sacrifice_ordered_later=sacrifice_ordered_later_they */
+verb_own_third ::= choose_number_third | sacrifice_chosen_pile_third
+    | sacrifice_keep_chosen_third | shuffle_third | sacrifice_choice_third | turn_keyword_third
+    | sacrifice_ordered_later
+
+verb_operation_third ::= verb_plain_third | verb_own_third
 
 /* Choice and following conjoined verbs share the clause's actual player set,
    including a player announced after an earlier target or an event's actor. */
+/* @also sacrifice_choice_they: @third=@they, sacrifice_choice_chosen_card_type_singular=sacrifice_choice_chosen_card_type_singular_they, sacrifice_choice_matching_card_type_singular=sacrifice_choice_matching_card_type_singular_they, sacrifice_choice_matching_card_type_plural=sacrifice_choice_matching_card_type_plural_they */
 sacrifice_choice_third ::= sacrifice_choice_chosen_card_type_singular | sacrifice_choice_per_count_third | sacrifice_choice_matching_card_type_singular | sacrifice_choice_matching_card_type_plural | sacrifice_choice_per_vote_third | sacrifice_choice_third_plain | sacrifice_choice_third_post | sacrifice_that_many_third | sacrifice_counted_choice_third
 
+/* @also sacrifice_choice_they_plain: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$sacrifice_choice_filter}, choose:AsManyAsCan($counter_amount)}) */
 sacrifice_choice_third_plain ::= "sacrifices" counter_amount sacrifice_choice_filter ("of" "their" "choice")? /* @prefer always */
 sacrifice_choice_filter ::= filter_phrase | filter_plural
 
 /* "Sacrifices that many permanents": the count is the event's quantity. */
+/* @also sacrifice_that_many_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, choose:AsManyAsCan(@that_many)}) */
 sacrifice_that_many_third ::= "sacrifices" "that" "many" filter_plural "of" "their" "choice"
 
@@ -107,9 +141,14 @@ unless_singular_verbs ::= verbs_third | unless_discard_own_hand
    player. Repeat that reference in the amount so the inverse sees it too. */
 clause_single_hand ::= clause_single_hand_one | clause_single_hand_more
 
+/* @sem PlayerRef::@that_player */
+they_player ::= "they"
+
+/* @also clause_they_hand_one: player_ref=they_player, "discards"="discard" */
 /* @sem Instruction::[Effect{result:@next, operation:Discard{players:One($player_ref), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One($player_ref)}, kind:Card, filter:Any})}}] */
 clause_single_hand_one ::= player_ref "discards" hand_words
 
+/* @also clause_they_hand_more: player_ref=they_player, "discards"="discard", "draws"="draw" */
 /* @sem Instruction::[Effect{result:@next, operation:Discard{players:One($player_ref), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One($player_ref)}, kind:Card, filter:Any})}}, Effect{result:@next, operation:Draw{players:One($player_ref), amount:$card_count}}] */
 clause_single_hand_more ::= player_ref "discards" hand_words ("and" | "," "then") "draws" card_count
 
@@ -187,6 +226,7 @@ gain_life_third ::= "gains" life_phrase
 /* @sem Operation::LoseLife{players:@subject, amount:$life_phrase} */
 lose_life_base ::= "lose" life_phrase
 lose_life_third ::= lose_life_recipient_history | lose_life_amount | lose_life_half
+/* @also lose_life_amount_they: "loses"="lose" */
 /* @sem Operation::LoseLife{players:@subject, amount:@life_recipient_value(Recipients::Players(@subject), $life_amount)} */
 lose_life_amount ::= "loses" life_amount
 /* The loser's own life: "its owner loses half their life" halves the owner's. */
@@ -641,6 +681,7 @@ tickets_two ::= "{" "TK" "}" "{" "TK" "}"
 tickets_three ::= "{" "TK" "}" "{" "TK" "}" "{" "TK" "}"
 
 /* A trailing relative clause still restricts the object chosen for sacrifice. */
+/* @also sacrifice_choice_they_post: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($sacrifice_choice_filter, $sacrifice_choice_modifier)}, choose:AsManyAsCan($counter_amount)}) */
 sacrifice_choice_third_post ::= "sacrifices" counter_amount sacrifice_choice_filter "of" "their" "choice" sacrifice_choice_modifier
 
@@ -741,6 +782,7 @@ remove_all_counters_any_kind ::= "remove" "all" "counters" "from" affected
 /* A shuffle follows the clause's player, independently of its controller. */
 /* @sem Operation::Shuffle{players:@subject} */
 shuffle_base ::= "shuffle"
+/* @also shuffle_they: "shuffles"="shuffle" */
 /* @sem Operation::Shuffle{players:@subject} */
 shuffle_third ::= "shuffles" ("their" "library")?
 
@@ -802,6 +844,7 @@ instructions_draw_then_discard_per_drawn ::= "draw" card_count "," "then" "disca
 instructions_damage_opponents_then_random_discard ::= object_ref "deals" value "damage" "to" "each" "opponent" "." "those" "players" "each" "discard" card_count "at" "random"
 
 /* Each vote supplies one choice for the same subject. */
+/* @also sacrifice_choice_per_vote_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$sacrifice_choice_filter}, choose:AsManyAsCan($count_each_vote)}) */
 sacrifice_choice_per_vote_third ::= "sacrifices" "a" sacrifice_choice_filter "of" "their" "choice" "for" "each" count_each_vote
 
@@ -928,9 +971,11 @@ conjure_named_attached_creature ::= "conjure" card_count "named" referenced_card
 conjure_creature_population ::= each_creature_conjure_population | each_creature_conjure_population_modified
 
 /* A serial list shares its expressed subject across each operation. */
+/* @also verbs_they_serial: @third=@they */
 /* @sem Instruction::[$verb_third, ...$verbs_third_serial_end] */
 verbs_third_serial ::= verb_third "," verbs_third_serial_end
 
+/* @also verbs_they_serial_end: @third=@they */
 /* @prefer always */
 /* @sem Instruction::[$verb_third, $verb_third_2] */
 verbs_third_serial_end ::= verb_third "," "and" verb_third
@@ -1028,6 +1073,7 @@ discard_target_players ::= announced_all_players "each" discard_number_base
 discard_number_base ::= "discard" card_count_a_number
 
 /* The damage event supplies the actual amount. */
+/* @also discard_event_damage_base: "discards"="discard" */
 /* @sem Operation::Discard{players:@subject, amount:EventAmount} */
 discard_event_damage_third ::= "discards" "cards" "equal" "to" "the" "damage"
 
@@ -1235,6 +1281,8 @@ shared_literal_fold_15fac4c0024e ::= "double" affected "'s" double_stat_change d
 /* @sem Operation::Draw{players:One(AbilityController), amount:$spent_pair_count} */
 draw_spent_pair ::= spent_pair_count "," "draw" "a" "card"
 
+/* @also sacrifice_choice_matching_card_type_plural_they: "sacrifices"="sacrifice", counter_a=number, "permanent"="permanents", "shares"="share" */
+/* @also sacrifice_choice_matching_card_type_singular_they: "sacrifices"="sacrifice" */
 /* @also sacrifice_choice_matching_card_type_plural: counter_a=number, "permanent"="permanents", "shares"="share" */
 /* @prefer always */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:Shares{property:CardTypes, with:$it_ref}}, choose:AsManyAsCan($counter_a)}) */
@@ -1282,6 +1330,7 @@ counter_own_named_spell ::= "counter" self_named
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:$affected, choose:AsManyAsCan($value)}) */
 sacrifice_counted_third ::= "sacrifices" value affected
 
+/* @also sacrifice_counted_choice_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:$affected, choose:AsManyAsCan($value)}) */
 sacrifice_counted_choice_third ::= "sacrifices" value affected "of" "their" "choice"
 
@@ -1675,6 +1724,8 @@ spell_destroy_kind_search_alternative ::= clause_destroy_kind_search_alternative
 destroy_controlled_receipt_life ::= "destroy" destroy_object_set "." NEWLINE? players_singular "loses" "life" "equal" "to" "the" "number" "of" filter_plural "they" "controlled" "that" "were" "destroyed" "this" "way"
 
 /* The final action may instead be sequenced with then. */
+/* @also verbs_may_serial_then: @third=@may */
+/* @also verbs_they_serial_then: @third=@they */
 /* @sem Instruction::[$verb_third, $verb_third_2, $verb_third_3] */
 verbs_third_serial_then ::= verb_third "," verb_third "," "then" verb_third
 
@@ -1728,6 +1779,7 @@ timed_uncast_entry_replacement ::= duration "," "if" uncast_entry_event "," repl
 uncast_entry_event ::= "a" filter_phrase "would" "enter" "and" "it" "wasn't" "cast"
 
 /* The count is a live population, counter total, or explicit turn history. */
+/* @also sacrifice_choice_per_count_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, choose:AsManyAsCan($sacrifice_per_count)}) */
 sacrifice_choice_per_count_third ::= "sacrifices" "a" filter_phrase "of" "their" "choice" "for" "each" sacrifice_per_count
 
@@ -1956,6 +2008,7 @@ counter_followup_plains ::= "a" "Plains"
 owner_shuffles_referenced_permanent ::= "the" "owner" "of" object_ref "shuffles" "it" "into" "their" "library"
 
 /* Third-person discovery retains its subject and amount. */
+/* @also discover_base: "discovers"="discover" */
 /* @sem Operation::Keyword{actor:@subject, action:KeywordAction::Discover{amount:$value}} */
 discover_third ::= "discovers" value
 
@@ -2199,6 +2252,7 @@ uniform_group_gains ::= "gains" uniform_number "life"
 uniform_group_loses ::= "loses" uniform_number "life"
 
 /* The postposed qualifier names the previously chosen card type. */
+/* @also sacrifice_choice_chosen_card_type_singular_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_phrase, $sacrifice_chosen_card_type)}, choose:AsManyAsCan(Constant(1))}) */
 sacrifice_choice_chosen_card_type_singular ::= "sacrifices" counter_choice_one filter_phrase "of" "their" "choice" sacrifice_chosen_card_type
 
@@ -2368,11 +2422,13 @@ clause_each_same_object_unless_any_life ::= each_same_kind_destroy "unless" "any
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(InSet(Earlier{what:Selected})), $filter_plural])} */
 destroy_other_earlier_selected ::= "all" "other" filter_plural
 
+/* @also verbs_they_serial_prefix_then: @third=@they */
 /* @sem Instruction::[$verb_third, ...$verbs_third_serial_then] */
 verbs_third_serial_prefix_then ::= verb_third "," verbs_third_serial_then
 
 /* The chosen pile is the previously selected battlefield population; the
    clause supplies the sacrificing players. */
+/* @also sacrifice_chosen_pile_they: "sacrifices"="sacrifice" */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:InPile(None)}}) */
 sacrifice_chosen_pile_third ::= "sacrifices" "the" "creatures" "in" "their" "chosen" "pile"
 
@@ -3035,6 +3091,8 @@ instead_graveyard_entry ::= "return" affected "card" "to" "the" "battlefield"
 redirect_own_graveyard_target ::= "target" card_filter "card" return_mana_bound "from" "your" "graveyard"
 
 /* A draw can measure damage received by a player set in a stated turn. */
+/* @also verbs_may_and_history_draw: verb_base=verb_may */
+/* @also verbs_base_and_history_draw_they: verb_base=verb_they */
 /* @prefer always */
 /* @sem Instruction::[$verb_base, Effect{result:@next, operation:Draw{players:@subject, amount:$draw_damage_history_amount}}] */
 verbs_base_and_history_draw ::= verb_base "and" "draw" "cards" "equal" "to" draw_damage_history_amount

@@ -481,14 +481,18 @@ aura_conversion_permanent ::= self_permanent
 /* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::Draw{players:Union([One(PlayerRef::AbilityController), One($player_ref)]), amount:$card_count}}] */
 clause_you_and_target ::= "you" "and" player_ref "each" "draw" card_count
 
-/* @sem @apply(PlayerSet::One(@that_player), $verbs_base) */
-clause_they ::= "they" verbs_base
+clause_they ::= clause_they_verbs | clause_they_hand_one | clause_they_hand_more
+
+/* @sem @apply(PlayerSet::One(@that_player), $verbs_they) */
+clause_they_verbs ::= "they" verbs_they
 
 /* Another player's "may" is that player's own choice. */
 clause_player_may ::= draw_selected_discard_player_may | clause_player_may_verbs
 
-/* @sem Instruction::[Optional{decider:$player_ref, body:Program{instructions:@apply(PlayerSet::One($player_ref), $verbs_base)}}] */
-clause_player_may_verbs ::= player_ref "may" verbs_base
+verbs_may ::= verbs_may_one | verbs_may_more | verbs_may_serial_then | verbs_may_and_history_draw
+
+/* @sem Instruction::[Optional{decider:$player_ref, body:Program{instructions:@apply(PlayerSet::One($player_ref), $verbs_may)}}] */
+clause_player_may_verbs ::= player_ref "may" verbs_may
 
 /* A sentence that only names a target for the sentences after it. */
 /* @sem Instruction::[@choose($target_object)] */
@@ -2584,8 +2588,8 @@ limit_your_turn_once_ever ::= "activate" "only" "during" "your" "turn" "and" "on
 instructions_alternative_cost_branches ::= "if" condition_alternative_mana_paid "," program "." "if" "that" "cost" "wasn't" "paid" "," program
 
 /* Both actions belong to the same opponent chosen for this instruction. */
-/* @sem Instruction::[Effect{result:@next, operation:PlayersDo{players:OpponentsOf(AbilityController), any_one:true, body:[Program{instructions:[Effect{result:@next, operation:@apply(PlayerSet::One(PlayerRef::Acting), $verb_operation_third)}]}, Program{instructions:@apply(PlayerSet::One(PlayerRef::Acting), $verbs_base)}]}}] */
-clause_opponent_two_actions ::= "an" "opponent" verb_operation_third "and" "they" verbs_base
+/* @sem Instruction::[Effect{result:@next, operation:PlayersDo{players:OpponentsOf(AbilityController), any_one:true, body:[Program{instructions:[Effect{result:@next, operation:@apply(PlayerSet::One(PlayerRef::Acting), $verb_operation_third)}]}, Program{instructions:@apply(PlayerSet::One(PlayerRef::Acting), $verbs_they)}]}}] */
+clause_opponent_two_actions ::= "an" "opponent" verb_operation_third "and" "they" verbs_they
 
 /* Both branches retain their own program and the tested object. */
 /* @sem Program::Program{instructions:[If{condition:$past_combat_condition, then:$program_plain, otherwise:$program_plain_2}]} */

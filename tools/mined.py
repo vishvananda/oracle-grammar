@@ -22,7 +22,8 @@ CONTINUED = re.compile(r'(\s+)\|(.*)')
 SEEDED = re.compile(r'\b[mt]_\w+\b')
 # The grammar spells a quotation mark as '"', so both quotes delimit a literal.
 QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
-ALSO = re.compile(r'/\*\s*@also\s+(\w+)\s*:.*?\*/')
+ALSO = re.compile(r'/\*\s*@also\s+(\w+)\s*:\s*(.*?)\s*\*/')
+CHANGE = re.compile(r'("[^"]*"|@?\w+)\s*=\s*("[^"]*"|@?\w+)')
 RUST_NAME = re.compile(r'"([A-Za-z_]\w*)"')
 BARE = re.compile(r'[A-Za-z_]\w*')
 
@@ -109,6 +110,28 @@ def forms(lines, records):
             if (match := ALSO.search(lines[at]))}
 
 
+def changes(text, children):
+    """What an `@also` line replaces, with `@third=@they` spelled out for each child."""
+    found = dict(CHANGE.findall(text))
+    for old, new in [(old, new) for old, new in found.items() if old.startswith('@')]:
+        del found[old]
+        for child in children:
+            parts = child.split('_')
+            if child not in found and old[1:] in parts:
+                parts[parts.index(old[1:])] = new[1:]
+                found[child] = '_'.join(parts)
+    return found
+
+
+def _formed(lines, records, rules):
+    """Each rule a form takes in place of a child: the form, its owner, the child, the rule."""
+    for name, (at, owner) in forms(lines, records).items():
+        children = _identifiers(rules[owner][0]) - {owner}
+        for old, new in changes(ALSO.search(lines[at]).group(2), children).items():
+            if old in children:
+                yield name, owner, old, new
+
+
 def _identifiers(entries):
     """Every name a definition uses outside quoted words and comments."""
     found = set()
@@ -117,7 +140,7 @@ def _identifiers(entries):
     return found
 
 
-def _keep_used(modules, removing):
+def _keep_used(modules, removing, formed=()):
     """Move out of `removing` each rule a kept rule cannot lose; map it to that user."""
     users = [(owner, names and set().union(*names), _identifiers(entries) & removing)
              for rules in modules for owner, (entries, names) in rules.items()]
@@ -131,6 +154,11 @@ def _keep_used(modules, removing):
             for name in sorted(used & removing):
                 removing.discard(name)
                 kept[name] = owner
+                changed = True
+        for form, owner, child, name in formed:
+            if name in removing and not removing & {form, owner, child}:
+                removing.discard(name)
+                kept[name] = form
                 changed = True
     return kept
 
@@ -185,7 +213,7 @@ def remove(root, names, any_rule=False):
 
     Only seeded rules are accepted unless `any_rule`, which keeps rules Rust names.
     """
-    modules = {}
+    modules, formed = {}, []
     defined, declared = set(), {}
     for path in grammar_files(root):
         lines = path.read_text().split('\n')
@@ -198,6 +226,7 @@ def remove(root, names, any_rule=False):
                     raise ValueError(f'{owner} is defined twice')
                 defined.add(owner)
         declared.update((name, owner) for name, (_, owner) in forms(lines, records).items())
+        formed += _formed(lines, records, rules)
     defined |= declared.keys()
     unknown = sorted(name for name in set(names)
                      if name not in defined or not (any_rule or SEEDED.fullmatch(name)))
@@ -205,7 +234,7 @@ def remove(root, names, any_rule=False):
         raise ValueError(f'not {"" if any_rule else "seeded "}rules: ' + ', '.join(unknown[:8]))
     named = _named_in_rust(root, set(names)) if any_rule else {}
     removing = set(names) - named.keys()
-    kept = named | _keep_used([rules for _, _, rules in modules.values()], removing)
+    kept = named | _keep_used([rules for _, _, rules in modules.values()], removing, formed)
     for name, owner in declared.items():
         if owner in removing and name not in removing:
             removing.discard(owner)
