@@ -10,6 +10,7 @@ use std::ops::Range;
 use tabnas_ebnf::{Element, Kind, Production};
 
 mod conjunction_inverse;
+mod forms;
 mod literal_inverse;
 mod literal_reads;
 pub(crate) mod read_requirements;
@@ -270,13 +271,15 @@ pub(crate) fn presentation_labels_with(
 pub(crate) struct Notes {
     sem: Option<String>,
     prefer: Vec<String>,
+    /// Sibling productions declared with this one.
+    forms: Vec<forms::Form>,
 }
 
 impl Notes {
     pub(crate) fn meaning(sem: String) -> Self {
         Self {
             sem: Some(sem),
-            prefer: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -328,6 +331,9 @@ fn declarations(source: &str) -> Result<Declared<'_>, String> {
                     templates.push(template.trim());
                 } else if let Some(prefer) = body.strip_prefix("@prefer ") {
                     pending.prefer.push(prefer.trim().to_string());
+                    has_pending = true;
+                } else if let Some(form) = body.strip_prefix("@also ") {
+                    pending.forms.push(forms::Form::parse(form.trim())?);
                     has_pending = true;
                 }
                 at += end + 2;
@@ -525,6 +531,7 @@ pub(crate) fn document(
         .iter()
         .map(|p| (p.name.clone(), p.alts.len()))
         .collect();
+    forms::add(&mut productions, &mut notes)?;
     add_tables(&mut productions, &mut notes, &tables, schema)?;
     for production in &productions {
         let known = written.get(&production.name).copied().unwrap_or_default();
@@ -660,6 +667,7 @@ pub(crate) fn load_with_vocabulary(
         .map(|p| p.name.clone())
         .collect();
     let mut productions = read_productions(&sources, &spans)?;
+    forms::add(&mut productions, &mut notes)?;
     add_tables(&mut productions, &mut notes, &tables, schema)?;
     let mut builder = Builder {
         grammar: Grammar::default(),

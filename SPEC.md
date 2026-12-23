@@ -50,6 +50,11 @@ headings remain semantic input; decorative labels belong to presentation.
   and checks each alternative's captures as usual. Templates cannot call
   other templates, introduce syntax or change choice order. Compiled tables
   store the expanded patterns.
+- `@also name: "word"="other", child=other` declares a sibling of the production
+  that follows, with those words and children replaced in its body and captures.
+  The loader adds it after its base as an ordinary production. A change that the
+  body does not contain, or that would repeat a child, refuses the grammar. See
+  [keeping the grammar general](docs/factoring.md).
 - `grammar/lexicon/*.txt` are tables of names, one spelling a line. The loader
   derives each rule's name, terminals and meaning from the table's header, and
   adds it to the list the header names. Subtype and counter tables hold only

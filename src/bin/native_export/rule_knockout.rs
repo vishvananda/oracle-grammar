@@ -4,24 +4,22 @@
 //! every candidate off, a face that no longer reads the same puts back the fewest of its
 //! own candidates it needs, rarest first, until all faces agree on one set. This checks
 //! readings only: prints, display templates and fixtures need their own comparison.
+use super::saved::{self, rows};
 use oracle_ir_grammar::{
     corpus,
-    engine::{CardInputContext, CardReading, Engine},
-    model::value::{Value, from_value_serde, node},
+    engine::Engine,
+    model::value::{Value, node},
     parse::RuleSet,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
 use std::path::Path;
 
 /// Each round only puts rules back, so this bounds a search that converges in two or three.
 const MAX_ROUNDS: usize = 32;
 
 struct Face {
-    name: String,
-    text: String,
-    context: CardInputContext,
-    expected: Vec<CardReading>,
+    saved: saved::Face,
     /// The candidates any derivation of its readings uses.
     uses: Vec<String>,
 }
@@ -45,14 +43,13 @@ impl Knockout<'_> {
             .copied()
             .collect();
         self.engine
-            .parse_card_without_source(&face.name, &face.text, &face.context, &off)
-            .is_ok_and(|parsed| {
-                parsed.readings.len() == face.expected.len()
-                    && face
-                        .expected
-                        .iter()
-                        .all(|want| parsed.readings.contains(want))
-            })
+            .parse_card_without_source(
+                &face.saved.name,
+                &face.saved.text,
+                &face.saved.context,
+                &off,
+            )
+            .is_ok_and(|parsed| face.saved.matches(&parsed.readings))
     }
 
     /// The candidates `face` cannot lose while the rest of `off` is gone.
@@ -88,43 +85,19 @@ fn face(
     row: &Value,
     candidates: &BTreeSet<String>,
 ) -> Result<Option<Face>, String> {
-    let readings = row["readings"]
-        .as_array()
-        .ok_or("missing outcome readings")?;
-    if readings.is_empty() || row["record_kind"] == "sticker_sheet" {
+    let Some(saved) = saved::Face::read(row)? else {
         return Ok(None);
-    }
-    let name = row["name"]
-        .as_str()
-        .ok_or("missing outcome name")?
-        .to_string();
-    let text = row["source"]["oracle_text"]
-        .as_str()
-        .unwrap_or_default()
-        .to_string();
-    let context: CardInputContext = from_value_serde(&row["context"]).map_err(|e| e.to_string())?;
-    let expected = readings
-        .iter()
-        .map(|reading| {
-            Ok(CardReading {
-                abilities: reading["card"]["abilities"].clone(),
-                notes: from_value_serde(&reading["notes"]).map_err(|e| e.to_string())?,
-            })
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    };
     let uses: BTreeSet<String> = engine
-        .face_rule_usage(&name, &text, &context, &expected)
-        .map_err(|why| format!("{name}: {why}"))?
+        .face_rule_usage(&saved.name, &saved.text, &saved.context, &saved.readings)
+        .map_err(|why| format!("{}: {why}", saved.name))?
         .observed
         .into_iter()
         .filter(|rule| candidates.contains(*rule))
         .map(str::to_string)
         .collect();
     Ok((!uses.is_empty()).then(|| Face {
-        name,
-        text,
-        context,
-        expected,
+        saved,
         uses: uses.into_iter().collect(),
     }))
 }
@@ -147,15 +120,8 @@ pub(super) fn write(
     if let Some(unknown) = off.iter().find(|rule| !ids.contains_key(*rule)) {
         return Err(format!("no rule named {unknown}"));
     }
-    let rows = BufReader::new(std::fs::File::open(outcomes).map_err(|e| e.to_string())?)
-        .lines()
-        .map(|line| {
-            let line = line.map_err(|e| e.to_string())?;
-            serde_json::from_str::<Value>(&line).map_err(|e| e.to_string())
-        })
-        .collect::<Result<Vec<_>, String>>()?;
     let mut faces = Vec::new();
-    for item in corpus::parallel(&rows, |row| face(engine, row, &off))? {
+    for item in corpus::parallel(&rows(outcomes)?, |row| face(engine, row, &off))? {
         if let Some(face) = item? {
             faces.push(face);
         }
@@ -175,11 +141,11 @@ pub(super) fn write(
         let mut settled = true;
         for (face, needs) in faces.iter().zip(needs) {
             let needs =
-                needs.ok_or_else(|| format!("{} needs a rule it does not use", face.name))?;
+                needs.ok_or_else(|| format!("{} needs a rule it does not use", face.saved.name))?;
             for rule in needs {
                 if off.remove(&rule) {
                     settled = false;
-                    kept.insert(rule, face.name.clone());
+                    kept.insert(rule, face.saved.name.clone());
                 }
             }
         }
