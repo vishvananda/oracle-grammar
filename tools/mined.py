@@ -161,9 +161,10 @@ def _keep_used(modules, removing, formed=(), declared=()):
                 kept[name] = owner
                 changed = True
         for form, owner, child, name in formed:
-            if name in removing and not removing & {form, owner, child}:
-                removing.discard(name)
-                kept[name] = form
+            # Each of the pair stands or falls with the other: a form lists what its owner lists.
+            if len(removing & {child, name}) == 1 and not removing & {form, owner}:
+                kept.update(dict.fromkeys(removing & {child, name}, form))
+                removing.difference_update((child, name))
                 changed = True
     return kept
 

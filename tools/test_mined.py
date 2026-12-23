@@ -193,6 +193,9 @@ get ::= "get"
                          {'gets': 'get', 'draw_third': 'draw_they'})
         for name in ('draw_they', 'get'):
             self.assertEqual(mined.remove(self.root, [name], True), ([], {name: 'verb_they'}))
+        # The form would lose "draw" with "draws", though nobody asked for that.
+        self.assertEqual(mined.remove(self.root, ['draw_third'], True),
+                         ([], {'draw_third': 'verb_they'}))
         self.assertEqual(mined.remove(self.root, ['draw_they', 'draw_third'], True),
                          (['draw_they', 'draw_third'], {}))
         self.assertIn('verb_third ::= gets\n', self.read('hand.ebnf'))
