@@ -2,7 +2,7 @@
    keeps the native absent amount; counted applications retain theirs. */
 keyword_action ::= take_extra_turns | forage_action | roll_composed_action | investigate_action | populate_action | open_attraction_action | time_travel_action | roll_die_action | additional_combat_phase | additional_combat_and_main_phase | become_monarch | take_initiative | ring_tempts_you | venture_into_dungeon | take_extra_turn | learn_action | end_the_turn | planeswalk_action | reverse_turn_order | amount_keyword_action | you_amount_keyword_action | object_keyword_action | group_keyword_action | skip_next_untap_step | roll_planar_die_action | additional_phase_after | skip_next_your_part | you_skip_next_your_part | game_outcome | become_day_action | become_night_action | controller_incubates_defined | double_unspent_mana | reorder_own_graveyard | visit_attractions_action | reroll_stored_action | recruit_spelling | paradigm_action
 
-investigate_action ::= target_player_investigates | investigate_for_each_controlled | investigate_for_population | investigate_for_life_loss | investigate_for_player_count | investigate_once | investigate_twice | investigate_number_times | investigate_that_many_times | investigate_for_population_plain | investigate_chosen_players_count
+investigate_action ::= target_player_investigates | investigate_for_population | investigate_for_life_loss | investigate_for_player_count | investigate_once | investigate_twice | investigate_number_times | investigate_that_many_times | investigate_for_population_plain | investigate_chosen_players_count
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Investigate{}} */
 investigate_once ::= "investigate"
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Investigate{times:Constant(2)}} */
@@ -420,7 +420,7 @@ keyword_defined_x ::= "X" "," "where" "X" "is" value
 /* @sem Operation::Keyword{actor:One(ControllerOf(@it)), action:KeywordAction::Incubate{amount:$keyword_defined_x}} */
 controller_incubates_defined ::= "its" "controller" "incubates" keyword_defined_x
 
-phase_out_population ::= objects_all_of_that_type | objects_any_other_event_targets_controlled | objects_unchosen_except_reference | object_ref_pair
+phase_out_population ::= objects_all_of_that_type | objects_unchosen_except_reference | object_ref_pair
 
 /* @sem %phase_out($phase_out_population) */
 phase_out_composed_population ::= phase_out_population "phase" "out"
@@ -598,11 +598,6 @@ retarget_only_announced ::= retarget_announced_sentence
 
 retarget_table_followup ::= retarget_and_copy_announced | retarget_only_announced
 
-/* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Investigate{times:$investigate_each_controlled_count}} */
-investigate_for_each_controlled ::= "investigate" "for" "each" investigate_each_controlled_count
-
-investigate_each_controlled_count ::= count_each_goaded_controlled | count_each_controlled
-
 earthbend_amount ::= devour_plain_amount | keyword_defined_x
 
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Explore{object:$object_ref, times:$number}} */
@@ -672,7 +667,7 @@ die_dash_program ::= die_dash_operation "."
 /* @sem %two_effect_program($deal_damage, $you_gain_life) */
 die_dash_program_damage_life ::= deal_damage "and" you_gain_life "."
 
-die_dash_operation ::= base_toughness_for_duration | put_counters_direct | deal_damage | continuous_snapshot | destroy | exile_objects
+die_dash_operation ::= put_counters_direct | deal_damage | continuous_snapshot | destroy | exile_objects
 
 blocked_action_subject ::= affected | objects_announced_x_targets
 
@@ -753,16 +748,13 @@ grouped_roll_row_one ::= grouped_roll_row
 /* @sem Instruction::[$grouped_roll_row, ...$grouped_roll_rows] */
 grouped_roll_row_more ::= grouped_roll_row NEWLINE grouped_roll_rows
 
-grouped_roll_row ::= grouped_roll_labeled_exact | grouped_roll_range | grouped_roll_exact | grouped_roll_search_exact
+grouped_roll_row ::= grouped_roll_labeled_exact | grouped_roll_range | grouped_roll_search_exact
 
 /* @sem Instruction::If{condition:Compare{left:DieResult(@die_roll), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:$program_sentence, otherwise:Program{}} */
 grouped_roll_labeled_exact ::= number "|" "Trapped" "!" "—" program_sentence
 
 /* @sem Instruction::If{condition:AllOf([Compare{left:DieResult(@die_roll), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number}}, Compare{left:DieResult(@die_roll), test:NumberTest::Compare{comparison:LessOrEqual, value:$number_2}}]), then:$program_sentence, otherwise:Program{}} */
 grouped_roll_range ::= number "―" number "|" program_sentence
-
-/* @sem Instruction::If{condition:Compare{left:DieResult(@die_roll), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:$program_sentence, otherwise:Program{}} */
-grouped_roll_exact ::= number "|" program_sentence
 
 /* @sem Instruction::If{condition:Compare{left:DieResult(@die_roll), test:NumberTest::Compare{comparison:Equal, value:$number}}, then:Program{instructions:$search_single_test_entry_hand}, otherwise:Program{}} */
 grouped_roll_search_exact ::= number "|" search_single_test_entry_hand "."

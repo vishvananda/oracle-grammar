@@ -140,7 +140,7 @@ def _identifiers(entries):
     return found
 
 
-def _keep_used(modules, removing, formed=()):
+def _keep_used(modules, removing, formed=(), declared=()):
     """Move out of `removing` each rule a kept rule cannot lose; map it to that user."""
     users = [(owner, names and set().union(*names), _identifiers(entries) & removing)
              for rules in modules for owner, (entries, names) in rules.items()]
@@ -148,6 +148,11 @@ def _keep_used(modules, removing, formed=()):
     kept, changed = {}, True
     while changed:
         changed = False
+        for name, owner in dict(declared).items():
+            if owner in removing and name not in removing:
+                removing.discard(owner)
+                kept[owner] = name
+                changed = True
         for owner, names, used in users:
             if owner in removing or names is not None and (fallback(owner) or names - removing):
                 continue
@@ -184,6 +189,13 @@ def rewritten(owner, entries, names, removing):
     return '\n'.join(text)
 
 
+def _unchanged(line, removing):
+    """An `@also` line without its changes to removed children."""
+    text = ALSO.search(line).group(2)
+    kept = [match[0] for match in CHANGE.finditer(text) if match[1] not in removing]
+    return line.replace(text, ', '.join(kept)) if kept else line
+
+
 def _rewrite(lines, records, rules, removing):
     """Drop removed definitions and their comments; a gap they leave keeps one blank line."""
     drop, replace = {at for name, (at, _) in forms(lines, records).items() if name in removing}, {}
@@ -195,6 +207,8 @@ def _rewrite(lines, records, rules, removing):
             continue
         replace[entries[0][0]] = rewritten(owner, entries, names, removing)
         drop.update(index for index, _ in entries[1:])
+        replace.update((at, _unchanged(lines[at], removing))
+                       for at, base in forms(lines, records).values() if base == owner)
     out, gap = [], False
     for index, line in enumerate(lines):
         if index in drop:
@@ -234,11 +248,7 @@ def remove(root, names, any_rule=False):
         raise ValueError(f'not {"" if any_rule else "seeded "}rules: ' + ', '.join(unknown[:8]))
     named = _named_in_rust(root, set(names)) if any_rule else {}
     removing = set(names) - named.keys()
-    kept = named | _keep_used([rules for _, _, rules in modules.values()], removing, formed)
-    for name, owner in declared.items():
-        if owner in removing and name not in removing:
-            removing.discard(owner)
-            kept[owner] = name
+    kept = named | _keep_used([rules for _, _, rules in modules.values()], removing, formed, declared)
     for _, _, rules in modules.values():
         for owner, (_, names) in rules.items():
             if (owner not in removing and names is not None

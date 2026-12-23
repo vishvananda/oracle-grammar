@@ -197,6 +197,44 @@ get ::= "get"
                          (['draw_they', 'draw_third'], {}))
         self.assertIn('verb_third ::= gets\n', self.read('hand.ebnf'))
 
+    def test_a_base_kept_for_its_form_keeps_its_children(self):
+        (self.root/'src').mkdir()
+        text = HAND + """
+verb ::= draw_they
+
+/* @also draw_they: "draws"="draw" */
+/* @sem D{$count} */
+draw_third ::= "draws" count
+
+/* @sem 1 */
+count ::= "a" "card"
+"""
+        (self.root/'grammar/syntax/hand.ebnf').write_text(text)
+        self.assertEqual(mined.remove(self.root, ['count', 'draw_third'], True),
+                         ([], {'draw_third': 'draw_they', 'count': 'draw_third'}))
+        self.assertEqual(self.read('hand.ebnf'), text)
+
+    def test_a_category_form_forgets_a_removed_child(self):
+        (self.root/'src').mkdir()
+        path = self.root/'grammar/syntax/hand.ebnf'
+        path.write_text(HAND + """
+verb ::= verb_third | verb_they
+
+/* @also verb_they: @third=@they, gets=get */
+verb_third ::= draw_third | gets
+
+/* @also draw_they: "draws"="draw" */
+/* @sem D */
+draw_third ::= "draws"
+
+/* @also get: "gets"="get" */
+/* @sem G */
+gets ::= "gets"
+""")
+        self.assertEqual(mined.remove(self.root, ['gets', 'get'], True), (['get', 'gets'], {}))
+        self.assertIn('/* @also verb_they: @third=@they */\nverb_third ::= draw_third\n',
+                      self.read('hand.ebnf'))
+
     def test_any_rule_refuses_undefined_names(self):
         with self.assertRaisesRegex(ValueError, 'not rules: absent'):
             mined.remove(self.root, ['absent'], any_rule=True)
