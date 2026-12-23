@@ -239,12 +239,12 @@ class ReleaseTests(unittest.TestCase):
                  patch.object(releases, 'build', return_value=self.root), \
                  patch.object(releases, 'package_archives', return_value={}), \
                  patch.object(face_releases, 'export_bundle') as faces, \
-                 patch.object(releases, 'families_passed_in_ci', return_value=passed) as ci, \
+                 patch.object(releases, 'passed_in_ci', return_value=passed) as ci, \
                  patch.object(releases, 'check_families') as families, \
                  patch.object(releases, 'code_bundle') as code:
                 releases.prepare(self.root/'code', self.root/'faces', 'grammar-v0.1.0',
                                  families_from_ci='owner/repo', record_results=None)
-            ci.assert_called_once_with('owner/repo', 'a'*40)
+            ci.assert_called_once_with('owner/repo', 'a'*40, 'families')
             self.assertEqual(families.call_count, 0 if passed else 1)
             faces.assert_called_once()
             code.assert_called_once()
@@ -252,7 +252,7 @@ class ReleaseTests(unittest.TestCase):
             releases.prepare(self.root/'code', self.root/'faces', 'grammar-v0.1.0',
                              families_from_ci='owner/repo', record_results='receipt')
 
-    def test_ci_family_result_must_be_a_main_pass_of_the_exact_commit(self):
+    def test_ci_result_must_be_a_main_pass_of_the_job_on_the_exact_commit(self):
         commit = 'a'*40
         good = {'id': 7, 'head_sha': commit, 'event': 'push', 'head_branch': 'main', 'conclusion': 'success'}
         passed = {'name': 'families', 'conclusion': 'success'}
@@ -260,9 +260,9 @@ class ReleaseTests(unittest.TestCase):
         def asked(run, jobs):
             replies = [json.dumps({'workflow_runs': [run] if run else []}), json.dumps({'jobs': jobs})]
             with patch.object(releases, 'run', side_effect=replies):
-                return releases.families_passed_in_ci('owner/repo', commit)
+                return releases.passed_in_ci('owner/repo', commit, 'families')
 
-        self.assertTrue(asked(good, [{'name': 'check', 'conclusion': 'success'}, passed]))
+        self.assertTrue(asked(good, [{'name': 'check', 'conclusion': 'failure'}, passed]))
         self.assertFalse(asked(None, []))
         for change in ({'head_sha': 'b'*40}, {'event': 'pull_request'}, {'head_branch': 'topic'},
                        {'conclusion': 'failure'}, {'conclusion': None}):
@@ -271,15 +271,15 @@ class ReleaseTests(unittest.TestCase):
                      [{**passed, 'conclusion': 'skipped'}], [{**passed, 'conclusion': 'failure'}]):
             self.assertFalse(asked(good, jobs), jobs)
 
-    def test_an_unreadable_ci_result_runs_the_family_gate(self):
+    def test_an_unreadable_ci_result_proves_nothing(self):
         failure = releases.subprocess.CalledProcessError(1, 'gh')
         for reply in ({'side_effect': failure}, {'side_effect': FileNotFoundError('gh')},
                       {'return_value': 'not JSON'}, {'return_value': '{}'}):
             with patch.object(releases, 'run', **reply), patch('sys.stderr', io.StringIO()):
-                self.assertFalse(releases.families_passed_in_ci('owner/repo', 'a'*40))
+                self.assertFalse(releases.passed_in_ci('owner/repo', 'a'*40, 'check'))
         for repository, commit in (('owner', 'a'*40), ('owner/repo', 'main')):
             with self.assertRaisesRegex(ValueError, 'invalid GitHub'):
-                releases.families_passed_in_ci(repository, commit)
+                releases.passed_in_ci(repository, commit, 'check')
 
     def test_ci_checks_the_family_evaluator_that_a_release_builds(self):
         workflows = releases.ROOT/'.github/workflows'

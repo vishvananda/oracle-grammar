@@ -285,10 +285,10 @@ def check_families(binaries, *, reuse_results=None, reuse_grammar=None, record_r
     subprocess.run(family_check, cwd=ROOT, env=environment(), check=True)
 
 
-def families_passed_in_ci(repository, commit):
-    """Whether main's CI passed every phrase family on this exact commit.
+def passed_in_ci(repository, commit, name):
+    """Whether main's CI passed the job `name` on this exact commit.
 
-    Any doubt, including a failed lookup, answers no, so the caller runs the gate itself.
+    Any doubt, including a failed lookup, answers no, so the caller runs the checks itself.
     """
     if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository) or not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('invalid GitHub repository or commit')
@@ -301,7 +301,7 @@ def families_passed_in_ci(repository, commit):
                     (commit, 'push', 'main', 'success'):
                 continue
             jobs = json.loads(run('gh', 'api', f"{base}/runs/{found['id']}/jobs"))['jobs']
-            if any(job['name'] == 'families' and job['conclusion'] == 'success' for job in jobs):
+            if any(job['name'] == name and job['conclusion'] == 'success' for job in jobs):
                 return True
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
         print(f'could not read the CI result: {error}', file=sys.stderr)
@@ -351,7 +351,7 @@ def prepare(out, faces_out, tag, *, print_quality=False, prior_print_bundle=None
         if source_cache is not None:
             export_kwargs['source_cache'] = source_cache
         export_bundle(faces_out, spec, meta, binaries, **export_kwargs)
-        if families_from_ci and families_passed_in_ci(families_from_ci, meta['grammar']['commit']):
+        if families_from_ci and passed_in_ci(families_from_ci, meta['grammar']['commit'], 'families'):
             print('every phrase family passed in CI on this commit', file=sys.stderr)
         else:
             check_families(binaries, **family_options)
@@ -742,6 +742,9 @@ def main():
                    help='exact clean producer checkout for the prepared release')
     p = subs.add_parser('github'); p.add_argument('directory'); p.add_argument('--repo', required=True)
     p.add_argument('--publish', action='store_true', help='publish after verifying uploaded draft assets')
+    p = subs.add_parser('ci-status', help="print 'passed' if main's CI passed a job on an exact commit")
+    p.add_argument('--job', required=True); p.add_argument('--commit', required=True)
+    p.add_argument('--repo', required=True)
     p = subs.add_parser('publication-status')
     p.add_argument('--tag', required=True); p.add_argument('--repo', required=True)
     p.add_argument('--root', type=Path, required=True, help='exact tagged producer checkout')
@@ -784,6 +787,8 @@ def main():
     elif args.command == 'verify': verify(args.directory)
     elif args.command == 'publish-crates': publish_crates(args.directory, args.root.resolve())
     elif args.command == 'github': github(args.directory, args.repo, not args.publish)
+    elif args.command == 'ci-status':
+        print('passed' if passed_in_ci(args.repo, args.commit, args.job) else 'unproven')
     elif args.command == 'publication-status':
         print('published' if publication_complete(args.tag, args.repo, args.root.resolve()) else 'pending')
 

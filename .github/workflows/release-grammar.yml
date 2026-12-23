@@ -21,8 +21,12 @@ jobs:
   preflight:
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       status: ${{ steps.publication.outputs.status }}
+      checks: ${{ steps.ci.outputs.checks }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -45,9 +49,19 @@ jobs:
           if [ "$status" = published ]; then
             echo 'The registry packages and both published bundles are verified.'
           fi
+      - name: Look up the checks that main's CI ran on this commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+        run: |
+          commit="$(git -C .cache/release-producer rev-parse HEAD)"
+          checks="$(python3 tools/releases.py ci-status --job check --commit "$commit" \
+            --repo "$RELEASE_REPOSITORY")"
+          echo "checks=$checks" | tee -a "$GITHUB_OUTPUT"
   checks:
     needs: preflight
-    if: ${{ !cancelled() && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') && needs.preflight.outputs.status != 'published' }}
+    if: ${{ !cancelled() && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') && needs.preflight.outputs.status != 'published' && needs.preflight.outputs.checks != 'passed' }}
     uses: ./.github/workflows/ci.yml
     with:
       checkout_ref: ${{ github.event_name == 'push' && github.ref || inputs.tag }}
@@ -105,8 +119,10 @@ jobs:
           path: .cache/release-code/
           if-no-files-found: error
   publish:
-    if: github.event_name == 'push' || inputs.publish
-    needs: [checks, prepare]
+    # GitHub skips a job whose dependency was skipped, so say when that is allowed:
+    # only when CI passed the same checks on this commit.
+    if: ${{ !cancelled() && (github.event_name == 'push' || inputs.publish) && needs.prepare.result == 'success' && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.preflight.outputs.checks == 'passed')) }}
+    needs: [preflight, checks, prepare]
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -149,7 +165,7 @@ jobs:
           RELEASE_REPOSITORY: ${{ github.repository }}
         run: python3 tools/releases.py github .cache/release-code --repo "$RELEASE_REPOSITORY" --publish
   publish-faces:
-    if: github.event_name == 'push' || inputs.publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     needs: publish
     runs-on: ubuntu-latest
     environment: grammar-releases

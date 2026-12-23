@@ -73,8 +73,9 @@ Both preparation commands accept `--record-family-results PATH`,
 `--reuse-family-grammar DIR`, and `--verified-same-evaluator`. The release
 workflow uses none of these receipts. It passes `--families-from-ci OWNER/REPO`, which
 skips the family gate only when `main`'s CI passed its `families` job on the exact
-release commit, with the same features. Otherwise, or when the result cannot be read,
-the full gate runs.
+release commit, with the same features. It skips the workspace checks on the same
+proof from CI's `check` job. Otherwise, or when a result cannot be read, everything
+runs. Wait for `main`'s CI before pushing a tag, or the release repeats its work.
 
 ### Local releases
 
