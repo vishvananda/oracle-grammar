@@ -56,5 +56,8 @@ all 32,755 faces fell from 28.7 to 18.8 minutes, with the same exact and default
 `tools/shapes.py` finds shapes 1 and 2, and `tools/hygiene.py` runs it. The current
 occurrences, all in hand-written rules, are listed in `tools/shape_baseline.json`. A new
 occurrence fails the check, and a fixed one must leave the baseline. Shape 3 is a print
-constraint: print-side reference symbols do not check for an antecedent yet, and only
-the final reparse rejects a wrong one.
+constraint. "That player", "that opponent" and "that spell or ability's controller" are
+never offered for the controller (`refers_to` in `src/pattern/constraints.rs`), which
+nothing could read back. Without that, one of *Oko, the Ringleader*'s abilities filled its
+search with them. Other print-side reference symbols do not check for an antecedent yet, and
+only the final reparse rejects a wrong one.

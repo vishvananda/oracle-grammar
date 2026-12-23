@@ -413,3 +413,21 @@ fn legacy_partial_redirect_keeps_its_cap_separate_from_the_shields_budget() {
         node!({"RedirectDamage":{"recipients":recipients,"amount":{"UpTo":{"kind":"Constant","args":2}}}})
     );
 }
+
+/// No text introduced a player here, so "that player" and "that spell's controller" cannot
+/// be you. They would fill the search with prints that never read back.
+#[test]
+fn a_player_mentioned_before_is_never_you() {
+    let name = "Oko, the Ringleader";
+    let types = ["Legendary".to_string(), "Planeswalker".to_string()];
+    let text = "+1: Draw two cards. If you've committed a crime this turn, discard a card. \
+                Otherwise, discard two cards.";
+    let written = "[+1]: Draw two cards. If you've committed a crime this turn, discard a card. \
+                   Otherwise, discard two cards.";
+    let parsed = engine().parse_types(name, text, &types).unwrap();
+    assert_eq!(parsed.readings.len(), 1);
+    let printed = engine()
+        .render(name, &parsed.readings[0], &types, 1)
+        .unwrap();
+    assert_eq!(printed, [written]);
+}

@@ -350,7 +350,7 @@ continuous_beyond_first ::= affected ("gets" | "get") signed "/" signed duration
 
 /* Only explicit action families own this two-sentence contrast. Neither slot
    uses program, clause, operation, or a CDE with an arbitrary change list. */
-clause_atomic_instead ::= instead_surveil_draw | instead_leading_payment | instead_tapped_tokens_attacking | instead_counter_unless_replaced | instead_shared_search_hand | instead_token_quantity | clause_x_draw_replacement | instead_chosen_or_action | instead_damage | instead_draw | instead_life | instead_mana | instead_destroy | instead_counters | instead_tokens | instead_moves | instead_pump | instead_pump_counters | instead_scry_draw | instead_draw_seek | instead_investigate | instead_sacrifice | instead_damage_postposed | instead_postposed | instead_target_player_life | instead_target_player_loss | instead_optional_seek_conjure | instead_only_controller | instead_hand_at_turn_start | instead_draw_scry_then_draw | instead_sacrifice_postposed_line | instead_search_program | instead_leading_draw_discard | instead_phase_move | instead_sacrifice_front | instead_sacrifice_either_both | instead_discard_hand_choice | instead_artifact_animation | instead_named_token_count | instead_pump_counters_postposed | instead_graveyard_pair_hand | instead_counters_leading | instead_controlled_creatures_event_subtype | instead_announced_group_action | instead_damage_scaled_amount | instead_action_leading_replacement | instead_recipient_prevention | instead_counters_referred_kind | instead_destroy_move | instead_single_token_quantity | instead_sacrifice_qualified_population | instead_discard_hand_pick | instead_chosen_color_protection_group | instead_tapped_token_quantity_where | instead_target_damage_scry | instead_graveyard_redirect
+clause_atomic_instead ::= instructions_third_conditional_instead | instead_surveil_draw | instead_leading_payment | instead_tapped_tokens_attacking | instead_counter_unless_replaced | instead_shared_search_hand | instead_token_quantity | clause_x_draw_replacement | instead_chosen_or_action | instead_damage | instead_draw | instead_life | instead_mana | instead_destroy | instead_counters | instead_tokens | instead_moves | instead_pump | instead_pump_counters | instead_scry_draw | instead_draw_seek | instead_investigate | instead_sacrifice | instead_damage_postposed | instead_postposed | instead_target_player_life | instead_optional_seek_conjure | instead_only_controller | instead_hand_at_turn_start | instead_draw_scry_then_draw | instead_sacrifice_postposed_line | instead_search_program | instead_leading_draw_discard | instead_phase_move | instead_sacrifice_front | instead_sacrifice_either_both | instead_discard_hand_choice | instead_artifact_animation | instead_named_token_count | instead_pump_counters_postposed | instead_graveyard_pair_hand | instead_counters_leading | instead_controlled_creatures_event_subtype | instead_announced_group_action | instead_damage_scaled_amount | instead_action_leading_replacement | instead_recipient_prevention | instead_counters_referred_kind | instead_destroy_move | instead_single_token_quantity | instead_sacrifice_qualified_population | instead_discard_hand_pick | instead_chosen_color_protection_group | instead_tapped_token_quantity_where | instead_target_damage_scry | instead_graveyard_redirect
 
 /* The replacing action may come first and its condition trail: "That creature gets
    -13/-13 until end of turn instead if a creature died this turn". Both slots are
@@ -939,8 +939,8 @@ verbs_third_serial_end ::= verb_third "," "and" verb_third
 /* @sem Instruction::@apply(PlayerSet::One($player_ref), $player_three_verbs) */
 clause_player_three_actions ::= player_ref player_three_verbs
 
-/* @sem Instruction::[Effect{result:@next, operation:$sacrifice_choice_third}, Effect{result:@next, operation:$discard_third}, Effect{result:@next, operation:$lose_life_third}] */
-player_three_verbs ::= sacrifice_choice_third "," discard_third "," "then" lose_life_third
+/* @sem Instruction::[Effect{result:@next, operation:$verb_operation_third}, Effect{result:@next, operation:$discard_third}, Effect{result:@next, operation:$lose_life_third}] */
+player_three_verbs ::= verb_operation_third "," discard_third "," "then" lose_life_third
 
 /* The private-zone selection and movement stay together, with controller actions following. */
 /* @sem %sequence($graveyard_return_you, $return_draw_gain_tail) */
@@ -1295,12 +1295,11 @@ sacrifice_chosen_verb ::= "sacrifices" "that" "many" affected "of" "their" "choi
 /* @sem @apply($players_singular, $sacrifice_counted_third) */
 sacrifice_counted_named ::= players_singular sacrifice_counted_third
 
-/* @prefer always */
 /* @sem %if_else($condition, $instead_sacrifice_action_2, $instead_sacrifice_action) */
 instead_sacrifice_postposed_line ::= instead_sacrifice_action "." NEWLINE instead_sacrifice_action "instead" "if" condition
 
-/* @sem %effect($sacrifice_choice_third) */
-instead_sacrifice_choice_instruction ::= sacrifice_choice_third
+/* @sem %effect($verb_operation_third) */
+instead_sacrifice_choice_instruction ::= verb_operation_third
 
 /* @sem %effect($sacrifice_all_controlled_third) */
 instead_sacrifice_all_instruction ::= sacrifice_all_controlled_third
@@ -1670,11 +1669,6 @@ clause_destroy_kind_search_alternative ::= "destroy" target_object "." "if" "a" 
 
 /* @sem %spell($clause_destroy_kind_search_alternative) */
 spell_destroy_kind_search_alternative ::= clause_destroy_kind_search_alternative "."
-
-/* Both branches refer to the one announced player; the loss verbs carry their
-   own current amounts and can be reused independently of this contrast. */
-/* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:@apply(PlayerSet::One($target_player_or_opponent), $lose_life_amount_2)}]}, otherwise:Program{instructions:[Effect{result:@next, operation:@apply(PlayerSet::One($target_player_or_opponent), $lose_life_amount)}]}}] */
-instead_target_player_loss ::= target_player_or_opponent lose_life_amount "." NEWLINE? "if" condition "," "that" "player" lose_life_amount "instead"
 
 /* Keep the destroy producer and its before-receipt together in both directions. */
 /* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:$destroy_object_set, regeneration:true}}, ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(Bound(0)), amount:CountObjects(Matching{objects:Transition{result:@marked, phase:Before}, filter:AllOf([$filter_plural, ControlledBy(One(Bound(0)))])})}}]}}] */

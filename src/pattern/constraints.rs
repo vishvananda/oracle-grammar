@@ -142,6 +142,8 @@ pub(super) fn refers_to(name: &str, value: &Value) -> bool {
         }
         "defending" => kind == "DefendingPlayerOf",
         "other_party" => matches!(kind, "AbilityController" | "EventSubject"),
+        // "You" is never a player mentioned before, so no text could verify.
+        "that_opponent" | "that_player_literal" if kind == "AbilityController" => false,
         "that_opponent" | "that_player_literal" => {
             !introducing
                 && crate::model::value::from_value::<crate::model::ir::PlayerRef>(&value).is_ok()

@@ -356,13 +356,14 @@ mod tests {
         let player = Ty::Named("PlayerRef".into());
         let pattern = elaborate(&syntax, &player, &schema).unwrap();
         for value in [
-            node!({"kind":"AbilityController"}),
             node!({"kind":"Bound","args":2}),
             node!({"kind":"ControllerOf","args":object(7)}),
         ] {
             assert!(!pattern.unify(&value, Bindings::new()).is_empty());
         }
-        for value in [node!({"kind":"Source"}), node!(0), Value::Null] {
+        // You are a player, but never the one a text mentioned before.
+        let you = node!({"kind":"AbilityController"});
+        for value in [you, node!({"kind":"Source"}), node!(0), Value::Null] {
             assert!(pattern.unify(&value, Bindings::new()).is_empty());
         }
         for ty in ["ObjectRef", "ObjectFilter", "Expr", "Operation"] {
