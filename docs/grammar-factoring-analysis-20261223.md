@@ -1,0 +1,142 @@
+# Why the grammar is still large, and what makes it more generic, 2026-12-23
+
+Review of 0.25.4 (`b4d6a821`, grammar `03c2a99602a462a7`) over the 34,896 released faces.
+Earlier passes looked for rules that are identical or redundant. This one asks why a rule
+had to be written at all, and tests the answers on scratch grammars. Nothing here has
+been applied to the grammar.
+
+## Summary
+
+- Duplication is real and costs work. Removing 9,288 single-face phrase rules makes loading
+  42% cheaper and printing 13.5% cheaper **for cards that never use those rules**.
+- Two mechanical changes are safe on every reading: 456 rules are copies of a general
+  construction, and 378 restricted categories can be replaced by the larger category that
+  contains them.
+- Together they cover about 3% of the declarations. Most of the rest is a long tail that
+  no small set of general rules replaces.
+- The tail exists because the notation lacks three things: grammatical features on
+  categories, productions with parameters, and references by name instead of by position.
+
+## The shape of the problem
+
+The syntax modules declare 30,133 rules. 17,893 loaded rules are needed by exactly one face.
+
+| Measure | Value |
+| --- | ---: |
+| Faces that would not read if they were new cards | 8,460 (24%) |
+| Same, faces of 46 words or more | 2,863 of 5,155 (56%) |
+| Rules with a meaning, and distinct meanings among them | 26,384 and 16,985 |
+| Rules that spell the verb "put", and those used by one face | 1,960 and 1,430 |
+| Rules that build several instructions at once | 4,513 (15% of rules, 38% of bytes) |
+| Of those, used by one face | 3,745 (83%) |
+
+The first row is the best measure of how generic the grammar is. Rule count alone is not:
+removing 511 copies moved it only from 8,460 to 8,415.
+
+With the single-face multi-instruction rules switched off, 3,231 faces fail. 3,043 stop at
+missing syntax, 184 are refused by the binder and only 4 read differently. The general
+grammar is incomplete, not wrong. It already reads 61% of the words inside those rules.
+
+## Experiments
+
+Each scratch grammar was checked for identical readings on all 34,896 faces, against the
+43,818 family cases, and for default prints.
+
+### 1. Copies of a general construction
+
+`event_clause "," some_program` is written once per special program, and so is
+`"if" event "," outcome "."`. Ignoring which child they take, 6,383 rules fall into 1,620
+such groups. The test adds the special child to the general rule's category and removes
+the copy. Earlier notes kept the explicit pairs because free pairing might over-generate.
+
+- 669 copies met the conditions for an automatic change. 456 can go, with every reading
+  unchanged. Another 55 are safe for readings but cost exact prints.
+- Only 70 of 828 added alternatives caused an extra reading.
+- Printing needs 3% fewer instructions.
+- 40 family cases fail: 28 prints, 11 texts that should be refused, 1 extra reading. 75 exact
+  default prints were lost among the 935 cards the larger set of 511 had affected, and none
+  in a random sample of 694 readings.
+
+The plan skipped 2,870 more copies: the general rule is not offered in the same place
+(1,201), its child is not a plain choice (865), or a sequence uses the copy (804). These
+need a broader plan and were not tested.
+
+### 2. Restricted categories
+
+There are 579 different choices of `ObjectFilter`, and "creature" is listed in 129 of them.
+722 categories lie strictly inside a larger one of the same type. Of the 473 that could be
+tested, 390 (82%) can be replaced by the larger one without changing a reading. Twelve of
+those had to be put back: 11 cost prints, and 1 conflicts with the first change.
+
+With both changes applied:
+
+- All readings are identical.
+- 4 of 1,625 exact prints in the sample are lost and 3 are gained.
+- 115 family cases fail, 42 of them texts that should be refused.
+- Printing costs about 3% more than with the first change alone, which is close to today's
+  cost. *Oko, the Ringleader* is the exception: it goes from about 0.2 to 17 billion
+  instructions and needs a fix first.
+- 984 single-face rules become redundant for reading, against 746 today. Printing may still
+  need some of them.
+
+### 3. One general construction in place of a matrix
+
+211 rules choose objects and then move them: "return a creature card from your graveyard to
+your hand". They fill 170 combinations of chooser, count, source and destination. I wrote
+the matrix as composed rules and switched the 211 off, which breaks 638 faces.
+
+| Prototype | Faces that read again | Hand-written rules replaced |
+| --- | ---: | ---: |
+| 36 rules | 155 (24%) | 13 of 196 |
+| 73 rules, adding "from among them" and other players | 176 (28%) | 16 of 196 |
+
+This is a negative result. The recovered faces come from a few rules that were already
+general. Each single-face rule differs in one more way: a trailing "with mana value", a
+random order, "attached to". Opening one axis at a time does not reach them.
+
+Similarly, adding the 800 most common missing word sequences would cover at most 47% of the
+single-face multi-instruction rules.
+
+## Why rules multiply
+
+1. **Categories do not carry case or number.** "This creature" and "this creature's" both mean
+   `Source`, so only separate category names keep "This creature's can't block" out. Several
+   of the worst merges above were of this kind: a possessive as a subject, a plural as a
+   singular, a noun as an adjective.
+2. **Productions take no parameters.** `@sem-template` shares a meaning but not the words. Every
+   change of person, number or verb is a new declaration. Even the prototype needed a
+   separate rule for each verb and number.
+3. **References count positions.** `@prior`, `@back(n)` and the single `@marked` slot depend on
+   how many instructions came before, so a rule that spans two sentences must fix both.
+   1,511 rules act and then refer to the result, 1,334 of them for one face. For 13% of
+   single-face multi-instruction rules, the general grammar already reads every clause.
+4. **Costs and effects are separate grammars** for the same verbs. Most of the prototype's
+   46 ambiguities read the same words once as each, as in "unless you return a land".
+
+Copying also lets meanings drift. Among rules that choose from observed cards and move them,
+99 carry a `CanMoveTo` constraint and 20 do not. Those 20 deserve a check.
+
+## Recommended order
+
+1. **Land the 456 copies** in family batches. Fix or put back the ones behind the 40 family
+   failures and 75 prints.
+2. **Make the check a tool**, next to `rule-knockout`: try a new rule as a child of an existing
+   construction before accepting it. This stops the growth that cleanups keep removing.
+3. **Add case and number to categories, then merge the 378.** The features replace the
+   refusals the narrow names provide today. Fix *Oko* first.
+4. **Let templates include words.** A production with person and number parameters expands to the
+   same separate rules, so it respects [print shapes](print-shapes.md).
+5. **Pilot named references** on the "act, then refer" rules. This is the largest design change
+   and the only one aimed at the tail. Judge it by the first row of the table above.
+
+Do not set a target for the number of rules. Track the share of faces that need a private rule.
+
+## Limits
+
+- "Would not read if new" removes one face at a time from a grammar written with it in view.
+  It is an estimate of coverage on new sets, not a measurement.
+- Outside experiment 1's full print pass, prints were compared on samples.
+- Performance figures are user instructions on one thread, for 500 sampled cards that use
+  none of the 9,288 removed rules.
+- Scripts, plans and the diagnostic patches are in `.cache/grammar-factoring-20261223/`,
+  which Git ignores.

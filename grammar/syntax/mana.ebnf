@@ -1,6 +1,6 @@
 /* Optional recipients and spending qualifications share the same mana action. */
 
-mana_clause ::= mana_clause_plain | mana_clause_plain_you | mana_clause_optional | instead_mana
+mana_clause ::= mana_clause_plain | mana_clause_plain_you | mana_clause_optional | instead_mana | mana_player_clause | mana_distinct_clause
 
 /* @sem %effect($mana_clause_operation) */
 mana_clause_plain ::= mana_clause_operation
@@ -33,7 +33,7 @@ mana_clause_restricted ::= mana_clause "." mana_spending
    restriction, and the rest of the ability is its body. */
 instructions_mana_spent_trigger ::= instructions_mana_spent_active | instructions_mana_spent_active_event | instructions_mana_spent_passive | instructions_mana_spent_passive_program | instructions_mana_spent_commander_history
 
-mana_spending ::= mana_spend_only | mana_can_spend_only | mana_cannot_spend | mana_persists | mana_persists_combat | mana_spend_only_countered | mana_spent_gives_riot | mana_spent_gives_uncounterable | mana_spend_x_cost | mana_spent_on_changes | mana_spent_counter | mana_spent_commander_counted_entry | mana_spending_cannot_persists
+mana_spending ::= mana_spend_only | mana_can_spend_only | mana_cannot_spend | mana_persists | mana_persists_combat | mana_spend_only_countered | mana_spent_gives_riot | mana_spent_gives_uncounterable | mana_spend_x_cost | mana_spent_on_changes | mana_spent_counter | mana_spent_commander_counted_entry | mana_spending_cannot_persists | mana_persists_they
 /* @sem $mana_use */
 mana_spend_only ::= "spend" "this" "mana" "only" "to" mana_use
 /* @sem $mana_use */
@@ -308,10 +308,6 @@ tap_others_spending ::= "spend" "this" "mana" "only" "to" "cast" mana_cast_filte
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_two_distinct_colors, restriction:CastSpell(AnyOf([$noun, $noun_2]))}}] */
 mana_distinct_colors_cast_union ::= "add" mana_two_distinct_colors "." "spend" "this" "mana" "only" "to" "cast" noun "or" noun "spells"
 
-/* The pronoun refers to the singular recipient of this mana production. */
-/* @sem Vec<Instruction>::@restricted_mana($mana_player_clause, $mana_persists_they) */
-mana_player_persistent ::= mana_player_clause "." mana_persists_they
-
 /* @sem %effect($add_mana_player) */
 mana_player_clause ::= add_mana_player
 
@@ -579,10 +575,6 @@ clause_player_adds_per_affected ::= players_singular "adds" mana_for_each_existi
 /* @sem ObjectFilter::Cast{from:Players{zone:Graveyard, players:One(AbilityController)}} */
 mana_spell_from_your_graveyard ::= "a" "spell" "from" "your" "graveyard"
 
-/* A player's mana production and a separately measured damage event. */
-/* @sem %two_effects($add_mana_player, $damage_to_event_player) */
-mana_player_and_event_damage ::= add_mana_player "," "and" damage_to_event_player
-
 /* @sem Operation::DealDamage{source:$damage_source_ref, recipients:Players(One(@that_player)), amount:$number, preventable:true, additional:[]} */
 damage_to_event_player ::= damage_source_ref "deals" number "damage" "to" "the" "player"
 
@@ -613,9 +605,6 @@ mana_numeric_different_colors ::= NUMBER "mana" "of" "different" "colors"
 
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_different_colors}}] */
 mana_distinct_clause ::= "add" mana_different_colors
-
-/* @sem Vec<Instruction>::@restricted_mana($mana_distinct_clause, $mana_spending) */
-mana_distinct_clause_restricted ::= mana_distinct_clause "." mana_spending
 
 /* The spending event supplies the spell subject for the resolution action. */
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:$mana_production, restriction:WhenSpent{spells:$spell_filter, body:Program($spent_event_program)}}}] */

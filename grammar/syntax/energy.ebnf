@@ -1,6 +1,6 @@
 /* Energy is a resource, independent of mana symbols and object counters.
    A run of symbols and a worded quantity construct the same typed amount. */
-energy_amount ::= energy_symbols | energy_counted
+energy_amount ::= energy_symbols | energy_counted | energy_excess_history_amount
 /* @sem () */
 energy_counter_unit ::= "(" "↓" "energy" "counters" ")"
 energy_amount_spelled ::= energy_amount | energy_amount_reminded
@@ -31,7 +31,7 @@ energy_word_one ::= ("an" | "one") "energy" "counter"
 energy_word_many ::= energy_plural_words "energy" "counters"
 energy_plural_words ::= count_plural | energy_fifty
 
-energy_get_base ::= energy_get_excess_history | energy_get_controlled | energy_get_per_each | energy_get_fixed | energy_get_value | energy_get_event
+energy_get_base ::= energy_get_controlled | energy_get_per_each | energy_get_fixed | energy_get_value | energy_get_event
 energy_get_third ::= energy_gets_controlled | energy_gets_per_each | energy_gets_fixed | energy_gets_value | energy_gets_event
 /* @sem %get_energy($energy_amount) */
 energy_get_fixed ::= "get" energy_amount
@@ -117,12 +117,6 @@ energy_one_or_more_payment ::= "you" "may" "pay" "one" "or" "more" "{E}"
 /* @sem Instruction::[Effect{result:@mark, operation:$energy_one_or_more_payment}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects($affected), kind:$counter_kind, amount:Performed(@marked)}]}}]}, otherwise:Program{}}] */
 clause_energy_payment_counters ::= energy_one_or_more_payment "." "if" "you" "do" "," "put" "that" "many" counter_kind "counters" "on" affected
 
-/* A chosen stack spell can be taxed by a subsequent variable energy payment.
-   Keep the payment and its dependent price together so the repeated amount
-   cannot name an unrelated performed action when printing. */
-/* @sem %spell($energy_tax_instructions) */
-spell_energy_payment_tax ::= energy_tax_instructions "."
-
 /* @sem Instruction::[Effect{result:@next, operation:$energy_tax_prefix}, Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}, Effect{result:@next, operation:PayCost{player:ControllerOf($target_stack_spell), cost:Cost{parts:[Repeated{part:Mana($mana_symbols), times:Performed(@prior)}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
 energy_tax_instructions ::= "choose" target_stack_spell "." energy_tax_prefix "," "then" "you" "may" "pay" "any" "amount" "of" "{E}" "." "counter" "that" "spell" "unless" "its" "controller" "pays" mana_symbols "for" "each" "{E}" "paid" "this" "way"
 
@@ -152,9 +146,6 @@ instructions_energy_tapped_counters ::= energy_tap_creatures "." "you" "may" "pa
 /* @sem Instruction::[Effect{result:@mark, operation:$energy_one_or_more_payment}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Defined{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[Performed(@marked), Performed(@marked)], abilities:$token_abilities}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}}]}, otherwise:Program{}}] */
 clause_energy_payment_named_token ::= energy_one_or_more_payment "." "if" "you" "do" "," "create" "an" "X" "/" "X" token_colors token_subtypes token_types "token" "named" created_token_name "with" token_abilities "," "where" "X" "is" "the" "amount" "of" "{E}" "paid" "this" "way"
 
-/* @sem %trigger_instructions($turn_event, $clause_energy_payment_named_token) */
-triggered_energy_payment_named_token ::= "at" turn_event "," clause_energy_payment_named_token "."
-
 /* A live controlled population supplies the energy quantity; subject and
    counted controller remain independent. */
 /* @sem %get_energy($count_each_controlled) */
@@ -178,9 +169,6 @@ energy_paid_pump_change ::= "gets" signed_literal "/" signed_literal
 /* @sem Instruction::[Effect{result:@next, operation:$energy_tax_prefix}, Effect{result:@next, operation:PayAnyAmount{actor:One(AbilityController), resource:Energy}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($memory_target_creature)), changes:$energy_paid_pump_change, duration:$duration, evaluation:Snapshot}}] */
 instructions_chosen_energy_pump ::= "choose" memory_target_creature "." energy_tax_prefix "," "then" "you" "may" "pay" "any" "amount" "of" "{E}" "." "the" "creature" energy_paid_pump_change duration "for" "each" "{E}" "paid" "this" "way"
 
-/* @sem %spell($instructions_chosen_energy_pump) */
-spell_chosen_creature_energy_pump ::= instructions_chosen_energy_pump "."
-
 /* Tie the repeated noun and measured property to the target of this exchange.
    The success-dependent first instruction and property remain independent. */
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:ExchangeControl{first:$object_ref, second:Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([@agree($noun, $noun_2), ControlledBy(OpponentsOf(AbilityController))])}), index:0}}}}]}}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[...$clause_before_then, Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Energy(ObjectProperty{object:Target{slot:@last_slot, index:0}, property:$stat, information:CurrentOrLastKnown})]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:Sacrifice{players:One(AbilityController), objects:One(Target{slot:@last_slot, index:0})}}]}, otherwise:Program{}}]}, otherwise:Program{}}] */
@@ -189,9 +177,6 @@ exchange_opponent_target_if_do_unless_energy ::= "exchange" "control" "of" objec
 /* The quantity is the excess damage dealt this turn to the damage-event recipient. */
 /* @sem Expr::EventHistory{event:Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject(Damage(Recipient))), kind:Excess, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:TotalAmount} */
 energy_excess_history_amount ::= "X" "{" "E" "}" "," "where" "X" "is" "that" "excess" "damage"
-
-/* @sem %get_energy($energy_excess_history_amount) */
-energy_get_excess_history ::= "get" energy_excess_history_amount
 
 /* Keep the payment and both consumers with the hand-exile producer: the
    permission refers to that move, while the draw and threshold use payment. */
@@ -226,6 +211,3 @@ return_affected_from_your_graveyard ::= "return" affected "from" "your" "graveya
 chosen_card_energy_payment_instructions ::= chosen_graveyard_card_mana_value "." chosen_card_energy_operation "." "then" "you" "may" "pay" "an" "amount" "of" "{E}" "equal" "to" "that" "card's" "mana" "value" "." "if" "you" "do" "," return_affected_from_your_graveyard
 
 chosen_card_energy_operation ::= operation | energy_tax_gain_reminded
-
-/* @sem %spell($chosen_card_energy_payment_instructions) */
-spell_chosen_card_energy_payment ::= chosen_card_energy_payment_instructions "."

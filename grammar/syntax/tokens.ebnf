@@ -125,9 +125,9 @@ token_groups_tapped_tail ::= token_groups_tapped_last | token_groups_tapped_list
 /* @sem TokenSpec::[$token_group_tapped] */
 token_groups_tapped_last ::= "and" token_group_tapped
 
-token_group ::= token_zabu_landfall | token_introduced_legendary | token_defined_source_stat_quoted | token_history_quoted_other | named_legendary_equipment_token | token_named_created_history | token_defined_x_attacking_you | named_legendary_scoped_token | token_defined_x_where | token_explicit_legendary | token_defined | token_defined_each | token_defined_equal | token_named | token_named_each | token_copy | token_defined_opponent_hand_count | token_devoured_power | token_named_equal | token_named_half_event_x | token_descents_group | token_defined_mana_each | token_defined_equal_after | token_defined_damage_x | token_defined_damage_x_quoted | named_legendary_defining_token | token_named_die_equal | token_named_equal_vote_total | token_variable_square_product | token_defined_named_graveyard | token_copy_stats_added_type | token_named_equal_its_stat | token_defined_live_graveyard_single | token_defined_live_graveyard_plural | token_named_mana_spent_equal | token_defined_equal_opponent_comparison | token_named_equal_nontoken_entries | token_defined_with_opponent_control_count_h3
+token_group ::= token_zabu_landfall | token_introduced_legendary | token_history_quoted_other | named_legendary_equipment_token | token_named_created_history | token_defined_x_attacking_you | named_legendary_scoped_token | token_defined_x_where | token_explicit_legendary | token_defined | token_defined_each | token_defined_equal | token_named | token_named_each | token_copy | token_defined_opponent_hand_count | token_devoured_power | token_named_equal | token_named_half_event_x | token_descents_group | token_defined_mana_each | token_defined_equal_after | token_defined_damage_x | token_defined_damage_x_quoted | named_legendary_defining_token | token_named_die_equal | token_named_equal_vote_total | token_variable_square_product | token_defined_named_graveyard | token_copy_stats_added_type | token_named_equal_its_stat | token_defined_live_graveyard_single | token_defined_live_graveyard_plural | token_named_mana_spent_equal | token_defined_equal_opponent_comparison | token_named_equal_nontoken_entries | token_defined_with_opponent_control_count_h3
 
-token_copy ::= token_copy_enchanted_stats | token_copy_characteristics_it | token_copy_plural_dragon | token_copy_plain | token_copy_population | token_copy_modified | token_copy_exiled_plain | token_copy_exiled_singular | token_copy_exiled_plural | token_copy_commander | token_copy_modified_plural | token_copy_exiled_modified | token_copy_random_oracle | token_copy_random_mana_card | token_copy_characteristics_target | token_copy_nonlegendary_singular | token_copy_half_creature | token_copy_artifact_unpunctuated | token_copy_explicit_token_exception
+token_copy ::= token_copy_enchanted_stats | token_copy_characteristics_it | token_copy_plain | token_copy_population | token_copy_modified | token_copy_exiled_plain | token_copy_exiled_singular | token_copy_exiled_plural | token_copy_commander | token_copy_modified_plural | token_copy_exiled_modified | token_copy_random_oracle | token_copy_random_mana_card | token_copy_characteristics_target | token_copy_nonlegendary_singular | token_copy_half_creature | token_copy_artifact_unpunctuated
 
 /* @sem TokenSpec::TokenSpec{amount:$token_copy_quantity, words:CreatingEffect, recipe:Copy{object:$object_ref, exceptions:[]}} */
 token_copy_plain ::= token_copy_quantity object_ref
@@ -665,10 +665,6 @@ chapter_quoted_token ::= explicit_token_smaug "," counter_amount "legendary" sig
 /* @sem TokenName::Explicit('Voja, Friend to Elves') */
 explicit_voja_friend ::= "Voja" "," "↑" "friend" "to" "Elves"
 
-/* The plural exception agrees with the copied batch. */
-/* @sem %copy_token($count, $object_ref, $copy_plural_stats_types_keyword) */
-token_copy_plural_dragon ::= count "tokens" "that" "are" "copies" "of" object_ref "," "except" copy_plural_stats_types_keyword
-
 /* @sem Vec<CopyException>::[SetPowerToughness{power:$signed_number, toughness:$signed_number_2}, Subtypes(Add($becomes_types)), AddCardTypes([Creature]), AddAbilities([Keyword($keyword_value)])] */
 copy_plural_stats_types_keyword ::= "they're" signed_number "/" signed_number becomes_types "creatures" "in" "addition" "to" "their" "other" "types" "," "and" "they" "have" keyword_value
 
@@ -685,7 +681,7 @@ copy_plural_exceptions_one ::= copy_plural_remove_legendary
 /* @sem Vec<CopyException>::[$copy_plural_stats, $copy_plural_remove_legendary_2] */
 copy_plural_exceptions_stats ::= copy_plural_stats "and" copy_plural_remove_legendary_2
 
-copy_plural_exceptions ::= copy_plural_exceptions_one | copy_plural_exceptions_stats | copy_plural_creature_stats_two_keywords
+copy_plural_exceptions ::= copy_plural_exceptions_one | copy_plural_exceptions_stats | copy_plural_creature_stats_two_keywords | copy_plural_stats_types_keyword
 
 /* @sem CopyException::RemoveSupertypes([Legendary]) */
 copy_plural_remove_legendary ::= "they're" "not" "legendary"
@@ -926,7 +922,7 @@ token_comma_abilities ::= token_comma_static
 /* @sem %static_changes($affected, $static_changes) */
 token_comma_static ::= '"' affected static_changes "," '"' 
 
-token_damage_x_amount ::= token_damage_opponents | token_damage_object
+token_damage_x_amount ::= token_damage_opponents | token_damage_object | value_self_stat
 
 /* @sem Expr::EventHistory{event:Damage(_{source_kind:Any, sources:Any, recipients:Players(OpponentsOf(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}), window:ThisTurn, measure:TotalAmount} */
 token_damage_opponents ::= "the" "damage" "dealt" "to" "your" "opponents" "this" "turn"
@@ -1264,12 +1260,6 @@ singular_creation_sacrifice ::= "create" singular_cleanup_token "." singular_cre
 singular_creation_grant_sacrifice ::= "create" singular_cleanup_token "." "it" "gains" grants duration "." singular_created_sacrifice_cleanup
 
 singular_creation_cleanup_instructions ::= singular_creation_sacrifice | singular_creation_grant_sacrifice
-
-/* @sem %trigger_instructions($event_clause, $singular_creation_cleanup_instructions) */
-triggered_singular_creation_sacrifice ::= event_clause "," singular_creation_cleanup_instructions "."
-
-/* @sem %trigger_instructions($turn_event, $singular_creation_cleanup_instructions) */
-turn_singular_creation_sacrifice ::= "at" turn_event "," singular_creation_cleanup_instructions "."
 
 /* Keep the producing destruction and its per-controller receipt together: the
    Before transition records only permanents actually destroyed. */
@@ -1624,9 +1614,6 @@ copy_attacking_conditional_quantity ::= "create" "a" "tapped" "and" "attacking" 
 /* @sem ObjectFilter::AnyOf(@unordered([$subtype_spelled, ...$subtype_or_three])) */
 copy_override_filter ::= subtype_spelled "," subtype_or_three
 
-/* @sem %trigger($event_clause, $copy_attacking_conditional_quantity) */
-triggered_copy_conditional_quantity ::= event_clause "," copy_attacking_conditional_quantity
-
 /* Keep the graveyard move and its token count in the same receipt scope. */
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:$linked_exiled_each, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(TransitionWhere{result:@marked, phase:After, from:Exile, to:Graveyard}), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}] */
 instructions_linked_graveyard_tokens ::= "put" linked_exiled_each "into" "its" "owner's" "graveyard" "," "then" "create" "a" token_recipe "for" "each" "card" "put" "into" "a" "graveyard" "this" "way"
@@ -1964,12 +1951,6 @@ conditional_controlled_token_copy_quantity ::= "create" token_copy_single copy_t
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Exactly(Expr::Constant(1)), filter:AllOf([Token, ControlledBy(One(AbilityController))])}), index:0} */
 copy_target_controlled_token ::= "target" "token" "you" "control"
-
-/* @sem %trigger($event_clause, $conditional_controlled_token_copy_quantity) */
-triggered_conditional_token_copy_quantity ::= event_clause "," conditional_controlled_token_copy_quantity
-
-/* @sem %trigger($turn_event, $conditional_controlled_token_copy_quantity) */
-turn_conditional_token_copy_quantity ::= "at" turn_event "," conditional_controlled_token_copy_quantity
 
 /* A singular copied token may drop its legendary supertype. */
 /* @sem TokenSpec::TokenSpec{amount:$token_copy_single, words:CreatingEffect, recipe:Copy{object:$object_ref, exceptions:[$copy_not_legendary]}} */
@@ -2472,10 +2453,6 @@ instructions_destroy_controller_receipt_tokens ::= destroy "." "for" "each" filt
 /* @sem %rules_token($token_named_recipe, $nontoken_entries_yours) */
 token_named_equal_nontoken_entries ::= "a" "number" "of" token_named_recipe "tokens" "equal" "to" nontoken_entries_yours
 
-/* A singular copy can describe the exception by naming the created token. */
-/* @sem %copy_token($token_copy_single, $object_ref, $copy_explicit_token_exceptions) */
-token_copy_explicit_token_exception ::= token_copy_single object_ref "," "except" copy_explicit_token_exceptions
-
 /* @sem Vec<CopyException>::[$copy_explicit_token_nonlegendary] */
 copy_explicit_token_exceptions ::= copy_explicit_token_nonlegendary
 
@@ -2556,10 +2533,6 @@ token_named_bands_reminded ::= '"' "↓" "bands" "with" "other" "creatures" "nam
 /* Read only the pre-destruction characteristics of the successfully destroyed batch. */
 /* @sem Ability::Spell{announcement:@announcement, body:_{instructions:[Effect{result:@next, operation:$destroy}, Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:CountObjects(Matching{objects:Transition{result:@prior, phase:Before}, filter:$filter_plural}), words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{}}}]}} */
 spell_destroy_counted_token_receipt ::= destroy "." "create" "X" token_recipe "," "where" "X" "is" "the" "number" "of" filter_plural "destroyed" "this" "way" "."
-
-/* The value is read from the source, including last-known battlefield stats. */
-/* @sem %created_token($token_recipe_quoted_comma, $value_self_stat) */
-token_defined_source_stat_quoted ::= "X" token_recipe_quoted_comma "where" "X" "is" value_self_stat
 
 /* Choose the color after creating the batch. The affected artifact creatures
    are those controlled at the point the protection is granted. */

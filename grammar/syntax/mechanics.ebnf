@@ -36,7 +36,7 @@ labelled_mechanic_reminder ::= ability_label "—" mechanic_reminded_text
 
 mechanic_reminded_text ::= increment_reminded_text | storied_reminded_text | space_sculptor_reminded_text | modular_sunburst_reminded_text | mobilize_defined_reminded_text | recover_rounded_life_reminded_text | improvise_artifact_payment_reminded | casualty_x_reminded_text | offering_reminded_text | splice_instant_sorcery_reminded | ingest_reminded_text | convoke_reminded_text | delve_reminded_text
     | deck_rule_reminded_text | triggered_mechanic_reminded_text | standalone_mechanic_reminded_text
-    | banding_reminded_text | aura_swap_reminded_text | bushido_reminded_text | affinity_reminded_text | historic_affinity_reminded_text
+    | banding_reminded_text | aura_swap_reminded_text | bushido_reminded_text | affinity_reminded_text
     | valued_mechanic_reminded_text | reconfigure_reminded_text | reconfigure_alternatives_reminded_text
     | kicker_mechanic_reminded_text | typed_cost_mechanic_reminded_text | numeric_mechanic_reminded_text | firebending_number_reminded_text | firebending_defined_reminded_text
     | hidden_agenda_reminded_text | double_agenda_reminded_text | undaunted_reminded_text | conspire_short_reminded_text
@@ -165,9 +165,6 @@ bushido_reminder_amount ::= "+" number_digits "/" "+" number_digits
 /* @sem Ability::Mechanic{mechanic:Affinity, filter:ObjectFilter::@agree($filter_plural, $filter_phrase)} */
 affinity_reminded_text ::= "affinity" "for" filter_plural "(" "this" "spell" "costs" "{" "1" "}" "less" "to" "cast" "for" "each" filter_phrase "you" "control" "." ")"
 
-/* The note spells out the three predicates of the counted historic population. */
-/* @sem Ability::Mechanic{mechanic:Affinity, filter:ObjectFilter::@agree($filter_plural, $historic_affinity_counters)} */
-historic_affinity_reminded_text ::= "affinity" "for" filter_plural "(" "this" "spell" "costs" "{" "1" "}" "less" "to" "cast" "for" "each" historic_affinity_counters "you" "control" "." ")"
 /* @sem ObjectFilter::AnyOf([CardType(Artifact), Supertype(Legendary), Subtype(Saga)]) */
 historic_affinity_counters ::= "artifact" "," "legendary" "," "and/or" "Saga" "permanent"
 
@@ -369,10 +366,6 @@ suspend_reminded_ability ::= suspend_reminded_text
 /* @sem Ability::WithPresentation{reminder:true, ability:Ability::@agree($suspend_nonzero_x, Ability::Modified{ability:$suspend_reminder, modifier:Term{family:ActivateModifier, form:XCantBeZero}})} */
 suspend_nonzero_reminded ::= suspend_nonzero_x "(" suspend_reminder ")"
 
-/* A label and a reminder share one native presentation wrapper. */
-/* @sem %labelled_reminder($ability_label, $suspend_reminded_text) */
-labelled_suspend_reminder ::= ability_label "—" suspend_reminded_text
-
 /* @sem Ability::@agree($mechanic_suspend, $suspend_reminder) */
 suspend_reminded_text ::= mechanic_suspend "(" suspend_reminder ")"
 
@@ -547,7 +540,7 @@ class_level ::= cost ":" "level" NUMBER NEWLINE stage_abilities
 /* The lines inside a stage, each with its own targets. */
 stage_abilities ::= stage_line | stage_keyword | stage_abilities_more | stage_keyword_more | stage_cast_history_line
 
-stage_line ::= stage_plain_line | stage_modified_line | stage_life_loss_line
+stage_line ::= stage_plain_line | stage_modified_line | stage_life_loss_line | stage_keyword_more
 /* @sem Ability::[@scope($ability)] */
 stage_plain_line ::= ability
 /* @sem Ability::[@scope(Ability::@contextual_reminder($ability, $modified_explanation))] */
@@ -1524,10 +1517,6 @@ mechanic_casualty_x ::= "casualty" "X" "." "the" "copy" "isn't" "legendary" "and
 /* The power X and the copied permanent's starting loyalty share the mechanic. */
 /* @sem $mechanic_casualty_x */
 casualty_x_reminded_text ::= mechanic_casualty_x "(" "as" "you" "cast" "this" "spell" "," "you" "may" "sacrifice" "a" "creature" "with" "power" "X" "." "when" "you" "do" "," "copy" "this" "spell" "." "the" "copy" "becomes" "a" "token" "." ")"
-
-/* A threshold can grant a keyword followed by another scoped ability. */
-/* @sem Ability::CounterStages{counter:Named(ChargeCounter), stages:[_{minimum:$number, abilities:$stage_keyword_more}]} */
-charge_threshold_keyword_and_abilities ::= NUMBER "⁺" "|" stage_keyword_more
 
 /* Canonical mode labels for Tifa's Limit Break tier shapes. */
 /* @prefer always */

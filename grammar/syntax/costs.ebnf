@@ -1,5 +1,5 @@
 /* Costs and mana symbols. */
-cost ::= cost_standard | cost_reattach_player_subtype
+cost ::= cost_standard | cost_reattach_player_subtype | graveyard_cast_sacrifice_cost
 
 cost_parts ::= cost_blight_return_enchantment | cost_parts_one | cost_parts_more | cost_parts_and | cost_sacrifice_three | cost_remove_counters_and_sacrifice | cost_remove_counters_and_exile | cost_sacrifice_self_and_another | cost_sacrifice_self_and_one | cost_sacrifice_affected_and_many | cost_sacrifice_pair | cost_remove_counter_return | cost_remove_counters_return | cost_sacrifice_two_and_self
 
@@ -333,7 +333,7 @@ activated_exile_self_after_limited ::= cost_parts "," "↑" "exile" scoped_sourc
 activated_self_graveyard_return ::= cost ":" self_graveyard_return "."
 /* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$self_graveyard_return}]}})} */
 activated_self_graveyard_return_limited ::= cost ":" self_graveyard_return "." activation_limits "."
-self_graveyard_return ::= self_return_battlefield_tapped_counter_her | self_return_card_battlefield_tapped_attacking | self_return_battlefield_tapped_attacking_counter | self_return_and_optional_card | local_return_hand | self_return_battlefield | self_return_battlefield_attached | self_return_battlefield_tapped | self_return_battlefield_counter | self_return_battlefield_tapped_counter | self_return_battlefield_tapped_counters | self_return_battlefield_transformed | self_return_battlefield_face_choice | self_return_with_target_tapped
+self_graveyard_return ::= self_return_battlefield_tapped_counter_her | self_return_card_battlefield_tapped_attacking | self_return_battlefield_tapped_attacking_counter | self_return_and_optional_card | local_return_hand | self_return_battlefield | self_return_battlefield_attached | self_return_battlefield_tapped | self_return_battlefield_counter | self_return_battlefield_tapped_counter | self_return_battlefield_tapped_counters | self_return_battlefield_transformed | self_return_battlefield_face_choice | self_return_with_target_tapped | graveyard_self_cast
 
 /* @prefer always */
 /* @sem %one_onto_battlefield($self_ref) */
@@ -465,10 +465,6 @@ alternative_mana ::= "pay" cost_mana
 /* @sem Cost::Cost{parts:[$cost_mana, $cost_words]} */
 alternative_mana_and_words ::= "pay" cost_mana "and" cost_words
 
-/* Cast only while being attacked during declare attackers. */
-/* @sem %require($window_attacked_declare_attackers) */
-casting_only_when_attacked ::= "cast" "this" "spell" "only" window_attacked_declare_attackers "."
-
 /* A casting timing restriction names its window. Conjoined parts keep their
    written order. */
 /* @sem %require($cast_timing) */
@@ -596,10 +592,6 @@ cost_constraint_shared_color ::= "that" "share" "a" "color"
 /* @sem SelectionConstraint::CommonProperty(CreatureTypes) */
 cost_constraint_shared_creature_type ::= "that" "share" "a" "creature" "type"
 
-/* The selection phrase supplies both the hand population and the count. */
-/* @sem CostPart::Move{selections:[$hand_cost_selection], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}} */
-cost_exile_hand_selection ::= "exile" hand_cost_selection
-
 /* @sem CostPart::PutCounters([_{recipients:Objects($cost_selected_permanent), kind:$counter_kind, amount:Constant(1), selection:_{player:AbilityController, count:Exactly(Constant(1))}}]) */
 cost_put_counter_on_selected ::= "put" "a" counter_kind "counter" "on" cost_selected_permanent
 
@@ -632,7 +624,7 @@ cost_one_permanent_selection ::= cost_one_source_permanent | cost_one_controlled
 /* @sem CostPart::Move{selections:[$graveyard_exile_selection], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}} */
 cost_exile_graveyard_selection ::= "exile" graveyard_exile_selection
 
-graveyard_exile_selection ::= graveyard_exile_counted_other_filtered | graveyard_exile_at_least | graveyard_exile_other | graveyard_exile_any_other | graveyard_exile_another_filtered
+graveyard_exile_selection ::= graveyard_exile_counted_other_filtered | graveyard_exile_at_least | graveyard_exile_other | graveyard_exile_any_other | graveyard_exile_another_filtered | hand_cost_selection
 /* @sem CostObjectSelection::CostObjectSelection{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$filter_phrase}, choose:AtLeast($value)} */
 graveyard_exile_at_least ::= value "or" "more" filter_phrase "cards" "from" "your" "graveyard"
 /* @sem CostObjectSelection::CostObjectSelection{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Not(SameObject(Source))}, choose:Exactly($value)} */
@@ -875,13 +867,10 @@ limit_opponents_only ::= "only" "your" "opponents" "may" "activate" "this" "abil
 /* @sem Ability::Casting(AdditionalCost{cost:_{parts:[$cost_sacrifice_any_population]}, repetition:Once}) */
 casting_additional_sacrifice_population ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," cost_sacrifice_any_population "."
 
-/* @sem Ability::Casting(AdditionalCost{cost:_{parts:[$cost_sacrifice_any_population]}, optional:true, repetition:Once}) */
-casting_optional_additional_sacrifice_population ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," "you" "may" cost_sacrifice_any_population "."
-
 /* @sem Ability::Casting(AdditionalCost{cost:_{parts:[$casting_reveal_selected_hand_card]}, optional:true, repetition:Once}) */
 casting_optional_reveal_selected_hand_card ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," "you" "may" casting_reveal_selected_hand_card "."
 
-casting_reveal_selected_hand_card ::= casting_reveal_selected_hand_card_a | casting_reveal_selected_hand_card_an
+casting_reveal_selected_hand_card ::= casting_reveal_selected_hand_card_a | casting_reveal_selected_hand_card_an | cost_sacrifice_any_population
 
 /* Reveal a selected filtered card from the payer’s hand. */
 /* @sem CostPart::Reveal{count:Exactly(Constant(1)), filter:$card_filter} */
@@ -1301,10 +1290,6 @@ cost_constraint_distinct_card_types ::= "with" value "or" "more" "card" "types" 
 /* @sem CostObjectSelection::CostObjectSelection{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Not(SameObject(Source))}, choose:AnyNumber} */
 graveyard_exile_any_other ::= "any" "number" "of" "other" "cards" "from" "your" "graveyard"
 
-/* The history threshold and sorcery timing both restrict this activation. */
-/* @sem ActivationLimits::ActivationLimits{sorcery:true, condition:$controlled_color_noncombat_history} */
-limit_controlled_color_damage_sorcery ::= "activate" "only" "if" controlled_color_noncombat_history "and" "only" "as" "a" "sorcery"
-
 /* @sem Condition::Compare{left:EventHistory{event:Damage(_{source_kind:Any, sources:AllOf([$adjective_color, ControlledBy(One(AbilityController))]), recipients:Any, kind:Noncombat, grouping:SourceRecipient, subject:Source}), window:ThisTurn, measure:TotalAmount}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}} */
 controlled_color_noncombat_history ::= adjective_color "sources" "you" "controlled" "dealt" value "or" "more" "noncombat" "damage" "this" "turn"
 
@@ -1696,7 +1681,7 @@ revealed_color ::= "color"
 /* @sem ValueKind::Number */
 revealed_number ::= "number"
 
-cast_timing ::= cast_timing_during | cast_timing_after_combat | cast_timing_before_combat_damage_step
+cast_timing ::= cast_timing_during | cast_timing_after_combat | cast_timing_before_combat_damage_step | window_attacked_declare_attackers | window_before_declaration | casting_timing_choice
 
 /* @sem $cast_window */
 cast_timing_during ::= "during" cast_window
@@ -1711,9 +1696,6 @@ life_payment_that_many_times ::= "pay" number_digits "life" "that" "many" "times
 
 /* @sem Ability::Casting(TaxPaidAsLife($life_payment_that_many_times)) */
 casting_commander_tax_as_life ::= "rather" "than" "pay" "{" "2" "}" "for" "each" "previous" "time" "you've" "cast" "this" "spell" "from" "the" "command" "zone" "this" "game" "," life_payment_that_many_times "."
-
-/* @sem %require($window_before_declaration) */
-casting_only_before_declaration ::= "cast" "this" "spell" "only" window_before_declaration "."
 
 /* A teamwork header supplies the optional cost used by a casting permission. */
 /* @sem $teamwork_threshold */
@@ -2473,7 +2455,7 @@ cast_sacrifice_one_for_return ::= "sacrifice" "a" filter_phrase
 /* @sem Ability::[Casting(AdditionalCost{cost:Cost{parts:[$cast_sacrifice_one_for_return]}, optional:false, repetition:Once}), Spell{announcement:@announcement, body:Program{instructions:[$casting_sacrifice_delayed_return, Effect{result:@next, operation:$operation}]}}] */
 line_cast_sacrifice_delayed_return ::= "as" "an" "additional" "cost" "to" "cast" "this" "spell" "," cast_sacrifice_one_for_return "." NEWLINE casting_sacrifice_delayed_return "." operation "."
 
-cost_words_activation ::= cost_discard_legendary_matching_controlled | cost_put_graveyard_cards_bottom | cost_sacrifice_described_choice | cost_unattach_holder | cost_exile_controlled_spell_selection | cost_exile_ordered_graveyard_population | cost_exile_graveyard_equal_value | cost_exile_graveyard_mana_value | cost_exile_graveyard_selection | cost_opponent_token_creation | cost_energy | cost_life | cost_blight | cost_pay_repeated_mana | cost_sacrifice_self | cost_sacrifice | cost_sacrifice_another | cost_sacrifice_many | cost_discard | cost_discard_filtered | cost_discard_many | cost_tap_untapped | cost_tap_untapped_many | cost_tap_another_untapped | cost_exile_permanent | cost_exile_graveyard | cost_exile_card_graveyard | cost_exile_cards_graveyard | cost_exile_kind_cards_graveyard | cost_exile_hand | cost_discard_random | cost_life_half | cost_discard_filtered_many | cost_discard_hand | cost_return_self | cost_exile_self | cost_remove_counters | cost_remove_any_counters | cost_collect_evidence | cost_exert | cost_discard_either_kind | cost_exile_top | cost_exile_graveyard_top | cost_return_many | cost_sacrifice_another_or | cost_behold | cost_behold_many | cost_behold_exile | cost_waterbend | cost_put_counter_on | cost_remove_a_counter_from | cost_remove_all_counters_from | cost_pay_for_each | cost_mill | cost_unattach_named_source | cost_constrained_selection | cost_exile_hand_selection | cost_put_counter_on_selected | cost_tap_counted_filter | cost_untap_counted_filter | cost_untap_single_filter | cost_reveal_filtered_hand | cost_return_to_owners_hand | cost_discard_postmodified | cost_discard_referenced_card | cost_object_action | cost_discard_either_card | cost_exile_any_graveyard_kind | cost_sacrifice_affected | cost_pay_mana_any_number | cost_add_mana | cost_sacrifice_half | cost_opponent_gains_life | cost_player_action_shared | cost_choose_number_between | cost_performed_library_move | cost_flip_coin_series | cost_choose_type_action | cost_exile_single_graveyard_selection | cost_exile_top_one | cost_or_choice | cost_exile_hand_mana_value_one | cost_exile_hand_mana_value_many | cost_put_exiled_card_graveyard | cost_remove_selected_counter | cost_remove_selected_named_counter | cost_remove_unspecified_count | cost_remove_unspecified_among | cost_remove_kind_among | cost_remove_kind_at_least_among | cost_remove_kind_count | cost_tap_named_source | cost_roll_die | cost_exile_card_hand | cost_sacrifice_description | cost_life_measured | cost_reveal_announced_hand_selection | cost_tap_any_population | cost_have_player_gain_control | cost_put_single_graveyard_cards | cost_sacrifice_copy_receipt | cost_reveal_chosen_value | cost_sacrifice_up_to | cost_mana_or_word_payment | cost_discard_or_qualified_card | cost_remove_one_of_two_counter_kinds | cost_remove_selected_count | cost_tap_controlled_untapped | cost_tap_enchanted | cost_remove_counter_population_choice | cost_shuffle_card_from_hand | cost_sacrifice_suspected | cost_sacrifice_suspected_many
+cost_words_activation ::= cost_discard_legendary_matching_controlled | cost_put_graveyard_cards_bottom | cost_sacrifice_described_choice | cost_unattach_holder | cost_exile_controlled_spell_selection | cost_exile_ordered_graveyard_population | cost_exile_graveyard_equal_value | cost_exile_graveyard_mana_value | cost_exile_graveyard_selection | cost_opponent_token_creation | cost_energy | cost_life | cost_blight | cost_pay_repeated_mana | cost_sacrifice_self | cost_sacrifice | cost_sacrifice_another | cost_sacrifice_many | cost_discard | cost_discard_filtered | cost_discard_many | cost_tap_untapped | cost_tap_untapped_many | cost_tap_another_untapped | cost_exile_permanent | cost_exile_graveyard | cost_exile_card_graveyard | cost_exile_cards_graveyard | cost_exile_kind_cards_graveyard | cost_exile_hand | cost_discard_random | cost_life_half | cost_discard_filtered_many | cost_discard_hand | cost_return_self | cost_exile_self | cost_remove_counters | cost_remove_any_counters | cost_collect_evidence | cost_exert | cost_discard_either_kind | cost_exile_top | cost_exile_graveyard_top | cost_return_many | cost_sacrifice_another_or | cost_behold | cost_behold_many | cost_behold_exile | cost_waterbend | cost_put_counter_on | cost_remove_a_counter_from | cost_remove_all_counters_from | cost_pay_for_each | cost_mill | cost_unattach_named_source | cost_constrained_selection | cost_put_counter_on_selected | cost_tap_counted_filter | cost_untap_counted_filter | cost_untap_single_filter | cost_reveal_filtered_hand | cost_return_to_owners_hand | cost_discard_postmodified | cost_discard_referenced_card | cost_object_action | cost_discard_either_card | cost_exile_any_graveyard_kind | cost_sacrifice_affected | cost_pay_mana_any_number | cost_add_mana | cost_sacrifice_half | cost_opponent_gains_life | cost_player_action_shared | cost_choose_number_between | cost_performed_library_move | cost_flip_coin_series | cost_choose_type_action | cost_exile_single_graveyard_selection | cost_exile_top_one | cost_or_choice | cost_exile_hand_mana_value_one | cost_exile_hand_mana_value_many | cost_put_exiled_card_graveyard | cost_remove_selected_counter | cost_remove_selected_named_counter | cost_remove_unspecified_count | cost_remove_unspecified_among | cost_remove_kind_among | cost_remove_kind_at_least_among | cost_remove_kind_count | cost_tap_named_source | cost_roll_die | cost_exile_card_hand | cost_sacrifice_description | cost_life_measured | cost_reveal_announced_hand_selection | cost_tap_any_population | cost_have_player_gain_control | cost_put_single_graveyard_cards | cost_sacrifice_copy_receipt | cost_reveal_chosen_value | cost_sacrifice_up_to | cost_mana_or_word_payment | cost_discard_or_qualified_card | cost_remove_one_of_two_counter_kinds | cost_remove_selected_count | cost_tap_controlled_untapped | cost_tap_enchanted | cost_remove_counter_population_choice | cost_shuffle_card_from_hand | cost_sacrifice_suspected | cost_sacrifice_suspected_many
 
 /* A source revealed from its hand can activate from that zone. */
 /* @sem Ability::Scoped{zones:[Hand], ability:@scope(Ability::Activated{origin:Ordinary, cost:Cost::Cost{parts:[...$cost_parts, $cost_reveal_self_hand]}, limits:ActivationLimits{}, announcement:@announcement, body:$program_sentence})} */
