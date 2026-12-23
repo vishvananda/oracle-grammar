@@ -492,23 +492,39 @@ fn ebnf_alternatives(alts: &[Vec<Element>]) -> Result<String, String> {
     for alt in alts {
         let mut symbols = Vec::new();
         for element in alt {
-            match &element.kind {
-                Kind::Term { literal, .. } => {
-                    for sym in terminal(literal)? {
-                        symbols.push(match sym {
-                            Sym::Mark(mark) => format!("\"{mark}\""),
-                            Sym::Word(word) => format!("\"{word}\""),
-                            _ => return Err(format!("{literal:?} is not words and marks")),
-                        });
-                    }
-                }
-                Kind::Ref { name, .. } => symbols.push(name.clone()),
-                _ => return Err("a table spells only names and rules".into()),
-            }
+            ebnf_symbols(element, &mut symbols)?;
         }
         out.push(symbols.join(" "));
     }
     Ok(out.join(" | "))
+}
+
+/// The operators here are the ones a syntactic rule can load with.
+fn ebnf_symbols(element: &Element, symbols: &mut Vec<String>) -> Result<(), String> {
+    match &element.kind {
+        Kind::Term { literal, .. } => {
+            for sym in terminal(literal)? {
+                symbols.push(match sym {
+                    Sym::Mark('"') => "'\"'".to_string(),
+                    Sym::Mark(mark) => format!("\"{mark}\""),
+                    Sym::Word(word) => format!("\"{word}\""),
+                    _ => return Err(format!("{literal:?} is not words and marks")),
+                });
+            }
+        }
+        Kind::Ref { name, .. } => symbols.push(name.clone()),
+        Kind::Group { alts } => symbols.push(format!("({})", ebnf_alternatives(alts)?)),
+        Kind::Opt { inner } => {
+            let mut body = Vec::new();
+            ebnf_symbols(inner, &mut body)?;
+            symbols.push(match body.as_slice() {
+                [one] => format!("{one}?"),
+                _ => format!("({})?", body.join(" ")),
+            });
+        }
+        other => return Err(format!("cannot write out {other:?}")),
+    }
+    Ok(())
 }
 
 /// The syntax modules as one document, with every table written out as the rules it means.
@@ -1062,7 +1078,7 @@ impl Builder {
 
 /// A terminal is one token, or a run of marks and words written together for
 /// readability, such as `"{T}"`.
-fn terminal(literal: &str) -> Result<Vec<Sym>, String> {
+pub(crate) fn terminal(literal: &str) -> Result<Vec<Sym>, String> {
     // A hyphen joins words and an apostrophe sits in them; alone they are marks.
     if literal == "-" || literal == "'" {
         return Ok(literal.chars().map(Sym::Mark).collect());

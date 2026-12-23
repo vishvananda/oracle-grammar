@@ -128,6 +128,7 @@ impl Form {
                     self.agree(element, base)?;
                 }
             }
+            Kind::Opt { inner } => self.agree(inner, base)?,
             _ => {}
         }
         Ok(())
@@ -192,6 +193,7 @@ impl Form {
                     self.change(element, used, present);
                 }
             }
+            Kind::Opt { inner } => self.change(inner, used, present),
             _ => {}
         }
     }
