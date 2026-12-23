@@ -41,6 +41,7 @@ mana_can_spend_only ::= "this" "mana" "can" "be" "spent" "only" "to" mana_use
 /* @sem ManaUse::Not($mana_use) */
 mana_cannot_spend ::= "this" "mana" ("can't" | "cannot") "be" "spent" "to" mana_use
 /* Mana kept through step and phase ends until the effect expires (CR 106.4). */
+/* @also mana_persists_they: "you"="they" */
 /* @sem ManaUse::Persists($until_end_of_turn) */
 mana_persists ::= until_end_of_turn "," "you" "don't" "lose" "this" "mana" "as" "steps" "and" "phases" "end"
 /* @sem ManaUse::Persists($until_end_of_combat) */
@@ -311,9 +312,6 @@ mana_distinct_colors_cast_union ::= "add" mana_two_distinct_colors "." "spend" "
 /* @sem %effect($add_mana_player) */
 mana_player_clause ::= add_mana_player
 
-/* @sem ManaUse::Persists($until_end_of_turn) */
-mana_persists_they ::= until_end_of_turn "," "they" "don't" "lose" "this" "mana" "as" "steps" "and" "phases" "end"
-
 /* The receipt amount is anchored to the sole removal cost of this activation. */
 /* @sem Instruction::[Effect{result:@next, operation:AddMana{players:$players_singular, mana:Repeat{amount:PaidCountersRemoved{payment:Activation, component:[0]}, production:$mana_production, choice:Once}}}] */
 mana_player_paid_counters ::= players_singular "adds" "that" "much" mana_production
@@ -440,11 +438,9 @@ activated_untap_land_mana ::= cost_tap "," "↑" cost_untap_tapped_land ":" "add
 /* @sem $filter_phrase */
 sacrificed_mana_description ::= "one" "mana" "of" "any" "type" "the" "sacrificed" filter_phrase "could" "produce"
 
+/* @also activated_sacrifice_producible_mana_an: "a"="an" */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_phrase, $sacrificed_mana_description)}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:CouldProduce{objects:One(Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}), colors_only:false}}}]}} */
 activated_sacrifice_producible_mana_a ::= "sacrifice" "a" filter_phrase ":" "add" sacrificed_mana_description "."
-
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:@agree($filter_phrase, $sacrificed_mana_description)}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:AddMana{players:One(AbilityController), mana:CouldProduce{objects:One(Query{objects:CostObjects{payment:Activation, component:[0], view:Inputs, phase:Before}, index:0}), colors_only:false}}}]}} */
-activated_sacrifice_producible_mana_an ::= "sacrifice" "an" filter_phrase ":" "add" sacrificed_mana_description "."
 
 /* The counted receipt is the sacrifice in the second activation-cost component;
    matching the two filters keeps the printed population tied to that producer. */

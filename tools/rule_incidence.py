@@ -16,6 +16,9 @@ def locations(root):
     comments_or_strings = re.compile(r'"(?:[^"\\]|\\.)*"|/\*.*?\*/', re.S)
     declaration = re.compile(r'^\s*([A-Za-z_]\w*)\s*::=')
     for path in mined.grammar_files(root):
+        for index, line in enumerate(path.read_text().splitlines(), 1):
+            if match := mined.ALSO.search(line):
+                found[match[1]] = f'{path.relative_to(root)}:{index}'
         code = comments_or_strings.sub(
             lambda match: re.sub(r'[^\n]', ' ', match[0]) if match[0].startswith('/*') else match[0],
             path.read_text(),

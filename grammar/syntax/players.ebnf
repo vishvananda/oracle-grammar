@@ -35,9 +35,6 @@ static_player_keywords_if ::= player_keyword_have player_keyword_changes "as" "l
 
 player_keyword_have ::= player_keyword_you_have | player_keyword_many_have
 
-/* @sem PlayerSet::One(PlayerRef::AbilityController) */
-player_keyword_you_have ::= "you" "have"
-
 /* @sem $player_keyword_many */
 player_keyword_many_have ::= player_keyword_many "have"
 
@@ -173,6 +170,7 @@ player_prohibit_named_spells ::= "cast" "spells" "with" "the" "chosen" "name"
 /* @sem @apply($announced_many_players, $uniform_player_verbs) */
 instructions_announced_players ::= announced_many_players "each" uniform_player_verbs
 announced_many_players ::= announced_all_players | announced_opponents | controller_and_scoped_players | controller_and_another_target_player | announced_up_to_players | announced_fixed_target_players
+/* @also graveyard_target_players: "players"="players'" */
 /* @sem PlayerSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:AnyNumber, filter:Any, players:All})) */
 announced_all_players ::= "any" "number" "of" "target" "players"
 /* @sem PlayerSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:AnyNumber, filter:Any, players:OpponentsOf(AbilityController)})) */
@@ -289,9 +287,6 @@ prohibited_mana_value_singular ::= "with" "mana" "value" prohibited_mana_test
 prohibited_mana_value_plural ::= "with" number_parity "mana" "values"
 
 prohibited_mana_test ::= prohibited_at_most | prohibited_turns_begun
-
-/* @sem NumberTest::Compare{comparison:LessOrEqual, value:$value} */
-prohibited_at_most ::= value "or" "less"
 
 /* @sem NumberTest::Compare{comparison:Greater, value:PlayerNumber{player:Affected, number:TurnsBegun}} */
 prohibited_turns_begun ::= "greater" "than" "the" "number" "of" "turns" "they" "have" "begun"
@@ -479,9 +474,6 @@ player_cast_outside_hand ::= "cast" "spells" "from" "anywhere" "other" "than" "t
 /* @sem PlayerSet::Intersection([OpponentsOf(AbilityController), Matching{binding:0, condition:Compare{left:EventHistory{event:Player{event:LosesLife, players:One(Bound(0))}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
 players_each_opponent_lost_life ::= "each" "opponent" "who" "lost" "life" "this" "turn"
 
-/* @sem PlayerSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Player, count:AnyNumber, filter:Any, players:All})) */
-graveyard_target_players ::= "any" "number" "of" "target" "players'"
-
 shared_life_recipients ::= announced_all_players | shared_you_and_player
 
 /* @sem PlayerSet::Union([One(AbilityController), $players_singular]) */
@@ -589,16 +581,11 @@ announced_fixed_target_players ::= announced_fixed_count "target" "players"
 
 announced_fixed_count ::= exiled_threshold_words | number
 
-/* @sem PlayerSet::OpponentsOf(AbilityController) */
-willing_opponents ::= "any" "opponent"
-
 players_with_controlled_permanent ::= players_with_controlled_permanent_a | players_with_controlled_permanent_an
 
+/* @also players_with_controlled_permanent_an: "a"="an" */
 /* @sem PlayerSet::Intersection([$players_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
 players_with_controlled_permanent_a ::= players_singular "who" "controls" "a" filter_phrase
-
-/* @sem PlayerSet::Intersection([$players_singular, Matching{binding:0, condition:Compare{left:CountObjects(Zone{scope:Players{zone:Battlefield, players:One(Bound(0))}, kind:Permanent, filter:$filter_phrase}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}}]) */
-players_with_controlled_permanent_an ::= players_singular "who" "controls" "an" filter_phrase
 
 /* Three separately announced optional opponents must be pairwise distinct.
    The final sentence constrains all three targets, not a fourth action. */

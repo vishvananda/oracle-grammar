@@ -152,6 +152,22 @@ class MinedTests(unittest.TestCase):
         self.assertEqual(mined.remove(self.root, ['body'], any_rule=True), ([], {'body': 'whole'}))
         self.assertEqual(self.read('hand.ebnf'), text)
 
+    def test_a_form_goes_without_its_base_and_keeps_it(self):
+        (self.root/'src').mkdir()
+        path = self.root/'grammar/syntax/hand.ebnf'
+        path.write_text(HAND + """
+verb ::= gets | get
+
+/* Who gets it is said before. */
+/* @also get: "gets"="get" */
+/* @sem G */
+gets ::= "gets"
+""")
+        self.assertEqual(mined.remove(self.root, ['gets'], True), ([], {'gets': 'get'}))
+        self.assertEqual(mined.remove(self.root, ['get'], True), (['get'], {}))
+        self.assertIn('verb ::= gets\n\n/* Who gets it is said before. */\n/* @sem G */\n'
+                      'gets ::= "gets"\n', self.read('hand.ebnf'))
+
     def test_any_rule_refuses_undefined_names(self):
         with self.assertRaisesRegex(ValueError, 'not rules: absent'):
             mined.remove(self.root, ['absent'], any_rule=True)

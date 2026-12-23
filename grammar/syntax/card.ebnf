@@ -436,11 +436,9 @@ clause_third_verbs ::= players_singular verbs_third
 
 clause_destroy_final ::= clause_destroy_final_one | clause_destroy_final_plural | clause_destroy_final_creature
 
+/* @also clause_destroy_final_plural: object_one=destroy_plural_set, "it"="they" */
 /* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:$object_one, regeneration:false}}] */
 clause_destroy_final_one ::= "destroy" object_one "." "it" "can't" "be" "regenerated"
-
-/* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:$destroy_plural_set, regeneration:false}}] */
-clause_destroy_final_plural ::= "destroy" destroy_plural_set "." "they" "can't" "be" "regenerated"
 
 destroy_plural_set ::= objects_all | objects_each | objects_all_other | objects_targets | objects_other_targets | objects_all_two | objects_two_targets | counter_count_targets | unchosen_creature_type_population
 
@@ -1235,6 +1233,7 @@ opening_hand_reveal_first_turn ::= "you" "may" "reveal" "this" "card" "from" "yo
 /* @sem Ability::OpeningHand{announcement:@announcement, body:_{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:Reveal{objects:One(Source)}}]}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:_{instructions:[Effect{result:@next, operation:CreateDelayedTrigger{event:$first_turn_point, start:Immediately, body:_{instructions:$instructions}}}]}, otherwise:_{}}]}} */
 opening_hand_reveal_first_turn_after ::= "you" "may" "reveal" "this" "card" "from" "your" "opening" "hand" "." "if" "you" "do" "," instructions "at" first_turn_point "."
 first_turn_point ::= first_upkeep | your_first_upkeep | your_first_main_phase
+/* @also delayed_move_any_upkeep: "first"="next" */
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:All} */
 first_upkeep ::= "the" "beginning" "of" "the" "first" "upkeep"
 /* @sem EventSpec::Turn{point:UpkeepBegins, players:One(PlayerRef::AbilityController)} */
@@ -1464,6 +1463,7 @@ limit_x_card_count ::= "x" "is" value_number_cards_in_opponent_zone
 /* @sem Expr::CountObjects(Zone{scope:Players{zone:$greatest_card_zone, players:One($possessive_an_opponent)}, kind:Card, filter:Any}) */
 value_number_cards_in_opponent_zone ::= "the" "number" "of" "cards" "in" possessive_an_opponent greatest_card_zone
 
+/* @also cost_token_actor: "opponent's"="opponent" */
 /* @sem PlayerRef::OneOf(OpponentsOf(AbilityController)) */
 possessive_an_opponent ::= "an" "opponent's"
 
@@ -1662,9 +1662,6 @@ goaded_creature_controller ::= goaded_creature_opponents | mixed_target_you | go
 
 /* @sem PlayerSet::OpponentsOf(AbilityController) */
 goaded_creature_opponents ::= "your" "opponents" "control"
-
-/* @sem PlayerSet::One(Active) */
-goaded_creature_active ::= "the" "active" "player" "controls"
 
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(Affected(@marked)), changes:$static_change, duration:$duration, evaluation:LiveObjects} */
 goaded_creature_restriction ::= duration "," "those" "creatures" static_change
@@ -2154,6 +2151,7 @@ conditional_turn_mode ::= mode_you_and_you | mode
 /* @sem %trigger_instructions($named_entry_event, $clause_damage_each_opponent_target) */
 named_entry_per_opponent_damage ::= named_entry_event "," clause_damage_each_opponent_target "."
 
+/* @also unearthed_entry_zone_event: "when"="whenever", event_named=controlled_entrant */
 /* @sem EventSpec::ZoneChange{objects:$event_named, to:Battlefield} */
 named_entry_event ::= "when" event_named "enters"
 
@@ -4026,11 +4024,9 @@ land_play_cost_sentence ::= "this" "land" "costs" mana_symbols "to" "play" "."
 /* @sem Ability::[Static{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([OwnedBy(OpponentsOf(AbilityController)), Counters{kind:Some(Named(DeceitCounter)), comparison:Greater, value:Constant(0)}])}, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any, terms:Some(PlayTerms{during:Some(One(AbilityController)), cost:Normal}), counter_payment:Some(CounterPlayPayment{sources:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([CardType(Planeswalker), ControlledBy(One(AbilityController))])}, counter:Named(LoyaltyCounter), spend_as:AnyColor, minimum_counter_use:None, ordinary_mana_may_supplement:None})})]}] */
 line_cast_opponents_deceit_with_loyalty ::= "during" "your" "turn" "," "you" "may" "cast" "cards" "your" "opponents" "own" "in" "exile" "with" "deceit" "counters" "on" "them" "by" "spending" "loyalty" "from" "planeswalkers" "you" "control" "as" "though" "it" "were" "mana" "of" "any" "color" "."
 
+/* @also loyalty_exile_each_opponent_top_deceit: "opponents'"="opponent's" */
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:Announcement{}, body:Program{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(Bound(0))}, kind:Card, filter:Any}, count:Constant(2), from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}]}}, Effect{result:@next, operation:PutCounters{placements:[CounterPlacement{recipients:Objects(Transition{result:@marked, phase:After}), kind:Named(DeceitCounter), amount:Constant(1)}]}}]}} */
 loyalty_exile_each_opponents_top_deceit ::= loyalty_heading ":" "exile" "the" "top" "two" "cards" "of" "each" "opponents'" "library" "." "put" "a" "deceit" "counter" "on" "each" "card" "exiled" "this" "way" "."
-
-/* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:Announcement{}, body:Program{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@mark, operation:Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(Bound(0))}, kind:Card, filter:Any}, count:Constant(2), from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}]}}, Effect{result:@next, operation:PutCounters{placements:[CounterPlacement{recipients:Objects(Transition{result:@marked, phase:After}), kind:Named(DeceitCounter), amount:Constant(1)}]}}]}} */
-loyalty_exile_each_opponent_top_deceit ::= loyalty_heading ":" "exile" "the" "top" "two" "cards" "of" "each" "opponent's" "library" "." "put" "a" "deceit" "counter" "on" "each" "card" "exiled" "this" "way" "."
 
 /* The parenthetical supplies presentation for this ability, not another effect. */
 /* @sem Ability::[WithPresentation{reminder:true, ability:Activated{origin:Ordinary, cost:Cost{parts:[Loyalty($loyalty_heading)]}, limits:ActivationLimits{sorcery:true}, announcement:@announcement, body:Program{instructions:[...$top_reveal_draw, ...$mana_clause_restricted]}}}] */

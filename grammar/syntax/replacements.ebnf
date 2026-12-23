@@ -865,14 +865,10 @@ plural_entry_event ::= plural_entry_event_plain | plural_entry_event_played
 
 plural_entry_change ::= plural_entry_counter_per_life_loss_opponent | plural_entry_counter_one | plural_entry_counter_additional_one | plural_entry_counter_additional_many | plural_entry_tapped | plural_entry_counter_per_controlled_death
 
+/* @also entry_counter_change: "them"="it" */
+/* @also entry_plural_counter_change: counter_amount=value, "counter"="counters", "them"="it" */
 /* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})} */
 plural_entry_counter_one ::= "with" counter_amount counter_kind "counter" "on" "them"
-
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})} */
-plural_entry_counter_additional_one ::= "with" counter_amount "additional" counter_kind "counter" "on" "them"
-
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})} */
-plural_entry_counter_additional_many ::= "with" value "additional" counter_kind "counters" "on" "them"
 
 /* @sem Operation::ModifyEvent{change:SetTapped(true)} */
 plural_entry_tapped ::= "tapped"
@@ -908,9 +904,6 @@ entry_tapped_and_counters ::= "tapped" "and" "with" value counter_kind "counters
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetTapped(true)}}, Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})}}]} */
 entry_tapped_single_counter ::= "tapped" "with" counter_amount counter_kind "counter" "on" "it"
-
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})}}]} */
-entry_single_counter_her ::= "with" counter_amount counter_kind "counter" "on" "her"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetController(OneOf(OpponentsOf(AbilityController)))}}]} */
 entry_opponent_controller ::= "under" "the" "control" "of" "an" "opponent" "of" "your" "choice"
@@ -957,9 +950,6 @@ replacement_redirect_controller ::= "all" prevent_damage "that" "would" "be" "de
 /* Entry applies the current characteristic changes to the entering population. */
 /* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$filter_phrase}, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Entry(Changes($entry_creature_changes))}}]}} */
 replacement_entry_creature ::= "as" "a" filter_phrase "enters" "," "it" entry_creature_changes "."
-
-/* @sem %become_creature_with($value, $value_2, $becomes_types) */
-entry_creature_changes ::= "becomes" "a" value "/" value becomes_types "creature" "in" "addition" "to" "its" "other" "types"
 
 replacement_effect_creates_tokens ::= replacement_effect_creates_controlled_tokens | replacement_effect_creates_any_tokens
 
@@ -1102,9 +1092,6 @@ prevent_event_combat_except ::= "except" "combat" "damage" "that" "would" "be" "
 
 /* @sem Operation::CreateReplacement{event:$prevent_event_combat_except, limit:UntilExpired, duration:$this_duration, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}]}} */
 prevent_except_event ::= "prevent" "all" "combat" "damage" "that" "would" "be" "dealt" this_duration prevent_event_combat_except
-
-/* @sem ObjectFilter::Name(@card_name) */
-prevent_named_plane_source ::= "planes" "named" SELF_NAME
 
 /* @sem ReplacementEvent::Damage(_{source_kind:Card, sources:$prevent_named_plane_source, recipients:Objects($filter_plural), kind:Any, grouping:SourceRecipient, subject:Recipient}) */
 prevent_event_named_plane ::= "damage" "that" prevent_named_plane_source "would" "deal" "this" "game" "to" filter_plural
@@ -1611,9 +1598,6 @@ search_draw_replacement_card ::= "search" "your" "library" "for" single_search_c
 
 /* Graveyard-scoped replacement phrases retain their own event and response. */
 /* graveyard_each_entry_event is shared as each_filtered_entry_event. */
-
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})} */
-graveyard_entry_additional_counter ::= "with" counter_amount "additional" counter_kind "counter" "on" "it"
 
 /* @sem Ability::Scoped{zones:[Graveyard], ability:Replacement{active:Battlefield, event:$each_filtered_entry_event, body:_{instructions:[Effect{result:@next, operation:$graveyard_entry_additional_counter}]}}} */
 graveyard_creature_entry_replacement ::= "as" "long" "as" "this" "creature" "is" "in" "your" "graveyard" "," each_filtered_entry_event graveyard_entry_additional_counter "."
@@ -2461,9 +2445,6 @@ prevent_next_granting_spell ::= "prevent" "the" "next" value "damage" "that" "wo
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:$payment_return_controlled_permanent, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:$entry_counter_change}]}, otherwise:Program{}}]} */
 entry_return_payment_program ::= "you" "may" payment_return_controlled_permanent "." "if" "you" "do" "," "this" "creature" "enters" entry_counter_change
 
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})} */
-entry_counter_change ::= "with" counter_amount counter_kind "counter" "on" "it"
-
 /* @sem ObjectFilter::AllOf([Not(SameObject(Source)), ControlledBy(One(AbilityController))]) */
 source_another_yours ::= "another" "source" "you" "control"
 
@@ -2718,11 +2699,9 @@ first_created_tokens_your_turn ::= "the" "first" "time" "you" "would" "create" "
 
 optional_chosen_copy_replacement ::= optional_chosen_creature_copy | optional_chosen_permanent_copy
 
+/* @also optional_chosen_permanent_copy: creature_or_modified_creature=filter_phrase, "creature"="permanent" */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$creature_or_modified_creature}, count:AsManyAsCan(Constant(1))}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:ReplaceTokens{copies:0, tokens:[_{amount:EventAmount, words:CreatingEffect, recipe:Copy{object:Result{result:@prior, phase:After, index:0}, exceptions:[]}}]}}}]}, otherwise:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:ReplaceTokens{copies:1}}}]}}]} */
 optional_chosen_creature_copy ::= "you" "may" "instead" "choose" "a" creature_or_modified_creature "and" "create" "that" "many" "tokens" "that" "are" "copies" "of" "that" "creature"
-
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, count:AsManyAsCan(Constant(1))}}]}}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:ReplaceTokens{copies:0, tokens:[_{amount:EventAmount, words:CreatingEffect, recipe:Copy{object:Result{result:@prior, phase:After, index:0}, exceptions:[]}}]}}}]}, otherwise:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:ReplaceTokens{copies:1}}}]}}]} */
-optional_chosen_permanent_copy ::= "you" "may" "instead" "choose" "a" filter_phrase "and" "create" "that" "many" "tokens" "that" "are" "copies" "of" "that" "permanent"
 
 /* The callback reads the immediately preceding prevention receipt. */
 /* @sem Ability::Replacement{active:Battlefield, event:$prevention_followup_event, body:Program{instructions:[Effect{result:@mark, operation:ModifyEvent{change:PreventDamage(All)}}, $prevention_reflexive_callback]}} */
@@ -2921,11 +2900,9 @@ replacement_damage_to_this_creature ::= "damage" "would" "be" "dealt" "to" "this
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}, Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(EventSubject)), kind:$counter_kind, amount:Count(Exactly(EventAmount))}]}}]} */
 replacement_prevent_remove_event_amount ::= "prevent" "that" "damage" "and" "remove" "that" "many" counter_kind "counters" "from" "this" "creature"
 
+/* @also replacement_prevent_remove_holder_counters: counter_a=number_words, "counter"="counters" */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}, Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(EventSubject)), kind:$counter_kind, amount:Count(Exactly($counter_a))}]}}]} */
 replacement_prevent_remove_holder_counter ::= "prevent" "that" "damage" "and" "remove" counter_a counter_kind "counter" "from" "this" "creature"
-
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:PreventDamage(All)}}, Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(EventSubject)), kind:$counter_kind, amount:Count(Exactly($number_words))}]}}]} */
-replacement_prevent_remove_holder_counters ::= "prevent" "that" "damage" "and" "remove" number_words counter_kind "counters" "from" "this" "creature"
 
 replacement_prevent_remove_holder ::= replacement_prevent_remove_counter | replacement_prevent_remove_event_amount | replacement_prevent_remove_holder_counter | replacement_prevent_remove_holder_counters | replacement_self_counter_body
 
@@ -3117,12 +3094,6 @@ death_exile_property_counter_outcome ::= "instead" "exile" "it" "and" returned_c
 /* @sem Ability::Replacement{active:Battlefield, event:$death_creature_controlled_event, body:$death_exile_property_counter_outcome} */
 death_creature_property_counter_replacement ::= "if" death_creature_controlled_event "," death_exile_property_counter_outcome "."
 
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$number})}}]} */
-entry_many_counters_him ::= "with" number counter_kind "counters" "on" "him"
-
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$number})}}]} */
-entry_plural_counters_her ::= "with" number counter_kind "counters" "on" "her"
-
 /* Paired colored mana counts preserve the spell and the color being counted. */
 /* @sem Expr::Divide{numerator:ManaSpent{object:$spent_to_cast_object, filter:_{colors:[$spent_symbol_pair]}, aggregation:Count}, denominator:Constant(2), rounding:Down} */
 entry_paired_mana_count ::= spent_symbol_pair spent_to_cast_object
@@ -3133,9 +3104,6 @@ entry_counters_per_paired_mana ::= "with" value counter_kind "counters" "on" "it
 /* Both counter clauses modify the same entering event; the alternative tests its subject. */
 /* @sem Program::Program{instructions:[If{condition:ObjectMatches{object:$it_ordinary_pronoun, filter:State(Escaped)}, then:Program{instructions:[Effect{result:@next, operation:$entry_plural_counter_change_2}]}, otherwise:Program{instructions:[Effect{result:@next, operation:$entry_plural_counter_change}]}}]} */
 entry_escape_counter_alternative ::= entry_plural_counter_change "." it_ordinary_pronoun "escapes" entry_plural_counter_change "instead"
-
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})} */
-entry_plural_counter_change ::= "with" value counter_kind "counters" "on" "it"
 
 /* A condition and a counter change compose within the entry event. */
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($object_ref)}, body:Program{instructions:[If{condition:$condition_same_color_spent_object, then:_{instructions:[Effect{result:@next, operation:$entry_counter_change}]}, otherwise:_{}}]}}) */
@@ -3231,9 +3199,6 @@ death_redirect_owner_hand ::= "put" "it" "into" "its" "owner's" "hand"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:$death_redirect_destination}}]} */
 death_redirect_outcome ::= death_redirect_destination "instead"
-
-/* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$entry_death_count})} */
-plural_entry_counter_per_controlled_death ::= "with" "an" "additional" counter_kind "counter" "on" "them" "for" "each" entry_death_count
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(OwnersHand)}}]} */
 replacement_return_owner_hand ::= "return" "it" "to" "its" "owner's" "hand" "instead"
@@ -3353,13 +3318,11 @@ temporary_damage_add ::= "it" "deals" "that" "much" "damage" "plus" number "inst
 /* @sem ReplacementEvent::Damage(_{source_kind:Permanent, sources:$filter_phrase, recipients:Objects($creature_or_modified_creature), kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
 temporary_permanent_damage_to_creature ::= "a" filter_phrase "would" "deal" prevent_damage "to" "a" creature_or_modified_creature
 
-/* @sem %multiply_event_amount($double_or_triple_factor) */
-temporary_creature_damage_multiplier ::= "it" "deals" double_or_triple_factor "that" "damage" "to" "that" "creature" "instead"
-
 /* @sem %replace_until($temporary_permanent_damage_to_creature, $this_duration, $temporary_creature_damage_multiplier) */
 temporary_damage_to_creature_replacement ::= "if" temporary_permanent_damage_to_creature this_duration "," temporary_creature_damage_multiplier
 
 /* The anaphoric player is the recipient of the preceding damage event. */
+/* @also temporary_creature_damage_multiplier: "player"="creature" */
 /* @sem %multiply_event_amount($double_or_triple_factor) */
 damage_player_multiplier ::= "it" "deals" double_or_triple_factor "that" "damage" "to" "that" "player" "instead"
 
@@ -3424,11 +3387,9 @@ equipped_damage_factor_outcome ::= "it" "deals" double_or_triple_factor "that" "
 replacement_typed_card_graveyard ::= "an" spell_type_pair "card" "would" "be" "put" "into" "a" "graveyard" "from" "anywhere"
 
 /* The counter is part of the replacement destination, not a separate action. */
+/* @also replacement_exile_card_counter_a: "an"="a" */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}, Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:Constant(1)})}}]} */
 replacement_exile_card_counter_an ::= "exile" "that" "card" "with" "an" counter_kind "counter" "on" "it" "instead"
-
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}, Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:Constant(1)})}}]} */
-replacement_exile_card_counter_a ::= "exile" "that" "card" "with" "a" counter_kind "counter" "on" "it" "instead"
 
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}, Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:@plural_amount($counter_amount)})}}]} */
 replacement_exile_card_counters ::= "exile" "that" "card" "with" counter_amount counter_kind "counters" "on" "it" "instead"
@@ -3608,6 +3569,9 @@ temporary_controlled_damage_redirect ::= "all" "damage" "that" "would" "be" "dea
 triggered_entry_controlled_damage_redirect ::= "when" event_self_enters "," temporary_controlled_damage_redirect "."
 
 /* A singular counter modifies the pending entry event. */
+/* @also entry_many_counters_him: counter_amount=number, "counter"="counters" */
+/* @also entry_plural_counters_her: counter_amount=number, "counter"="counters", "him"="her" */
+/* @also entry_single_counter_her: "him"="her" */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$counter_amount})}}]} */
 entry_single_counter_him ::= "with" counter_amount counter_kind "counter" "on" "him"
 
@@ -3807,9 +3771,6 @@ damage_event_an_permanent ::= "an" filter_phrase "would" "deal" prevent_damage "
    the recipient fixed to you, as does this event phrase. */
 threshold_damage_source ::= threshold_instant_sorcery_source | damage_source | source_color
 
-/* @sem ObjectFilter::$filter_instant_or_sorcery */
-threshold_instant_sorcery_source ::= "an" filter_instant_or_sorcery "source"
-
 /* @sem ReplacementEvent::Measured{event:Damage(_{source_kind:Any, sources:$threshold_damage_source, recipients:Players(One(AbilityController)), kind:Any, grouping:SourceRecipient, subject:Recipient}), comparison:GreaterOrEqual, amount:$value} */
 threshold_damage_to_you ::= threshold_damage_source "would" "deal" value "or" "more" "damage" "to" "you"
 
@@ -3855,9 +3816,6 @@ self_chosen_opponent_control ::= control_choice_opponent "gains" "control" "of" 
 replacement_self_prevent_chosen_control ::= "if" self_damage_replacement_event "," "prevent" "that" "damage" "and" self_chosen_opponent_control "."
 
 linked_exile_return_destination ::= linked_exile_return_battlefield | linked_other_graveyard | linked_other_hand
-
-/* @sem MovementDestination::Battlefield{controller:Owner, arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}} */
-linked_exile_return_battlefield ::= "to" "the" "battlefield" "under" "its" "owner's" "control"
 
 /* The damage source, kind, recipient, and milling players remain independent. */
 /* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:$prevention_controlled_source, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */

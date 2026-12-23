@@ -74,6 +74,7 @@ clause_copy_selected_spells ::= "copy" copy_selected_spell_guard "." copy_group_
 copy_selected_spell_guard ::= copy_spell_targets
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Spell, zones:[Stack]}), count:$target_count_any, filter:AnyOf([CardType(Instant), CardType(Sorcery)])})) */
 copy_spell_targets ::= target_count_any "target" "instant" "and" "/" "or" "sorcery" "spells"
+/* @also copy_single_retarget_permission: "copies"="copy" */
 /* @sem () */
 copy_group_retarget ::= "you" "may" "choose" "new" "targets" "for" "the" "copies"
 
@@ -249,9 +250,6 @@ copy_stack_type_addition ::= "the" "copy" "is" only_card_type "in" "addition" "t
 /* @sem ObjectRef::EventStackObject */
 copy_event_ability_ref ::= "that" "ability"
 
-/* @sem () */
-copy_single_retarget_permission ::= "you" "may" "choose" "new" "targets" "for" "the" "copy"
-
 /* @sem Operation::CopyOnStack{actor:One(AbilityController), object:$copy_event_ability_ref, times:Constant(1), targets:May} */
 copy_event_ability_with_retarget ::= "copy" copy_event_ability_ref "." copy_single_retarget_permission
 
@@ -288,6 +286,7 @@ copy_next_activated_retarget ::= "copy" "the" "next" next_copy_ability_kind "you
 /* @sem Instruction::[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:$object_ref, times:Constant(1), targets:May, exceptions:[$stack_copy_exception]}}] */
 clause_copy_ref_exception_retarget ::= "copy" object_ref "," "except" stack_copy_exception "." copy_single_retarget_permission
 
+/* @also copy_explicit_token_nonlegendary: "copy"="token" */
 /* @sem CopyException::RemoveSupertypes([Legendary]) */
 stack_copy_exception ::= "the" "copy" "isn't" "legendary"
 
@@ -357,9 +356,6 @@ optional_copy_permanent_keyword_once ::= "you" "may" copy_ref_permanent_keyword 
 /* The optional cast consumes precisely the copies just created from the linked population. */
 /* @sem Instruction::[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:$copy_self_linked_each, times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:AnyNumber, terms:PlayTerms{cost:Free}}}]}}] */
 clause_copy_linked_cards_free ::= "copy" copy_self_linked_each "." "you" "may" "cast" "any" "number" "of" "the" "copies" "without" "paying" "their" "mana" "costs"
-
-/* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_explicit_ref)} */
-copy_self_linked_each ::= "each" "card" "exiled" "with" self_explicit_ref
 
 /* @sem %activate_instructions($cost, $clause_copy_linked_cards_free) */
 activated_copy_linked_cards_free ::= cost ":" clause_copy_linked_cards_free "."

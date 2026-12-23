@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check owned source size, fixture closure, portable checked-in paths and print shapes."""
+"""Check owned source size, fixture closure, portable checked-in paths, print shapes and copies."""
 from pathlib import Path
 import os
 import re
 import sys
 
+import factor
 import shapes
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +34,7 @@ def check(root=ROOT):
                 if not asset.is_relative_to(root.resolve()) or not asset.is_file():
                     errors.append(f'{label}: missing or external embedded asset {name}')
     errors.extend(shapes.check(root))
+    errors.extend(factor.check(root))
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

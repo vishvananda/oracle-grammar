@@ -5,7 +5,8 @@ Removal drops a rule with its comments and every bare alternative naming it. Wit
 it also takes hand-written rules, except those that Rust sources name.
 
 A rule stays when a kept rule uses it in a sequence or as its only alternative; those are
-reported, never broken. A hook left with no alternative falls back to its `never_` rule.
+reported, never broken. So does one that declares a kept form with `@also`; removing the form
+drops only its `@also` line. A hook left with no alternative falls back to its `never_` rule.
 
 Adoption copies a seeded rule into a syntax module under a descriptive name, offered by a
 hand-written list; a rule audit then retires the seeded original.
@@ -21,6 +22,7 @@ CONTINUED = re.compile(r'(\s+)\|(.*)')
 SEEDED = re.compile(r'\b[mt]_\w+\b')
 # The grammar spells a quotation mark as '"', so both quotes delimit a literal.
 QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
+ALSO = re.compile(r'/\*\s*@also\s+(\w+)\s*:.*?\*/')
 RUST_NAME = re.compile(r'"([A-Za-z_]\w*)"')
 BARE = re.compile(r'[A-Za-z_]\w*')
 
@@ -101,6 +103,12 @@ def uses(line):
     return SEEDED.findall(QUOTED.sub('', re.sub(r'/\*.*?\*/', '', line)))
 
 
+def forms(lines, records):
+    """The rules `@also` declares, each with its line and the rule that declares it."""
+    return {match.group(1): (at, owner) for _, _, owner, comment in records for at in comment
+            if (match := ALSO.search(lines[at]))}
+
+
 def _identifiers(entries):
     """Every name a definition uses outside quoted words and comments."""
     found = set()
@@ -150,7 +158,7 @@ def rewritten(owner, entries, names, removing):
 
 def _rewrite(lines, records, rules, removing):
     """Drop removed definitions and their comments; a gap they leave keeps one blank line."""
-    drop, replace = set(), {}
+    drop, replace = {at for name, (at, _) in forms(lines, records).items() if name in removing}, {}
     for index, _, owner, comment in records:
         if owner in removing:
             drop.update([*comment, index])
@@ -178,7 +186,7 @@ def remove(root, names, any_rule=False):
     Only seeded rules are accepted unless `any_rule`, which keeps rules Rust names.
     """
     modules = {}
-    defined = set()
+    defined, declared = set(), {}
     for path in grammar_files(root):
         lines = path.read_text().split('\n')
         records = list(code(lines))
@@ -189,6 +197,8 @@ def remove(root, names, any_rule=False):
                 if owner in defined and (any_rule or SEEDED.fullmatch(owner)):
                     raise ValueError(f'{owner} is defined twice')
                 defined.add(owner)
+        declared.update((name, owner) for name, (_, owner) in forms(lines, records).items())
+    defined |= declared.keys()
     unknown = sorted(name for name in set(names)
                      if name not in defined or not (any_rule or SEEDED.fullmatch(name)))
     if unknown:
@@ -196,6 +206,10 @@ def remove(root, names, any_rule=False):
     named = _named_in_rust(root, set(names)) if any_rule else {}
     removing = set(names) - named.keys()
     kept = named | _keep_used([rules for _, _, rules in modules.values()], removing)
+    for name, owner in declared.items():
+        if owner in removing and name not in removing:
+            removing.discard(owner)
+            kept[owner] = name
     for _, _, rules in modules.values():
         for owner, (_, names) in rules.items():
             if (owner not in removing and names is not None

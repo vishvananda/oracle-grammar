@@ -1,0 +1,64 @@
+# Keeping the grammar general
+
+A rule written for one card reads that card and no other. The measure of a general grammar
+is not how many rules it has but how many faces need a rule that no other face needs.
+`tools/rule_incidence.py` reports them as `distinct_faces_needing_singletons`. These habits
+keep the number down.
+
+## Before adding a rule
+
+1. **Look for the construction.** If a rule already puts the same words and meaning around
+   another child, add the new child to that rule's category. `special_spell_program`,
+   `special_trigger_program` and `special_turn_program` take whole programs.
+   `python3 tools/factor.py copies RULE` lists the rules that share a construction.
+2. **Use the widest category that reads correctly.** Write a narrower one only for a text that
+   must be refused or a print that would change, and say which in a comment.
+   `python3 tools/factor.py categories` lists each choice that a larger one contains.
+3. **Declare an inflection as a form** of the rule it inflects.
+4. **Refer to a result by what it is.** Prefer a reference that finds its antecedent, such as
+   `@group_reference`, to a position such as `@back(3)`. A clause that counts positions
+   reads only after the clause it was written for.
+
+`tools/hygiene.py` refuses a new copy of any construction that three rules already share.
+`tools/copy_baseline.json` records how many copies each may have, and the counts only fall.
+When a copy is right, because folding it changes a print or a refusal, say why beside it and
+record it with `python3 tools/factor.py baseline`.
+
+## Forms
+
+`@also` declares a sibling of the production after it, with some words and children replaced:
+
+```ebnf
+/* @also energy_reminded_gets_value: "get"="gets" */
+/* @sem Operation::Keyword{actor:@subject, action:KeywordAction::GainEnergy{amount:$value}} */
+energy_reminded_value ::= "get" "an" "amount" "of" "{E}" "equal" "to" value
+```
+
+Both are ordinary productions, so nothing offers two inflections at once
+([print shapes](print-shapes.md)), and the body and meaning are written once. Replacing a child
+renames its captures. Each change must occur in the body, and a new child must not already be
+there. Several `@also` lines declare several forms. `@prefer` carries over.
+`python3 tools/factor.py forms` lists the rules that could be declared this way, and
+`declare RULE=BASE` rewrites one.
+
+## Folding and merging
+
+```sh
+python3 tools/factor.py fold COPY=GENERAL
+python3 tools/factor.py merge SMALL=LARGE
+```
+
+Neither is safe by construction. A larger choice can read a text twice, read a text that
+should be refused, or change which spelling prints first. Most narrow categories that could
+not be merged say which earlier result a phrase may name, as in "the sacrificed creature".
+Check every edit in this order, cheapest first:
+
+1. `native-export reading-changes outcomes.jsonl changes.jsonl` compares every saved reading
+   with the edited grammar in seconds. The file must be empty.
+2. `python3 tools/dev.py families` and `python3 tools/dev.py test`.
+3. `native-export print-quality outcomes.jsonl quality.jsonl` for the whole population, against
+   the same file from before the edit. Compare each reading's `status`.
+
+When many edits go together and one check fails, repeat the check with each edit alone, then
+with each left out. That is how the edits of
+[the 2026-12-23 review](grammar-factoring-analysis-20261223.md) were settled.

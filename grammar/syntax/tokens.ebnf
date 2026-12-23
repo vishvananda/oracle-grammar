@@ -31,6 +31,7 @@ create_tapped_third ::= "creates" token_groups_tapped
 
 /* Entry states belong to the creation operation, rather than later tap or
    combat instructions. The ordinary subject binder supplies the creator. */
+/* @also create_attacking_third: "create"="creates" */
 /* @sem Operation::@created_result(Operation::CreateTokens{players:@subject, tokens:$token_groups, entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}}) */
 create_attacking_base ::= "create" token_groups "that" "are" "tapped" "and" "attacking"
 
@@ -49,9 +50,6 @@ preposed_attacking_quantity ::= count_each_opponent_attacked_turn | count_each_a
 
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Attacking, $filter_phrase)}) */
 count_each_attacking_creature ::= "attacking" filter_phrase
-
-/* @sem Operation::@created_result(Operation::CreateTokens{players:@subject, tokens:$token_groups, entry:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}}) */
-create_attacking_third ::= "creates" token_groups "that" "are" "tapped" "and" "attacking"
 
 /* A dependent token sentence stays with the conditional creation. Ordinary
    following instructions remain outside the payment branch. */
@@ -204,11 +202,9 @@ token_statless_creature_many ::= token_statless_creature_description "tokens"
 
 token_creature_recipe_types ::= tt_creature | tt_artifact_creature | tt_enchantment_creature | tt_land_creature | tt_enchantment_artifact_creature
 
+/* @also token_statless_artifact_many: "token"="tokens" */
 /* @sem TokenRecipe::Defined{name:FromSubtypes, colors:$token_colors, card_types:[Artifact], subtypes:$token_subtypes} */
 token_statless_artifact_one ::= token_colors token_subtypes "artifact" "token"
-
-/* @sem TokenRecipe::Defined{name:FromSubtypes, colors:$token_colors, card_types:[Artifact], subtypes:$token_subtypes} */
-token_statless_artifact_many ::= token_colors token_subtypes "artifact" "tokens"
 
 /* Oracle's following sentence states intrinsic token abilities too. It is part
    of the recipe, rather than an instruction granting an ability after creation. */
@@ -436,6 +432,7 @@ explicit_token_stangg_twin ::= SELF_NAME "Twin"
 explicit_token_tuktuk_returned ::= SELF_NAME "the" "Returned"
 
 /* Explicit names are independent of the token's characteristics and abilities. */
+/* @also token_recipe_explicit_plural: "token"="tokens" */
 /* @sem TokenRecipe::Defined(_{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[$signed_number, $signed_number_2]}) */
 token_recipe_explicit_name ::= signed_number "/" signed_number token_colors token_subtypes token_types "token" "named" created_token_name
 
@@ -463,9 +460,6 @@ create_attacking_copies_each ::= "for" "each" attacking_modified_controlled "," 
 clause_copy_each_opponent_target ::= "for" "each" "opponent" "," "you" "create" "a" "token" "that's" "a" "copy" "of" each_opponent_targets
 
 /* The exiled population and copy exceptions retain their independent operands. */
-
-/* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:AllOf([$filter_phrase, ExiledWith($object_ref)])} */
-token_exiled_filtered_card ::= "a" filter_phrase "card" "exiled" "with" object_ref
 
 /* @sem TokenSpec::TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:CopyOne{objects:$shared_keyword_origin, exceptions:[]}} */
 token_copy_exiled_plain ::= "a" "token" "that's" "a" "copy" "of" shared_keyword_origin
@@ -569,11 +563,10 @@ create_counted_copy_attacking_sentence ::= "for" "each" count_each_discarded_tur
 /* @sem Vec<CopyException>::[CopyException::RemoveSupertypes([Legendary])] */
 token_copy_exception ::= "the" "token" "isn't" "legendary"
 
+/* @also blocking_copy_cleanup: "that"="those", "token"="tokens" */
+/* @also token_cleanup_plural: "that"="the", "token"="tokens" */
 /* @sem Instruction::Effect{result:@next, operation:CreateDelayedTrigger{event:$token_cleanup_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:Created(0), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}} */
 token_cleanup_singular ::= "exile" "that" "token" "at" token_cleanup_event
-
-/* @sem Instruction::Effect{result:@next, operation:CreateDelayedTrigger{event:$token_cleanup_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:Created(0), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}} */
-token_cleanup_plural ::= "exile" "the" "tokens" "at" token_cleanup_event
 
 token_cleanup_event ::= turn_end_combat | delayed_move_any_end
 
@@ -636,6 +629,7 @@ token_copy_modified_tapped ::= "a" "tapped" "token" "that's" "a" "copy" "of" obj
 /* A commander copy selects from the owned commander population. */
 /* @sem TokenSpec::TokenSpec{amount:$token_copy_single, words:CreatingEffect, recipe:CopyOne{objects:AnyZone(AllOf([State(Commander), OwnedBy(One(AbilityController))])), exceptions:[$copy_not_legendary]}} */
 token_copy_commander ::= token_copy_single "your" "commander" "," "except" copy_not_legendary
+/* @also copy_plural_remove_legendary: "it's"="they're" */
 /* @sem CopyException::RemoveSupertypes([Legendary]) */
 copy_not_legendary ::= "it's" "not" "legendary"
 
@@ -681,9 +675,6 @@ copy_plural_exceptions_stats ::= copy_plural_stats "and" copy_plural_remove_lege
 copy_plural_exceptions ::= copy_plural_exceptions_one | copy_plural_exceptions_stats | copy_plural_creature_stats_two_keywords | copy_plural_stats_types_keyword
 
 /* @sem CopyException::RemoveSupertypes([Legendary]) */
-copy_plural_remove_legendary ::= "they're" "not" "legendary"
-
-/* @sem CopyException::RemoveSupertypes([Legendary]) */
 copy_plural_remove_legendary_2 ::= "they" "aren't" "legendary"
 
 /* @sem CopyException::SetPowerToughness{power:$value, toughness:$value_2} */
@@ -720,9 +711,6 @@ token_x_prior_counters ::= "the" "number" "of" "counters" affected "had" "on" "i
 /* The definition of X supplies the amount independently of the token recipe. */
 /* @sem %created_token($token_recipe, $value_mana_spent) */
 token_defined_x_where ::= "X" token_recipe "," "where" "X" "is" value_mana_spent
-
-/* @sem TokenRecipe::Defined(_{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[$signed_number, $signed_number_2]}) */
-token_recipe_explicit_plural ::= signed_number "/" signed_number token_colors token_subtypes token_types "tokens" "named" created_token_name
 
 /* These two forms keep the exile and its property consumer in one scope. */
 /* @sem Instruction::[Effect{result:@mark, operation:Move{objects:One($target_card_a_graveyard), destination:Exile{visibility:FaceUp, arrival:ExileArrival{}}, qualifiers:[]}}, Effect{result:@next, operation:@created_result(Operation::CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:ObjectProperty{object:$target_card_a_graveyard, property:$stat, information:CurrentOrLastKnown}, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}})}] */
@@ -1382,14 +1370,12 @@ clause_controller_copy_each ::= "for" "each" controller_copy_population "," "its
 clause_create_token_pair_choice ::= "create" token_choice_option "or" token_choice_option
 
 /* The quoted activation is scoped to the created land's ability holder. */
+/* @also tapped_named_lands_spec: counter_a=count_plural, "token"="tokens" */
 /* @sem TokenSpec::TokenSpec{amount:$counter_a, words:CreatingEffect, recipe:Defined{name:Explicit($created_land_token_name), card_types:[Land], abilities:[@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program})]}} */
 tapped_named_land_spec ::= counter_a "tapped" "land" "token" "named" created_land_token_name "with" '"' cost ":" program "." '"'
 
 /* @sem String::Sanctum */
 created_land_token_name ::= "Sanctum"
-
-/* @sem TokenSpec::TokenSpec{amount:$count_plural, words:CreatingEffect, recipe:Defined{name:Explicit($created_land_token_name), card_types:[Land], abilities:[@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:_{}, announcement:@announcement, body:$program})]}} */
-tapped_named_lands_spec ::= count_plural "tapped" "land" "tokens" "named" created_land_token_name "with" '"' cost ":" program "." '"'
 
 /* The explicit token name is independent of the creating source. */
 
@@ -1456,9 +1442,6 @@ program_blocking_copies_cleanup ::= blocking_copy_loop "." blocking_copy_cleanup
 
 /* @sem Instruction::[ForEachObject{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, AttackingDefender(PlayersAndPlaneswalkers(One(AbilityController)))])}, binding:0, body:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:Bound(0), exceptions:[]}}], entry:BattlefieldArrival{tapped:false, counters:[], states:[Blocking(Bound(0))]}}}]}}] */
 blocking_copy_loop ::= "for" "each" filter_phrase "attacking" "you" "or" "a" "planeswalker" "you" "control" "," "create" "a" "token" "that's" "a" "copy" "of" "that" "creature" "and" "that's" "blocking" "that" "creature"
-
-/* @sem Instruction::Effect{result:@next, operation:CreateDelayedTrigger{event:$token_cleanup_event, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:Created(0), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}} */
-blocking_copy_cleanup ::= "exile" "those" "tokens" "at" token_cleanup_event
 
 /* Each created token is required to attack the player bound by the loop. */
 /* @sem Program::Program{instructions:[ForEachPlayer{players:OpponentsOf(AbilityController), binding:0, body:Program{instructions:[Effect{result:@next, operation:$create_one_defined}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(Created(@prior)), changes:[Rule(RequireCombat{action:Attack(Players(One(Bound(0)))), amount:AtLeast(Constant(1))})], duration:Indefinite, evaluation:LiveObjects}}]}}]} */
@@ -1551,11 +1534,9 @@ scaled_vote_total ::= "twice" vote_total_value
 vote_total_value ::= "the" "number" "of" vote_word "votes"
 
 /* An explicit name is independent of a statless token's characteristics. */
+/* @also token_recipe_statless_named_plural: "token"="tokens" */
 /* @sem TokenRecipe::Defined(_{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types}) */
 token_recipe_statless_named ::= token_colors token_types "token" "named" created_token_name
-
-/* @sem TokenRecipe::Defined(_{name:Explicit($created_token_name), colors:$token_colors, card_types:$token_types}) */
-token_recipe_statless_named_plural ::= token_colors token_types "tokens" "named" created_token_name
 
 /* @sem TokenName::Explicit('Ashaya, the Awoken World') */
 explicit_token_ashaya ::= "Ashaya" "," "the" "Awoken" "World"
@@ -1655,11 +1636,9 @@ damaged_player_creates_scoped_token ::= "that" "player" "creates" token_with_blo
 triggered_damage_player_creates_scoped_token ::= "whenever" event_combat_damage_player "," damaged_player_creates_scoped_token
 
 /* A named land token can independently carry any basic land type. */
+/* @also token_recipe_basic_land_named_plural: "token"="tokens", "is"="are" */
 /* @sem TokenRecipe::Defined{name:Explicit($land_token_name), colors:$token_colors, card_types:[Land], subtypes:[Plains, Island, Swamp, Mountain, Forest]} */
 token_recipe_basic_land_named ::= token_colors "land" "token" "named" land_token_name "that" "is" "every" "basic" "land" "type"
-
-/* @sem TokenRecipe::Defined{name:Explicit($land_token_name), colors:$token_colors, card_types:[Land], subtypes:[Plains, Island, Swamp, Mountain, Forest]} */
-token_recipe_basic_land_named_plural ::= token_colors "land" "tokens" "named" land_token_name "that" "are" "every" "basic" "land" "type"
 
 land_token_name ::= land_token_name_everywhere | created_token_name
 
@@ -1829,6 +1808,7 @@ token_named_end_bands ::= '"' "↓" "bands" "with" "other" filter_plural "named"
 
 /* The copied population is linked to this ability's source, independently of
    the opponent attacked by each token. */
+/* @also defining_linked_exile_population: "card"="cards" */
 /* @sem ObjectSet::Zone{scope:Shared(Exile), kind:Card, filter:ExiledWith(Source)} */
 loop_linked_exiled_cards ::= "the" "exiled" "card"
 
@@ -2297,6 +2277,7 @@ token_live_graveyard_count ::= "the" "number" "of" card_filter "cards" "in" zone
 
 /* A copy for each card in the controller's graveyard, with independently
    specified replacement characteristics for each token. */
+/* @also chosen_entry_card_pool_yours: "card"="cards", "in"="from" */
 /* @sem %own_graveyard_cards($filter_phrase) */
 copy_each_your_graveyard_card ::= filter_phrase "card" "in" "your" "graveyard"
 
@@ -2448,9 +2429,6 @@ token_named_equal_nontoken_entries ::= "a" "number" "of" token_named_recipe "tok
 
 /* @sem Vec<CopyException>::[$copy_explicit_token_nonlegendary] */
 copy_explicit_token_exceptions ::= copy_explicit_token_nonlegendary
-
-/* @sem CopyException::RemoveSupertypes([Legendary]) */
-copy_explicit_token_nonlegendary ::= "the" "token" "isn't" "legendary"
 
 /* The created artifact owns its departure trigger and its damage target. */
 /* @sem TokenRecipe::Defined{name:Explicit($departure_token_name), card_types:[Artifact], abilities:[@scope(Ability::Triggered{event:Object{event:LeavesBattlefield, objects:SameObject(Source)}, limits:_{}, body:_{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:DamageRecipient, count:Exactly(Constant(1)), filter:Any})), amount:$number, preventable:true, additional:[]}}]}, announcement:@announcement})]} */

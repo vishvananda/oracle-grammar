@@ -88,10 +88,9 @@ instructions_requested_draw_discard_more ::= instructions_requested_draw_discard
 discard_base ::= "discard" card_count
 /* @sem Operation::Discard{players:@subject, amount:$card_count} */
 discard_third ::= "discards" card_count
+/* @also discard_random_third: "discard"="discards" */
 /* @sem Operation::Discard{players:@subject, amount:$card_count, random:true} */
 discard_random_base ::= "discard" card_count "at" "random"
-/* @sem Operation::Discard{players:@subject, amount:$card_count, random:true} */
-discard_random_third ::= "discards" card_count "at" "random"
 /* @sem Operation::Discard{players:@subject, amount:Expr::CountObjects(Zone{scope:Players{zone:Hand, players:One(PlayerRef::AbilityController)}, kind:Card, filter:Any})} */
 discard_hand_base ::= "discard" "your" "hand"
 /* @sem Operation::Discard{players:@subject, amount:Expr::CountObjects(Zone{scope:Players{zone:Hand, players:One(PlayerRef::AbilityController)}, kind:Card, filter:Any})} */
@@ -173,17 +172,13 @@ each_player_controls ::= "they" "control" | "that" "player" "controls"
 /* @sem Instruction::[ForEachPlayer{players:$hand_plural_players, binding:0, body:Program{instructions:[Effect{result:@next, operation:@sacrificed_result(Operation::Sacrifice{players:One(Bound(0)), objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_plural}, choose:AsManyAsCan(Divide{numerator:CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and($filter_plural, ObjectFilter::ControlledBy(One(Bound(0))))}), denominator:Constant(2), rounding:$rounding_words})})}]}}] */
 fraction_sacrifice_plural_as_many ::= hand_plural_players "sacrifices" "half" "the" filter_plural "they" "control" "of" "their" "choice" "," rounding_words
 
-/* @sem () */
-hand_words ::= "their" "hand" | "all" "the" "cards" "in" "their" "hand"
 /* Winning or losing the game, said of the clause's subject. */
+/* @also lose_game_third: "lose"="loses" */
 /* @sem Operation::Keyword{actor:@subject, action:KeywordAction::LoseGame} */
 lose_game_base ::= "lose" "the" "game"
-/* @sem Operation::Keyword{actor:@subject, action:KeywordAction::LoseGame} */
-lose_game_third ::= "loses" "the" "game"
+/* @also win_game_third: "win"="wins" */
 /* @sem Operation::Keyword{actor:@subject, action:KeywordAction::WinGame} */
 win_game_base ::= "win" "the" "game"
-/* @sem Operation::Keyword{actor:@subject, action:KeywordAction::WinGame} */
-win_game_third ::= "wins" "the" "game"
 
 /* @sem Operation::GainLife{players:@subject, amount:$life_phrase} */
 gain_life_base ::= "gain" life_phrase
@@ -722,9 +717,6 @@ take_extra_turn_after_this ::= players_singular "takes" "an" "extra" "turn" "aft
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[AddCardType(Artifact)], duration:$duration, evaluation:Snapshot} */
 continuous_becomes_artifact_too ::= affected "becomes" "an" "artifact" "in" "addition" "to" "its" "other" "types" duration
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($attack_plural_subject)), changes:[Rule(RequireCombat{action:Attack(Any), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
-continuous_attack_if_able ::= attack_plural_subject "attack" this_duration "if" "able"
-
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Rule(AttackException{ignore:Defender, defenders:Any})], duration:$this_duration, evaluation:LiveObjects} */
 continuous_attack_despite_defender ::= "can" "attack" this_duration "as" "though" affected "didn't" "have" "defender"
 
@@ -734,14 +726,8 @@ owner_puts_top_or_bottom ::= owner_target_permanent "owner" "puts" "it" "on" "th
 /* @sem Operation::SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, Condition(Compare{left:EventHistory{event:Object{event:Attacks, objects:SameObject(Candidate)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})])}} */
 untap_all_that_attacked ::= "untap" "all" filter_plural "that" "attacked" "this" "turn"
 
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(AdditionalLandPlays(Exactly($counter_amount)))], duration:$this_duration, evaluation:LiveObjects} */
-additional_land_this_turn ::= "you" "may" "play" counter_amount "additional" "land" this_duration
-
 /* @sem Operation::AddMana{players:One(AbilityController), mana:Repeat{amount:$number, production:ChooseOne([$mana_production, $mana_production_2]), choice:EachUnit}} */
 add_mana_combination ::= "add" number "mana" "in" "any" "combination" "of" mana_production "and" "/" "or" mana_production
-
-/* @sem Operation::Move{objects:$affected, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[[$counter_kind, $counter_amount]], states:[]}}, qualifiers:[]} */
-exile_with_counter ::= "exile" affected "with" counter_amount counter_kind "counter" "on" "it"
 
 /* @sem Operation::RevealFromHand{actor:$players_singular, cards:Any, count:$card_count, at_random:true} */
 reveal_at_random_from_hand ::= players_singular "reveals" card_count "at" "random" "from" "their" "hand"
@@ -823,6 +809,7 @@ sacrifice_choice_per_vote_third ::= "sacrifices" "a" sacrifice_choice_filter "of
 /* @sem ConjuredCard::DuplicateLastKnown(EventSubject) */
 conjured_event_card ::= "that" "card"
 
+/* @also conjure_event_duplicates: counter_a=number, "duplicate"="duplicates" */
 /* @sem Operation::Conjure{actor:One(AbilityController), card:$conjured_event_card, count:$counter_a, destination:$conjure_spellbook_zone} */
 conjure_event_duplicate ::= "conjure" counter_a "duplicate" "of" conjured_event_card conjure_spellbook_zone
 
@@ -830,10 +817,8 @@ conjure_event_duplicate ::= "conjure" counter_a "duplicate" "of" conjured_event_
 /* @sem Operation::Conjure{actor:One(AbilityController), card:Spellbook{book:@card_name, pick:Random}, count:$number, destination:$conjure_spellbook_zone} */
 conjure_source_spellbook_many ::= "conjure" number "random" "cards" "from" self_named "'s" "spellbook" conjure_spellbook_zone
 
-/* @sem Operation::Conjure{actor:One(AbilityController), card:$conjured_event_card, count:$number, destination:$conjure_spellbook_zone} */
-conjure_event_duplicates ::= "conjure" number "duplicates" "of" conjured_event_card conjure_spellbook_zone
-
 /* Perpetual type additions retain the affected object and the added type. */
+/* @also perpetual_target_add_type_an: "a"="an" */
 /* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[Subtypes(Add($becomes_types))]} */
 perpetual_target_add_type ::= affected "perpetually" "becomes" "a" becomes_types "in" "addition" "to" "its" "other" "types"
 
@@ -845,9 +830,6 @@ quoted_cost_grant_join ::= cost_grant_comma_outside | cost_grant_comma_inside
 cost_grant_comma_outside ::= '"' ","
 /* @sem () */
 cost_grant_comma_inside ::= "," '"'
-
-/* @sem Operation::CreatePerpetualEffect{objects:$affected, changes:[Subtypes(Add($becomes_types))]} */
-perpetual_target_add_type_an ::= affected "perpetually" "becomes" "an" becomes_types "in" "addition" "to" "its" "other" "types"
 
 /* A conditional optional seek replaces a named conjure; declining keeps the
    original operation and its own count. The seek body owns its selection. */
@@ -1177,6 +1159,7 @@ target_combat_player_event ::= "that" "creature" "deals" "combat" "damage" "to" 
 source_prepare_program ::= "this" "creature" "becomes" "prepared"
 
 /* Additional land plays retain the printed amount and turn/combat window. */
+/* @also additional_land_this_turn: additional_lands_amount=counter_amount, "lands"="land" */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(AdditionalLandPlays(Exactly($additional_lands_amount)))], duration:$this_duration, evaluation:LiveObjects} */
 additional_lands_permission ::= "you" "may" "play" additional_lands_amount "additional" "lands" this_duration
 
@@ -1252,13 +1235,10 @@ shared_literal_fold_15fac4c0024e ::= "double" affected "'s" double_stat_change d
 /* @sem Operation::Draw{players:One(AbilityController), amount:$spent_pair_count} */
 draw_spent_pair ::= spent_pair_count "," "draw" "a" "card"
 
+/* @also sacrifice_choice_matching_card_type_plural: counter_a=number, "permanent"="permanents", "shares"="share" */
 /* @prefer always */
 /* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:Shares{property:CardTypes, with:$it_ref}}, choose:AsManyAsCan($counter_a)}) */
 sacrifice_choice_matching_card_type_singular ::= "sacrifices" counter_a "permanent" "of" "their" "choice" "that" "shares" "a" "card" "type" "with" it_ref
-
-/* @prefer always */
-/* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:@subject, objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:Shares{property:CardTypes, with:$it_ref}}, choose:AsManyAsCan($number)}) */
-sacrifice_choice_matching_card_type_plural ::= "sacrifices" number "permanents" "of" "their" "choice" "that" "share" "a" "card" "type" "with" it_ref
 
 /* The damage receipt is bound within the producer-consumer sequence, so the
    inverse cannot print this wording for a different kind of prior effect. */
@@ -1514,6 +1494,8 @@ clause_each_object_controller_decision ::= "for" "each" noun "," bound_controlle
 
 /* The selected damage recipient is controlled by the chooser. The enclosing
    action excludes its actual source from this population. */
+/* @also ward_an_controlled_type: "another"="an", filter_phrase=filter_phrase_without_other */
+/* @also ward_one_controlled_type: "another"="a", filter_phrase=filter_phrase_without_other */
 /* @sem ObjectFilter::@and($filter_phrase, ObjectFilter::ControlledBy(One(AbilityController))) */
 other_controlled_damage_kind ::= "another" filter_phrase "you" "control"
 
@@ -2243,9 +2225,6 @@ instructions_each_bound_return ::= players_singular bound_return_to_battlefield
 /* @sem Operation::Move{objects:$bound_owned_linked_cards, destination:Battlefield{controller:Player(Bound(0)), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]} */
 bound_return_to_battlefield ::= "returns" "to" "the" "battlefield" bound_owned_linked_cards
 
-/* @sem %deal_damage($damage_source_ref, $recipients, $value_twice) */
-deal_damage_scaled_value ::= damage_source_ref "deals" value_twice "damage" "to" recipients
-
 /* A replacement may scale the first damage amount while naming its own source
    and recipient. The condition is an independent, composable predicate. */
 /* @sem Instruction::[@repeated_damage_actor(Instruction::If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref_2, recipients:Objects($affected_2), amount:Multiply([Constant(2), $value]), preventable:true, additional:[]}}]}, otherwise:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Objects($affected), amount:$value, preventable:true, additional:[]}}]}})] */
@@ -2409,9 +2388,6 @@ deal_damage_source_other ::= self_explicit_ref "deals" number "damage" "to" "any
 /* Keep the damage producer and its receipt in one instruction sequence. */
 /* @sem Instruction::[Effect{result:@next, operation:$population_damage}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($damage_receipt_plural), changes:[Rule(Prohibit(Regenerate))], duration:$this_duration, evaluation:LiveObjects}}] */
 instructions_population_damage_receipt ::= population_damage "." damage_receipt_plural "can't" "be" "regenerated" this_duration
-
-/* @sem %deal_damage($damage_source_ref, $recipients_objects_and_players, $number) */
-population_damage ::= damage_source_ref "deals" number "damage" "to" recipients_objects_and_players
 
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_plural, DamagedBy(@prior)])} */
 damage_receipt_plural ::= filter_plural "dealt" "damage" "this" "way"
@@ -2607,9 +2583,6 @@ resolution_turn_face_up ::= turn_object_face_up
 
 /* @sem %effect($resolution_counter_placement) */
 resolution_put_one_counter ::= resolution_counter_placement
-
-/* @sem Operation::PutCounters{placements:[_{recipients:Objects(One($object_ref)), kind:$counter_kind, amount:Constant(1)}]} */
-resolution_counter_placement ::= "put" "a" counter_kind "counter" "on" object_ref
 
 /* Bind the excess amount to the immediately preceding damage producer in both directions. */
 /* @sem %two_effects($deal_damage, $excess_keyword_pump) */
@@ -2899,6 +2872,8 @@ source_counters_to_affected ::= "put" named_possessive_ref "counters" "on" count
 attach_previously_attached_to_named ::= "attach" "an" subtype "that" "was" "attached" "to" self_ref_named "to" counter_transfer_creature
 
 /* This singular anaphor needs an earlier creature in the same ability. */
+/* @also boosted_creature: "that"="the" */
+/* @also creature_possessive: "creature"="creature's" */
 /* @sem ObjectRef::@qualified_object(ObjectKind::Permanent, ObjectFilter::CardType(Creature)) */
 counter_transfer_creature ::= "that" "creature"
 
@@ -3171,6 +3146,7 @@ instructions_optional_discard_hand_x_actions ::= "you" "may" discard_hand_base "
 /* @sem Operation::DealDamage{source:$self_ref_named, recipients:$self_damage_other_target, amount:ObjectProperty{object:$self_ref_named, property:Power, information:CurrentOrLastKnown}, preventable:true, additional:[]} */
 source_his_power_damage_other ::= self_ref_named "deals" "damage" "equal" "to" "his" "power" "to" self_damage_other_target
 
+/* @also sacrifice_controller_target: quality_unscoped=noun_atomic, "creature"="creature's" */
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:@and($quality_unscoped, ObjectFilter::CardType(Creature))}), index:0} */
 destroy_target_non_type_creature ::= "target" quality_unscoped "creature"
 

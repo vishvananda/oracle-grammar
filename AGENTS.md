@@ -16,6 +16,8 @@ focused on that pipeline and make coherent commits.
 - Use original Oracle words; never rewrite source text before parsing.
 - Never offer two inflections or pronouns in one production; see
   [print shapes](docs/print-shapes.md).
+- Extend an existing construction's category before writing a rule of the same
+  shape, and declare inflections with `@also`; see [factoring](docs/factoring.md).
 
 ## Model
 

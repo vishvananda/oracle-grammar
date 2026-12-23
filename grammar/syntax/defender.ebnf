@@ -9,9 +9,11 @@ defender_subject_pl ::= affected_plural | affected_other | objects_all | objects
     | objects_targets | objects_other_targets | objects_all_two | objects_two_targets
     | objects_serial_targets | objects_pair_both
 
+/* @also rule_attack_defender_pl: "it"="they" */
 /* @sem Change::[Change::Rule(AttackException{ignore:Defender, defenders:Any})] */
 rule_attack_defender_sg ::= "can" "attack" "as" "though" "it" "didn't" "have" "defender"
 
+/* @also defender_damage_pl: "assigns"="assign", "its"="their" */
 /* @sem Change::[Change::Rule(CombatDamage(UseToughness))] */
 defender_damage_sg ::= "assigns" "combat" "damage" "equal" "to" "its" "toughness" "rather" "than" "its" "power"
 
@@ -77,12 +79,6 @@ continuous_defender_sg ::= defender_subject_sg defender_rule_changes_sg duration
 
 /* @sem @continuous_parts(Instruction::Effect{result:@next, operation:Operation::CreateContinuousEffect{source:Source, affected:Objects($defender_subject_sg), changes:$defender_mixed_changes_sg, duration:$duration, evaluation:Snapshot}}) */
 continuous_defender_mixed_sg ::= defender_subject_sg defender_mixed_changes_sg duration | duration "," defender_subject_sg defender_mixed_changes_sg
-
-/* @sem Change::[Change::Rule(AttackException{ignore:Defender, defenders:Any})] */
-rule_attack_defender_pl ::= "can" "attack" "as" "though" "they" "didn't" "have" "defender"
-
-/* @sem Change::[Change::Rule(CombatDamage(UseToughness))] */
-defender_damage_pl ::= "assign" "combat" "damage" "equal" "to" "their" "toughness" "rather" "than" "their" "power"
 
 defender_common_changes_pl ::= defender_common_change | defender_common_changes_more_pl
 
@@ -156,10 +152,9 @@ continuous_defender_mixed ::= continuous_defender_mixed_sg | continuous_defender
 /* A resolving requirement for a named defender does not itself declare an
    attack. Restrictions, attack costs and ability-holder identity remain intact. */
 required_defender_attack ::= required_defender_sg | required_defender_pl
+/* @also required_defender_pl: defender_subject_sg=affected_without_personal_pronoun, "attacks"="attack" */
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($defender_subject_sg), changes:[Rule(RequireCombat{action:Attack(Players(One($target_player_or_opponent))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
 required_defender_sg ::= defender_subject_sg "attacks" target_player_or_opponent this_duration "if" "able"
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects($affected_without_personal_pronoun), changes:[Rule(RequireCombat{action:Attack(Players(One($target_player_or_opponent))), amount:AtLeast(Constant(1))})], duration:$this_duration, evaluation:LiveObjects} */
-required_defender_pl ::= affected_without_personal_pronoun "attack" target_player_or_opponent this_duration "if" "able"
 
 /* The defender has an independent announced player slot. It is never inferred
    from the creature's owner/controller or chosen by a first-opponent fallback. */
@@ -168,7 +163,6 @@ required_defender_pl ::= affected_without_personal_pronoun "attack" target_playe
 /* The qualifying players are shared by singular and plural attack exceptions. */
 defender_attack_exception_sg ::= rule_attack_defender_sg | attack_history_exception_sg
 defender_attack_exception_pl ::= rule_attack_defender_pl | attack_history_exception_pl
+/* @also attack_history_exception_pl: "it"="they" */
 /* @sem Change::[Rule(AttackException{ignore:Defender, defenders:Players($attack_history_players)})] */
 attack_history_exception_sg ::= "can" "attack" attack_history_players "as" "though" "it" "didn't" "have" "defender"
-/* @sem Change::[Rule(AttackException{ignore:Defender, defenders:Players($attack_history_players)})] */
-attack_history_exception_pl ::= "can" "attack" attack_history_players "as" "though" "they" "didn't" "have" "defender"
