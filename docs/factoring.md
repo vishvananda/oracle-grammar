@@ -182,8 +182,15 @@ the same part (`spell_cost_ending`). "Choose one. If …, you may choose both in
 condition after any trigger (`raised_modes`). In each case one carrier already accepted a wide list
 and its neighbours accepted a narrow copy, so look for the widest list first and share that one.
 
+Later rounds went the same way. Delayed actions share one list of moments (`delayed_moment`).
+"Unless its controller pays", "unless that player pays" and "unless they pay" share one list of
+prices (`payer_price`), with the "they" forms declared by `@also`. Creatures that enter with
+additional counters share one list of counts for "it" and "them" (`entry_extra_counters`). "As long
+as …," and "during your turn," may lead any replacement (`conditional_replacement`).
+
 `@prefer` only counts on a rule that is one of several alternatives. On a fixed part of another rule
-it does nothing.
+it does nothing. Preferences add up over a card, so a preferred rule can make the printer repeat a
+line that it could have said once.
 
 Measure before rewriting. Generate a few hundred sentences from a family's choices and count what is
 read already. Searches read 250 of 250, and "look at the top five cards" 505 of 800 with nearly
@@ -200,6 +207,51 @@ things, such as "if you would draw a card, instead flip two coins". When the hal
 meaning, refuse them in the validator (`validate/event_changes.rs` in the contract crate), which
 covers every rule at once. When only the words do not fit, as with "that draw", give the outcome a
 clause of its own.
+
+## What could be rewritten next
+
+As of 0.28.0 the families that gained most are done, and each round now gains less. These are the
+leftovers that the generated sentences showed, with the most useful first. "Read" counts sentences
+built from the family's choices, not cards. Every released card in these families already reads.
+
+1. **Creatures that enter changed.** "Each creature you control enters tapped unless you control a
+   Goblin" and "with a number of +1/+1 counters on them equal to your life total" are missing: 27
+   of 93 read. "Tapped", the counters and the condition behind them are written once for this card
+   and again, more narrowly, for groups. Share the lists of `singular_entry_change` and
+   `plural_entry_change` with the entering card's own.
+2. **Replacements outside the shared list.** 33 rules that build a replacement are named straight
+   in `ability`, among them "if you would gain life, you gain twice that much life instead". So
+   nothing that takes `replacement_clause` accepts them: not a leading condition, and not a quoted
+   token ability. Move them over one at a time and check for second readings.
+3. **A condition inside the event.** "If a creature you control would die while you control a
+   Goblin, …" reads for draws and a few other events only (6 of 31), and the same with "during your
+   turn" for one event. The rules with "while" differ in their event and share the rest. Cards use
+   it about 20 times.
+4. **"Until end of turn, if …"** reads for 6 of 31 replacements. `temporary_damage_replacement` is
+   the one to widen.
+5. **Changes to an opponent's event.** "If a creature an opponent controls would die, exile it
+   instead" takes one body, and "if you would lose the game, … instead" takes none of those tried.
+6. **Prices that are someone else's action.** "Unless that player has you draw a card" and "unless
+   they have this creature deal 3 damage to them" are not in `payer_price`. The choice is a payment
+   but its action has another actor, so it needs its own meaning first.
+7. **Static changes to a whole subject.** "Equipped creature is a 4/4 Dragon with flying in
+   addition to its other types" and "creatures you control's power and toughness are each equal to
+   …" are missing for most subjects (33 of 45 read overall).
+
+Smaller points, each a decision rather than a rewrite:
+
+- 26 cards have several readings only because of a hybrid mana reminder: "({U/B} can be paid with
+  …)" names a symbol, and the notes record which one it explains (`src/engine/card.rs`). Dropping
+  that would make them unambiguous but changes the published notes.
+- "Each player … X, where X is …" keeps a second reading on purpose (`immediate_values.rs`).
+- 13 default prints say "return them … under its owner's control". The pronoun should agree.
+- "At end of combat" may follow a delayed action but not lead it. Leading, it gave 14 cards a second
+  reading, because it is also a trigger.
+
+Some misses are right to leave. "Overload", "entwine" and "prototype" need text that the generated
+sentence lacked, and "enters … if" after a count is wording no card uses. The remaining cost is
+spread out: no family of rules stands out in loading or printing, and the next lever there is
+interned keys in the contract crate.
 
 ## Folding and merging
 

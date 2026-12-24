@@ -252,6 +252,8 @@ has private wording inside it too.
 - **One spelling of "unless" would not pay.** 127 rules say "do this unless someone pays that".
   Seventeen general rules replaced only 19 of them, and "counter that spell unless its
   controller pays" then named the wrong controller, because the meaning lists the payment first.
+  *Later:* sharing the list of prices instead of the whole sentence did pay. See "What could be
+  rewritten next" in [factoring](factoring.md) for what is left.
 - **Speed has no hot spot left.** Loading and printing are flat. Allocation is about a quarter
   of each. Interned keys in the contract crate are the next lever, and a large change.
 
