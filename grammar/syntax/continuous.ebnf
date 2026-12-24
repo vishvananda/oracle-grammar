@@ -1704,9 +1704,12 @@ untap_plural_subject ::= objects_targets_plain | those_creatures | group_permane
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:[Rule(UntapStep{players:One(AbilityController), behavior:Skip})], duration:DuringNextUntapStep(AbilityController), evaluation:LiveObjects} */
 skip_your_next_untap ::= affected ("doesn't" | "don't") "untap" "during" "your" "next" "untap" "step"
 
-/* A stated leading duration scopes both literal bonuses. Computed shared
-   values retain their separate capture contract. */
-/* @sem Instruction::[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(@zone_card_members($affected)), changes:$change_literal_pump, duration:$duration, evaluation:Snapshot}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects($affected_2), changes:$change_literal_pump_2, duration:$duration, evaluation:Snapshot}}] */
+/* A leading duration applies to both coordinated changes. Computed
+   bonuses retain their separate capture contract. */
+/* @sem %shared_duration($duration, $affected, $change_literal_pump, $affected_plural, $event_creatures_gain) */
+clause_shared_duration_grant ::= duration "," affected change_literal_pump "and" affected_plural event_creatures_gain
+
+/* @sem %shared_duration($duration, $affected, $change_literal_pump, $affected_2, $change_literal_pump_2) */
 clause_shared_duration_changes ::= duration "," affected change_literal_pump "and" affected change_literal_pump
 
 /* @sem Change::[Pump{power:$signed_literal, toughness:$signed_literal_2}] */

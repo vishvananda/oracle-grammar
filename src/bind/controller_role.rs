@@ -40,6 +40,14 @@ pub(super) fn preserve_same_object_owner(scope: &mut Scope, object: &ObjectRef) 
     }
 }
 
+/// A newly named opponent takes precedence over the implicit controller
+/// of an event object. A later explicit player still wins.
+pub(super) fn introduced_controller(prior: &Scope) -> Option<Value> {
+    let role = prior.controller_role.as_ref()?;
+    (role.player_generation == prior.players.len())
+        .then(|| node!(PlayerRef::ControllerOf(Box::new(role.object.clone()))))
+}
+
 pub(super) fn introduce(scope: &mut Scope, reference: &Value, spec: &Value) -> Result<(), String> {
     let domain = &spec["kind"]["Object"];
     if domain["kind"] != "Permanent"
@@ -100,15 +108,8 @@ pub(super) fn reference(
     if let Some(player) = loop_player(root, path, prior, contexts)? {
         return Ok(node!(player));
     }
-    if let Some(role) = &prior.controller_role
-        && role.player_generation == prior.players.len()
-    {
-        return Ok(node!(PlayerRef::ControllerOf(Box::new(
-            role.object.clone()
-        ))));
-    }
-    prior
-        .player()
+    introduced_controller(prior)
+        .or_else(|| prior.player())
         .ok_or_else(|| "no player for this opponent reference".into())
 }
 

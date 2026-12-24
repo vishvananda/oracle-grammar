@@ -394,7 +394,7 @@ fn previous_target(root: &Value, p: &[Step], kind: &str) -> Option<Value> {
     }
     let op = effect(a.get(i - 1)?)?;
     match kind {
-        "Sacrifice" if op["kind"] == "PutCounters" => {
+        "Sacrifice" | "PutCounters" if op["kind"] == "PutCounters" => {
             let [q] = op["args"]["placements"].as_array()?.as_slice() else {
                 return None;
             };
@@ -410,6 +410,37 @@ fn previous_target(root: &Value, p: &[Step], kind: &str) -> Option<Value> {
         }
         _ => None,
     }
+}
+
+/// An initial counter placement can be followed by a conditional placement
+/// on "each other" permanent. Only cross the immediately enclosing then arm.
+fn counter_target(root: &Value, path: &[Step]) -> Option<Value> {
+    let (_, index) = previous(root, path)?;
+    if index > 0 {
+        return previous_target(root, path, "PutCounters");
+    }
+    let [
+        branch @ ..,
+        Step::Key(args),
+        Step::Key(then),
+        Step::Key(list),
+        Step::Index(0),
+        Step::Key(effect_args),
+        Step::Key(operation),
+    ] = path
+    else {
+        return None;
+    };
+    if args != "args"
+        || then != "then"
+        || list != "instructions"
+        || effect_args != "args"
+        || operation != "operation"
+        || at(root, branch)?["kind"] != "If"
+    {
+        return None;
+    }
+    previous_target(root, branch, "PutCounters")
 }
 fn regenerate_target(root: &Value, p: &[Step]) -> Option<Value> {
     for n in (0..p.len()).rev() {
@@ -517,6 +548,12 @@ fn anchor(root: &Value, path: &[Step], domain: &Value, budget: &Cell<usize>) -> 
                 return None;
             }
             return Some(t.clone());
+        }
+        "PutCounters"
+            if field(path, base, "placements")
+                && matches!(path.get(base + 3), Some(Step::Key(k)) if k == "recipients") =>
+        {
+            counter_target(root, &p)?
         }
         "Sacrifice" if field(path, base, "objects") => previous_target(root, &p, "Sacrifice")?,
         "CreateRegenerationShields" if field(path, base, "objects") => regenerate_target(root, &p)?,

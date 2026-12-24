@@ -62,10 +62,21 @@ pub(super) fn reference(
     if let Some(payer) = super::payments::controller_draw(root, path) {
         return Ok(payer);
     }
-    player(root, path, introduced, scope.target_base)?
-        .map(|player| node!(player))
-        .or_else(|| prior_targets.before(path, scope).player())
-        .ok_or_else(|| "no player for this reference".into())
+    if let Some(recipient) = player(root, path, introduced, scope.target_base)? {
+        return Ok(node!(recipient));
+    }
+    let prior = prior_targets.before(path, scope);
+    let player = prior.player().ok_or("no player for this reference")?;
+    if player["kind"] == "ControllerOf"
+        && matches!(
+            player["args"]["kind"].as_str(),
+            Some("Source" | "EventSubject")
+        )
+        && let Some(named) = super::controller_role::introduced_controller(prior)
+    {
+        return Ok(named);
+    }
+    Ok(player)
 }
 
 pub(super) fn player(
