@@ -270,7 +270,7 @@ pub(crate) fn conjunction<S: SemanticValues>(
     }
 }
 
-fn agrees<S: SemanticValues>(values: &S, left: &S::Item, right: &S::Item) -> bool {
+pub(crate) fn agrees<S: SemanticValues>(values: &S, left: &S::Item, right: &S::Item) -> bool {
     if let (Some(a), Some(b)) = (values.fields(left), values.fields(right)) {
         let positioned =
             values.field(left, "$sym").is_some() && values.field(right, "$sym").is_some();

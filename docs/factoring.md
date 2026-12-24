@@ -124,6 +124,14 @@ Preventing damage was the first family done this way. 95 rules became 73, in the
 starts at `prevent_shield_clause`, and no card's reading changed. Of 1,712 generated sentences the
 grammar read 908 before and 1,551 after, each in one way.
 
+Changing how much damage is dealt was the second, in the block that starts at
+`replacement_damage_changed`. 63 rules became 59, which is no saving. Of 1,800 generated sentences
+the grammar read 155 before and all of them after, each in one way. The one-card rules had also
+read 51 of 600 sentences that contradict themselves: "would deal damage to a creature ... to that
+player instead". When a clause names something a second time, capture both mentions and compare
+them with a checked function (`@echoed` in `src/functions/damage_echo.rs`) rather than spelling
+out the pairs that fit.
+
 ## Folding and merging
 
 ```sh

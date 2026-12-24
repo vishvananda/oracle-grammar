@@ -16,6 +16,7 @@ mod continuous;
 pub(crate) mod copy_subject;
 mod costs;
 pub(crate) mod counts;
+pub(crate) mod damage_echo;
 pub(crate) mod damage_recipients;
 pub(crate) mod definitions;
 pub(crate) mod exiled_counts;

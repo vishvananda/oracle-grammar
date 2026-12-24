@@ -786,6 +786,7 @@ fn specialized_call(
             super::introduced_names::checked_call(name, args, ty, schema).map(Some)
         }
         "recipient_pair" => super::damage_recipients::checked_call(args, ty, schema).map(Some),
+        super::damage_echo::NAME => super::damage_echo::checked_call(args, ty, schema).map(Some),
         "written_x" => super::number_condition::checked_written_amount(args, ty, schema).map(Some),
         "defining_static" | "defining_changes" => defining_call(name, args, ty, schema).map(Some),
         super::exiled_counts::NAME => exiled_count_call(args, ty, schema).map(Some),

@@ -976,6 +976,8 @@ mod custom_vocabulary;
 mod discard_event_counts;
 mod physical_actions;
 mod prevention_shields;
+
+mod changed_damage;
 mod print_outliers;
 mod print_speed;
 mod search_pruning;
