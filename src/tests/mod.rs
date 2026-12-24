@@ -1018,6 +1018,7 @@ mod reported_target_domains;
 mod reported_targets_and_searches;
 mod subset_shapes;
 
+mod conditional_replacements;
 mod delayed_moments;
 mod display_templates;
 mod entry_counters;
