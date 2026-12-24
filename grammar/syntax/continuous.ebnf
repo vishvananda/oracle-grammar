@@ -767,7 +767,7 @@ static_definition_during_turn ::= static_turn_window "," static_definition
 /* @sem %conditional($condition, $static_definition) */
 static_definition_if ::= "as" "long" "as" condition "," static_definition
 
-replacement_ability ::= replacement_damage_heal_previous_marks | replacement_first_damage_each_turn | replacement_death_redirect_shared | replacement_entry_mana_counters | replacement_entry_history_where | replacement_entry_three_choices | replacement_entry_unless_spent | replacement_entry_condition | replacement_enters_counter_choice | replacement_die_exile | replacement_entry_state | kicker_entry_conditional | kicker_entry_conditional_quoted | entry_optional_payment | replacement_enters_tapped | replacement_enters_counters | replacement_enters_counters_where | replacement_enters_counters_if | replacement_spent_enters_counters | replacement_enters_counters_for_each | replacement_enters_counters_equal | replacement_enters_exile_counters | replacement_each_enters_counters | replacement_each_enters_counters_for_each | replacement_each_enters_counters_equal | replacement_each_enters_counters_where | replacement_enters_tapped_if | replacement_enters_additional_history_he
+replacement_ability ::= replacement_damage_heal_previous_marks | replacement_first_damage_each_turn | replacement_death_redirect_shared | replacement_entry_mana_counters | replacement_entry_history_where | replacement_entry_three_choices | replacement_entry_unless_spent | replacement_entry_condition | replacement_enters_counter_choice | replacement_die_exile | replacement_entry_state | kicker_entry_conditional | kicker_entry_conditional_quoted | entry_optional_payment | replacement_enters_tapped | replacement_enters_counters | replacement_enters_counters_where | replacement_enters_counters_if | replacement_spent_enters_counters | replacement_enters_counters_for_each | replacement_enters_counters_equal | replacement_enters_exile_counters | replacement_enters_tapped_if | replacement_enters_additional_history_he
 
 /* Dying permanents matching the filter go to exile instead; `it` is the dying
    permanent, not this source. */
@@ -813,17 +813,6 @@ replacement_enters_counters_for_each ::= self_ref "enters" "with" counter_amount
 
 /* @sem Ability::@entering_controller(Ability::Replacement{active:SourceEntering, event:Enter{objects:SameObject($self_ref)}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters{kind:$counter_kind, amount:$value}}}]}}) */
 replacement_enters_counters_equal ::= self_ref "enters" "with" "a" "number" "of" counter_kind "counters" "on" ("it" | "him" | "her") "equal" "to" value "."
-
-/* Each other incoming object of a kind, or each one, enters with more counters
-   while this permanent is on the battlefield. */
-/* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$entry_each_objects}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$entry_counter_amount})}}]}} */
-replacement_each_enters_counters ::= entry_each_objects "enters" "with" entry_counter_amount counter_kind ("counter" | "counters") "on" "it" "."
-/* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$entry_each_objects}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:@times($counter_amount, $entry_each_counter_count)})}}]}} */
-replacement_each_enters_counters_for_each ::= entry_each_objects "enters" "with" counter_amount "additional" counter_kind "counter" "on" "it" "for" "each" entry_each_counter_count "."
-/* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$entry_each_objects}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})}}]}} */
-replacement_each_enters_counters_equal ::= entry_each_objects "enters" "with" "a" "number" "of" "additional" counter_kind "counters" "on" "it" "equal" "to" value "."
-/* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$entry_each_objects}, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})}}]}} */
-replacement_each_enters_counters_where ::= entry_each_objects "enters" "with" "an" "additional" "X" counter_kind "counters" "on" "it" "," "where" "X" "is" value "."
 
 entry_each_objects ::= entry_each_other | entry_each_one | entry_each_controlled_not_hand_cast
 /* @sem ObjectFilter::@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::Source)), $filter_phrase) */
@@ -4754,11 +4743,12 @@ singular_entry_replacement ::= singular_entry_event singular_entry_change "."
 /* @sem ReplacementEvent::Enter{objects:$entry_each_objects} */
 singular_entry_event ::= entry_each_objects "enters"
 
-singular_entry_change ::= graveyard_entry_additional_counter | singular_entry_additional_many
+singular_entry_change ::= graveyard_entry_additional_counter | singular_entry_additional_many | entry_extra_counters
 
 /* @also graveyard_entry_additional_counter: value=counter_amount, "counters"="counter" */
 /* @also plural_entry_counter_additional_many: "it"="them" */
 /* @also plural_entry_counter_additional_one: value=counter_amount, "counters"="counter", "it"="them" */
+/* @prefer always */
 /* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$value})} */
 singular_entry_additional_many ::= "with" value "additional" counter_kind "counters" "on" "it"
 
@@ -5332,6 +5322,7 @@ entry_other_controlled ::= "other" filter_plural "you" "control"
 /* @sem Expr::ManaSpentFrom{object:EventSubject, sources:$filter_phrase} */
 entry_mana_source_count ::= "for" "each" "mana" "from" "a" filter_phrase "spent" "to" "cast" "them"
 
+/* @prefer always */
 /* @sem Ability::Replacement{active:Battlefield, event:Enter{objects:$entry_other_controlled}, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$entry_mana_source_count})}}]}} */
 replacement_entry_mana_counters ::= entry_other_controlled "enter" "with" "an" "additional" counter_kind "counter" "on" "them" entry_mana_source_count "."
 
@@ -7950,7 +7941,7 @@ until_named_next_turn ::= "until" named_next_turn_player "next" "turn"
 
 named_next_turn_player ::= zone_chosen_player | life_difference_active
 
-entry_each_counter_count ::= entry_existing_count | count_each
+entry_each_counter_count ::= entry_existing_count | count_each | controlled_entry_history_count | count_each_type_already_controlled | entry_death_count
 
 /* The entering event subject is not part of the already-present population. */
 /* @sem Expr::CountObjects(Zone{scope:Shared(Battlefield), kind:Permanent, filter:@and(ObjectFilter::Not(ObjectFilter::SameObject(ObjectRef::EventSubject)), $filter_phrase, ObjectFilter::ControlledBy(One(PlayerRef::AbilityController)))}) */
@@ -11178,7 +11169,6 @@ reduced_unlock_cost ::= "unlock"
 reduced_blitz_cost ::= "blitz"
 
 /* The counted cast history and counter kind remain independent operands. */
-/* @also plural_entry_counter_per_controlled_death: "him"="them", count_each_spell_cast_history=entry_death_count */
 /* @sem Operation::ModifyEvent{change:AddCounters(_{kind:$counter_kind, amount:$count_each_spell_cast_history})} */
 entry_additional_history_counter_he ::= "with" "an" "additional" counter_kind "counter" "on" "him" "for" "each" count_each_spell_cast_history
 

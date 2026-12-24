@@ -1020,6 +1020,7 @@ mod subset_shapes;
 
 mod delayed_moments;
 mod display_templates;
+mod entry_counters;
 mod raised_modes;
 mod spell_cost_endings;
 mod trigger_qualifiers;
