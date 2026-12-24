@@ -1794,15 +1794,6 @@ event_referenced_or_another_put_graveyard ::= object_ref "or" "another" filter_p
 /* @sem EventSpec::AnyOf([ZoneChange{objects:SameObject($object_ref), from:Battlefield, to:Graveyard}, ZoneChange{objects:@and(ObjectFilter::Not(ObjectFilter::SameObject($object_ref)), $filter_phrase), from:Battlefield, to:Graveyard}, Damage(_{source_kind:Permanent, sources:SameObject($object_ref), recipients:Players(All), kind:Combat, grouping:SourceRecipient, subject:Source}), Damage(_{source_kind:Permanent, sources:@and(ObjectFilter::Not(ObjectFilter::SameObject($object_ref)), $filter_phrase), recipients:Players(All), kind:Combat, grouping:SourceRecipient, subject:Source})]) */
 event_referenced_or_another_dies_or_combat_player ::= object_ref "or" "another" filter_phrase "dies" "or" "deals" "combat" "damage" "to" "a" "player"
 
-/* @sem EventSpec::BecomesTarget{objects:$event_object, kind:Spell, by:Filter(ControlledBy(OpponentsOf(AbilityController)))} */
-event_target_spell_by_opponent ::= event_object "becomes" "the" "target" "of" "a" "spell" "an" "opponent" "controls"
-
-/* @sem %trigger_instructions($event_target_spell_by_opponent, $counter_event_spell_unless_discard) */
-targeted_by_opponent_spell_counter_ability ::= "whenever" event_target_spell_by_opponent "," counter_event_spell_unless_discard "."
-
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($it_ref), cost:Cost{parts:[Discard{count:Constant(1), filter:Any}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($it_ref), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
-counter_event_spell_unless_discard ::= "counter" it_ref "unless" "its" "controller" "discards" "a" "card"
-
 /* Shared filtered events preserve the event and its independently scoped condition. */
 /* @sem %filtered_event($event_controller_attacks, $condition) */
 event_filtered_while ::= event_controller_attacks "while" condition
@@ -5461,9 +5452,6 @@ shared_controlled_entry_zone_clause ::= "whenever" "a" controlled_entry_filter "
 /* The pronoun in the linked-token population names this departing holder. */
 /* @sem %trigger_effect($event_self_leaves, $delayed_linked_token_move) */
 triggered_source_leaves_linked_tokens ::= "when" event_self_leaves "," delayed_linked_token_move "."
-
-/* @sem %trigger($event_clause, $program_unless_player_pays_defined_x) */
-triggered_unless_player_pays_defined_x ::= event_clause "," program_unless_player_pays_defined_x "."
 
 /* The ordinal is per casting player, over the qualified spells. */
 /* @sem EventSpec::NthEachTurn{count:PerPlayer, event:Spell{event:Cast, players:$event_player, spells:$spell_adjectives}, test:NumberTest::Compare{comparison:Equal, value:Expr::Constant(1)}} */

@@ -479,6 +479,20 @@ fn checked_payment(items: &[Value]) -> bool {
     })
 }
 
+/// `X unless that player pays`: the payer decides first, so `you may X unless that player
+/// pays` offers X after the payment is declined, never the payment and X together.
+fn bought_off(items: &[Value]) -> bool {
+    items.windows(2).any(|pair| {
+        let operation = &pair[0]["args"]["operation"];
+        let condition = &pair[1]["args"]["condition"];
+        operation["kind"] == "PayCost"
+            && operation["args"]["optional"] == true
+            && operation["args"]["player"]["kind"] != "AbilityController"
+            && condition["kind"] == "Not"
+            && condition["args"]["kind"] == "PaymentChosen"
+    })
+}
+
 // A history count and a fronted duration establish separate instructions.
 // Only the marked second action can satisfy either of these direct shapes.
 fn independent_followup(items: &[Value]) -> bool {
@@ -556,6 +570,9 @@ fn checked_program(value: &Value, offer: Offer) -> Result<Value, String> {
         .as_array()
         .ok_or("optional program needs instructions")?;
     check_sequence(items, offer)?;
+    if matches!(offer, Offer::Action) && bought_off(items) {
+        return Err("another player's payment comes before the offer".into());
+    }
     let mut pending: Vec<_> = items.iter().collect();
     let mut work = 0usize;
     while let Some(item) = pending.pop() {

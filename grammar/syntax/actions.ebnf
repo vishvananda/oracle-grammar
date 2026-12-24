@@ -417,14 +417,20 @@ surveil_base ::= "surveil" number
 /* @sem Operation::Surveil{players:@subject, amount:$number} */
 surveil_third ::= "surveils" number
 
-/* @sem Instruction::[Instruction::Optional{decider:AbilityController, body:Program{instructions:$may_body}}] */
-clause_may ::= "you" "may" may_body
+/* @sem Instruction::[Instruction::Optional{decider:AbilityController, body:Program{instructions:$offered_body}}] */
+clause_may ::= "you" "may" offered_body
 
 /* A then-continuation is part of the same optional resolving action. */
-/* @sem Instruction::[Optional{decider:AbilityController, body:_{instructions:@optional_then($may_body, $conjoined)}}] */
-clause_may_then ::= "you" "may" may_body "," "then" conjoined
+/* @sem Instruction::[Optional{decider:AbilityController, body:_{instructions:@optional_then($offered_body, $conjoined)}}] */
+clause_may_then ::= "you" "may" offered_body "," "then" conjoined
 
-may_body ::= untap_and_remove_from_combat | clause_have_single_equal_damage | create_attacking_modified_copy | put_chosen_graveyard_card_battlefield | clause_hand_on_bottom | put_private_card_counter_entry | graveyard_return_single | look_put_then_body | clause_have_continuous | clause_have_damage_recipient_equal | clause_have_deal | clause_player_put_card | clause_imperative | clause_operation | clause_search | clause_search_where_split | clause_search_either | clause_search_private_either | clause_exile_from | clause_put_from | clause_return_from | clause_put_from_arrives | clause_return_from_arrives | copy_ref_may_choose_target | clause_have_retained_animation | clause_exile_creature_group_choice | have_copy_of_scoped_graveyard_card | clause_have_assign_unblocked | clause_search_three_zones_battlefield | chosen_graveyard_card_library_top | return_another_graveyard_card | may_action_then_defined_selection | may_cast_bounded_hand | clause_have_kicked_count_damage | may_cast_damage_hand | may_cast_damage_hand_plural | linked_exile_entry_plain | copy_ref_may_choose_targets | clause_have_controlled_land_animation | discard_receipt_value_sequence
+/* "You may" offers an action to you, so it never leads a sentence about another player. */
+may_body ::= offered_body | clause_player_does
+/* @sem Instruction::[Effect{result:@next, operation:$sacrifice_named_choice}] */
+clause_player_does ::= sacrifice_named_choice
+/* @sem Instruction::[Effect{result:@next, operation:$operation_not_players}] */
+offered_operation ::= operation_not_players
+offered_body ::= untap_and_remove_from_combat | clause_have_single_equal_damage | create_attacking_modified_copy | put_chosen_graveyard_card_battlefield | clause_hand_on_bottom | put_private_card_counter_entry | graveyard_return_single | look_put_then_body | clause_have_continuous | clause_have_damage_recipient_equal | clause_have_deal | clause_player_put_card | clause_imperative | offered_operation | clause_search | clause_search_where_split | clause_search_either | clause_search_private_either | clause_exile_from | clause_put_from | clause_return_from | clause_put_from_arrives | clause_return_from_arrives | copy_ref_may_choose_target | clause_have_retained_animation | clause_exile_creature_group_choice | have_copy_of_scoped_graveyard_card | clause_have_assign_unblocked | clause_search_three_zones_battlefield | chosen_graveyard_card_library_top | return_another_graveyard_card | may_action_then_defined_selection | may_cast_bounded_hand | clause_have_kicked_count_damage | may_cast_damage_hand | may_cast_damage_hand_plural | linked_exile_entry_plain | copy_ref_may_choose_targets | clause_have_controlled_land_animation | discard_receipt_value_sequence
 
 /* A cost paid during resolution, and what depends on paying it. */
 payment ::= payment_have_player_control_self_end_turn | payment_have_player_control_self | payment_remove_each_selected | payment_mana_and_graveyard_exile | payment_put_counters | payment_return_controlled_permanent | payment_put_hand_card | payment_hand_draw | resolution_life_sacrifice_cost | payment_remove_counters | cost | pay_mana | payment_sacrifice | payment_action | payment_exile | payment_return | payment_tap | payment_draw | payment_have_draw | payment_move_counters_source | payment_return_graveyard_union | payment_mana_and_discard | payment_put_hand_card_attacking | payment_exile_spell_and_named_cards | payment_return_owned_permanent | counter_choice_cost | payment_pair | payment_exile_other_colored_card | payment_reveal_own_hand | payment_mana_sacrifice_affected | payment_graveyard_card_bottom | payment_opponents_exiled_cards | payment_sacrifice_saddler | payment_exile_controlled_or_graveyard | payment_event_player_return_card | payment_return_graveyard_filtered_an | payment_return_graveyard_filtered_a | payment_return_another_controlled | payment_exile_hand_alternatives | payment_return_another_event_permanent | payment_hand_morph_face_up | payment_exile_your_hand_h3
@@ -457,8 +463,8 @@ payment_have_draw ::= "have" payment_actor "draw" card_count
 
 payment_actor ::= condition_you | player_ref
 
-/* @sem Cost::Cost{parts:[CostPart::PlayerAction{player:AbilityController, body:Program{instructions:@offered_action($may_body)}}]} */
-payment_action ::= may_body
+/* @sem Cost::Cost{parts:[CostPart::PlayerAction{player:AbilityController, body:Program{instructions:@offered_action($offered_body)}}]} */
+payment_action ::= offered_body
 
 /* @sem Cost::Cost{parts:[CostPart::Move{selections:[CostObjectSelection{objects:$affected}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]} */
 payment_exile ::= "exile" affected
@@ -566,8 +572,8 @@ instructions_may_when_you_do_plain ::= "you" "may" reflexive_action "." reflexiv
 
 reflexive_action ::= reflexive_tap_counted | reflexive_tap_payment | optional_single_card_action | reflexive_counter_removal | variable_discard_reflexive | variable_filtered_discard_reflexive | variable_sacrifice_reflexive | reflexive_action_plain | reflexive_payment | discard_reflexive_action | discard_property_action | graveyard_exile_choice_producer
 
-/* @sem Vec<Instruction>::@single_reflexive_base($may_body) */
-reflexive_action_plain ::= may_body
+/* @sem Vec<Instruction>::@single_reflexive_base($offered_body) */
+reflexive_action_plain ::= offered_body
 
 /* @sem %effect($reflexive_pay_operation) */
 reflexive_payment ::= reflexive_pay_operation
@@ -586,12 +592,12 @@ reflexive_pay_mana ::= "pay" resolving_cost
 reflexive_pay_energy ::= cost_energy
 
 /* @prefer always */
-/* @sem %counter_unless_paid($target_stack_spell, $counter_unless_cost) */
-clause_counter_unless_plain ::= "counter" target_stack_spell "unless" "its" "controller" "pays" counter_unless_cost
+/* @sem %counter_unless_paid($counter_payable, $counter_price) */
+clause_counter_unless_plain ::= "counter" counter_payable "unless" "its" "controller" counter_price
 /* "If a Dragon was beheld, counter that spell unless its controller pays {4} instead":
    the spell named earlier, and its controller, pay or lose it. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($named_spell), cost:$counter_unless_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($named_spell), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
-clause_counter_unless_named ::= "counter" named_spell "unless" "its" "controller" "pays" counter_unless_cost
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($counter_named_object), cost:$counter_price, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($counter_named_object), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
+clause_counter_unless_named ::= "counter" counter_named_object "unless" "its" "controller" counter_price
 
 /* "If they do" names the payment: paying spares the spell and earns the reward. */
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($target_stack_spell), cost:$counter_unless_cost, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:$conjoined}, otherwise:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}}] */
@@ -600,11 +606,13 @@ clause_counter_unless_they_do ::= "counter" target_stack_spell "unless" "its" "c
 /* A targeted permanent's controller may pay to spare it from the action. The
    payment names the target the action announces next; a bare {X} is the
    announced value, as for a counter. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf(Target{slot:@next_slot, index:0}), cost:$counter_unless_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:$spared_action}]}, otherwise:Program{}}] */
-clause_spared_unless_paid ::= spared_action "unless" "its" "controller" "pays" counter_unless_cost
-spared_action ::= spared_tap | spared_destroy | spared_exile | spared_return
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf(Target{slot:@next_slot, index:0}), cost:$payer_price_defined, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:$spared_action}]}, otherwise:Program{}}] */
+clause_spared_unless_paid ::= spared_action "unless" "its" "controller" payer_price_defined
+spared_action ::= spared_tap | spared_control | spared_destroy | spared_exile | spared_return
 /* @sem Operation::SetTapped{objects:One($target_object), tapped:true} */
 spared_tap ::= "tap" target_object
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($target_object)), changes:[SetController(AbilityController)], duration:Indefinite, evaluation:Snapshot} */
+spared_control ::= "gain" "control" "of" target_object
 /* @sem Operation::Destroy{objects:One($target_object), regeneration:true} */
 spared_destroy ::= "destroy" target_object
 /* @sem Operation::Move{objects:One($target_object), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]} */
@@ -953,10 +961,13 @@ same_controller_aura_target ::= "target" "Aura" "attached" "to" "a" "permanent"
 /* @sem @and($another_attachment_host, ObjectFilter::ControlledBy(One(ControllerOf(AttachedTo(@named_object))))) */
 same_controller_attachment_host ::= another_attachment_host "with" "the" "same" "controller"
 
+counter_payable ::= target_stack_spell | retarget_spell_or_ability | counter_x_spell | target_stack_ability
+counter_named_object ::= named_spell | shared_event_stack_object
+
 /* A counter-unless bare {X} uses the announced value. A local scalar must
    supply its explicit definition, never ask the opponent to choose a new X. */
-clause_counter_unless_pay ::= clause_counter_opponents_spell_unless_they_pay | shared_event_counter_unless | clause_counter_unless_exile_graveyard | clause_counter_unless_plain | clause_counter_unless_named | clause_counter_unless_computed | clause_counter_unless_extra | clause_counter_unless_x_spell | clause_counter_unless_that_spell | clause_counter_unless_that_ability | clause_counter_unless_source_damage | clause_counter_unless_stack_object | clause_counter_unless_discard | anaphoric_counter_unless_player_mana | clause_counter_it_unless_player
-counter_unless_cost ::= counter_unless_twice_x | counter_mana_and_life | resolving_cost_announced | counter_unless_source_price | counter_unless_per_each | controller_life_payment
+clause_counter_unless_pay ::= clause_counter_opponents_spell_unless_they_pay | clause_counter_unless_exile_graveyard | clause_counter_unless_plain | clause_counter_unless_named | clause_counter_unless_computed | clause_counter_unless_that_spell | clause_counter_unless_that_ability | clause_counter_unless_source_damage | clause_counter_unless_discard | anaphoric_counter_unless_player_mana | clause_counter_it_unless_player
+counter_unless_cost ::= counter_extra_count | counter_unless_twice_x | counter_mana_and_life | resolving_cost_announced | counter_unless_per_each | controller_life_payment
 
 /* A price repeated for each counted object. */
 /* @sem Cost::Cost{parts:[Repeated{part:Mana($mana_symbols), times:$count_each}]} */
@@ -966,11 +977,15 @@ counter_unless_per_each ::= mana_symbols "for" "each" count_each
 /* @sem Cost::@payment_cost(Cost::Cost{parts:[Mana($mana_symbols)]}, @inline_counter_price($counter_price_value)) */
 counter_unless_source_price ::= mana_symbols "," "where" "X" "is" counter_price_value
 
+counter_price ::= payer_price | counter_pays_source_price
+/* @sem $counter_unless_source_price */
+counter_pays_source_price ::= "pays" counter_unless_source_price
+
 /* Capture the explicitly computed payment price before asking its payer.
    Token-order binding introduces the spell target before the value's pronoun,
    although BindValue precedes PayCost in execution order. */
-/* @sem Instruction::[Effect{result:@mark, operation:BindValue{value:@captured_counter_price($counter_price_value)}}, Effect{result:@next, operation:PayCost{player:ControllerOf($target_stack_spell), cost:@payment_cost(Cost::Cost{parts:[Mana($mana_symbols)]}, Expr::BoundValue(@marked)), optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
-clause_counter_unless_computed ::= "counter" target_stack_spell "unless" "its" "controller" "pays" mana_symbols "," "where" "X" "is" counter_price_value
+/* @sem Instruction::[Effect{result:@mark, operation:BindValue{value:@captured_counter_price($counter_price_value)}}, Effect{result:@next, operation:PayCost{player:ControllerOf($counter_payable), cost:@payment_cost(Cost::Cost{parts:[Mana($mana_symbols)]}, Expr::BoundValue(@marked)), optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
+clause_counter_unless_computed ::= "counter" counter_payable "unless" "its" "controller" "pays" mana_symbols "," "where" "X" "is" counter_price_value
 
 /* Source-counter prices compose without relying on a learned scalar row.
    Explicit holder words preserve the holder/card-name distinction. */
@@ -3700,20 +3715,11 @@ returned_land_activation_cost ::= "{T}" "," "↑" "return" "a" "land" "you" "con
 /* @sem Condition::Compare{left:Earlier{what:Returned, measure:Count, filter:State(NonBasicLandType)}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}} */
 returned_land_nonbasic_condition ::= "that" "land" "had" "a" "nonbasic" "land" "type"
 
-/* The additional payment belongs to this counter instruction and retains both prices. */
-/* @sem %counter_unless_paid($target_stack_spell, $counter_extra_cost) */
-clause_counter_unless_extra ::= "counter" target_stack_spell "unless" "its" "controller" "pays" counter_extra_cost
-
-counter_extra_cost ::= counter_extra_count
-
 /* @sem Cost::Cost{parts:[Mana($mana_symbols), Repeated{part:Mana($mana_symbols_2), times:$count_each}]} */
 counter_extra_count ::= mana_symbols "plus" "an" "additional" mana_symbols "for" "each" count_each
 
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Spell, zones:[Stack]}), count:Exactly(Constant(1)), filter:State(HasX)}), index:0} */
 counter_x_spell ::= "target" "spell" "with" "{" "X" "}" "in" "its" "mana" "cost"
-
-/* @sem %counter_unless_paid($counter_x_spell, $resolving_cost_announced) */
-clause_counter_unless_x_spell ::= "counter" counter_x_spell "unless" "its" "controller" "pays" resolving_cost_announced
 
 /* The explicit anaphor and payment choice are scoped to a spell counter. */
 /* @sem %counter_unless_paid($target_stack_spell, $counter_choice_cost) */
@@ -4134,10 +4140,6 @@ instructions_separate_piles_then_sacrifice ::= "starting" "with" "you" "," "each
 /* A resolving combined payment keeps both cost components. */
 /* @sem Cost::Cost{parts:[Mana($mana_symbols), $cost_sacrifice]} */
 payment_mana_sacrifice ::= "pay" mana_symbols "and" cost_sacrifice
-
-/* The offered alternatives belong to the named payer; the action runs on refusal. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:Cost{parts:[Choice([Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, choose:Exactly($counter_amount)}]}, Cost{parts:[Life($value)]}])]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:$operation}]}, otherwise:Program{}}] */
-clause_action_unless_sacrifice_or ::= operation "unless" player_ref "sacrifices" counter_amount filter_phrase "of" "their" "choice" "or" "pays" value "life"
 
 /* A payment may gate a complete multi-sentence program. */
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$conditional_program_payment, optional:true}}, If{condition:PaymentChosen(@last_result), then:$program, otherwise:Program{}}] */
@@ -5285,8 +5287,8 @@ clause_choose_each_untap ::= choose_battlefield_for_each "," "then" "untaps" "th
 clause_unless_player_payment ::= "unless" player_ref "pays" cost "," conjoined
 
 /* The offered action remains optional for its own decider after payment is declined. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:$cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$clause_may}, otherwise:Program{}}] */
-clause_optional_unless_player_payment ::= clause_may "unless" player_ref "pays" cost
+/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:$payer_price, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$clause_may}, otherwise:Program{}}] */
+clause_optional_unless_player_payment ::= clause_may "unless" player_ref payer_price
 
 /* The owner is the player bound by the enclosing control-transfer loop. */
 /* @sem ObjectFilter::AllOf([$filter_plural, OwnedBy(One(Bound(0)))]) */
@@ -7517,12 +7519,6 @@ instructions_choose_card_put ::= "choose" target_card "." "put" "it" "onto" "the
 /* @sem Instruction::[Effect{result:@next, operation:BatchOptionalPayments{players:$players_singular, opportunities:CountCounters(_{recipients:Objects(One($object_ref)), kind:$counter_kind, information:CurrentOrLastKnown}), binding:0, cost:$bound_sacrifice_or_discard, declined:$bound_loss_unless}}] */
 clause_counter_loop_players ::= "then" "for" "each" counter_kind "counter" "on" object_ref "," players_singular bound_loss_unless bound_sacrifice_or_discard
 
-/* @sem %each_player_instructions($players_singular, $bound_loss_unless_choice) */
-counter_loop_player_body ::= players_singular bound_loss_unless_choice
-
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:Bound(0), cost:$bound_sacrifice_or_discard, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$bound_loss_unless}]}, otherwise:Program{}}] */
-bound_loss_unless_choice ::= bound_loss_unless bound_sacrifice_or_discard
-
 /* @sem Operation::LoseLife{players:One(Bound(0)), amount:$value} */
 bound_loss_unless ::= "loses" value "life" "unless" "that" "player"
 
@@ -8245,9 +8241,6 @@ opening_all_filtered_cards ::= "all" card_filter "cards"
 
 opening_exile_cards ::= opening_all_cards | opening_all_filtered_cards
 
-/* @sem %counter_unless_paid($retarget_spell_or_ability, $counter_unless_cost) */
-clause_counter_unless_stack_object ::= "counter" retarget_spell_or_ability "unless" "its" "controller" "pays" counter_unless_cost
-
 /* The delayed program preserves the return operation and its own result scope. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:$delayed_graveyard_self_move}]}}}]} */
 delayed_graveyard_self_program ::= delayed_graveyard_self_move "at" "the" "beginning" "of" "the" "next" "end" "step" "."
@@ -8330,13 +8323,10 @@ event_exile_linked_cast_program ::= "that" "player" "exiles" it_ref "." "if" "th
 /* @sem %counter_unless_paid($target_stack_spell, $counter_controller_discard_cost) */
 clause_counter_unless_discard ::= "counter" target_stack_spell "unless" "its" "controller" counter_controller_discard_cost
 
-counter_controller_discard_cost ::= counter_controller_discard_hand | counter_controller_discard_cards
+counter_controller_discard_cost ::= counter_controller_discard_hand
 
 /* @sem Cost::Cost{parts:[PlayerAction{player:ControllerOf(Target{slot:@last_slot, index:0}), body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(ControllerOf(Target{slot:@last_slot, index:0})), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One(ControllerOf(Target{slot:@last_slot, index:0}))}, kind:Card, filter:Any})}}]}}]} */
 counter_controller_discard_hand ::= "discards" "their" "hand"
-
-/* @sem Cost::Cost{parts:[PlayerAction{player:ControllerOf(Target{slot:@last_slot, index:0}), body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(ControllerOf(Target{slot:@last_slot, index:0})), amount:$card_count}}]}}]} */
-counter_controller_discard_cards ::= "discards" card_count
 
 /* Scoped by nth_source_sacrifice_trigger: "it" names the source in the event. */
 nth_source_sacrifice_callback ::= nth_source_reflexive_callback | nth_source_paid_exile_callback
@@ -12413,10 +12403,6 @@ shared_sacrifice_unless_extreme_cost ::= players_singular "sacrifices" bound_con
 /* @sem %spell_sequence($shared_sacrifice_unless_extreme_cost) */
 spell_shared_sacrifice_unless_extreme_cost ::= shared_sacrifice_unless_extreme_cost "."
 
-/* The triggering player is both the payer and the damage recipient. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$that_player_word, cost:Cost{parts:[Mana($mana_symbols)]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$damage_source_ref, recipients:Players(One($that_player_word)), amount:$number, preventable:true, additional:[]}}]}, otherwise:Program{}}] */
-clause_event_player_damage_unless_mana ::= damage_source_ref "deals" number "damage" "to" that_player_word "unless" "they" "pay" mana_symbols
-
 /* A placed counter and a land-type effect independently name their counter kinds. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:PutCounters{placements:[_{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([$upkeep_nonbasic_filter, CardType(Land)])}), index:0})), kind:$counter_kind, amount:Constant(1)}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One(Target{slot:@last_slot, index:0})), changes:[Subtypes(Replace(Land([@subtype_name($basic_land_type_named)])))], duration:WhileMatches{object:Affected, filter:Counters(_{kind:$counter_kind_2, comparison:Greater, value:Constant(0)})}, evaluation:Snapshot}}]} */
 program_counter_land_type_duration ::= "put" cost_counter_article counter_kind "counter" "on" "target" upkeep_nonbasic_filter "land" "." "that" "land" "is" basic_land_type_named "for" "as" "long" "as" "it" "has" cost_counter_article counter_kind "counter" "on" "it" "."
@@ -12495,8 +12481,8 @@ triggered_optional_payment_chosen_combat ::= "at" turn_event "," optional_paymen
 
 /* A single attempted sacrifice establishes the success test for the whole
    conditional continuation. The optional repetition remains in that branch. */
-/* @sem Instruction::[Repeatable{instructions:[Effect{result:@mark, operation:$sacrifice_one}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:Any}, then:Program{instructions:[...$clause_player_unless_that_player_sacrifice_or_discard, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:RepeatProcess}]}}]}, otherwise:Program{}}]}] */
-instructions_repeat_single_sacrifice_success ::= sacrifice_one "." "if" "you" "do" "," clause_player_unless_that_player_sacrifice_or_discard "." "you" "may" "repeat" "this" "process" "any" "number" "of" "times"
+/* @sem Instruction::[Repeatable{instructions:[Effect{result:@mark, operation:$sacrifice_one}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:Any}, then:Program{instructions:[...$clause_singular_unless_that_player, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:RepeatProcess}]}}]}, otherwise:Program{}}]}] */
+instructions_repeat_single_sacrifice_success ::= sacrifice_one "." "if" "you" "do" "," clause_singular_unless_that_player "." "you" "may" "repeat" "this" "process" "any" "number" "of" "times"
 
 /* The two player loops share the optional sacrifice's receipt; this phrase is
    used only in a scope that establishes the earlier sacrificed permanent. */
@@ -15045,10 +15031,6 @@ life_gain_paid_draw_program ::= "you" "may" life_gain_amount_payment "." "if" "y
 /* @sem Cost::Cost{parts:[Life(EventAmount)]} */
 life_gain_amount_payment ::= "pay" "that" "much" "life"
 
-/* The stack object named by the event is also the object whose controller pays. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($shared_event_stack_object), cost:$counter_unless_cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($shared_event_stack_object), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
-shared_event_counter_unless ::= "counter" shared_event_stack_object "unless" "its" "controller" "pays" counter_unless_cost
-
 shared_event_stack_object ::= shared_event_ability | counter_event_stack_object
 
 /* @prefer always */
@@ -15282,10 +15264,6 @@ clause_common_optional_action ::= optional_action_players "may" optional_bound_a
 
 /* @sem Operation::DrawUpTo{players:@subject, amount:$card_count} */
 draw_up_to_base ::= "draw" "up" "to" card_count
-
-/* A declined life payment permits the independently described operation. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:$player_ref, cost:Cost{parts:[Life($value)]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:$operation}]}, otherwise:Program{}}]} */
-program_operation_unless_life ::= operation "unless" player_ref "pays" value "life"
 
 /* The removal receipt, rather than the original query, identifies the untapped objects. */
 /* @sem Instruction::[Effect{result:@next, operation:KeywordEach{actor:One(AbilityController), action:ObjectKeywordAction::RemoveFromCombat, objects:$objects_all}}, Effect{result:@next, operation:SetTapped{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:InSet(Recorded(@prior))}}}] */
@@ -17116,8 +17094,8 @@ clause_event_subject_extra_step_one ::= that_player_word "gets" "an" "additional
 clause_event_subject_extra_steps ::= "that" "player" "gets" count_plural "additional" additional_step_kind "steps" "after" "this" "step"
 
 /* Repeat the complete bound-player process, preserving its payment choice. */
-/* @sem Program::Program{instructions:[RepeatableWithLimit{amount:$number, body:Program{instructions:[...$counter_loop_player_body, Effect{result:@next, operation:RepeatProcess}]}}]} */
-repeat_following_player_process ::= "repeat" "the" "following" "process" number "times" "." counter_loop_player_body
+/* @sem Program::Program{instructions:[RepeatableWithLimit{amount:$number, body:Program{instructions:[...$clause_each_unless_paid, Effect{result:@next, operation:RepeatProcess}]}}]} */
+repeat_following_player_process ::= "repeat" "the" "following" "process" number "times" "." clause_each_unless_paid
 
 /* @sem %spell_program($repeat_following_player_process) */
 spell_repeat_following_player_process ::= repeat_following_player_process "."
@@ -17452,10 +17430,6 @@ spell_each_return_controlled_greatest ::= players_singular "returns" counter_sin
 /* The following action applies to the same player set in a later phase. */
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:Bound(0), objects:$bound_controlled_greatest_population_independent, count:$counter_single_required}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}}, Effect{result:@next, operation:@apply($players_singular, $verb_operation_third)}]}} */
 spell_each_return_controlled_greatest_then ::= players_singular "returns" counter_single_required bound_controlled_greatest_population_independent "to" "its" "owner's" "hand" "," "then" verb_operation_third "."
-
-/* Each opponent makes an independent payment choice before their own life loss. */
-/* @sem Instruction::[ForEachPlayer{players:$players_singular, binding:0, body:Program{instructions:[Effect{result:@mark, operation:PayCost{player:Bound(0), cost:$discard_or_sacrifice_payment, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:LoseLife{players:One(Bound(0)), amount:$value}}]}, otherwise:Program{}}]}}] */
-players_life_unless_alternative_payment ::= players_singular "loses" value "life" "unless" "they" discard_or_sacrifice_payment
 
 /* A cast trigger can copy its event spell without changing its targets. */
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventSubject, times:Constant(1), targets:Same}}]} */
@@ -19889,10 +19863,10 @@ distributed_negative_counter_antecedent ::= "distribute" counter_amount "-" "1" 
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:Between{minimum:Constant(1), maximum:$distribution_target_range}, filter:CardType(Creature), distribute:$counter_amount}))), kind:PowerToughness(1,1), amount:DistributedShare(@share)}]} */
 distributed_positive_counter_antecedent ::= "distribute" counter_amount "+" "1" "/" "+" "1" "counters" "among" distribution_target_range "target" "creatures" "." "for" "each" "+" "1" "/" "+" "1" "counter" "you" "put" "on" "a" "creature" "this" "way"
 
-/* Counter an ability, then apply a timed activation restriction to its recorded receipt.
-   The producer is scoped here so the anaphoric continuation cannot bind an unrelated result. */
-/* @sem Operation::Counter{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Ability, zones:[Stack]}), count:Exactly(Constant(1)), filter:$counter_ability_kind}), index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None} */
-counter_target_ability_kind ::= "counter" "target" counter_ability_kind "ability"
+/* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Ability, zones:[Stack]}), count:Exactly(Constant(1)), filter:$counter_ability_kind}), index:0} */
+target_stack_ability ::= "target" counter_ability_kind "ability"
+/* @sem Operation::Counter{objects:One($target_stack_ability), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None} */
+counter_target_ability_kind ::= "counter" target_stack_ability
 
 /* The two comparisons retain their distinct current operands. */
 /* @sem NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)} */

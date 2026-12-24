@@ -717,7 +717,6 @@ cost_object_action_suspect ::= "suspect"
 
 cost_object_action_verb ::= cost_object_action_gain_control | cost_object_action_suspect
 
-
 /* @sem Ability::Casting(RestrictMana{portion:All, filter:$mana_payment_produced_by}) */
 casting_spend_only_payment_filter ::= "spend" "only" mana_payment_produced_by "to" "cast" "this" "spell" "."
 
@@ -2107,10 +2106,6 @@ activated_face_up_payment_play ::= face_up_single_permanent_payment ":" play_act
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$its_controller, cost:Cost{parts:[$cost_life]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:Draw{players:One(Performer(@marked)), amount:$card_count}}]}, otherwise:Program{}}]} */
 program_event_controller_payment_draw ::= its_controller "may" cost_life "." "if" "they" "do" "," "they" "draw" card_count "."
 
-/* A player may pay a defined X to prevent the ensuing program. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:$ward_defined_x_cost, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:$program, otherwise:Program{}}]} */
-program_unless_player_pays_defined_x ::= program "unless" player_ref "pays" ward_defined_x_cost
-
 /* @sem CostPart::RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One($self_explicit_ref)), kind:Named(EyeballCounter), amount:All}]} */
 cost_all_eyeball_counters ::= "remove" "all" "eyeball" "counters" "from" self_explicit_ref
 
@@ -2581,12 +2576,6 @@ triggered_player_action_if_done_create_legendary ::= event_clause "," player_act
 /* @sem CostPart::Move{selections:[_{objects:Zone(_{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:$adjective_nontype}), choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[[$counter_kind, Earlier{what:It, measure:Of(ManaValue)}]], states:[]}}} */
 exile_hand_card_mana_value_counters ::= "exile" "a" adjective_nontype "card" "from" "your" "hand" "with" "a" "number" "of" counter_kind "counters" "on" "it" "equal" "to" "its" "mana" "value"
 
-/* The alternatives are independent complete payments, not cumulative parts. */
-/* @sem Cost::Cost{parts:[Choice([Cost{parts:[$discard_choice_part]}, Cost{parts:[$activation_cost_part]}])]} */
-discard_or_sacrifice_payment ::= discard_choice_part "or" activation_cost_part
-
-discard_choice_part ::= cost_discard | cost_discard_many | cost_discard_filtered
-
 /* The holder of the activated ability is the Equipment being unattached. */
 /* @sem CostPart::Unattach($self_ref_holder) */
 cost_unattach_holder ::= "unattach" self_ref_holder
@@ -2918,7 +2907,6 @@ conditional_header_modes ::= any_number_modes_one | conditional_header_modes_mor
 
 /* @sem Mode::[$mode, ...$conditional_header_modes] */
 conditional_header_modes_more ::= mode NEWLINE conditional_header_modes
-
 
 /* Mana and life are both paid in one optional resolution payment. */
 /* @sem Cost::Cost{parts:[Mana($mana_symbols), Life($number)]} */
