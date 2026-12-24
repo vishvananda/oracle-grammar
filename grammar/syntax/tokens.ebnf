@@ -11,8 +11,13 @@ create_tapped_base ::= "create" token_groups_tapped
 
 /* "For each land you control, create a Treasure token": a leading count is the
    amount of the one token named after it. */
-/* @sem Operation::@created_result(Operation::CreateTokens{players:@subject, tokens:[TokenSpec{amount:$leading_count_each, words:CreatingEffect, recipe:$token_recipe}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}) */
-create_each_defined_leading ::= "for" "each" leading_count_each "," "create" ("a" | "an") token_recipe
+/* @sem Operation::@created_result(Operation::CreateTokens{players:@subject, tokens:[TokenSpec{amount:$leading_count_each, words:CreatingEffect, recipe:$token_recipe_single}], entry:BattlefieldArrival{tapped:false, counters:[], states:[]}}) */
+create_each_defined_leading ::= "for" "each" leading_count_each "," "create" ("a" | "an") token_recipe_single
+
+token_recipe_single ::= token_recipe_single_base | token_recipe_single_with | token_recipe_explicit_name_with
+token_recipe_single_base ::= token_recipe_plain_one | token_recipe_no_subtype_one | token_recipe_explicit_name | token_recipe_named | token_statless_creature_one | token_statless_artifact_one
+/* @sem TokenRecipe::@token_abilities($token_recipe_single_base, $token_ability_description) */
+token_recipe_single_with ::= token_recipe_single_base token_ability_description
 
 /* "For each creature token you control, create a token that's a copy of that creature":
    one copy of each such permanent. */
@@ -175,14 +180,18 @@ token_recipe ::= token_statless_named_before_abilities | token_artifact_stats_im
 
 token_recipe_base ::= token_recipe_implicit_colorless_artifact_creature | token_recipe_named_subtyped_statless | token_recipe_named_subtyped_land | token_recipe_statless_named | token_recipe_statless_named_plural | token_recipe_explicit_name | token_recipe_named | token_recipe_plain | token_recipe_no_subtype | token_recipe_statless | token_recipe_explicit_plural | token_recipe_explicit_plaguebearer
 
+token_recipe_plain ::= token_recipe_plain_one | token_recipe_plain_many
+/* @also token_recipe_plain_many: "token"="tokens" */
 /* @sem TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:$token_types, subtypes:$token_subtypes, power_toughness:[$signed_number, $signed_number_2]}) */
-token_recipe_plain ::= signed_number "/" signed_number token_colors token_subtypes token_types ("token" | "tokens")
+token_recipe_plain_one ::= signed_number "/" signed_number token_colors token_subtypes token_types "token"
 
 /* @sem TokenRecipe::@token_abilities($token_recipe_base, $token_ability_description) */
 token_recipe_with ::= token_recipe_base token_ability_description
 
+token_recipe_no_subtype ::= token_recipe_no_subtype_one | token_recipe_no_subtype_many
+/* @also token_recipe_no_subtype_many: "token"="tokens" */
 /* @sem TokenRecipe::Defined(_{name:FromSubtypes, colors:$token_colors, card_types:$token_types, power_toughness:[$signed_number, $signed_number_2]}) */
-token_recipe_no_subtype ::= signed_number "/" signed_number token_colors token_types ("token" | "tokens")
+token_recipe_no_subtype_one ::= signed_number "/" signed_number token_colors token_types "token"
 
 token_recipe_statless ::= token_statless_creature_recipe | token_statless_artifact_one | token_statless_artifact_many
 

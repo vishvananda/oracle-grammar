@@ -1018,6 +1018,7 @@ mod reported_target_domains;
 mod reported_targets_and_searches;
 mod subset_shapes;
 
+mod delayed_moments;
 mod display_templates;
 mod raised_modes;
 mod spell_cost_endings;

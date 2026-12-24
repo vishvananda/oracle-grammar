@@ -663,17 +663,39 @@ prevent_to_you_and ::= "you" "and" filter_plural
 /* @sem DamageRecipients::Players(All) */
 prevent_to_players ::= "players"
 
+/* When a delayed action happens. "At end of combat" only follows its action here, because a
+   line that opens with it is a trigger of its own. */
+delayed_moment ::= delayed_moment_step | delayed_moment_yours
+delayed_moment_after ::= delayed_moment_step | delayed_moment_combat
+/* @sem EventSpec::Turn{point:$delayed_step_point, players:All} */
+delayed_moment_step ::= "at" "the" "beginning" "of" "the" "next" delayed_step_point
+/* @sem EventSpec::Turn{point:$delayed_own_point, players:One(AbilityController)} */
+delayed_moment_yours ::= "at" "the" "beginning" "of" "your" "next" delayed_own_point
+/* @sem EventSpec::Turn{point:CombatEnds, players:All} */
+delayed_moment_combat ::= "at" "end" "of" "combat"
+delayed_step_point ::= scheduled_step_point | delayed_upkeep_point
+delayed_own_point ::= delayed_upkeep_point | scheduled_end_step | scheduled_draw_step | delayed_main_point | delayed_first_main_point
+/* @sem TurnPoint::UpkeepBegins */
+delayed_upkeep_point ::= "upkeep"
+/* @sem TurnPoint::MainPhaseBegins */
+delayed_main_point ::= "main" "phase"
+/* @sem TurnPoint::FirstMainPhaseBegins */
+delayed_first_main_point ::= "first" "main" "phase"
+
 /* Something later in this resolution or turn. */
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:$next_delayed_step, players:All}, start:Immediately, body:Program{instructions:@captured_targets($instructions)}}}] */
-clause_delayed_end_step ::= next_delayed_step "," instructions
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:$delayed_moment, start:Immediately, body:Program{instructions:@captured_targets($instructions)}}}] */
+clause_delayed_end_step ::= delayed_moment "," instructions
+/* The next turn's upkeep skips an upkeep still to come this turn. */
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:UpkeepBegins, players:All}, start:NextTurn, body:Program{instructions:@captured_targets($instructions)}}}] */
+clause_delayed_next_turn ::= "at" "the" "beginning" "of" "the" "next" "turn's" "upkeep" "," instructions
 
 /* A fresh target in a leading time clause is announced when the later trigger
    fires. References to earlier objects remain captures from the creator. */
 /* @sem Instruction::[Effect{result:@next, operation:@scope(Operation::CreateTrigger{event:Turn{point:$next_delayed_step, players:All}, duration:Indefinite, announcement:@announcement, body:Program{instructions:@announced_targets($instructions)}, once:true})}] */
 clause_delayed_end_step_announced ::= next_delayed_step "," instructions
 
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:$next_delayed_step, players:All}, start:Immediately, body:Program{instructions:$may_body}}}] */
-clause_delayed_end_step_after ::= may_body next_delayed_step
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:$delayed_moment_after, start:Immediately, body:Program{instructions:$may_body}}}] */
+clause_delayed_end_step_after ::= may_body delayed_moment_after
 
 /* These boundaries are the first occurrence after the ability resolves. */
 /* @sem $scheduled_step_point */
@@ -689,11 +711,6 @@ scheduled_end_of_combat_step ::= "end" "of" "combat" "step"
 
 /* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:UpkeepBegins, players:All}, start:NextTurn, body:Program{instructions:$may_body}}}] */
 clause_delayed_upkeep_after ::= may_body "at" "the" "beginning" "of" "the" "next" "turn's" "upkeep"
-
-/* A postposed combat time creates a delayed trigger, not a duration on the
-   action. The body retains the enclosing ability's object references. */
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::CreateDelayedTrigger{event:Turn{point:CombatEnds, players:All}, start:Immediately, body:Program{instructions:$may_body}}}] */
-clause_delayed_combat_after ::= may_body "at" "end" "of" "combat"
 
 /* The postposed time governs an explicit then-tail in the same sentence.
    A following full stop remains an outer instruction boundary. */
@@ -3556,7 +3573,6 @@ next_object_damage_body ::= prevented_body_amount | temporary_damage_change
 
 /* @sem %effect($next_object_damage_replacement) */
 next_object_damage_instruction ::= next_object_damage_replacement
-
 
 /* @prefer always */
 /* @sem Instruction::[Effect{result:@next, operation:Move{objects:@zone_members(ObjectSet::@implicit_card_set(ObjectSet::One($current_card_ref))), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}] */
