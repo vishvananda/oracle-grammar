@@ -132,6 +132,19 @@ player instead". When a clause names something a second time, capture both menti
 them with a checked function (`@echoed` in `src/functions/damage_echo.rs`) rather than spelling
 out the pairs that fit.
 
+Changing how many counters are put was the third, in the block that starts at
+`replacement_counters_changed`. 38 rules became 50. Of 1,182 generated sentences the grammar read
+35 before and 1,160 after. The change says the event over again: its counters, what they go on
+and who puts them. `@recounted` (`src/functions/counter_echo.rs`) reads all of that as a second
+event and compares the two.
+
+A general clause that joins any event to any outcome reads far more than Oracle says.
+`replacement_if_event` read 1,137 of 1,987 pairs whose halves came from cards about different
+things, such as "if you would draw a card, instead flip two coins". When the halves do not fit in
+meaning, refuse them in the validator (`validate/event_changes.rs` in the contract crate), which
+covers every rule at once. When only the words do not fit, as with "that draw", give the outcome a
+clause of its own.
+
 ## Folding and merging
 
 ```sh

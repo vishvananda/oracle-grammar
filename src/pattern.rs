@@ -538,6 +538,9 @@ pub(crate) fn fill_extended_symbol(
         (crate::functions::damage_echo::NAME, [event, echo]) => {
             crate::functions::damage_echo::build(event, echo)
         }
+        (crate::functions::counter_echo::NAME, [event, changed, duration @ ..]) => {
+            crate::functions::counter_echo::build(event, changed, duration.first())
+        }
         ("integer_interval", [lower, upper]) => {
             crate::functions::integer_interval::build(lower, upper)
         }
@@ -910,8 +913,8 @@ impl Pattern {
             }
             "integer_interval" => return integer_interval::unify(args, value, bindings),
             "recipient_pair" => return damage_recipients::unify(args, value, bindings),
-            crate::functions::damage_echo::NAME => {
-                return crate::functions::damage_echo::unify(args, value, bindings);
+            crate::functions::damage_echo::NAME | crate::functions::counter_echo::NAME => {
+                return crate::functions::unify_echo(name, args, value, bindings);
             }
             "and_sequence"
             | "then_sequence"

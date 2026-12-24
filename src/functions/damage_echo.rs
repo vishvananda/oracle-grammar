@@ -89,7 +89,7 @@ fn echoes(event: &Value) -> Vec<Value> {
 
 /// The nouns an object filter states, each as a filter of its own, and "permanent", which is
 /// true of them all.
-fn nouns(filter: &Value) -> Vec<Value> {
+pub(super) fn nouns(filter: &Value) -> Vec<Value> {
     let parts = match filter["kind"].as_str() {
         Some("AllOf") => filter["args"].as_array().map(Vec::as_slice),
         _ => Some(std::slice::from_ref(filter)),

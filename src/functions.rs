@@ -15,6 +15,7 @@ pub(crate) mod contextual_reminder;
 mod continuous;
 pub(crate) mod copy_subject;
 mod costs;
+pub(crate) mod counter_echo;
 pub(crate) mod counts;
 pub(crate) mod damage_echo;
 pub(crate) mod damage_recipients;
@@ -130,6 +131,19 @@ pub(crate) fn sentence_edit(name: &str, args: &[Value]) -> Result<Value, String>
             unregenerable::capture(clause.clone(), noun, name == "unregenerable_one")
         }
         _ => Err(format!("@{name} arguments")),
+    }
+}
+
+/// A change that says its event over again, as the ability or operation it makes.
+pub(crate) fn unify_echo<'p, 'v>(
+    name: &str,
+    args: &'p [Pattern],
+    value: &'v Value,
+    bindings: Bindings<'p, 'v>,
+) -> Vec<Bindings<'p, 'v>> {
+    match name {
+        counter_echo::NAME => counter_echo::unify(args, value, bindings),
+        _ => damage_echo::unify(args, value, bindings),
     }
 }
 
