@@ -243,9 +243,11 @@ has a required first recipient group and amount, and may have additional
 groups in the same simultaneous event. Each group keeps its own amount,
 recipients and optional damage rider. A pending damage change can prevent
 all damage, up to an amount, or all but an amount. Canceling an event does
-not count as prevention. A redirect changes the recipients of all or up to
-a stated amount of pending damage. That cap applies per event, independently
-of the replacement effect’s total budget.
+not count as prevention. A replacement may change its event only in a way
+that every event it applies to can change: a coin flip has no destination. A
+redirect changes the recipients of all or up to a stated amount of pending
+damage. That cap applies per event, independently of the replacement
+effect’s total budget.
 
 Gift spell text specializes one bound spell into promised and unpromised
 resolution branches, each with its own target announcement. The gift recipient

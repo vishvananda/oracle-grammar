@@ -16,6 +16,8 @@ mod color_permission_tests;
 #[cfg(test)]
 mod deck_printing_tests;
 #[cfg(test)]
+mod event_changes_tests;
+#[cfg(test)]
 mod event_departure_auras_tests;
 #[cfg(test)]
 mod event_group_departure_tests;
@@ -37,6 +39,7 @@ mod subgame_tests;
 mod arrival;
 mod bounds;
 mod copying;
+mod event_changes;
 mod grouped_mana;
 mod layout;
 
@@ -143,6 +146,8 @@ struct Scope<'a> {
     replacement: bool,
     mana_replacement: bool,
     mana_event: bool,
+    /// What kinds of event the enclosing replacement applies to.
+    pending: u32,
     players: BTreeSet<u32>,
     declaration: bool,
     candidate: bool,
@@ -843,6 +848,7 @@ fn validate_ability_in_case_2(
             scope.replacement = true;
             scope.mana_replacement = grouped_mana::applies_to(event, body);
             scope.mana_event = grouped_mana::is_mana_event(event);
+            scope.pending = event_changes::kinds(event);
             scope.event = crate::semantics::replacement_bindings(event);
             scope.program(body)
         }

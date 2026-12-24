@@ -26,6 +26,7 @@ impl<'a> Scope<'a> {
                 if !self.replacement {
                     return Err("event change used outside a replacement program".into());
                 }
+                event_changes::fits(change, self.pending)?;
                 match change {
                     EventChange::SetTapped(_)
                     | EventChange::AddCopy { .. }
@@ -199,6 +200,7 @@ impl<'a> Scope<'a> {
                 child.replacement = true;
                 child.mana_replacement = grouped_mana::applies_to(event, body);
                 child.mana_event = grouped_mana::is_mana_event(event);
+                child.pending = event_changes::kinds(event);
                 child.open_searches.clear();
                 child.join_groups.clear();
                 child.event = crate::semantics::replacement_bindings(event);
