@@ -17,6 +17,48 @@ fn only(reading: &Value, kind: &str) -> Value {
 }
 
 #[test]
+fn any_player_can_take_the_damage_but_the_followup_happens_only_once() {
+    let mut frame = reading(
+        "Browbeat",
+        "Any player may have Browbeat deal 5 damage to them. If no one does, target player draws three cards.",
+    );
+    let body = &mut frame[0]["args"]["body"]["instructions"];
+    assert_eq!(body.as_array().unwrap().len(), 2);
+    let receipt = body[0]["args"]["result"].clone();
+    assert_eq!(
+        body[1]["args"]["condition"],
+        node!({"kind":"Not","args":{"kind":"PaymentChosen","args":receipt}})
+    );
+    let offer = &mut body[0]["args"]["operation"];
+    assert_eq!(offer["kind"], "BatchOptionalPayments");
+    let batch = &mut offer["args"];
+    assert_eq!(batch["players"]["kind"], "All");
+    assert_eq!(batch["opportunities"], node!({"kind":"Constant","args":1}));
+    let payer = node!({"kind":"Bound","args":batch["binding"]});
+    let cost = &mut batch["cost"]["parts"][0]["PlayerAction"];
+    assert_eq!(cost["player"], payer);
+    let damage = &mut cost["body"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(damage["recipients"]["args"]["args"], payer);
+    assert_eq!(damage["source"]["kind"], "Source");
+    damage["amount"]["args"] = node!(4);
+    let text = printed_types(&frame, &["Sorcery"]);
+    assert!(text.contains("4 damage"), "{text}");
+}
+
+#[test]
+fn the_opponent_can_have_the_ability_controller_draw() {
+    let frame = reading(
+        "Development",
+        "Create a 3/1 red Elemental creature token unless any opponent has you draw a card. Repeat this process two more times.",
+    );
+    let batch = only(&frame, "BatchOptionalPayments");
+    assert_eq!(batch["players"]["kind"], "OpponentsOf");
+    let action = &batch["cost"]["parts"][0]["PlayerAction"];
+    assert_eq!(action["player"]["kind"], "AbilityController");
+    assert_eq!(only(action, "Draw")["players"]["args"], action["player"]);
+}
+
+#[test]
 fn each_player_can_accept_damage_before_the_enchantment_or_creature_is_removed() {
     for (name, text, scope) in [
         (

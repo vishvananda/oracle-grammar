@@ -530,6 +530,10 @@ pub(super) fn has_cost_as_action(value: &Value) -> bool {
     match value {
         Value::Object(object) => {
             let redundant = value.pointer("/args/cost").is_some_and(|cost| {
+                if value["kind"] == "BatchOptionalPayments" {
+                    let payer = node!({"kind":"Bound","args":value["args"]["binding"]});
+                    return redundant_action(cost, &payer);
+                }
                 let controller = node!({"kind":"AbilityController"});
                 let payer = value.pointer("/args/player").unwrap_or(&controller);
                 redundant_action(cost, payer)

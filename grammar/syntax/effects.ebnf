@@ -2322,19 +2322,20 @@ bound_graveyard_put ::= "puts" "a" bounded_card_filter "from" "their" "graveyard
 /* @sem Instruction::[Effect{result:@mark, operation:PutChosenCounters{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([@agree($creature_subtype, $subtype_plural), ControlledBy(One(AbilityController))])}, choice:OnePerColor(PowerToughness(1, 1))}}, If{condition:Compare{left:CountObjects(Affected(@marked)), test:NumberTest::Compare{comparison:Equal, value:$value}}, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
 instructions_color_counter_receipt ::= "for" "each" "color" "," "put" "a" "+" "1" "/" "+" "1" "counter" "on" "a" creature_subtype "you" "control" "of" "that" "color" "." NEWLINE? "if" "you" "put" "+" "1" "/" "+" "1" "counters" "on" value subtype_plural "this" "way" "," conjoined
 
-/* Every opponent may accept before the combined payments are applied. */
+/* Ask everyone in the named set once. Bound(0) in a cost is the player
+   considering that payment. One receipt controls the continuation. */
+/* @sem PlayerSet::All */
+willing_players ::= "any" "player"
+
+/* @also optional_player_payment: willing_opponents=willing_players, willing_opponent_payment=willing_player_payment */
+/* @also optional_spell_payment: willing_opponents=willing_payer_pool, willing_opponent_payment=willing_spell_cost */
+/* @also optional_either_payment: willing_opponents=willing_players, willing_opponent_payment=willing_sacrifice_or_damage */
+/* @also optional_sacrifice_payment: willing_opponent_payment=willing_sacrifice_cost */
+/* @also optional_tap_payment: willing_opponent_payment=willing_opponent_tap_one */
 /* @sem Operation::BatchOptionalPayments{players:$willing_opponents, opportunities:Constant(1), binding:0, cost:$willing_opponent_payment} */
 optional_willing_choice_payment ::= willing_opponents "may" willing_opponent_payment
 
-willing_opponent_payment ::= chosen_sacrifice_payment | willing_opponent_damage_payment
-
-/* The accepting opponent is the actor and recipient in this offer. */
-/* @sem Cost::Cost{parts:[PlayerAction{player:Bound(0), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(Bound(0))), amount:$value, preventable:true, additional:[]}}]}}]} */
-willing_opponent_damage_payment ::= "have" object_ref "deal" value "damage" "to" "them"
-
-/* The following branch consumes precisely the preceding optional payment. */
-/* @sem Instruction::[Effect{result:@mark, operation:$optional_willing_choice_payment}, If{condition:PaymentChosen(@marked), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-instructions_willing_payment_if_done ::= optional_willing_choice_payment "." "if" "a" "player" "does" "," conjoined
+willing_opponent_payment ::= chosen_sacrifice_payment | willing_player_damage
 
 /* The destroy producer and its singular before receipt stay in the same scope. */
 /* @sem Operation::Destroy{objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(Constant(1)), filter:$filter_phrase})), regeneration:true} */

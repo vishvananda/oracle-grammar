@@ -543,12 +543,14 @@ clause_if_they_do ::= player_ref "may" other_payment "." "if" "they" "do" "," co
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:$other_payment, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
 clause_if_they_dont ::= player_ref "may" other_payment "." "if" ("they" "don't" | "that" "player" "doesn't" | "that" "opponent" "doesn't") "," conjoined
 
-/* One willing payer completes one optional payment. The chosen payer's own
-   graveyard narrows the candidate pool; it is not the ability controller's. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:$willing_player_payment, optional:true}}, If{condition:$willing_payment_condition, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-clause_first_willing_exile ::= "any" "player" "may" willing_player_payment "." willing_payment_condition "," conjoined
+/* @also clause_willing_spell_payment: optional_player_payment=optional_spell_payment */
+/* @also clause_willing_sacrifice_or_damage: optional_player_payment=optional_either_payment, willing_payment_condition=willing_payment_either */
+/* @also clause_opponent_willing_fallback: optional_player_payment=optional_sacrifice_payment, willing_payment_condition=willing_payment_not_done */
+/* @also instructions_willing_payment_if_done: optional_player_payment=optional_willing_choice_payment, willing_payment_condition=willing_payment_done */
+/* @sem Instruction::[Effect{result:@mark, operation:$optional_player_payment}, If{condition:$willing_payment_condition, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
+clause_any_player_payment ::= optional_player_payment "." willing_payment_condition "," conjoined
 
-/* @sem Cost::Cost{parts:[Move{selections:[_{objects:Zone{scope:Players{zone:Graveyard, players:One(FirstWilling(All))}, kind:Card, filter:Any}, choose:Exactly($card_count)}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]} */
+/* @sem Cost::Cost{parts:[Move{selections:[_{objects:Zone{scope:Players{zone:Graveyard, players:One(Bound(0))}, kind:Card, filter:Any}, choose:Exactly($card_count)}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]} */
 willing_exile_payment ::= "exile" card_count "from" "their" "graveyard"
 
 willing_payment_condition ::= willing_payment_done | willing_payment_not_done
@@ -2249,11 +2251,7 @@ choice_land_type_forest ::= "Forest"
 
 choice_color ::= most_common_white | most_common_blue | most_common_black | most_common_red | most_common_green
 
-/* The willing payer excludes the event's player; the quoted spell cost
-   remains attached to the event subject, independently of the payer. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling($willing_payer_pool), cost:$willing_spell_cost, optional:true}}, If{condition:$willing_payment_condition, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-clause_willing_spell_payment ::= willing_payer_pool "may" willing_spell_cost "." willing_payment_condition "," conjoined
-
+/* Each player other than the caster can pay the spell’s mana cost. */
 /* @sem PlayerSet::OthersThan(PlayerRef::EventSubject) */
 willing_payer_pool ::= "any" "other" "player"
 
@@ -5237,9 +5235,9 @@ instructions_action_instead_if ::= tap_objects "." gain_control_of "instead" "if
 /* @sem Operation::ChooseValue{choosers:One(AbilityController), kind:Player, terms:_{count:Exactly(Constant(1)), options:[Players(Matching{binding:0, condition:Compare{left:PlayerNumber{player:Bound(0), number:Life}, test:NumberTest::Compare{comparison:Equal, value:AmongPlayers{players:All, number:Life, aggregation:Maximum}}}})]}} */
 choose_player_most_life ::= "choose" "a" "player" "with" "the" "most" "life" "or" "tied" "for" "most" "life"
 
-/* A willing opponent pays; the conditional program uses that payment's result. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(OpponentsOf(AbilityController)), cost:$willing_sacrifice_cost, optional:true}}, If{condition:PaymentChosen(@marked), then:$program, otherwise:Program{}}] */
-instructions_any_opponent_may_pay ::= "any" "opponent" "may" willing_sacrifice_cost "." "if" "they" "do" "," program
+/* The conditional program checks the combined payment receipt once. */
+/* @sem Instruction::[Effect{result:@mark, operation:$optional_sacrifice_payment}, If{condition:PaymentChosen(@marked), then:$program, otherwise:Program{}}] */
+instructions_any_opponent_may_pay ::= optional_sacrifice_payment "." "if" "they" "do" "," program
 
 /* The loop binds the selected creature for both independently authored choices. */
 /* @sem Instruction::[ForEachObject{objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo($number), filter:AllOf([CardType(Creature), ControlledBy(OthersThan(AbilityController))])})), binding:0, body:Program{instructions:[Effect{result:@next, operation:ChooseAction{actor:One(ControllerOf(Bound(0))), options:[Program($bound_creature_villainous_option), Program($bound_creature_villainous_option_2)], villainous:true}}]}}] */
@@ -6239,7 +6237,7 @@ snow_spent_return ::= "return" "a" noun "or" noun "card" "with" "mana" "value" "
 /* Both forms bind the payer and the quantity to the same willing player. */
 willing_player_payment ::= willing_exile_payment | willing_half_life_payment | plot_mana_payment | willing_player_damage | willing_life_payment | willing_discard_payment | willing_sacrifice_cost
 
-/* @sem Cost::Cost{parts:[Life(Divide{numerator:PlayerNumber{player:FirstWilling(All), number:Life}, denominator:Constant(2), rounding:$rounding_words})]} */
+/* @sem Cost::Cost{parts:[Life(Divide{numerator:PlayerNumber{player:Bound(0), number:Life}, denominator:Constant(2), rounding:$rounding_words})]} */
 willing_half_life_payment ::= "pay" "half" "their" "life" "," rounding_words
 
 /* The payment combines independent mana and life operands. */
@@ -6654,11 +6652,11 @@ exile_up_to_one_owned_target ::= "exile" "up" "to" "one" "target" filter_phrase 
 /* @sem Instruction::[Effect{result:@mark, operation:$exile_up_to_one_owned_target}, Effect{result:@next, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[_{filter:$filter_phrase, count:UpTo($counter_amount)}]}}, Effect{result:@next, operation:Move{objects:Union([Selected(@prior), Transition{result:@marked, phase:After}]), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}] */
 clause_exile_owned_search_both ::= exile_up_to_one_owned_target "," "then" "search" "your" "library" "for" counter_amount filter_phrase "card" "." "put" "both" "cards" "onto" "the" "battlefield" "under" "your" "control" "," "then" "shuffle"
 
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(OpponentsOf(AbilityController)), cost:$willing_opponent_tap_one, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$clause_quoted}, otherwise:Program{}}] */
-instructions_opponent_tap_if_done_quoted ::= "any" "opponent" "may" willing_opponent_tap_one "." "if" "they" "do" "," clause_quoted
+/* @sem Instruction::[Effect{result:@mark, operation:$optional_tap_payment}, If{condition:PaymentChosen(@marked), then:Program{instructions:$clause_quoted}, otherwise:Program{}}] */
+instructions_opponent_tap_if_done_quoted ::= optional_tap_payment "." "if" "they" "do" "," clause_quoted
 
-/* The willing opponent taps one of their own untapped permanents. */
-/* @sem Cost::Cost{parts:[ChangeTapState{selections:[_{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), $filter_phrase, ControlledBy(One(FirstWilling(OpponentsOf(AbilityController))))])}, choose:Exactly(Constant(1))}], tapped:true}]} */
+/* Each opponent chooses from their own untapped permanents. */
+/* @sem Cost::Cost{parts:[ChangeTapState{selections:[_{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(Tapped), $filter_phrase, ControlledBy(One(Bound(0)))])}, choose:Exactly(Constant(1))}], tapped:true}]} */
 willing_opponent_tap_one ::= "tap" "an" "untapped" filter_phrase "they" "control"
 
 /* Repeat the complete paid action, including the success test. */
@@ -6921,8 +6919,8 @@ return_owned_linked_exile_hand ::= "return" owned_linked_exile_population "to" "
 /* @sem Cost::Cost{parts:[Life($value)]} */
 controller_life_payment ::= value "life"
 
-/* A willing opponent can prevent a resolving instruction by paying its cost. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:FirstWilling(OpponentsOf(AbilityController)), cost:$cost, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
+/* Each opponent gets the option before the no-payment branch is checked. */
+/* @sem Instruction::[Effect{result:@next, operation:BatchOptionalPayments{players:OpponentsOf(AbilityController), opportunities:Constant(1), binding:0, cost:$cost}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
 clause_opponent_unless_payment ::= "unless" "an" "opponent" "pays" cost "," conjoined
 
 /* The arrival attachment is independent of the moved card and its controller. */
@@ -7323,10 +7321,6 @@ spell_choose_counter_on_suspended_or_permanent ::= "choose" "a" "counter" "on" "
 
 /* @sem Program::Program{instructions:[ChooseOne{decider:AbilityController, options:[_{instructions:[Effect{result:@next, operation:RemoveCounters{removals:[_{player:AbilityController, recipients:Objects(One(Target{slot:0, index:0})), amount:Count(Exactly(Constant(1)))}]}}]}, _{instructions:[Effect{result:@next, operation:DuplicateCounters{from:CounterSource::On(Objects(One(Target{slot:0, index:0}))), to:Objects(One(Target{slot:0, index:0})), copies:One}}]}]}]} */
 chosen_counter_adjustment ::= "remove" "that" "counter" "from" "that" "permanent" "or" "card" "or" "put" "another" "of" "those" "counters" "on" "it" "."
-
-/* The offer and its fallback share the same payment receipt. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(OpponentsOf(AbilityController)), cost:$willing_sacrifice_cost, optional:true}}, If{condition:$willing_payment_not_done, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-clause_opponent_willing_fallback ::= "any" "opponent" "may" willing_sacrifice_cost "." willing_payment_not_done "," conjoined
 
 /* A different-result count is scoped to the immediately preceding roll. */
 /* @sem %two_effects($roll_six_sided_dice, $create_for_distinct_dice) */
@@ -7832,9 +7826,6 @@ instructions_damage_opponents_keyword_then_tap ::= it_ref "deals" number "damage
 
 /* @sem %trigger_instructions($event_self_enters, $instructions_damage_opponents_keyword_then_tap) */
 triggered_damage_opponents_keyword_then_tap ::= "when" event_self_enters "," instructions_damage_opponents_keyword_then_tap "."
-
-/* @sem Instruction::[Effect{result:@mark, operation:BatchOptionalPayments{players:All, opportunities:Constant(1), binding:0, cost:$willing_sacrifice_or_damage}}, If{condition:$willing_payment_either, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-clause_willing_sacrifice_or_damage ::= "any" "player" "may" willing_sacrifice_or_damage "." willing_payment_either "," conjoined
 
 /* @sem Condition::PaymentChosen(@marked) */
 willing_payment_either ::= "if" "a" "player" "does" "either"
@@ -13390,7 +13381,7 @@ return_opponent_below_source_stat ::= "return" "target" filter_phrase "an" "oppo
 program_return_duplicate_perpetual ::= instructions_return_duplicate_perpetual
 
 /* Any opponent may choose to have the controller perform an action. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:FirstWilling(OpponentsOf(AbilityController)), cost:Cost{parts:[PlayerAction{player:AbilityController, body:$program_2}]}, optional:true}}, If{condition:Not(PaymentChosen(@prior)), then:$program, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@next, operation:BatchOptionalPayments{players:OpponentsOf(AbilityController), opportunities:Constant(1), binding:0, cost:Cost{parts:[PlayerAction{player:AbilityController, body:$program_2}]}}}, If{condition:Not(PaymentChosen(@prior)), then:$program, otherwise:Program{}}] */
 clause_unless_opponent_has_you ::= program "unless" "any" "opponent" "has" "you" program
 
 /* Repeat a complete instruction sequence twice after its first execution. */
@@ -15404,7 +15395,7 @@ remove_event_creature_unblocking ::= "remove" it_ref "from" "combat" "," "and" "
 clause_optional_remove_counted_draw ::= "you" "may" "remove" "up" "to" number_words "stun" "counters" "from" "among" "all" filter_plural "." "draw" "cards" "equal" "to" "the" "number" "of" "stun" "counters" "removed" "this" "way"
 
 /* A willing player may pay to prevent the stated mana production. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:Cost{parts:[$cost_mana]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$willing_mana_operation}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:BatchOptionalPayments{players:All, opportunities:Constant(1), binding:0, cost:Cost{parts:[$cost_mana]}}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$willing_mana_operation}]}, otherwise:Program{}}] */
 clause_willing_mana_unless ::= willing_mana_operation "unless" "any" "player" "pays" cost_mana
 
 willing_mana_operation ::= willing_mana_referred | add_mana_of_chosen_color | add_mana | willing_additional_pump | return_counted_graveyard_targets_hand
@@ -16080,8 +16071,8 @@ while_event_player_monarch ::= "for" "as" "long" "as" "they're" "the" "monarch"
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($target_event_player_controlled)), changes:[SetController(AbilityController)], duration:$while_event_player_monarch, evaluation:Snapshot} */
 gain_control_event_monarch ::= "gain" "control" "of" target_event_player_controlled while_event_player_monarch
 
-/* A willing player pays; the dependent instructions retain their own actors. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:Cost{parts:[Mana($mana_symbols)]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
+/* The dependent instructions retain their actors after all offers. */
+/* @sem Instruction::[Effect{result:@mark, operation:BatchOptionalPayments{players:All, opportunities:Constant(1), binding:0, cost:Cost{parts:[Mana($mana_symbols)]}}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
 instructions_any_player_pays ::= "if" "any" "player" "pays" mana_symbols "," conjoined
 
 /* The target filter and the independently defined X remain current operands. */
@@ -16623,10 +16614,10 @@ damage_number ::= number
 
 /* A willing player may take the described damage in place of an effect. */
 /* @also willing_player_damage: "has"="have" */
-/* @sem Cost::Cost{parts:[PlayerAction{player:FirstWilling(All), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(FirstWilling(All))), amount:$value, preventable:true, additional:[]}}]}}]} */
+/* @sem Cost::Cost{parts:[PlayerAction{player:Bound(0), body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(Bound(0))), amount:$value, preventable:true, additional:[]}}]}}]} */
 willing_player_has_damage ::= "has" object_ref "deal" value "damage" "to" "them"
 
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:$willing_player_has_damage, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$willing_declined_effect}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:BatchOptionalPayments{players:All, opportunities:Constant(1), binding:0, cost:$willing_player_has_damage}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:[Effect{result:@next, operation:$willing_declined_effect}]}, otherwise:Program{}}] */
 clause_willing_damage_declined ::= willing_declined_effect "unless" "a" "player" willing_player_has_damage
 
 /* The count phrase is shared independently of the counter placement. */

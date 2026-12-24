@@ -1424,7 +1424,7 @@ hand_put_library_depth ::= "that" "player" "puts" "that" "card" "into" "their" "
 
 /* This prefix owns its complete sentence; declining every offered mana payment
    is the only branch in which the following instructions happen. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:FirstWilling(All), cost:Cost{parts:[$cost_mana]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:$instructions}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:BatchOptionalPayments{players:All, opportunities:Constant(1), binding:0, cost:Cost{parts:[$cost_mana]}}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:$instructions}, otherwise:Program{}}] */
 clause_unless_any_player_mana ::= "unless" "any" "player" "pays" cost_mana "," instructions
 
 /* Composable damage recipient and redirection retain their separate operands. */
@@ -3494,7 +3494,7 @@ instructions_chosen_source_retaliation ::= "the" "next" "time" "a" next_chosen_s
 draw_subject_reveal_top ::= "they" "reveal" "it" "instead"
 
 /* The payment and both branches share the draw subject and its top card. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:FirstWilling(OthersThan(EventSubject)), cost:_{parts:[Life($number)]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Draw{players:One(EventSubject), amount:Constant(1)}}]}}] */
+/* @sem Instruction::[Effect{result:@next, operation:BatchOptionalPayments{players:OthersThan(EventSubject), opportunities:Constant(1), binding:0, cost:_{parts:[Life($number)]}}}, If{condition:PaymentChosen(@last_result), then:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:Draw{players:One(EventSubject), amount:Constant(1)}}]}}] */
 draw_subject_other_pay_life ::= "then" "any" "other" "player" "may" "pay" number "life" "." "if" "a" "player" "does" "," "put" "that" "card" "into" "its" "owner's" "graveyard" "." "otherwise" "," "that" "player" "draws" "a" "card"
 
 /* @sem Ability::Replacement{active:Battlefield, event:$replacement_player_draw_event, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, $draw_subject_reveal_top, ...$draw_subject_other_pay_life]}} */

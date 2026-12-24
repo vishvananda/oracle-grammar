@@ -95,7 +95,7 @@ pub(super) fn mention(value: &Value) -> Option<&'static str> {
         {
             Some("ManifestDreadTargetController")
         }
-        "PayCost"
+        "PayCost" | "BatchOptionalPayments"
             if matches!(args["cost"]["parts"].as_array().map(Vec::as_slice),
                 Some([part]) if part["ManaCostOf"].is_object()) =>
         {

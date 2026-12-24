@@ -23,9 +23,12 @@ fn declining_all_mana_payments_keeps_the_complete_search_branch() {
     );
     let body = &frame[0]["args"]["body"]["instructions"];
     assert_eq!(body.as_array().unwrap().len(), 2);
+    let offer = &body[0]["args"]["operation"];
+    assert_eq!(offer["kind"], "BatchOptionalPayments");
+    assert_eq!(offer["args"]["players"]["kind"], "All");
     assert_eq!(
-        body[0]["args"]["operation"]["args"]["player"],
-        node!({"kind":"FirstWilling","args":{"kind":"All"}})
+        offer["args"]["opportunities"],
+        node!({"kind":"Constant","args":1})
     );
     assert_eq!(
         body[1]["args"]["condition"],
