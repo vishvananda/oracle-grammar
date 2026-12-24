@@ -40,9 +40,27 @@ pub(super) fn preserve_same_object_owner(scope: &mut Scope, object: &ObjectRef) 
     }
 }
 
-/// A newly named opponent takes precedence over the implicit controller
-/// of an event object. A later explicit player still wins.
-pub(super) fn introduced_controller(prior: &Scope) -> Option<Value> {
+/// In a follow-up instruction "they" can pick up the opponent named by
+/// the previous target ahead of an implicit event controller. The literal
+/// "that player" has its own, stricter provenance requirements.
+pub(super) fn pronoun(prior: &Scope, path: &[Step]) -> Option<Value> {
+    let player = prior.player()?;
+    if player["kind"] == "ControllerOf"
+        && matches!(
+            player["args"]["kind"].as_str(),
+            Some("Source" | "EventSubject")
+        )
+        && path.windows(2).any(
+            |pair| matches!(pair, [Step::Key(k), Step::Index(i)] if k == "instructions" && *i > 0),
+        )
+        && let Some(named) = introduced_controller(prior)
+    {
+        return Some(named);
+    }
+    Some(player)
+}
+
+fn introduced_controller(prior: &Scope) -> Option<Value> {
     let role = prior.controller_role.as_ref()?;
     (role.player_generation == prior.players.len())
         .then(|| node!(PlayerRef::ControllerOf(Box::new(role.object.clone()))))

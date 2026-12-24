@@ -47,7 +47,9 @@ pub(super) fn bind(
         "that_player_literal" => {
             super::controller_role::literal_reference(root, path, introduced, scope, prior_targets)
         }
-        "that_player" => reference(root, path, introduced, scope, prior_targets),
+        "that_player" => reference(root, path, introduced, scope.target_base, || {
+            super::controller_role::pronoun(prior_targets.before(path, scope), path)
+        }),
         _ => Err("unknown player reference marker".into()),
     }
 }
@@ -56,27 +58,16 @@ pub(super) fn reference(
     root: &Value,
     path: &[Step],
     introduced: &[super::references::TargetIntroduction],
-    scope: &super::Scope,
-    prior_targets: &super::references::Contexts,
+    target_base: usize,
+    fallback: impl FnOnce() -> Option<Value>,
 ) -> Result<Value, String> {
     if let Some(payer) = super::payments::controller_draw(root, path) {
         return Ok(payer);
     }
-    if let Some(recipient) = player(root, path, introduced, scope.target_base)? {
-        return Ok(node!(recipient));
-    }
-    let prior = prior_targets.before(path, scope);
-    let player = prior.player().ok_or("no player for this reference")?;
-    if player["kind"] == "ControllerOf"
-        && matches!(
-            player["args"]["kind"].as_str(),
-            Some("Source" | "EventSubject")
-        )
-        && let Some(named) = super::controller_role::introduced_controller(prior)
-    {
-        return Ok(named);
-    }
-    Ok(player)
+    player(root, path, introduced, target_base)?
+        .map(|player| node!(player))
+        .or_else(fallback)
+        .ok_or_else(|| "no player for this reference".into())
 }
 
 pub(super) fn player(

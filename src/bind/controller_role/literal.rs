@@ -57,7 +57,8 @@ pub(super) fn reference(
     if let Some(owner) = super::super::card_receipt::tested_exile_owner(root, path) {
         return Ok(owner);
     }
-    let fallback = per_recipient::reference(root, path, introduced, scope, contexts)?;
+    let fallback =
+        per_recipient::reference(root, path, introduced, scope.target_base, || prior.player())?;
     let entry = &root["args"]["event"]["ZoneChange"];
     if fallback == node!({"kind":"ControllerOf","args":{"kind":"EventSubject"}})
         && entry["from"].is_null()
