@@ -26,6 +26,7 @@ pub(crate) mod introduced_names;
 pub(crate) mod number_condition;
 pub(crate) mod overload;
 pub(crate) mod payment;
+pub(crate) mod reveal_until;
 pub(crate) mod unordered;
 pub(crate) use branches::{
     Choice, beheld_kind, branch_bounds, casting_branch, gift_independent_modal, unify_branch,
@@ -134,7 +135,12 @@ pub(crate) fn sentence_edit(name: &str, args: &[Value]) -> Result<Value, String>
     }
 }
 
-/// A change that says its event over again, as the ability or operation it makes.
+/// Functions that check one part of a sentence against another part that says it over again.
+pub(crate) fn is_echo(name: &str) -> bool {
+    matches!(name, damage_echo::NAME | counter_echo::NAME) || reveal_until::is_symbol(name)
+}
+
+/// The operands that make `value`, for one of these functions.
 pub(crate) fn unify_echo<'p, 'v>(
     name: &str,
     args: &'p [Pattern],
@@ -143,7 +149,8 @@ pub(crate) fn unify_echo<'p, 'v>(
 ) -> Vec<Bindings<'p, 'v>> {
     match name {
         counter_echo::NAME => counter_echo::unify(args, value, bindings),
-        _ => damage_echo::unify(args, value, bindings),
+        damage_echo::NAME => damage_echo::unify(args, value, bindings),
+        _ => reveal_until::unify(name, args, value, bindings),
     }
 }
 

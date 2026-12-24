@@ -185,9 +185,51 @@ pub(super) fn subject_x_surface(ability: &Value) -> Option<Value> {
     Some(view)
 }
 
+/// "When you cast this spell": the X in its effect is the X of that spell.
+fn own_cast(mut ability: &Value) -> bool {
+    while matches!(ability_kind(ability), Some("Scoped" | "WithPresentation")) {
+        ability = &ability["args"]["ability"];
+    }
+    let spell = &ability["args"]["event"]["Spell"];
+    ability_kind(ability) == Some("Triggered")
+        && spell["event"] == "Cast"
+        && spell["spells"] == node!({"kind":"SameObject", "args":{"kind":"Source"}})
+}
+
+fn own_spell_x() -> Value {
+    node!({"kind":"ObjectProperty", "args":{
+        "object":{"kind":"Source"}, "property":"SpellX", "information":"CurrentOrLastKnown"
+    }})
+}
+
+/// The same trigger with its spell's X spelled as a plain X, or `None` when it names none.
+/// "Half X" keeps its own words: a plain X there would read "X, where X is half X".
+pub(super) fn own_cast_x_surface(ability: &Value) -> Option<Value> {
+    if !own_cast(ability) {
+        return None;
+    }
+    let own = own_spell_x();
+    let mut view = ability.clone();
+    let mut changed = false;
+    rewrite(&mut view, &mut |node| {
+        if *node == own {
+            *node = node!({"kind":"AnnouncedX"});
+            changed = true;
+            return Visit::Skip;
+        }
+        if ability_kind(node) == Some("Divide") {
+            return Visit::Skip;
+        }
+        Visit::Children
+    });
+    changed.then_some(view)
+}
+
 fn transform(ability: &mut Value, inverse: bool) -> Result<(), String> {
     let origin = if entry(ability) {
         Origin::Cast
+    } else if own_cast(ability) {
+        Origin::OwnCast
     } else {
         Origin::Unbound
     };
@@ -206,6 +248,8 @@ fn transform(ability: &mut Value, inverse: bool) -> Result<(), String> {
 enum Origin {
     Unbound,
     Cast,
+    /// The trigger resolves while its own spell is still on the stack.
+    OwnCast,
     /// CR 107.3j: gained abilities define their own X, otherwise it is zero.
     Gained,
 }
@@ -223,6 +267,7 @@ fn number(origin: Origin) -> Option<Value> {
     match origin {
         Origin::Unbound => None,
         Origin::Cast => Some(node!({"kind":"CastX", "args":{"kind":"Source"}})),
+        Origin::OwnCast => Some(own_spell_x()),
         Origin::Gained => Some(node!({"kind":"Constant", "args":0})),
     }
 }
@@ -291,6 +336,7 @@ fn walk(value: &mut Value, mut context: Context, inverse: bool) -> Result<(), St
     if !inverse
         && let Some(mana) = value.get("Mana").and_then(Value::as_array)
         && mana.iter().any(|symbol| symbol == "X")
+        && !matches!(context.origin, Origin::OwnCast)
         && let Some(number) = number(context.origin)
     {
         *value = if matches!(context.origin, Origin::Gained) {

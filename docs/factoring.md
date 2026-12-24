@@ -138,6 +138,24 @@ Changing how many counters are put was the third, in the block that starts at
 and who puts them. `@recounted` (`src/functions/counter_echo.rs`) reads all of that as a second
 event and compares the two.
 
+Revealing cards until one turns up was the fourth, in the block that starts at `until_revealed`.
+93 rules became 103. Of 1,126 generated sentences the grammar read 33 before and all of them
+after. Who reveals, what ends it, where the found cards go and what becomes of the rest are
+chosen apart, and the functions in `src/functions/reveal_until.rs` carry each into the others:
+"those cards" must be several, and "their library" is that of whoever reveals.
+
+Preferences add up, and any preference outweighs the style model. That family first had one on
+each usual part, so its sentences scored five and filled the beam. Rules with wording of their own
+were never tried, and some cards could not be printed at all. Declare the usual sentence as an
+`@also` form of the clause and prefer that form once (`until_usual`). The style model settles the
+rest. A meaning whose steps are stored in another order than they are said can only be written by
+a rule of its own, which then needs a preference too.
+
+Results are numbered in the order of the text, and a rule's own `@next` counts from where the
+rule starts. So `@back(2)` in a small part names the wrong result as soon as another rule wraps
+the sentence and adds an effect of its own. A checked function that joins the parts can stand
+them at the start of the sentence, as `placed` does there.
+
 A general clause that joins any event to any outcome reads far more than Oracle says.
 `replacement_if_event` read 1,137 of 1,987 pairs whose halves came from cards about different
 things, such as "if you would draw a card, instead flip two coins". When the halves do not fit in

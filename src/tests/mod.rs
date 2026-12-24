@@ -981,6 +981,7 @@ mod changed_counters;
 mod changed_damage;
 mod print_outliers;
 mod print_speed;
+mod reveal_until;
 mod search_pruning;
 mod star_trek;
 mod start_tables;

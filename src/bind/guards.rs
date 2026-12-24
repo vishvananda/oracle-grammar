@@ -297,6 +297,47 @@ pub(super) fn leaves_paid_branch(value: &Value) -> bool {
     }
 }
 
+/// "Sacrifice it. If you do, reveal cards ... Put that card onto the battlefield ... If that
+/// creature is a Demon ...": what arrived is the creature a later sentence asks about, not the
+/// one sacrificed to get it.
+pub(super) fn asks_about_paid_object(value: &Value) -> bool {
+    fn asks(paid: &Value, branch: &Value, later: &Value) -> bool {
+        let operation = &paid["args"]["operation"];
+        let (chosen, condition) = (&branch["args"]["condition"], &later["args"]["condition"]);
+        let sacrificed = operation["args"]["cost"]["parts"]
+            .as_array()
+            .is_some_and(|parts| {
+                parts.iter().any(|part| {
+                    let objects = &part["Sacrifice"]["objects"];
+                    objects["kind"] == "One" && objects["args"] == condition["args"]["object"]
+                })
+            });
+        let arrived = branch["args"]["then"]["instructions"]
+            .as_array()
+            .is_some_and(|then| {
+                then.iter().any(|instruction| {
+                    let moved = &instruction["args"]["operation"];
+                    moved["kind"] == "Move"
+                        && moved["args"]["destination"].get("Battlefield").is_some()
+                })
+            });
+        operation["kind"] == "PayCost"
+            && chosen["kind"] == "PaymentChosen"
+            && chosen["args"] == paid["args"]["result"]
+            && condition["kind"] == "ObjectMatches"
+            && sacrificed
+            && arrived
+    }
+    let own = value["instructions"]
+        .as_array()
+        .is_some_and(|run| run.windows(3).any(|run| asks(&run[0], &run[1], &run[2])));
+    own || match value {
+        Value::Object(object) => object.values().any(asks_about_paid_object),
+        Value::Array(items) => items.iter().any(asks_about_paid_object),
+        _ => false,
+    }
+}
+
 /// "Look at the top three cards of target player's library, then put them back in any
 /// order": the cards looked at go back into the library they came from.
 pub(super) fn reorders_another_library(value: &Value) -> bool {

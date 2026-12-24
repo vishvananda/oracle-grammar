@@ -44,6 +44,7 @@ mod payment_move_after;
 mod player_event;
 pub(crate) mod return_grants;
 pub(crate) mod returned_conditionals;
+mod revealed;
 mod search_move;
 mod selections;
 mod single_receipts;
@@ -59,10 +60,10 @@ pub(crate) mod presentation;
 pub(crate) mod qualified;
 pub(crate) use filters::operand as filter_operand;
 use guards::{
-    attaches_to_itself, blocks_itself, cancels_before_choice, condition_placement, copies_itself,
-    damage_after_unpaid_sacrifice, graveyard_looks_back, has_cost_as_action, leaves_paid_branch,
-    life_margin_order, protection_domain_mismatch, reorders_another_library,
-    single_holder_affected, spell_asks_own_cost,
+    asks_about_paid_object, attaches_to_itself, blocks_itself, cancels_before_choice,
+    condition_placement, copies_itself, damage_after_unpaid_sacrifice, graveyard_looks_back,
+    has_cost_as_action, leaves_paid_branch, life_margin_order, protection_domain_mismatch,
+    reorders_another_library, single_holder_affected, spell_asks_own_cost,
 };
 mod coin_protocol;
 mod holder;
@@ -407,6 +408,12 @@ pub(crate) fn bind_held_ability_with_source(
     if leaves_paid_branch(ability) {
         return Err("a sentence about an if-you-do branch's targets continues it".into());
     }
+    if asks_about_paid_object(ability) {
+        return Err("the creature asked about is the one that arrived, not the one paid".into());
+    }
+    if revealed::compares_with_the_spell(ability) {
+        return Err("no permanent has been named to share a card type with".into());
+    }
     if protection_domain_mismatch(ability) {
         return Err("protection names the domain its quality proves".into());
     }
@@ -425,6 +432,9 @@ pub(crate) fn bind_held_ability_with_source(
     variables::bind(ability)?;
     crate::functions::number_condition::resolve(ability)?;
     exile_followups::lower(ability)?;
+    if revealed::moves_the_arrival(ability) {
+        return Err("the permanent that entered is not the card revealed".into());
+    }
     transitions::validate_hidden_returns(ability)?;
     return_grants::lower(ability)?;
     returned_conditionals::lower(ability, &mut scope)?;
@@ -1265,6 +1275,9 @@ fn own_forms(ability: &Value) -> Vec<Value> {
     }
     if let Some(entering) = variables::subject_x_surface(original) {
         forms.extend(spelled_forms(&entering));
+    }
+    if let Some(cast) = variables::own_cast_x_surface(original) {
+        forms.extend(spelled_forms(&cast));
     }
     // The card's own name can stand for the event's subject only when the event is its own.
     if !names_itself(&ability["args"]["event"]) {

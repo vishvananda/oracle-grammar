@@ -5,6 +5,10 @@
 //! group. This speaks only where no target, token batch or event supplies one, and only for
 //! the nearest instruction that could: any other action between them takes the focus.
 //!
+//! "Put those cards onto the battlefield and the rest on the bottom of your library. Sacrifice
+//! those lands ...": cards put away in a library are no permanents, so nothing of that step is
+//! what "those lands" names, and the step before it is asked.
+//!
 //! A tap or an untap settles no group. Its result holds the permanents that changed, and
 //! "those creatures" also means the ones that were tapped already. So a clause that taps a
 //! group notes it first, and its follow-up asks for the noted group by `@noted_group`.
@@ -22,7 +26,8 @@ fn unchecked(value: &Value) -> &Value {
 
 /// How a later instruction names the group, when the operation's own result records it.
 fn settled(operation: &Value, objects: &Value, result: u64) -> Option<Value> {
-    if objects["kind"] != "Zone" || listed(&objects["args"]["filter"]) {
+    let found = objects["kind"] == "Matching" && objects["args"]["objects"]["kind"] == "Observed";
+    if objects["kind"] != "Zone" && !found || listed(&objects["args"]["filter"]) {
         return None;
     }
     match operation["kind"].as_str()? {
@@ -34,6 +39,26 @@ fn settled(operation: &Value, objects: &Value, result: u64) -> Option<Value> {
         }
         _ => None,
     }
+}
+
+/// Whether a step only puts cards away in a library.
+fn puts_away(operation: &Value) -> bool {
+    matches!(
+        operation["kind"].as_str(),
+        Some("ReorderLibrary" | "Shuffle")
+    )
+}
+
+/// "Until you reveal a land card" finds one card, which no plural names.
+fn found_one(instructions: &[Value], objects: &Value) -> bool {
+    let from = &objects["args"]["objects"];
+    from["kind"] == "Observed"
+        && instructions.iter().any(|instruction| {
+            let args = &instruction["args"];
+            args["operation"]["kind"] == "RevealUntil"
+                && args["result"] == from["args"]
+                && args["operation"]["args"]["count"] == node!({"kind": "Constant", "args": 1})
+        })
 }
 
 /// "It and target creature" lists its objects, and a later plural names that same list.
@@ -88,7 +113,13 @@ pub(super) fn group(root: &Value, path: &[Step], kind: &Value, noun: &Value) -> 
                 return None;
             }
             let operation = unchecked(&instruction["args"]["operation"]);
+            if kind == ObjectKind::Permanent && puts_away(operation) {
+                continue;
+            }
             let objects = unchecked(at(operation, &population_path(operation)?)?);
+            if found_one(instructions, objects) {
+                return None;
+            }
             if named.is_none() && operation["kind"] != "Move" && objects["kind"] == "Affected" {
                 named = Some(objects["args"].as_u64()?);
                 continue;
