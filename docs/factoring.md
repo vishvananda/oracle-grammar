@@ -184,9 +184,8 @@ and its neighbours accepted a narrow copy, so look for the widest list first and
 
 Later rounds went the same way. Delayed actions share one list of moments (`delayed_moment`).
 "Unless its controller pays", "unless that player pays" and "unless they pay" share one list of
-prices (`payer_price`), with the "they" forms declared by `@also`. Creatures that enter with
-additional counters share one list of counts for "it" and "them" (`entry_extra_counters`). "As long
-as …," and "during your turn," may lead any replacement (`conditional_replacement`).
+prices (`payer_price`), with the "they" forms declared by `@also`. "As long as …," and "during
+your turn," can lead the replacements in `conditional_replacement`.
 
 `@prefer` only counts on a rule that is one of several alternatives. On a fixed part of another rule
 it does nothing. Preferences add up over a card, so a preferred rule can make the printer repeat a
@@ -208,35 +207,73 @@ meaning, refuse them in the validator (`validate/event_changes.rs` in the contra
 covers every rule at once. When only the words do not fit, as with "that draw", give the outcome a
 clause of its own.
 
+## Entry and replacement experiments
+
+Run `python3 tools/dev.py build` once, then compare a saved grammar directory with the working
+grammar. Both directories should use the same engine and model. For example, from the repository
+root with a separate checkout of the starting revision under `.cache/before`, run
+
+```sh
+python3 tools/factor_probe.py .cache/before/grammar
+```
+
+The probe generates 252 sentences. It compares complete sets of readings, checks exact wording and
+verified default printing for supported examples, and lists changed defaults separately. A lost or
+changed reading, an ambiguity, an accepted negative or an incomplete inspection fails the run.
+An unread example that neither grammar handles is reported for review. Add cases with independent
+meaning checks to the Rust tests and representative spellings to the registered families.
+
+| Generated sentences | 0.28.0 | After factoring |
+| --- | ---: | ---: |
+| Entries read once | 40 of 84 | 82 of 84 |
+| Agreement errors accepted | 13 of 105 | 0 of 105 |
+| Replacements read once | 30 of 63 | 63 of 63 |
+
+The entry sample crosses seven subjects with twelve endings. The subject determines "enter" or
+"enters" and "them" or "it". The amount determines "counter" or "counters" independently.
+`singular_entry_program` and its plural form share the programs for tapping and adding counters.
+Only a source entering the battlefield uses `@entering_controller`. Keep the group's preference
+for "additional" out of the source's counted forms. The two gaps both start with "This creature
+enters" and count additional counters using "for each" or "equal to". Accepting them in a trial
+changed 147 fixture defaults and lost 69 exact defaults. Battlefield moves also keep their own
+spelled counts so Captain Jean-Luc Picard still prints "seven".
+
+For replacements, vary the wording around an event and its compatible outcome together. The
+sample crosses nine pairs with seven contexts. A leading condition and a condition inside the
+event give the same `Conditional` ability. A duration creates a replacement when the spell
+resolves, with `UntilExpired` as its limit. The `@also` declaration on `windowed_replacements`
+requires a duration form for every member. Counter changes still use `@recounted` to check the
+second mention of the counters, actor and recipient. For deaths, allowing any operation after
+"exile it and" gave Ravenloft Adventurer and Ravenous Slime an extra reading. Keep follow-ups that refer
+back to the dying object in the clauses that bind it.
+
+On the [pinned release population](../releases/oracle-source.json), all 34,896 rows kept their
+unique readings. Vampire Socialite gained an exact default and no other default changed.
+The number of faces requiring a singleton fell from 8,298 to 8,296. Callous Sell-Sword, The
+Inner Light and Vampire Socialite no longer needed one. Dakkon, Shadow Slayer needed the
+separate "on him" form. Counting rules without an `@also` base in `tools/factor.py` gives 30
+more independent declarations, 12 of them with an explicit `@sem`.
+
+The same separation of roles matters in two smaller families. In "unless they have you draw",
+the named payer chooses and the ability controller draws. In "unless they have this creature
+deal 3 damage to them", the payer receives damage from the written source. A creature that
+defines its own power and toughness uses `@defining_static`. An attachment changing its host
+or an ability changing a population uses an ordinary static ability.
+
 ## What could be rewritten next
 
-As of 0.28.0 the families that gained most are done, and each round now gains less. These are the
-leftovers that the generated sentences showed, with the most useful first. "Read" counts sentences
-built from the family's choices, not cards. Every released card in these families already reads.
-
-1. **Creatures that enter changed.** "Each creature you control enters tapped unless you control a
-   Goblin" and "with a number of +1/+1 counters on them equal to your life total" are missing: 27
-   of 93 read. "Tapped", the counters and the condition behind them are written once for this card
-   and again, more narrowly, for groups. Share the lists of `singular_entry_change` and
-   `plural_entry_change` with the entering card's own.
-2. **Replacements outside the shared list.** 33 rules that build a replacement are named straight
-   in `ability`, among them "if you would gain life, you gain twice that much life instead". So
-   nothing that takes `replacement_clause` accepts them: not a leading condition, and not a quoted
-   token ability. Move them over one at a time and check for second readings.
-3. **A condition inside the event.** "If a creature you control would die while you control a
-   Goblin, …" reads for draws and a few other events only (6 of 31), and the same with "during your
-   turn" for one event. The rules with "while" differ in their event and share the rest. Cards use
-   it about 20 times.
-4. **"Until end of turn, if …"** reads for 6 of 31 replacements. `temporary_damage_replacement` is
-   the one to widen.
-5. **Changes to an opponent's event.** "If a creature an opponent controls would die, exile it
-   instead" takes one body, and "if you would lose the game, … instead" takes none of those tried.
-6. **Prices that are someone else's action.** "Unless that player has you draw a card" and "unless
-   they have this creature deal 3 damage to them" are not in `payer_price`. The choice is a payment
-   but its action has another actor, so it needs its own meaning first.
-7. **Static changes to a whole subject.** "Equipped creature is a 4/4 Dragon with flying in
-   addition to its other types" and "creatures you control's power and toughness are each equal to
-   …" are missing for most subjects (33 of 45 read overall).
+1. **Replacements outside the shared list.** The two life-gain wordings and the two group
+   entry forms now go through `replacement_clause`. Another 29 direct declarations of
+   `Ability::Replacement` remain in `ability`. Check activation scope and references before
+   offering one in conditions or on quoted tokens.
+2. **More event and outcome pairs.** In the earlier sample of 31 pairs, "while" rose from
+   6 to 24, "during your turn" from 1 to 24 and "until end of turn" from 6 to 23. Add pairs
+   only when the event supplies what the outcome names. Preserve the default wording of
+   prevention shields that end in "this turn".
+3. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
+   "they" form. The same verb can then stand alone or on either side of "or". Check who
+   performs each action and who receives it. For changes to one subject or a population,
+   check agreement, the affected objects and whether the ability defines characteristics.
 
 Smaller points, each a decision rather than a rewrite:
 
