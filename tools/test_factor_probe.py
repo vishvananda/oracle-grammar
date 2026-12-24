@@ -3,17 +3,30 @@ import contextlib
 import io
 import unittest
 
+import factor
 import factor_probe as probe
 
 
 class ProbeTests(unittest.TestCase):
+    def test_contexts_keep_the_event_and_its_body_together(self):
+        # @also requires each named form to exist. Check its operands as well.
+        rules = factor.read()
+        for plain in rules['paired_replacements'].children:
+            with self.subTest(plain=plain):
+                event, body = rules[plain].children
+                windowed = plain.replace('paired_', 'windowed_', 1)
+                temporary = plain.replace('paired_', 'temporary_', 1)
+                self.assertEqual(rules[windowed].children, [event, 'replacement_event_window', body])
+                self.assertEqual(rules[temporary].children, ['duration', event, body])
+
     def test_generated_sentences_are_distinct(self):
         entries = list(probe.entries())
         replacements = list(probe.replacements())
         self.assertEqual(sum(s.reject for s in entries), 105)
         self.assertEqual(sum(not s.reject for s in entries), 84)
-        self.assertEqual(len(replacements), 63)
-        self.assertEqual(len({s.text for s in entries + replacements}), 252)
+        self.assertEqual(sum(s.reject for s in replacements), 12 * 7)
+        self.assertEqual(sum(not s.reject for s in replacements), 36 * 7)
+        self.assertEqual(len({s.text for s in entries + replacements}), 525)
 
     def test_compare_whole_sets_without_order_or_partial_results(self):
         def row(*values, truncated=False, refusal=None):

@@ -217,13 +217,15 @@ root with a separate checkout of the starting revision under `.cache/before`, ru
 python3 tools/factor_probe.py .cache/before/grammar
 ```
 
-The probe generates 252 sentences. It compares complete sets of readings, checks exact wording and
+The probe generates 525 sentences. It compares complete sets of readings, checks exact wording and
 verified default printing for supported examples, and lists changed defaults separately. A lost or
 changed reading, an ambiguity, an accepted negative or an incomplete inspection fails the run.
 An unread example that neither grammar handles is reported for review. Add cases with independent
 meaning checks to the Rust tests and representative spellings to the registered families.
 
-| Generated sentences | 0.28.0 | After factoring |
+The first pass used 252 of those sentences, including nine replacement pairs in seven contexts.
+
+| Original sample | 0.28.0 | First pass |
 | --- | ---: | ---: |
 | Entries read once | 40 of 84 | 82 of 84 |
 | Agreement errors accepted | 13 of 105 | 0 of 105 |
@@ -238,8 +240,8 @@ enters" and count additional counters using "for each" or "equal to". Accepting 
 changed 147 fixture defaults and lost 69 exact defaults. Battlefield moves also keep their own
 spelled counts so Captain Jean-Luc Picard still prints "seven".
 
-For replacements, vary the wording around an event and its compatible outcome together. The
-sample crosses nine pairs with seven contexts. A leading condition and a condition inside the
+For replacements, vary the wording around an event and its compatible outcome together.
+A leading condition and a condition inside the
 event give the same `Conditional` ability. A duration creates a replacement when the spell
 resolves, with `UntilExpired` as its limit. The `@also` declaration on `windowed_replacements`
 requires a duration form for every member. Counter changes still use `@recounted` to check the
@@ -260,16 +262,54 @@ deal 3 damage to them", the payer receives damage from the written source. A cre
 defines its own power and toughness uses `@defining_static`. An attachment changing its host
 or an ability changing a population uses an ordinary static ability.
 
+## Adding a replacement pair
+
+The second pass tested 36 pairs and 12 mismatches in each of seven contexts. The five
+enchantment contexts are a plain clause, two leading conditions and the same two conditions
+inside the event. The other two contexts install a replacement for a duration or grant it to
+a token in quotation marks.
+
+| Expanded sample | First pass | Second pass |
+| --- | ---: | ---: |
+| Enchantment sentences read once | 129 of 180 | 180 of 180 |
+| Duration sentences read once | 24 of 36 | 36 of 36 |
+| Quoted sentences read once | 27 of 36 | 36 of 36 |
+| Mismatches accepted | 1 of 84 | 0 of 84 |
+
+1. First extend the event or body of an existing pair. For example, a discard can change
+   the destination of the discarded card. It can use the same destination rules as a
+   zone change, and can also say "put it on top of your library instead".
+2. For a new combination, declare `paired_NAME`, `windowed_NAME` and `temporary_NAME` as
+   forms with the same event and body. Add only `paired_NAME` to `paired_replacements`.
+   The category's two forms require the other names, and `tools/test_factor_probe.py`
+   checks their operands. A separate preference or a different subject can require a
+   narrower form. In particular, a duration can introduce a prevention shield whose
+   ordinary print ends in "this turn".
+3. Check what supplies each reference. In a draw or life loss, "that player" and "they"
+   refer to the pending player. The draw supplies no permanent for "put two counters on it".
+   A land "you control" restricts the mana source and leaves the tapping player unspecified.
+   "You would create", "under your control" and "an effect would create" share a token
+   multiplier while constraining different parts of the event.
+4. Check the activation zone before offering a rule in `replacement_clause`. Of the 29
+   replacements previously listed directly in `ability`, seven remain there. Four apply
+   everywhere. Two require an enchanted player or a linked pile. The first-token choice
+   keeps its conditional Equipment wording separate because the general attachment
+   reference printed "enchanted creature" on Mirrormind Crown.
+
+The second pass kept all 34,896 unique readings and all released default prints. Two
+generated shuffle sentences changed where their conditions print. Both still print exactly
+on request. Faces needing a singleton fell from 8,296 to 8,295. Holo-Engineer and Tippy-Toe,
+Terrific Partner stopped needing one and Gravebane Zombie began needing one. The number
+of independent declarations fell by 11, including a net reduction of 18 with an explicit
+`@sem`.
+
 ## What could be rewritten next
 
-1. **Replacements outside the shared list.** The two life-gain wordings and the two group
-   entry forms now go through `replacement_clause`. Another 29 direct declarations of
-   `Ability::Replacement` remain in `ability`. Check activation scope and references before
-   offering one in conditions or on quoted tokens.
-2. **More event and outcome pairs.** In the earlier sample of 31 pairs, "while" rose from
-   6 to 24, "during your turn" from 1 to 24 and "until end of turn" from 6 to 23. Add pairs
-   only when the event supplies what the outcome names. Preserve the default wording of
-   prevention shields that end in "this turn".
+1. **Other references in replacements.** Try the remaining events in `replacement_if_event_clause`
+   against outcomes that name a player, a card or a die. Move a wording to a pair when
+   its antecedent depends on the event. Check legitimate changes of destination too.
+2. **More conditions.** Check whether the remaining members of `conditional_replacement`
+   can stand alone. Keep their attachment and source requirements intact.
 3. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
    "they" form. The same verb can then stand alone or on either side of "or". Check who
    performs each action and who receives it. For changes to one subject or a population,
