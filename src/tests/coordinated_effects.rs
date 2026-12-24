@@ -16,7 +16,21 @@ fn they_create_tokens_for_the_destroyed_targets_controller() {
         create["args"]["players"],
         node!({"kind":"One","args":{"kind":"ControllerOf","args":target}})
     );
-    printed_types(&frame, &["Creature"]);
+    let printed = printed_types(&frame, &["Creature"]);
+    assert!(
+        printed.ends_with(". They create a Treasure token."),
+        "{printed}"
+    );
+}
+
+#[test]
+fn a_controller_clause_does_not_force_a_pronoun_in_the_next_sentence() {
+    for text in [
+        "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
+        "Destroy all creatures target player controls. For each creature that died this way, that player creates two 1/1 red Goblin creature tokens.",
+    ] {
+        assert_eq!(printed_types(&compositional(text), &["Sorcery"]), text);
+    }
 }
 
 #[test]

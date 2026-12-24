@@ -138,8 +138,6 @@ fn split_delayed_self_return(head: &[Value], tail: &[Value]) -> bool {
         && moved["args"]["$sym"] == "self"
 }
 
-/// `Then if it has no counters on it, sacrifice it and you gain 4 life`: a condition
-/// governs to the end of its sentence, so `and` never ends it.
 // A fronted duration governs the coordinated grant. The shared-duration
 // production supplies both effects. A period still starts a new scope.
 fn split_timed_grant(head: &[Value], tail: &[Value]) -> bool {
@@ -156,6 +154,8 @@ fn split_timed_grant(head: &[Value], tail: &[Value]) -> bool {
         && grant["args"]["changes"][0]["kind"] == "GrantKeyword"
 }
 
+/// `Then if it has no counters on it, sacrifice it and you gain 4 life`: a condition
+/// governs to the end of its sentence, so `and` never ends it.
 fn forbidden_join(head: &[Value], tail: &[Value]) -> bool {
     split_optional(head, tail)
         || split_timed_grant(head, tail)
