@@ -329,7 +329,7 @@ activated_exile_self_after_limited ::= cost_parts "," "↑" "exile" scoped_sourc
 activated_self_graveyard_return ::= cost ":" self_graveyard_return "."
 /* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Activated{origin:Ordinary, cost:$cost, limits:$activation_limits, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$self_graveyard_return}]}})} */
 activated_self_graveyard_return_limited ::= cost ":" self_graveyard_return "." activation_limits "."
-self_graveyard_return ::= self_return_battlefield_tapped_counter_her | self_return_card_battlefield_tapped_attacking | self_return_battlefield_tapped_attacking_counter | self_return_and_optional_card | local_return_hand | self_return_battlefield | self_return_battlefield_attached | self_return_battlefield_tapped | self_return_battlefield_counter | self_return_battlefield_tapped_counter | self_return_battlefield_tapped_counters | self_return_battlefield_transformed | self_return_battlefield_face_choice | self_return_with_target_tapped | graveyard_self_cast
+self_graveyard_return ::= self_return_battlefield_arrives | self_return_battlefield_tapped_counter_her | self_return_and_optional_card | local_return_hand | self_return_battlefield | self_return_battlefield_attached | self_return_battlefield_tapped | self_return_battlefield_tapped_counters | self_return_battlefield_transformed | self_return_battlefield_face_choice | self_return_with_target_tapped | graveyard_self_cast
 
 /* @prefer always */
 /* @sem %one_onto_battlefield($self_ref) */
@@ -339,11 +339,8 @@ self_return_battlefield ::= "return" self_ref "from" "your" "graveyard" "to" "th
 self_return_battlefield_attached ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" "attached" "to" object_ref
 /* @sem Operation::Move{objects:One($self_ref), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]} */
 self_return_battlefield_tapped ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" "tapped"
-/* @sem Operation::Move{objects:One($self_ref), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, $entry_counter_amount]], states:[]}}, qualifiers:[]} */
-self_return_battlefield_counter ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" "with" entry_counter_amount counter_kind "counter" "on" "it"
-/* @prefer always */
-/* @sem Operation::Move{objects:One($self_ref), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[[$counter_kind, $entry_counter_amount]], states:[]}}, qualifiers:[]} */
-self_return_battlefield_tapped_counter ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" "tapped" "with" entry_counter_amount counter_kind "counter" "on" "it"
+/* @sem Operation::Move{objects:One($self_ref), destination:$arrives, qualifiers:[]} */
+self_return_battlefield_arrives ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" arrives
 
 /* An ability that puts its own card from your hand or graveyard somewhere
    else works only while the card is in that zone. Oracle text returns a card
@@ -720,9 +717,6 @@ cost_object_action_suspect ::= "suspect"
 
 cost_object_action_verb ::= cost_object_action_gain_control | cost_object_action_suspect
 
-/* The returned holder enters attacking with the specified counter. */
-/* @sem Operation::Move{objects:One($self_ref), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[[$counter_kind, $entry_counter_amount]], states:[Attacking{}]}}, qualifiers:[]} */
-self_return_battlefield_tapped_attacking_counter ::= "return" self_ref "from" "your" "graveyard" "to" "the" "battlefield" "tapped" "and" "attacking" "with" entry_counter_amount counter_kind "counter" "on" "it"
 
 /* @sem Ability::Casting(RestrictMana{portion:All, filter:$mana_payment_produced_by}) */
 casting_spend_only_payment_filter ::= "spend" "only" mana_payment_produced_by "to" "cast" "this" "spell" "."
@@ -2925,9 +2919,6 @@ conditional_header_modes ::= any_number_modes_one | conditional_header_modes_mor
 /* @sem Mode::[$mode, ...$conditional_header_modes] */
 conditional_header_modes_more ::= mode NEWLINE conditional_header_modes
 
-/* A card in its graveyard returns as the ability's own source. */
-/* @sem Operation::Move{objects:One(Source), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}}, qualifiers:[]} */
-self_return_card_battlefield_tapped_attacking ::= "return" "this" "card" "from" "your" "graveyard" "to" "the" "battlefield" "tapped" "and" "attacking"
 
 /* Mana and life are both paid in one optional resolution payment. */
 /* @sem Cost::Cost{parts:[Mana($mana_symbols), Life($number)]} */

@@ -977,6 +977,7 @@ mod discard_event_counts;
 mod physical_actions;
 mod prevention_shields;
 
+mod arrival_choices;
 mod changed_counters;
 mod changed_damage;
 mod dig_splits;

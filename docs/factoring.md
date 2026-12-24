@@ -164,6 +164,17 @@ Free combination also let the permission follow a step that leaves the cards in 
 four family cases refuse. `src/bind/exiled_permission.rs` compares the two steps once, for every
 wording. Check such a guard against the stored readings of all cards before writing it.
 
+How a card arrives on the battlefield was the sixth, in the block that starts at `arrives`: tapped
+or attacking, under whose control, and with which counters. Of 243 generated sentences the grammar
+read 79 before and all of them after. The arrival is one part behind five carriers: the general
+move, this card from your graveyard, the card a search found, cards taken from among those looked
+at, and a card chosen from your hand. A part shared across carriers gains more than another rule in
+each.
+
+Eleven rules offered `("return" | "put")` and later `("to" | "onto")`, so they also printed "return
+it onto the battlefield". More specific rules had hidden that. Each is now an `@also` pair, one verb
+with its own preposition, which put about 100 default prints right.
+
 Measure before rewriting. Generate a few hundred sentences from a family's choices and count what is
 read already. Searches read 250 of 250, and "look at the top five cards" 505 of 800 with nearly
 every miss from two absent entries in shared lists. Adding those two reads 624 and retires eight

@@ -205,7 +205,7 @@ search_shuffle_top_any_order ::= "," "then" "shuffle" "and" "put" "those" "cards
 /* @sem () */
 found ::= "it" | "them" | "that" "card" | "those" "cards"
 
-found_action ::= found_hand_or_graveyard | found_battlefield_counters | found_battlefield_tapped_target_controller | found_battlefield_attached_player | found_reveal | found_exile | found_hand | found_graveyard | found_top | found_battlefield | found_battlefield_tapped
+found_action ::= found_battlefield_arrives | found_hand_or_graveyard | found_battlefield_tapped_target_controller | found_battlefield_attached_player | found_reveal | found_exile | found_hand | found_graveyard | found_top | found_battlefield
 
 /* @sem Operation::Reveal{objects:Selected(@marked)} */
 found_reveal ::= "reveal" found
@@ -219,8 +219,8 @@ found_graveyard ::= "put" found "into" owners ("graveyard" | "graveyards")
 found_top ::= "put" found "on" "top" "of" owners ("library" | "libraries")
 /* @sem Operation::@search_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}) */
 found_battlefield ::= "put" found "onto" "the" "battlefield"
-/* @sem Operation::@search_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]}) */
-found_battlefield_tapped ::= "put" found "onto" "the" "battlefield" "tapped"
+/* @sem Operation::@search_move_result(Operation::Move{objects:Selected(@marked), destination:$arrives, qualifiers:[]}) */
+found_battlefield_arrives ::= "put" found "onto" "the" "battlefield" arrives
 
 /* An end of one player's library or graveyard: "the top two cards of target player's
    library", "the bottom card of your graveyard". */
@@ -467,7 +467,7 @@ dig_put_all ::= "put" "all" search_filter_many dig_all_among dig_destination
 /* @sem () */
 dig_all_among ::= "from" "among" "them" | "revealed" "this" "way"
 
-dig_destination ::= until_hand | selected_onto_battlefield | look_battlefield_tapped | until_battlefield_tapped_attacking | look_battlefield_counter | dig_conditional_entry
+dig_destination ::= onto_battlefield_arrives | until_hand | selected_onto_battlefield | look_battlefield_tapped | look_battlefield_counter | dig_conditional_entry
 
 /* Casting removes cards from the observed library directly. The remainder is
    the observed population still in that zone, independent of cast receipts. */
@@ -660,23 +660,27 @@ clause_exile_from ::= "exile" a_card "from" your_zone
 /* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One(PlayerRef::AbilityController)}, kind:Card, filter:Any}, count:AsManyAsCan($card_count)}}, Instruction::Effect{result:@next, operation:Operation::Move{objects:Selected(@marked), destination:Exile{visibility:FaceDown, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
 clause_exile_hand_face_down ::= "exile" card_count "from" "your" "hand" "face" "down"
 
-/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_choice, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]})}] */
-clause_put_from ::= battlefield_card_choice ("onto" | "to") "the" "battlefield" ("under" "your" "control")?
+/* @also clause_return_from: battlefield_card_put=battlefield_card_return, "onto"="to" */
+/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_put, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]})}] */
+clause_put_from ::= battlefield_card_put "onto" "the" "battlefield" ("under" "your" "control")?
 
-/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_choice, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]})}] */
-clause_put_from_tapped ::= battlefield_card_choice ("onto" | "to") "the" "battlefield" "tapped" ("under" "your" "control")?
+/* @also clause_return_from_arrives: battlefield_card_put=battlefield_card_return, "onto"="to" */
+/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_put, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:$arrives, qualifiers:[]})}] */
+clause_put_from_arrives ::= battlefield_card_put "onto" "the" "battlefield" arrives
 
 /* An Aura or Equipment card chosen this way enters attached to its host. */
-/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_choice, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo($object_ref)]}}, qualifiers:[]})}] */
-clause_put_from_attached ::= battlefield_card_choice "onto" "the" "battlefield" "attached" "to" object_ref
+/* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$battlefield_card_put, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::@choice_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(PlayerRef::AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[AttachedTo($object_ref)]}}, qualifiers:[]})}] */
+clause_put_from_attached ::= battlefield_card_put "onto" "the" "battlefield" "attached" "to" object_ref
 
 /* "Return an instant or sorcery card exiled with this creature to its owner's hand". */
 /* @sem Instruction::[Instruction::Effect{result:@mark, operation:Operation::ChooseObjects{player:AbilityController, objects:$resolving_card_pool, count:AsManyAsCan(Expr::Constant(1))}}, Instruction::Effect{result:@next, operation:Operation::Move{objects:Selected(@marked), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
 clause_return_pool_owner_hand ::= "return" resolving_card_pool "to" "its" "owner's" "hand"
 
-battlefield_card_choice ::= explicit_battlefield_card_choice | putting_another_card
+battlefield_card_put ::= battlefield_card_put_explicit | putting_another_card
 /* @sem $resolving_card_pool */
-explicit_battlefield_card_choice ::= ("put" | "return") resolving_card_pool
+battlefield_card_put_explicit ::= "put" resolving_card_pool
+/* @sem $resolving_card_pool */
+battlefield_card_return ::= "return" resolving_card_pool
 /* Preserve the existing put-another idiom. Returning another after sacrificing
    has a different antecedent and uses its independent receipt-aware clause. */
 /* @sem ObjectSet::Zone{scope:Players{zone:$your_zone, players:One(AbilityController)}, kind:Card, filter:$a_card_another} */
@@ -2906,10 +2910,6 @@ entered_creature_type_damage ::= "if" "that" "creature" "is" "a" filter_phrase "
 /* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:One($target_object), regeneration:true}}, Effect{result:@next, operation:Search{searcher:ControllerOf($target_object), library_owner:ControllerOf($target_object), choices:[_{filter:$filter_phrase, count:UpTo(Constant(1))}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(ControllerOf($target_object)), arrival:BattlefieldArrival{tapped:true, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(ControllerOf($target_object))}}] */
 instructions_destroy_target_controller_search_counter ::= "destroy" target_object "." "its" "controller" "searches" "their" "library" "for" "a" filter_phrase "card" "," "puts" "it" "onto" "the" "battlefield" "tapped" "with" "a" counter_kind "counter" "on" "it" "," "then" "shuffles"
 
-/* The choice to search belongs to the target's controller, who also moves and
-   shuffles. Failure to destroy does not change the identity of that player. */
-/* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:One($target_object), regeneration:true}}, Optional{decider:ControllerOf($target_object), body:Program{instructions:[Effect{result:@next, operation:Search{searcher:ControllerOf($target_object), library_owner:ControllerOf($target_object), choices:[_{filter:$filter_phrase, count:UpTo(Constant(1))}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(ControllerOf($target_object)), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(ControllerOf($target_object))}}]}}] */
-instructions_destroy_target_controller_may_search ::= "destroy" target_object "." "its" "controller" "may" "search" "their" "library" "for" "a" filter_phrase "card" "," "put" "it" "onto" "the" "battlefield" "tapped" "," "then" "shuffle"
 
 /* The reveal and both destinations share one observation and the moved subset. */
 /* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:Move{objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:Chosen(CardName)}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
@@ -7143,8 +7143,8 @@ random_discard_search_tail ::= "," search_random_discard search_shuffle
 /* @sem Operation::Discard{players:One(AbilityController), amount:$card_count, random:true} */
 search_random_discard ::= "discard" card_count "at" "random"
 
-/* @sem MovementDestination::Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[Attacking{}]}} */
-until_battlefield_tapped_attacking ::= "onto" "the" "battlefield" "tapped" "and" "attacking"
+/* @sem MovementDestination::$arrives */
+onto_battlefield_arrives ::= "onto" "the" "battlefield" arrives
 
 /* The look supplies the observed population; the choice retains the cards not
    reordered. Both references belong to this same producer-consumer phrase. */
@@ -8666,9 +8666,6 @@ exile_cleanup_visited_including_this ::= exile_cleanup_visited "(" "↓" "includ
 /* Color-only spending and any-type spending have different permissions. */
 random_library_cast_spending ::= hidden_exile_any_type_it | chosen_exile_spending_color
 
-/* The counters belong to the selected card's arrival. */
-/* @sem Operation::@search_move_result(Operation::Move{objects:Selected(@marked), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{counters:[[$counter_kind, $counter_amount]]}}, qualifiers:[]}) */
-found_battlefield_counters ::= "put" found "onto" "the" "battlefield" "with" counter_amount counter_kind "counters" "on" "it"
 
 /* One reading of X sizes the original observed slice. Moved cards are excluded
    from its ordered remainder; the remaining cards stay in the same library. */
