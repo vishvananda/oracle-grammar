@@ -986,6 +986,7 @@ mod lost_keywords;
 mod paid_card_reference;
 mod print_outliers;
 mod print_speed;
+mod reflexive_payments;
 mod reveal_until;
 mod search_pruning;
 mod star_trek;

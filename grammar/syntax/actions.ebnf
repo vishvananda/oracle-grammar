@@ -1375,8 +1375,12 @@ payment_put_hand_card ::= "put" a_card "from" "your" "hand" "onto" "the" "battle
 /* A fixed positive whole-card selection is available only with that many
    physical graveyard cards. The callback announces targets after the exile
    action, using that actual move's receipt rather than the selection result. */
-/* @sem Instruction::[@resolution(Instruction::If{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$exile_positive_card_count}}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, count:AsManyAsCan($exile_positive_card_count)}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, $reflexive_trigger]}}]}, otherwise:Program{}})] */
-instructions_may_exile_exact_reflexive ::= "you" "may" "exile" exile_positive_card_count "from" "your" "graveyard" "." reflexive_trigger
+/* @sem Instruction::[@resolution(Instruction::If{condition:Compare{left:CountObjects(Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$exact_exiled_cards}}, then:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, count:AsManyAsCan($exact_exiled_cards)}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, $reflexive_trigger]}}]}, otherwise:Program{}})] */
+instructions_may_exile_exact_reflexive ::= "you" "may" "exile" exact_exiled_cards "from" "your" "graveyard" "." reflexive_trigger
+/* "A card" is left to the plain optional exile, which reads it alike. */
+exact_exiled_cards ::= exact_exiled_one | mill_cast_fixed_amount
+/* @sem Expr::Constant(1) */
+exact_exiled_one ::= ("one" | "an" "additional") "card"
 
 exile_positive_card_count ::= card_count_one | mill_cast_fixed_amount
 
@@ -5469,8 +5473,9 @@ another_permanent_same_controller ::= "another" "permanent" "with" "the" "same" 
 clause_one_time_perpetual_boon ::= "you" "get" "a" "one-time" "boon" "with" '"' event_clause "," affected "perpetually" static_changes "." '"'
 
 /* Native tap payment feeds the reflexive trigger's performed result. */
-/* @sem Vec<Instruction>::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[$cost_tap_another_untapped]}}}] */
-reflexive_tap_payment ::= cost_tap_another_untapped
+/* @sem Vec<Instruction>::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[$reflexive_tapped_one]}}}] */
+reflexive_tap_payment ::= reflexive_tapped_one
+reflexive_tapped_one ::= cost_tap_another_untapped | cost_tap_controlled_untapped
 
 /* The first action is the optional player action whose choice the continuation tests. */
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:AbilityController, cost:_{parts:[PlayerAction{player:AbilityController, body:@optional_program($program)}]}, optional:true}}, If{condition:PaymentChosen(@prior), then:$program_2, otherwise:_{}}] */
