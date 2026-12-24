@@ -1019,5 +1019,6 @@ mod reported_targets_and_searches;
 mod subset_shapes;
 
 mod display_templates;
+mod raised_modes;
 mod spell_cost_endings;
 mod trigger_qualifiers;

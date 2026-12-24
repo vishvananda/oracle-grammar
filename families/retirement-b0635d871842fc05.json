@@ -1214,12 +1214,328 @@
       "default": true
     },
     {
-      "name": "wrong ownership phrase",
+      "name": "permanent you own",
       "text": "Choose one. If you control a nonland permanent you own as you cast this spell, you may choose two instead.\n• Heist target opponent's library.\n• Target creature gets -5/-5 until end of turn.\n• Counter target noncreature spell.",
       "types": [
         "Instant"
       ],
-      "reject": true
+      "expected": [
+        {
+          "kind": "Spell",
+          "args": {
+            "announcement": {
+              "targets": [],
+              "modes": {
+                "count": {
+                  "minimum": {
+                    "kind": "Constant",
+                    "args": 1
+                  },
+                  "maximum": {
+                    "kind": "Conditional",
+                    "args": {
+                      "condition": {
+                        "kind": "Compare",
+                        "args": {
+                          "left": {
+                            "kind": "CountObjects",
+                            "args": {
+                              "kind": "Zone",
+                              "args": {
+                                "scope": {
+                                  "Players": {
+                                    "zone": "Battlefield",
+                                    "players": {
+                                      "kind": "One",
+                                      "args": {
+                                        "kind": "AbilityController"
+                                      }
+                                    }
+                                  }
+                                },
+                                "kind": "Permanent",
+                                "filter": {
+                                  "kind": "AllOf",
+                                  "args": [
+                                    {
+                                      "kind": "Not",
+                                      "args": {
+                                        "kind": "CardType",
+                                        "args": "Land"
+                                      }
+                                    },
+                                    {
+                                      "kind": "OwnedBy",
+                                      "args": {
+                                        "kind": "One",
+                                        "args": {
+                                          "kind": "AbilityController"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "test": {
+                            "kind": "Compare",
+                            "args": {
+                              "comparison": "GreaterOrEqual",
+                              "value": {
+                                "kind": "Constant",
+                                "args": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "then": {
+                        "kind": "Constant",
+                        "args": 2
+                      },
+                      "otherwise": {
+                        "kind": "Constant",
+                        "args": 1
+                      }
+                    }
+                  }
+                },
+                "options": [
+                  {
+                    "announcement": {
+                      "targets": [
+                        {
+                          "slot": 0,
+                          "kind": "Player",
+                          "count": {
+                            "Exactly": {
+                              "kind": "Constant",
+                              "args": 1
+                            }
+                          },
+                          "filter": {
+                            "kind": "Any"
+                          },
+                          "players": {
+                            "kind": "OpponentsOf",
+                            "args": {
+                              "kind": "AbilityController"
+                            }
+                          },
+                          "distribute": null,
+                          "constraints": [],
+                          "chooser": null
+                        }
+                      ],
+                      "modes": null
+                    },
+                    "body": {
+                      "instructions": [
+                        {
+                          "kind": "Effect",
+                          "args": {
+                            "result": 4294967295,
+                            "operation": {
+                              "kind": "TowardPlayer",
+                              "args": {
+                                "actor": {
+                                  "kind": "One",
+                                  "args": {
+                                    "kind": "AbilityController"
+                                  }
+                                },
+                                "action": "Heist",
+                                "player": {
+                                  "kind": "Target",
+                                  "args": {
+                                    "slot": 0,
+                                    "index": 0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "weight": 1,
+                    "requires": null
+                  },
+                  {
+                    "announcement": {
+                      "targets": [
+                        {
+                          "slot": 0,
+                          "kind": {
+                            "Object": {
+                              "kind": "Permanent",
+                              "zones": [
+                                "Battlefield"
+                              ]
+                            }
+                          },
+                          "count": {
+                            "Exactly": {
+                              "kind": "Constant",
+                              "args": 1
+                            }
+                          },
+                          "filter": {
+                            "kind": "CardType",
+                            "args": "Creature"
+                          },
+                          "players": null,
+                          "distribute": null,
+                          "constraints": [],
+                          "chooser": null
+                        }
+                      ],
+                      "modes": null
+                    },
+                    "body": {
+                      "instructions": [
+                        {
+                          "kind": "Effect",
+                          "args": {
+                            "result": 4294967294,
+                            "operation": {
+                              "kind": "CreateContinuousEffect",
+                              "args": {
+                                "source": {
+                                  "kind": "Source"
+                                },
+                                "affected": {
+                                  "Objects": {
+                                    "kind": "One",
+                                    "args": {
+                                      "kind": "Target",
+                                      "args": {
+                                        "slot": 0,
+                                        "index": 0
+                                      }
+                                    }
+                                  }
+                                },
+                                "changes": [
+                                  {
+                                    "kind": "Pump",
+                                    "args": {
+                                      "power": {
+                                        "kind": "Constant",
+                                        "args": -5
+                                      },
+                                      "toughness": {
+                                        "kind": "Constant",
+                                        "args": -5
+                                      }
+                                    }
+                                  }
+                                ],
+                                "duration": "EndOfTurn",
+                                "evaluation": "Snapshot"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "weight": 1,
+                    "requires": null
+                  },
+                  {
+                    "announcement": {
+                      "targets": [
+                        {
+                          "slot": 0,
+                          "kind": {
+                            "Object": {
+                              "kind": "Spell",
+                              "zones": [
+                                "Stack"
+                              ]
+                            }
+                          },
+                          "count": {
+                            "Exactly": {
+                              "kind": "Constant",
+                              "args": 1
+                            }
+                          },
+                          "filter": {
+                            "kind": "Not",
+                            "args": {
+                              "kind": "CardType",
+                              "args": "Creature"
+                            }
+                          },
+                          "players": null,
+                          "distribute": null,
+                          "constraints": [],
+                          "chooser": null
+                        }
+                      ],
+                      "modes": null
+                    },
+                    "body": {
+                      "instructions": [
+                        {
+                          "kind": "Effect",
+                          "args": {
+                            "result": 4294967293,
+                            "operation": {
+                              "kind": "Counter",
+                              "args": {
+                                "objects": {
+                                  "kind": "One",
+                                  "args": {
+                                    "kind": "Target",
+                                    "args": {
+                                      "slot": 0,
+                                      "index": 0
+                                    }
+                                  }
+                                },
+                                "destination": {
+                                  "OwnersGraveyard": {
+                                    "counters": [],
+                                    "states": []
+                                  }
+                                },
+                                "destination_when": null
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "weight": 1,
+                    "requires": null
+                  }
+                ],
+                "rules": {
+                  "repetition": "OnceEach",
+                  "availability": "Any",
+                  "surcharge": null,
+                  "targets": "MayShare",
+                  "acceptance": "Required"
+                },
+                "mechanism": {
+                  "Announced": {
+                    "chooser": "Controller",
+                    "method": "PlayerChoice"
+                  }
+                },
+                "budget": null
+              }
+            },
+            "body": {
+              "instructions": []
+            }
+          }
+        }
+      ],
+      "readings": 1
     },
     {
       "name": "Weave the Nightmare",

@@ -175,6 +175,16 @@ Eleven rules offered `("return" | "put")` and later `("to" | "onto")`, so they a
 it onto the battlefield". More specific rules had hidden that. Each is now an `@also` pair, one verb
 with its own preposition, which put about 100 default prints right.
 
+Three smaller families followed, all found by generating sentences rather than by reading rules.
+"During your turn" and "for the first time each turn" now wrap one list of events each
+(`event_on_your_turn`, `event_first_each_turn_shared`). Every rule about what spells cost ends in
+the same part (`spell_cost_ending`). "Choose one. If …, you may choose both instead" takes any
+condition after any trigger (`raised_modes`). In each case one carrier already accepted a wide list
+and its neighbours accepted a narrow copy, so look for the widest list first and share that one.
+
+`@prefer` only counts on a rule that is one of several alternatives. On a fixed part of another rule
+it does nothing.
+
 Measure before rewriting. Generate a few hundred sentences from a family's choices and count what is
 read already. Searches read 250 of 250, and "look at the top five cards" 505 of 800 with nearly
 every miss from two absent entries in shared lists. Adding those two reads 624 and retires eight

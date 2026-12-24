@@ -172,30 +172,12 @@ kicker_colored_spending ::= kicker_checked_header NEWLINE "spend" "only" "colore
 /* @sem Ability::[@kicker_branch($kicker_branch_header, Ability::Spell{announcement:@announcement, body:Program{instructions:[...$instructions, ...$instructions_2]}})] */
 line_kicker_branch_paragraphs ::= kicker_branch_header NEWLINE instructions "." NEWLINE instructions "."
 
-/* Required and optional conditional choices have different lower bounds. Both
-   forms name exactly two modes; each keeps its own announcement namespace. */
-conditional_modes ::= conditional_modes_required | conditional_modes_optional
 /* @sem Mode::[$mode, $mode_2] */
 conditional_two_modes ::= mode NEWLINE mode
-/* @sem ModeSelection::ModeSelection{count:ModeCount{minimum:Conditional{condition:$condition, then:Constant(2), otherwise:Constant(1)}, maximum:Conditional{condition:$condition, then:Constant(2), otherwise:Constant(1)}}, options:$conditional_two_modes, rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Announced{chooser:Controller, method:PlayerChoice}} */
-conditional_modes_required ::= "choose" "one" "." "if" condition "," "choose" "both" "instead" "." NEWLINE conditional_two_modes
-/* @sem ModeSelection::ModeSelection{count:ModeCount{minimum:Constant(1), maximum:Conditional{condition:$optional_both_mode_header, then:Constant(2), otherwise:Constant(1)}}, options:$conditional_two_modes, rules:ModeRules{repetition:OnceEach, availability:Any, targets:MayShare, acceptance:Required}, mechanism:ModeMechanism::Announced{chooser:Controller, method:PlayerChoice}} */
-conditional_modes_optional ::= optional_both_mode_header NEWLINE conditional_two_modes
-optional_both_mode_header ::= optional_both_mode_plain | optional_both_mode_descend
-/* @sem $condition */
-optional_both_mode_plain ::= "choose" "one" "." "if" condition "," "you" "may" "choose" "both" "instead" "."
-/* @sem $condition_descended_this_turn */
-optional_both_mode_descend ::= "choose" "one" "." "if" condition_descended_this_turn "," "you" "may" "choose" "both" "instead" "." "(" descend_explanation_words ")"
-/* @sem %modal_spell($conditional_modes) */
-conditional_spell_modal ::= conditional_modes
-/* @sem Ability::Triggered{event:ZoneChange{objects:$event_object, to:Battlefield}, limits:TriggerLimits{}, announcement:Announcement{modes:$conditional_modes}, body:Program{}} */
-conditional_entry_modal ::= ("when" | "whenever") event_object "enters" "," conditional_modes
-/* @sem Ability::Triggered{event:$event_scheme, limits:TriggerLimits{}, announcement:Announcement{modes:$conditional_modes}, body:Program{}} */
-conditional_scheme_modal ::= ("when" | "whenever") event_scheme "," conditional_modes
 /* An own cast trigger functions on the stack. Its count condition observes
    the matched spell, independently of any targets chosen in the modes. */
-/* @sem Ability::Scoped{zones:[Stack], ability:@scope(Ability::Triggered{event:Spell{event:Cast, players:One(AbilityController), spells:$event_self}, limits:TriggerLimits{}, announcement:Announcement{modes:$conditional_modes}, body:Program{}})} */
-conditional_cast_modal ::= ("when" | "whenever") "you" "cast" event_self "," conditional_modes
+/* @sem Ability::Scoped{zones:[Stack], ability:@scope(Ability::Triggered{event:Spell{event:Cast, players:One(AbilityController), spells:$event_self}, limits:TriggerLimits{}, announcement:Announcement{modes:$raised_modes}, body:Program{}})} */
+conditional_cast_modal ::= ("when" | "whenever") "you" "cast" event_self "," raised_modes
 
 /* A stack-time restriction is independent of the resolution-time payment
    branches. The single printed kicker header supplies their actual cost. */
@@ -451,7 +433,6 @@ search_reveal_chosen_type_paid_destination ::= "search" "your" "library" "for" s
 seek_conditional_program ::= clause_seek_card "." seek_conditional_put "."
 
 seek_conditional_put ::= seek_conditional_put_untapped
-
 
 /* @prefer always */
 /* @sem Instruction::[If{condition:$condition, then:Program{instructions:[Effect{result:@next, operation:Move{objects:One($current_card_ref), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}]}, otherwise:Program{}}] */
