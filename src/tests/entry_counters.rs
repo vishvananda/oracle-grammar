@@ -72,3 +72,53 @@ fn the_pronoun_agrees_with_the_creatures() {
         assert!(readings(text).is_empty(), "{text}");
     }
 }
+
+#[test]
+fn an_entry_condition_belongs_to_the_modification() {
+    let suffix = "tapped unless you control a Goblin.";
+    let source = super::compositional(&format!("This creature enters {suffix}"));
+    let each = super::compositional(&format!("Each creature you control enters {suffix}"));
+    let many = super::compositional(&format!("Creatures you control enter {suffix}"));
+    assert_eq!(each, many);
+    let group = &many[0]["args"];
+    assert_eq!(group["active"], "Battlefield");
+    assert_eq!(group["event"]["Enter"]["objects"]["kind"], "AllOf");
+    assert_eq!(source[0]["args"]["active"], "SourceEntering");
+    assert_eq!(
+        source[0]["args"]["event"]["Enter"]["objects"]["args"]["kind"],
+        "Source"
+    );
+    assert_eq!(source[0]["args"]["body"], group["body"]);
+    let step = &group["body"]["instructions"][0];
+    assert_eq!(step["kind"], "If");
+    assert_eq!(step["args"]["condition"]["kind"], "Not");
+    let tap = &step["args"]["then"]["instructions"][0]["args"]["operation"];
+    assert_eq!(tap["args"]["change"]["SetTapped"], true);
+}
+
+#[test]
+fn editing_the_number_of_counters_preserves_the_group_and_tap() {
+    let mut frame =
+        super::compositional("Creatures you control enter tapped with two +1/+1 counters on them.");
+    let program = &mut frame[0]["args"]["body"]["instructions"];
+    let change = &mut program[1]["args"]["operation"]["args"]["change"];
+    change["AddCounters"]["amount"]["args"] = super::node!(1);
+    let text = super::printed(&frame);
+    assert!(text.contains("counter on "), "{text}");
+    assert_eq!(
+        super::compositional(&text),
+        super::compositional("Each creature you control enters tapped with a +1/+1 counter on it.")
+    );
+}
+
+#[test]
+fn counted_amounts_agree_independently_of_the_subject() {
+    for text in [
+        "This creature enters with two +1/+1 counter on it for each artifact you control.",
+        "Creatures you control enter with a +1/+1 counters on them.",
+        "Each creature you control enters tapped with two shield counters on them.",
+        "Creatures you control enters tapped unless you control a Goblin.",
+    ] {
+        assert!(readings(text).is_empty(), "{text}");
+    }
+}

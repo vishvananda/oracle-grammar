@@ -106,3 +106,41 @@ fn assert_static_trail(name: &str, types: &[String], reading: &Value, text: &str
         Some(text)
     );
 }
+
+#[test]
+fn only_the_sources_own_stats_are_characteristic_defining() {
+    let stats = "'s power and toughness are each equal to the number of artifacts you control.";
+    let source = compositional(&format!("This creature{stats}"));
+    assert!(source[0]["args"]["kind"]["CharacteristicDefining"].is_object());
+    for subject in [
+        "Enchanted creature",
+        "Equipped creature",
+        "Creatures you control",
+    ] {
+        let frame = compositional(&format!("{subject}{stats}"));
+        let change = &frame[0]["args"];
+        assert_eq!(change["kind"], "Ordinary");
+        assert_eq!(change["changes"], source[0]["args"]["changes"]);
+        let objects = &change["affected"]["Objects"];
+        if subject == "Creatures you control" {
+            assert_eq!(objects["kind"], "Zone");
+        } else {
+            assert_eq!(objects["args"]["kind"], "AttachedTo");
+        }
+    }
+}
+
+#[test]
+fn retained_subtypes_apply_to_one_host_or_a_population() {
+    let host = compositional(
+        "Equipped creature is a 4/4 Dragon with flying in addition to its other types.",
+    );
+    let many = compositional(
+        "Creatures you control are 4/4 Dragons with flying in addition to their other types.",
+    );
+    let changes = &host[0]["args"]["changes"];
+    assert_eq!(changes, &many[0]["args"]["changes"]);
+    assert_eq!(changes[0]["kind"], "SetBasePowerToughness");
+    assert_eq!(changes[1]["args"]["Add"][0], "Dragon");
+    assert_eq!(changes[2]["args"]["kind"], "Flying");
+}

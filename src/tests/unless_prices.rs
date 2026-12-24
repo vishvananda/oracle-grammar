@@ -23,8 +23,9 @@ fn only(text: &str) -> String {
 }
 
 /// Each price as "its controller ..." says it and as "they ..." says it.
-const PRICES: [(&str, &str); 8] = [
+const PRICES: [(&str, &str); 9] = [
     ("pays {2}", "pay {2}"),
+    ("has you draw a card", "have you draw a card"),
     ("pays 3 life", "pay 3 life"),
     ("pays {1} and 2 life", "pay {1} and 2 life"),
     ("pays {B} or {3}", "pay {B} or {3}"),
@@ -129,4 +130,30 @@ fn a_restriction_with_a_price_is_a_tax() {
     let text = "Whenever this creature attacks, it can't be blocked this turn unless defending \
                 player pays 3 life.";
     assert!(readings(text).is_empty(), "{text}");
+}
+
+#[test]
+fn payer_actor_and_damage_source_are_separate_operands() {
+    let start = "When this creature enters, target opponent loses 3 life unless ";
+    let frame = super::compositional(&format!("{start}they have you draw a card."));
+    let payment = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(payment["player"]["kind"], "Target");
+    let action = &payment["cost"]["parts"][0]["PlayerAction"];
+    assert_eq!(action["player"]["kind"], "AbilityController");
+    let draw = &action["body"]["instructions"][0]["args"]["operation"];
+    assert_eq!(draw["kind"], "Draw");
+    assert_eq!(draw["args"]["players"]["args"], action["player"]);
+
+    let end = "this creature deal 3 damage to them.";
+    let frame = super::compositional(&format!("{start}they have {end}"));
+    assert_eq!(
+        frame,
+        super::compositional(&format!("{start}that player has {end}"))
+    );
+    let payment = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
+    let action = &payment["cost"]["parts"][0]["PlayerAction"];
+    assert_eq!(payment["player"], action["player"]);
+    let damage = &action["body"]["instructions"][0]["args"]["operation"]["args"];
+    assert_eq!(damage["source"]["kind"], "Source");
+    assert_eq!(damage["recipients"]["args"]["args"], payment["player"]);
 }

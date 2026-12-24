@@ -1207,9 +1207,13 @@ payer_pays ::= "pays" counter_unless_cost
 /* @prefer always */
 /* @sem $third_sacrifice_choice_cost */
 payer_sacrifices ::= third_sacrifice_choice_cost "of" "their" "choice"
-/* @also payer_discards_they: "discards"="discard" */
+/* @also payer_discards_cards_they: "discards"="discard" */
 /* @sem Cost::Cost{parts:[Discard{count:$card_count, filter:Any}]} */
 payer_discards ::= "discards" card_count
+/* The payer chooses whether to pay. The ability controller draws. */
+/* @also payer_have_draw: "has"="have" */
+/* @sem Cost::Cost{parts:[PlayerAction{player:AbilityController, body:$controller_draw_program}]} */
+payer_has_draw ::= "has" controller_draw_program
 /* Two amounts share one "pays". */
 /* @also payer_pays_either_they: "pays"="pay" */
 /* @sem Cost::Cost{parts:[Choice([$payer_amount, $payer_amount_2])]} */
@@ -1218,13 +1222,18 @@ payer_amount ::= resolving_cost_announced | controller_life_payment
 /* @also payer_either_they: payer_act=payer_act_they, payer_act_or_pay=payer_act_or_pay_they */
 /* @sem Cost::Cost{parts:[Choice([$payer_act, $payer_act_or_pay])]} */
 payer_either ::= payer_act "or" payer_act_or_pay
+/* A single action price occurs alone or on either side of "or". */
+/* @also payer_action_price_they: payer_has_draw=payer_have_draw, payer_sacrifices=explicit_sacrifice_choice_cost, payer_discards=payer_discards_they */
+payer_action_price ::= payer_has_draw | payer_sacrifices | payer_discards
+payer_discards_they ::= payer_discards_cards_they | payer_discards_filtered
+
 /* Next to another price, "of their choice" can go unsaid. */
-payer_act ::= payer_sacrifices | payer_discards | third_sacrifice_choice_cost
-payer_act_they ::= explicit_sacrifice_choice_cost | payer_discards_they | payer_discards_filtered | resolving_sacrifice_choice_cost
+/* @also payer_act_they: payer_action_price=payer_action_price_they, third_sacrifice_choice_cost=resolving_sacrifice_choice_cost */
+payer_act ::= payer_action_price | third_sacrifice_choice_cost
+/* @also payer_act_or_pay_they: payer_act=payer_act_they, payer_pays=payer_pays_they */
 payer_act_or_pay ::= payer_act | payer_pays
-payer_act_or_pay_they ::= payer_act_they | payer_pays_they
-payer_price_part ::= payer_pays | payer_sacrifices | payer_discards
-payer_price_part_they ::= payer_pays_they | explicit_sacrifice_choice_cost | payer_discards_they | payer_discards_filtered
+/* @also payer_price_part_they: payer_pays=payer_pays_they, payer_action_price=payer_action_price_they */
+payer_price_part ::= payer_pays | payer_action_price
 /* @sem Cost::Cost{parts:[$cost_discard_filtered]} */
 payer_discards_filtered ::= cost_discard_filtered
 payer_price_they ::= payer_price_part_they | payer_either_they | payer_pays_either_they | implicit_three_way_sacrifice_choice_cost
@@ -2113,9 +2122,17 @@ instead_controlled_creatures_event_subtype ::= instead_other_controlled_creature
 /* @sem ObjectSet::Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Source)), CardType(Creature), ControlledBy(One(AbilityController))])} */
 instead_other_controlled_creatures ::= "other" "creatures" "you" "control"
 
-/* A named player may have a source deal damage to them to prevent an action. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true, additional:[]}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:@apply(PlayerSet::One($player_ref), $verbs_third)}, otherwise:Program{}}] */
-clause_singular_unless_has_damage ::= player_ref verbs_third "unless" "that" "player" "has" object_ref "deal" value "damage" "to" "them"
+/* Here the payer is also the damage recipient. Bind both uses to the named
+   player in the clause. The object dealing damage remains independent. */
+payer_directs_damage ::= payer_that_player_has | payer_they_have
+/* @prefer always */
+/* @sem () */
+payer_that_player_has ::= "that" "player" "has"
+/* @sem () */
+payer_they_have ::= "they" "have"
+
+/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:$player_ref, cost:Cost{parts:[PlayerAction{player:$player_ref, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One($player_ref)), amount:$value, preventable:true, additional:[]}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:@apply(PlayerSet::One($player_ref), $unless_singular_verbs)}, otherwise:Program{}}] */
+clause_singular_unless_has_damage ::= player_ref unless_singular_verbs "unless" payer_directs_damage object_ref "deal" value "damage" "to" "them"
 
 /* The damaged creature's controller may pay to prevent the stated program. */
 /* @prefer always */
@@ -2561,8 +2578,11 @@ clause_each_unless_paid ::= hand_plural_players verbs_third "unless" each_payer_
 each_payer_price ::= each_payer_they | each_payer_that_player
 /* @sem $payer_price_they */
 each_payer_they ::= "they" payer_price_they
-/* @sem $payer_either */
-each_payer_that_player ::= "that" "player" payer_either
+/* For a single sacrifice or discard prefer "unless they ..." as on
+   Bellowing Mauler. */
+each_named_price ::= payer_either | payer_has_draw
+/* @sem $each_named_price */
+each_payer_that_player ::= "that" "player" each_named_price
 
 /* The player returning the permanent chooses it. */
 /* that_player_return_owner_hand is shared as that_player_return_owner_actor. */
