@@ -979,6 +979,7 @@ mod prevention_shields;
 
 mod changed_counters;
 mod changed_damage;
+mod dig_splits;
 mod exiled_permission;
 mod paid_card_reference;
 mod print_outliers;

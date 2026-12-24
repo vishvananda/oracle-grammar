@@ -307,10 +307,10 @@ rest_graveyard ::= ("the" "rest" | "the" "other") "into" "your" "graveyard"
 /* @sem Operation::ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@back(2), phase:Before}])}, zone:Library}, end:Bottom, order:Chosen} */
 rest_other_bottom ::= "the" "other" "on" "the" "bottom" "of" "your" "library"
 
-look_rest ::= rest_bottom | rest_other_bottom | rest_graveyard | rest_top
+look_rest ::= rest_bottom | rest_other_bottom | rest_graveyard | rest_top | rest_hand
 
-/* @sem Instruction::[...$look_put_hand, Instruction::Effect{result:@next, operation:$look_rest}] */
-look_put_split ::= look_put_hand "and" look_rest
+/* @sem Instruction::[...$look_put_some, Instruction::Effect{result:@next, operation:$look_rest}] */
+look_put_split ::= look_put_some "and" look_rest
 
 /* @sem %mark_and_continue($look_top, $look_put_split) */
 instructions_look_put ::= ("you")? look_top "." look_put_split
@@ -347,7 +347,7 @@ dig_block_untaken ::= dig_look_split "." dig_untaken_if
 /* @sem Instruction::If{condition:Not(Compare{left:CountObjects(Union([Transition{result:@back(2), phase:Before}])), test:Compare{comparison:Greater, value:Constant(0)}}), then:Program{instructions:$conjoined}, otherwise:Program{}} */
 dig_untaken_if ::= "if" "you" "didn't" "put" "a" "card" "into" "your" "hand" "this" "way" "," conjoined
 
-dig_block ::= dig_look_entry_optional_transform | dig_reveal_random_battlefield | dig_look_reveal_filtered_disjunction_hand | dig_look_reveal_x_disjunction_hand | dig_look_hand_entry_graveyard | dig_look_choice_entry_graveyard | reveal_cast_types_partition | reveal_until_optional_entry_shuffle | reveal_until_optional_entry_remainder | dig_reveal_keyword_distribution | dig_look_battlefield_value | dig_look_convoke_shuffle | dig_look_split | dig_look_joined | dig_reveal_split | dig_reveal_joined | dig_look_exile_other | dig_reveal_opponent_other | dig_look_conditional_rest | dig_look_random_exile | dig_reveal_opponent_choice | dig_reveal_two_entries | dig_reveal_entry_remainder | dig_look_manifest_other | dig_look_manifest_rest | dig_reveal_matching_graveyard | dig_look_named_hand | dig_look_exile_counter | dig_look_cloak | dig_look_plot | dig_defined_reveal_cast | dig_reveal_all_hand | reveal_until_entry_or_hand_remainder | dig_reveal_opponent_selected | dig_look_payment_partition | dig_look_conditional_choice | dig_look_entry_duplicate | dig_look_hand_exile | dig_captured_reveal_entry | dig_look_optional_tapped_remainder | dig_reveal_two_choices | dig_reveal_two_destinations | dig_look_entry_attach | dig_three_partition | dig_variable_partition | dig_look_any_tapped_shuffle | dig_look_exile_down_remainder | dig_look_any_hand_graveyard | dig_reveal_opponent_observed | dig_look_optional_entry_fallback | dig_look_reveal_conditional_gain | dig_reveal_defined_any_h3
+dig_block ::= dig_look_entry_optional_transform | dig_reveal_random_battlefield | dig_look_reveal_filtered_disjunction_hand | dig_look_reveal_x_disjunction_hand | dig_look_hand_entry_graveyard | dig_look_choice_entry_graveyard | reveal_cast_types_partition | reveal_until_optional_entry_shuffle | reveal_until_optional_entry_remainder | dig_reveal_keyword_distribution | dig_look_battlefield_value | dig_look_convoke_shuffle | dig_look_split | dig_look_joined | dig_reveal_split | dig_reveal_joined | dig_look_exile_other | dig_reveal_opponent_other | dig_look_conditional_rest | dig_look_random_exile | dig_reveal_opponent_choice | dig_reveal_two_entries | dig_reveal_entry_remainder | dig_look_manifest_other | dig_look_manifest_rest | dig_reveal_matching_graveyard | dig_look_named_hand | dig_look_exile_counter | dig_look_cloak | dig_look_plot | dig_defined_reveal_cast | reveal_until_entry_or_hand_remainder | dig_reveal_opponent_selected | dig_look_payment_partition | dig_look_conditional_choice | dig_look_entry_duplicate | dig_look_hand_exile | dig_captured_reveal_entry | dig_look_optional_tapped_remainder | dig_reveal_two_choices | dig_reveal_two_destinations | dig_look_entry_attach | dig_three_partition | dig_variable_partition | dig_look_any_tapped_shuffle | dig_look_exile_down_remainder | dig_look_any_hand_graveyard | dig_reveal_opponent_observed | dig_look_optional_entry_fallback | dig_look_reveal_conditional_gain | dig_reveal_defined_any_h3
 
 /* @sem %mark_and_continue($look_top, $dig_follow_split) */
 dig_look_split ::= look_top "." dig_follow_split
@@ -361,7 +361,7 @@ dig_follow ::= dig_follow_split | dig_follow_joined
 /* @sem Instruction::[...$dig_look_take, $dig_rest_put] */
 dig_follow_split ::= dig_look_take "." dig_rest_put
 
-dig_follow_joined ::= dig_follow_joined_regular | dig_any_rest_hand
+dig_follow_joined ::= dig_follow_joined_regular
 
 /* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, ...$dig_look_take, $dig_rest_put] */
 dig_reveal_split ::= reveal_top "." dig_look_take "." dig_rest_put
@@ -2161,10 +2161,6 @@ instructions_look_optional_reveal_value ::= "look" "at" "the" "top" "card" "of" 
 /* Keep the mill and its arrival receipt together for both parse and print. */
 clause_mill_all_to_hand ::= mill_all_to_hand_them | mill_all_to_hand_milled
 
-/* Reveal a library slice, move its matching cards, and put the remaining
-   observed cards still in that library into their owners' hands. */
-/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:Move{objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:$filter_phrase}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
-instructions_reveal_all_battlefield_hand ::= reveal_top "." "put" "all" filter_phrase "cards" "from" "among" "them" "onto" "the" "battlefield" "and" "the" "rest" "into" "your" "hand"
 
 search_plural ::= search_library_named_pair | search_any_number | search_any_nontype | search_fixed_plural | search_basic_land_types | search_named_pair_plural | search_library_many_modified
 
@@ -4237,16 +4233,8 @@ program_look_optional_reveal_qualified ::= top_card_look "you" "may" "reveal" "t
 /* @sem ObjectFilter::AllOf([$filter_phrase, Property{property:ManaValue, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_digits}}]) */
 look_reveal_qualified_filter ::= filter_phrase "card" "with" "mana" "value" number_digits "or" "greater"
 
-/* This remainder belongs to the revealed library slice and excludes the
-   immediately preceding move. Keep the producer and both consumers together. */
-/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, $dig_put_all_revealed, $dig_reveal_rest_hand] */
-dig_reveal_all_hand ::= reveal_top "." dig_put_all_revealed dig_reveal_rest_hand
 
-/* @sem Instruction::Effect{result:@next, operation:Move{objects:Matching{objects:InZone{objects:Observed(@marked), zone:Library}, filter:$search_filter_many}, destination:$dig_destination, qualifiers:[]}} */
-dig_put_all_revealed ::= "put" "all" search_filter_many "revealed" "this" "way" dig_destination
 
-/* @sem Instruction::Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@back(2), phase:Before}])}, zone:Library}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}} */
-dig_reveal_rest_hand ::= "and" "the" "rest" "into" "your" "hand"
 
 /* The delayed count is tied to the preceding exile move.  Keeping both
    instructions in this contract makes its inverse verify the producer too. */
@@ -5957,11 +5945,8 @@ put_owners_library_depth_base ::= "put" library_depth_objects "into" library_dep
 /* @prefer always */
 look_defined_selection ::= look_at_top_x_cards "." defined_look_selection
 
-defined_look_selection ::= defined_look_those_cards | look_put_split
+defined_look_selection ::= look_put_split
 
-/* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:InZone{objects:Observed(@marked), zone:Library}, count:AsManyAsCan($number), constraints:[CanMoveTo{destination:OwnersHand(CardArrival{counters:[], states:[]})}]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:$look_rest}] */
-/* @prefer always */
-defined_look_those_cards ::= "put" number "of" "those" "cards" "into" "your" "hand" "and" look_rest
 
 /* An unshuffled search moves its selected card under the searcher's control. */
 /* @sem Instruction::[Effect{result:@mark, operation:Search{searcher:AbilityController, library_owner:AbilityController, choices:[$search_choice_filtered]}}, Effect{result:@next, operation:Move{objects:Selected(@marked), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[], states:[]}}, qualifiers:[]}}] */
@@ -6372,8 +6357,8 @@ search_each_type_those ::= "," found_those_battlefield search_shuffle
 /* @sem SearchChoice::SearchChoice{filter:$filter_phrase, count:AnyNumber, constraints:[OneForEach([Subtype(Plains), Subtype(Island), Subtype(Swamp), Subtype(Mountain), Subtype(Forest)])]} */
 search_choice_each_basic_type ::= "a" filter_phrase "card" "of" "each" "basic" "land" "type"
 
-/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::ChooseObjects{player:AbilityController, objects:InZone{objects:Observed(@marked), zone:Library}, count:$look_hand_count, constraints:[CanMoveTo{destination:OwnersHand(CardArrival{counters:[], states:[]})}]}}, Instruction::Effect{result:@next, operation:Operation::Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
-look_put_hand ::= "put" look_hand_count "into" "your" "hand"
+/* @sem Instruction::[Instruction::Effect{result:@next, operation:Operation::ChooseObjects{player:AbilityController, objects:InZone{objects:Observed(@marked), zone:Library}, count:$look_hand_count, constraints:[CanMoveTo{destination:$dig_destination}]}}, Instruction::Effect{result:@next, operation:Operation::Move{objects:Selected(@prior), destination:$dig_destination, qualifiers:[]}}] */
+look_put_some ::= "put" look_hand_count dig_destination
 
 /* Each alternative independently describes the same single card. */
 /* @sem ObjectFilter::AnyOf(@unordered([$card_filter, $card_filter_2, $card_filter_3])) */
@@ -7004,9 +6989,6 @@ dig_follow_joined_regular ::= dig_look_take dig_rest_and
 
 dig_many_filter ::= search_filter_many | dig_permanent_cards
 
-/* The remainder excludes the immediately preceding selected-card move. */
-/* @sem Instruction::[...$dig_put_any, Effect{result:@next, operation:Move{objects:InZone{objects:Difference{objects:Observed(@marked), excluding:Union([Transition{result:@prior, phase:Before}])}, zone:Library}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
-dig_any_rest_hand ::= dig_put_any "and" "the" "rest" "into" "your" "hand"
 
 /* Shared noun alternatives retain the basic qualifier on the second branch. */
 /* @sem ObjectFilter::AnyOf([$noun, @and(ObjectFilter::Supertype(Basic), $noun_2)]) */
@@ -8206,7 +8188,7 @@ dig_reveal_opponent_observed ::= reveal_top "." dig_opponent_observed_one oppone
 /* @sem Instruction::Effect{result:@next, operation:$opponent_observed_rest_destination} */
 opponent_observed_rest ::= "and" opponent_observed_rest_destination
 
-opponent_observed_rest_destination ::= rest_hand | look_rest
+opponent_observed_rest_destination ::= look_rest
 
 /* A singular choice from the revealed slice, followed by its disposition. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:OneOf(OpponentsOf(AbilityController)), objects:InZone{objects:Observed(@marked), zone:Library}, count:AsManyAsCan(Constant(1)), constraints:[]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:$top_reveal_destination, qualifiers:[]}}] */
