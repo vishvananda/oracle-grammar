@@ -952,6 +952,7 @@ mod copy_reads;
 mod damage_replacements;
 mod destroyed_this_way;
 mod die_results;
+mod distinct_candidates;
 mod graveyard_triggers;
 mod kicked_spells;
 mod migration_floor;

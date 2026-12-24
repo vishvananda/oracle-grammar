@@ -564,7 +564,7 @@ impl Net {
 /// A digest of a value, wide enough that two values sharing one can be ignored: a text
 /// printed from a mistaken match would still have to read back as the value it was for.
 #[derive(Debug, Clone, Copy)]
-struct Digest(u64, u64);
+pub(crate) struct Digest(u64, u64);
 
 impl Default for Digest {
     fn default() -> Self {
@@ -573,18 +573,18 @@ impl Default for Digest {
 }
 
 impl Digest {
-    fn word(&mut self, word: u64) {
+    pub(crate) fn word(&mut self, word: u64) {
         self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
         self.1 = (self.1 ^ word)
             .wrapping_mul(0x9e37_79b9_7f4a_7c15)
             .rotate_left(29);
     }
 
-    fn key(self) -> u128 {
+    pub(crate) fn key(self) -> u128 {
         u128::from(self.0) << 64 | u128::from(self.1)
     }
 
-    fn digest(&mut self, key: u128) {
+    pub(crate) fn digest(&mut self, key: u128) {
         self.word(key as u64);
         self.word((key >> 64) as u64);
     }

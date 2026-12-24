@@ -307,6 +307,11 @@ fn run(
         }
         return Err(refusal);
     }
+    let values = if capture {
+        values
+    } else {
+        super::candidates::distinct(values)
+    };
     // The whole syntax parse already finished. Only skip binding additional
     // candidates if even distinct valid readings cannot exceed the limit.
     let witness = match recognition {

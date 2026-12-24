@@ -401,6 +401,7 @@ impl Engine {
                 super::vocabulary_hint::refusal(&self.grammar, &tokens, parser.furthest)
             }));
         }
+        let values = super::candidates::distinct(values);
         // Finish syntax recognition before proving membership. A plain
         // surface yields at most one reading and spends no note budget.
         // Notes can multiply bindings or hit limits even after a match.

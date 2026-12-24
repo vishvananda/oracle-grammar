@@ -128,6 +128,12 @@ card verification this also requires every candidate to be a plain surface
 with at most one binding and no note work. Otherwise the verifier finishes
 binding and enforces the usual note and reading limits.
 
+Before binding, `src/engine/candidates.rs` drops a candidate that cannot add a
+reading: one that refers to a created object or a chosen counter kind nothing in
+it supplies, or one equal to an earlier candidate except for the numbers of its
+source positions, in the same order. If that would leave none, all are bound so
+that the refusal says why.
+
 ## IR, context and identity
 
 The semantic contract is a typed, versioned model. Closed vocabularies use enums

@@ -8,6 +8,7 @@ use crate::render::Renderer;
 use crate::style::Model;
 use crate::tokens::{self, Names};
 
+pub(crate) mod candidates;
 mod card;
 #[cfg(feature = "compiled-grammar")]
 mod compiled;
