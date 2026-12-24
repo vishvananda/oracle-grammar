@@ -3,11 +3,19 @@ use super::*;
 
 #[test]
 fn they_create_tokens_for_the_destroyed_targets_controller() {
-    let frame = compositional(
-        "When this creature enters, if you control six or more lands, destroy target permanent \
-         an opponent controls. They create a Treasure token.",
+    let name = "Vraska, the Cutting Glare";
+    let oracle = "Deathtouch\n\
+        When Vraska enters, if you control six or more lands, destroy target permanent an opponent \
+        controls. They create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: \
+        Add one mana of any color.\")";
+    let (reading, context) = reported_reader_corrections::exported(
+        name,
+        "Legendary Creature — Gorgon Assassin",
+        "{B}{B}{G}",
+        oracle,
     );
-    let instructions = &frame[0]["args"]["body"]["instructions"];
+    let trigger = &reading.abilities[1]["args"]["ability"];
+    let instructions = &trigger["args"]["body"]["instructions"];
     let target = &instructions[0]["args"]["operation"]["args"]["objects"]["args"];
     assert_eq!(target["kind"], "Target");
     let create = &instructions[1]["args"]["operation"];
@@ -16,10 +24,12 @@ fn they_create_tokens_for_the_destroyed_targets_controller() {
         create["args"]["players"],
         node!({"kind":"One","args":{"kind":"ControllerOf","args":target}})
     );
-    let printed = printed_types(&frame, &["Creature"]);
-    assert!(
-        printed.ends_with(". They create a Treasure token."),
-        "{printed}"
+    assert_eq!(
+        engine()
+            .print_card_keyed_with_source(name, &reading, &context, &[])
+            .unwrap()
+            .as_deref(),
+        Some(oracle)
     );
 }
 

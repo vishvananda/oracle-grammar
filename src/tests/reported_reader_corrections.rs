@@ -5,7 +5,7 @@ use crate::export::{outcome, scryfall};
 use crate::model::value::{Value, node};
 
 /// The single exported reading of one Scryfall face, with its input context.
-fn exported(
+pub(super) fn exported(
     name: &str,
     type_line: &str,
     mana_cost: &str,
