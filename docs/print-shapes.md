@@ -67,13 +67,18 @@ context. A noun of another kind, as "that creature's mana value" for a spell, th
 behind every other spelling. "The sacrificed creature" is not offered for a result that no
 sacrifice made. Other references do not check for an antecedent yet.
 
+The context is part of what a finished print is remembered by, so a value keeps only the hints
+about objects it mentions. Without that, each ability prints its shared pieces anew, and an
+ordinary card took 40% more instructions.
+
 ## Drafts that mean something else
 
 A draft carries the trees that print it, and a tree says what its text means without a parse.
 After eight drafts of a card have failed to read back, `src/engine/card/drafts.rs` binds the
 trees of the next ones and reads only a draft whose trees mean the wanted card. Binding is far
 cheaper than reading a whole card. The beam keeps one tree of each text, which need not be the
-one its text reads as, so a card that ends with no print has the passed-over drafts read.
+one its text reads as. So the best 32 drafts of each beam whose trees do not bind at all are
+read before a wider beam, and a card that ends with no print has every passed-over draft read.
 
-*Summon: Kujata* had nearly 2,000 drafts and read every one, which took over three minutes on
-a busy machine. It now has 257 drafts and reads 9 of them, in about two seconds.
+*Summon: Kujata* had nearly 2,000 drafts and read every one. With both checks it prints in about
+3% of the instructions.

@@ -29,6 +29,7 @@ pub(super) fn holes<'p>(
     current: &[String],
 ) -> Vec<(&'p str, Vec<String>)> {
     let mut found = Found {
+        value,
         current,
         holes: Vec::new(),
         kept: SmallVec::new(),
@@ -46,6 +47,7 @@ pub(super) fn holes<'p>(
 /// keeps that context is left out, and prints in it. A hole is printed in the context of
 /// its first place, so a later place of a hole left out is left out too.
 struct Found<'p, 'c> {
+    value: &'c Value,
     current: &'c [String],
     holes: Vec<(&'p str, Vec<String>)>,
     kept: SmallVec<[&'p str; 4]>,
@@ -159,7 +161,11 @@ fn walk<'p>(
 ) {
     let own = own(value);
     let context = own.as_deref().or(inherited);
-    let named = context.and_then(|context| super::nouns::context(value, context));
+    // The value being printed already has its own context, and a hole sets its own.
+    let nested = matches!(pattern, Pattern::Object(_)) && !std::ptr::eq(value, found.value);
+    let named = context
+        .filter(|_| nested)
+        .and_then(|context| super::nouns::context(value, context));
     let context = named.as_deref().or(context);
     // At @holder the value is already the child ability, whose affected objects
     // are not the receiver that supplied this pending holder context.

@@ -8,6 +8,8 @@ use std::rc::Rc;
 
 /// How many drafts to keep for [`Drafts::second_chance`].
 const MOST_PASSED_OVER: usize = 1024;
+/// How many drafts of one beam to read although no tree of theirs binds.
+const MOST_UNDECIDED: usize = 32;
 
 /// The checks of one print request, which share what earlier drafts already settled.
 pub(super) struct Drafts<'a> {
@@ -20,6 +22,8 @@ pub(super) struct Drafts<'a> {
     rejected: Rejections,
     /// Drafts passed over because their trees mean something else, best first.
     passed_over: Vec<String>,
+    /// Those of the current beam with no tree that binds.
+    undecided: Vec<String>,
     misses: usize,
 }
 
@@ -39,6 +43,7 @@ impl<'a> Drafts<'a> {
             memo: None,
             rejected: Rejections::default(),
             passed_over: Vec::new(),
+            undecided: Vec::new(),
             misses: 0,
         }
     }
@@ -77,13 +82,27 @@ impl<'a> Drafts<'a> {
     /// something else is passed over. It is not remembered as rejected: a wider beam can
     /// print the same text from the tree that means it.
     pub(super) fn accepts(&mut self, text: &str, trees: &[Rc<Node>]) -> bool {
-        if self.misses < READ_ANYWAY || self.means(trees) {
+        if self.misses < READ_ANYWAY {
             return self.reads(text);
+        }
+        match self.means(trees) {
+            Some(true) => return self.reads(text),
+            Some(false) => {}
+            None => self.undecided.push(text.to_owned()),
         }
         if self.passed_over.len() < MOST_PASSED_OVER {
             self.passed_over.push(text.to_owned());
         }
         false
+    }
+
+    /// The first of a beam's best undecided drafts that reads back. A tree that does not
+    /// bind says nothing about its text, and reading a few costs less than a wider beam.
+    pub(super) fn undecided(&mut self) -> Option<String> {
+        let mut texts = std::mem::take(&mut self.undecided);
+        texts.retain(|text| !self.rejected.contains(text));
+        texts.truncate(MOST_UNDECIDED);
+        texts.into_iter().find(|text| self.reads(text))
     }
 
     /// The first draft passed over that reads back after all. The beam keeps one tree of
@@ -94,21 +113,28 @@ impl<'a> Drafts<'a> {
         texts.into_iter().find(|text| self.reads(text))
     }
 
-    fn means(&mut self, trees: &[Rc<Node>]) -> bool {
+    /// Whether a tree means the wanted card, or None when no tree binds.
+    fn means(&mut self, trees: &[Rc<Node>]) -> Option<bool> {
         let engine = self.engine;
-        trees.iter().any(|tree| {
-            tree.fill(&engine.grammar, 0).is_ok_and(|value| {
-                engine
-                    .bind_card_notes(
-                        self.name,
-                        &value,
-                        self.context,
-                        &mut Counters::default(),
-                        (permanent_spell_source(self.types), engine.limits.steps),
-                        self.memo.as_mut(),
-                    )
-                    .is_ok_and(|readings| readings.contains(self.wanted))
-            })
-        })
+        let mut means = None;
+        for tree in trees {
+            let Ok(value) = tree.fill(&engine.grammar, 0) else {
+                continue;
+            };
+            let bound = engine.bind_card_notes(
+                self.name,
+                &value,
+                self.context,
+                &mut Counters::default(),
+                (permanent_spell_source(self.types), engine.limits.steps),
+                self.memo.as_mut(),
+            );
+            match bound {
+                Ok(readings) if readings.contains(self.wanted) => return Some(true),
+                Ok(_) => means = Some(false),
+                Err(_) => {}
+            }
+        }
+        means
     }
 }

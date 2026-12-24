@@ -1,6 +1,7 @@
 //! What kept a few cards printing for seconds: drafts that name an earlier object as what
 //! it is not.
-use crate::engine::Engine;
+use crate::engine::{Engine, PrintedPowerToughness};
+use crate::model::value::{from_value, node};
 
 fn engine() -> &'static Engine {
     crate::test_support::engine()
@@ -94,4 +95,26 @@ fn a_property_is_never_of_it() {
         found.iter().all(|text| !text.contains("the power of it")),
         "{found:#?}"
     );
+}
+
+/// No tree of the draft that prints this card binds, though its text reads back: the tree
+/// calls the exiled card by a result that is not in scope.
+#[test]
+fn a_draft_whose_tree_does_not_bind_is_still_read() {
+    let name = "Daredevil, Fearless Fighter";
+    let text = "Whenever a source you control deals damage to you, Daredevil deals that much damage to target opponent.\nWhenever Daredevil attacks, exile the top card of your library. Daredevil deals damage to you equal to that card's mana value. You may play it this turn.";
+    let creature = from_value(
+        &node!({"supertypes":["Legendary"],"card_types":["Creature"],"subtypes":["Human","Hero"],"mana_cost":[{"Generic":2},{"Color":"Red"}],"color_indicator":[],"power_toughness":[3,3],"loyalty":null,"defense":null}),
+    )
+    .unwrap();
+    let context = engine()
+        .card_input_context(name, text, &creature, PrintedPowerToughness::Absent)
+        .unwrap();
+    let parsed = engine().parse_card_with_source(name, text, &context);
+    let readings = parsed.unwrap().readings;
+    assert_eq!(readings.len(), 1);
+    let printed = engine()
+        .print_card_keyed_with_source(name, &readings[0], &context, &[])
+        .unwrap();
+    assert_eq!(printed.as_deref(), Some(text));
 }

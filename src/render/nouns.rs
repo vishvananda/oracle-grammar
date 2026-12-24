@@ -86,8 +86,56 @@ impl Noun {
 }
 
 /// Whether a value is an ability or a mode, which announce targets of their own.
-pub(super) fn introduces(value: &Value) -> bool {
+fn introduces(value: &Value) -> bool {
     crate::bind::opens_scope(value) || value["announcement"]["targets"].is_array()
+}
+
+/// The context a value prints in, unless that is `current`: what it sets for itself, the
+/// objects it introduces, and of those introduced around it the ones it mentions. A piece
+/// that mentions none then prints once for every ability, not once for each.
+pub(super) fn inside(value: &Value, current: &[String]) -> Option<Vec<String>> {
+    let own = super::context::own(value);
+    let outer = own.as_deref().unwrap_or(current);
+    let named = context(value, outer);
+    let mut inside = named.or(own).unwrap_or_else(|| current.to_vec());
+    if inside.iter().any(|name| is_hint(name)) {
+        let mut mentioned = Vec::new();
+        mentions(value, &mut mentioned);
+        inside.retain(|name| !is_hint(name) || mentioned.iter().any(|key| names(name, key)));
+    }
+    (inside != current).then_some(inside)
+}
+
+fn is_hint(name: &str) -> bool {
+    name.starts_with(HINT) || name.starts_with(KEPT)
+}
+
+/// Whether a hint is about the object or the result this key stands for.
+fn names(hint: &str, key: &str) -> bool {
+    match hint.strip_prefix(HINT) {
+        Some(object) => object
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('=')),
+        None => hint == key,
+    }
+}
+
+/// The keys of every earlier object and result a value refers to.
+fn mentions(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::Object(fields) => {
+            let keys = key(value).into_iter();
+            let keys = keys.chain(before(value).map(|result| format!("{KEPT}{result}")));
+            for key in keys {
+                if !found.contains(&key) {
+                    found.push(key);
+                }
+            }
+            fields.values().for_each(|field| mentions(field, found));
+        }
+        Value::Array(items) => items.iter().for_each(|item| mentions(item, found)),
+        _ => {}
+    }
 }
 
 /// Where a rule's meaning holds "the sacrificed creature", which only a sacrifice supplies.
@@ -225,5 +273,40 @@ fn names_earlier_object(pattern: &Pattern) -> bool {
             _ => false,
         },
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::value::node;
+
+    /// What a value prints in, inside an ability that introduces its event's creature and
+    /// keeps the object of result 3.
+    fn inside_ability(value: &Value) -> Vec<String> {
+        let ability = [
+            "Artifact",
+            "Introduced:EventSubject=Object,Creature",
+            "Kept:3",
+        ];
+        let ability = ability.map(str::to_string);
+        inside(value, &ability).unwrap_or_else(|| ability.to_vec())
+    }
+
+    #[test]
+    fn a_value_keeps_only_the_hints_about_what_it_mentions() {
+        let plain = node!({"kind":"Constant","args":1});
+        assert_eq!(inside_ability(&plain), ["Artifact"]);
+        let subject = node!([{"kind":"EventSubject"}]);
+        assert_eq!(
+            inside_ability(&subject),
+            ["Artifact", "Introduced:EventSubject=Object,Creature"]
+        );
+        let earlier = |result: u64| {
+            node!({"kind":"Query","args":{"objects":
+                {"kind":"Transition","args":{"phase":"Before","result":result}}}})
+        };
+        assert_eq!(inside_ability(&earlier(3)), ["Artifact", "Kept:3"]);
+        assert_eq!(inside_ability(&earlier(31)), ["Artifact"]);
     }
 }

@@ -137,8 +137,8 @@ pub struct Renderer<'a, const BOUNDED: bool = false> {
     /// The card's best word for itself in each context.
     best: Vec<u32>,
     context: usize,
-    /// The context inside an ability, by the ability and the context it is in.
-    introduced: HashMap<(u32, usize), usize>,
+    /// The context each value prints in, by the value and the context around it.
+    inside: HashMap<(u32, usize), usize>,
     /// The words of the card's name, when it is known: a seeded rule that calls the card
     /// by a name prints only for the card it names.
     name: Option<HashSet<String>>,
@@ -203,7 +203,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             best: vec![grammar.words.best(&context)],
             contexts: vec![context],
             context: 0,
-            introduced: HashMap::default(),
+            inside: HashMap::default(),
             name: None,
             card_name: None,
             literal_inverses: true,
@@ -440,21 +440,15 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
 
     fn render_id(&mut self, rule: RuleId, value: &Value, (id, reach): (u32, &Reach)) -> Found {
         let outer = self.context;
-        if let Some(context) = context::own(value) {
-            self.context = self.intern_context(context);
-        }
-        if nouns::introduces(value) {
-            let key = (id, self.context);
-            self.context = match self.introduced.get(&key) {
-                Some(&context) => context,
-                None => {
-                    let context = nouns::context(value, &self.contexts[self.context])
-                        .map_or(self.context, |context| self.intern_context(context));
-                    self.introduced.insert(key, context);
-                    context
-                }
-            };
-        }
+        self.context = match self.inside.get(&(id, outer)) {
+            Some(&context) => context,
+            None => {
+                let context = nouns::inside(value, &self.contexts[outer])
+                    .map_or(outer, |context| self.intern_context(context));
+                self.inside.insert((id, outer), context);
+                context
+            }
+        };
         let found = self.render_contextual(rule, value, (id, reach));
         self.context = outer;
         found

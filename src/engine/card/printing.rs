@@ -120,6 +120,9 @@ impl Engine {
                         return Ok(accepted);
                     }
                 }
+                if let Some(text) = drafts.undecided() {
+                    return Ok(Some(text));
+                }
                 // Avoid recording large dependency lists on first success.
                 // Subsequent beams share compatible subtrees in this request.
                 let memo = retry.get_or_insert_with(FaceMemo::new);
