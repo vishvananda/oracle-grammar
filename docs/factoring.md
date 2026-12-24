@@ -156,6 +156,21 @@ rule starts. So `@back(2)` in a small part names the wrong result as soon as ano
 the sentence and adds an effect of its own. A checked function that joins the parts can stand
 them at the start of the sentence, as `placed` does there.
 
+Permission to use cards just exiled was the fifth, in the block that starts at
+`exiled_permission`. 31 rules became 26. Of 900 generated sentences the grammar read 91 before and
+all of them after: how long, what may be done with which cards, and the cost are chosen apart. It
+needed no function, only a template and an `@also` form for the cost that may stand on either side.
+Free combination also let the permission follow a step that leaves the cards in a graveyard, which
+four family cases refuse. `src/bind/exiled_permission.rs` compares the two steps once, for every
+wording. Check such a guard against the stored readings of all cards before writing it.
+
+Measure before rewriting. Generate a few hundred sentences from a family's choices and count what
+is read already. Searches read 250 of 250, and "look at the top five cards" 505 of 800 with nearly
+every miss from two absent entries in shared lists. Add the entry there; a family is worth writing
+again only when most of its choices do not combine. Then drop each one-card rule alone and reread
+its cards, and print them too: `exiled_many_land_permission` reads nothing new, but only it can
+write two permissions that are stored as one.
+
 A general clause that joins any event to any outcome reads far more than Oracle says.
 `replacement_if_event` read 1,137 of 1,987 pairs whose halves came from cards about different
 things, such as "if you would draw a card, instead flip two coins". When the halves do not fit in

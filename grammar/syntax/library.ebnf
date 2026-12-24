@@ -1077,10 +1077,62 @@ exiled_spell_ref ::= "that" "spell" | "it"
 /* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One($target_card_your_graveyard), origins:CardPlayOrigins([Graveyard]), action:CastSpell, filter:Any})], duration:$this_duration, evaluation:LiveObjects} */
 cast_target_graveyard_permission ::= "you" "may" "cast" target_card_your_graveyard this_duration
 
-/* Permission to play the prior cards. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:$duration, evaluation:LiveObjects} */
-play_those_cards_permission ::= duration "," "you" "may" "play" "those" "cards"
-    | "you" "may" "play" ("them" | "those" "cards") duration
+/* Permission to use the cards the step before exiled. How long it lasts, what may be done with
+   which cards and at what cost are chosen apart. The time comes first or last, and a cost comes
+   on either side of it. "For as long as they remain exiled" comes last: in front, a closing "if"
+   would hold for as long too, and is not read here. */
+exiled_permission ::= exiled_permission_first | exiled_permission_last | exiled_permission_priced
+
+/* @sem %exiled_permission($exiled_use_first, $duration) */
+exiled_permission_first ::= duration "," "you" "may" exiled_use_first
+/* @sem %exiled_permission($exiled_use_last, $exiled_span) */
+exiled_permission_last ::= "you" "may" exiled_use_last exiled_span
+exiled_permission_priced ::= exiled_play_priced | exiled_cast_priced | exiled_both_priced
+
+exiled_use_first ::= exiled_use | exiled_play_paid | exiled_cast_paid | exiled_both_paid
+exiled_use_last ::= exiled_use | exiled_play_free | exiled_cast_free | exiled_both_free
+exiled_use ::= exiled_play | exiled_cast | exiled_both
+
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})] */
+exiled_play ::= "play" exiled_batch
+/* @also exiled_play_free: exiled_cost=exiled_cost_free */
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:Either, filter:Any, terms:Some($exiled_cost)})] */
+exiled_play_paid ::= "play" exiled_batch exiled_cost
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:Either, filter:Any, terms:Some($exiled_cost)})], duration:$exiled_span, evaluation:LiveObjects} */
+exiled_play_priced ::= "you" "may" "play" exiled_batch exiled_span exiled_cost
+
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter})] */
+exiled_cast ::= "cast" cast_spells_filter "from" "among" exiled_batch
+/* @also exiled_cast_free: exiled_cost=exiled_cost_free */
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter, terms:Some($exiled_cost)})] */
+exiled_cast_paid ::= "cast" cast_spells_filter "from" "among" exiled_batch exiled_cost
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter, terms:Some($exiled_cost)})], duration:$exiled_span, evaluation:LiveObjects} */
+exiled_cast_priced ::= "you" "may" "cast" cast_spells_filter "from" "among" exiled_batch exiled_span exiled_cost
+
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:PlayLand, filter:Any}), PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter})] */
+exiled_both ::= "play" "lands" "and" "cast" cast_spells_filter "from" "among" exiled_batch
+/* @also exiled_both_free: exiled_cost=exiled_cost_free */
+/* @sem Change::[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:PlayLand, filter:Any}), PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter, terms:Some($exiled_cost)})] */
+exiled_both_paid ::= "play" "lands" "and" "cast" cast_spells_filter "from" "among" exiled_batch exiled_cost
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:PlayLand, filter:Any}), PlayerRule(PlayPermission{cards:$exiled_batch, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$cast_spells_filter, terms:Some($exiled_cost)})], duration:$exiled_span, evaluation:LiveObjects} */
+exiled_both_priced ::= "you" "may" "play" "lands" "and" "cast" cast_spells_filter "from" "among" exiled_batch exiled_span exiled_cost
+
+/* @sem ObjectSet::Transition{result:@prior, phase:After} */
+exiled_batch ::= "them" | "those" "cards" | "those" "exiled" "cards" | "the" "exiled" "cards" | "cards" "exiled" "this" "way"
+
+exiled_span ::= duration | exiled_span_whole
+/* @sem Duration::WhileAnyExiled(Transition{result:@prior, phase:After}) */
+exiled_span_whole ::= "for" "as" "long" "as" ("they" | "those" "cards") "remain" "exiled"
+
+exiled_cost ::= exiled_cost_free | exiled_cost_any_type | exiled_cost_any_color
+/* @sem PlayTerms::PlayTerms{cost:Free} */
+exiled_cost_free ::= "without" "paying" "their" "mana" "costs"
+/* @sem PlayTerms::PlayTerms{cost:Normal, spend_as:AnyType} */
+exiled_cost_any_type ::= "," "and" "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" ("them" | "those" "spells")
+    | "." "if" "you" "cast" "a" "spell" "this" "way" "," "mana" "of" "any" "type" "can" "be" "spent" "to" "cast" "it"
+/* @sem PlayTerms::PlayTerms{cost:Normal, spend_as:AnyColor} */
+exiled_cost_any_color ::= "," "and" "you" "may" "spend" "mana" "as" "though" "it" "were" "mana" "of" "any" "color" "to" "cast" ("them" | "those" "spells")
+    | "." "if" "you" "cast" "a" "spell" "this" "way" "," "you" "may" "spend" "mana" "as" "though" "it" "were" "mana" "of" "any" "color" "to" "cast" "it"
 
 /* All players finish shuffling before the draw phase. Each draw reads only
    that player's actual original cards in the aggregate shuffle receipt. */
@@ -2008,9 +2060,6 @@ clause_each_exiles_except_bottom ::= hand_plural_players "exiles" "all" "but" "t
 /* @sem Operation::Move{objects:Take{objects:Zone{scope:Players{zone:Library, players:$players_singular}, kind:Card, filter:Any}, count:EventAmount, from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]} */
 player_exiles_event_amount ::= players_singular "exiles" "that" "many" "cards" "from" "the" "top" "of" "their" "library"
 
-/* The permission is tied to this exact exile producer and its arrival receipt. */
-/* @sem Instruction::[Effect{result:@mark, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@marked, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:$receipt_span_duration, evaluation:LiveObjects}}, ...$clause] */
-instructions_exile_top_play_then ::= exile_top_cards_of_your_library "." "you" "may" "play" "cards" "exiled" "this" "way" receipt_span_duration "." NEWLINE clause
 
 /* A single top-card exile, its damage measurement and its play permission share
    one producer. The fixed singleton prevents a plural receipt from being used as
@@ -2571,12 +2620,7 @@ look_top_exile_destination ::= look_top_exile_face_down | chosen_card_exile
 /* @sem MovementDestination::Exile{visibility:FaceDown, arrival:ExileArrival{counters:[], states:[]}} */
 look_top_exile_face_down ::= "exile" "it" "face" "down"
 
-/* The permission consumes the immediately preceding top-of-library exile. */
-/* @sem Instruction::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:$duration, evaluation:LiveObjects}}] */
-clause_top_exile_play_receipt ::= exile_top_cards_of_your_library "." duration "," "you" "may" "play" "cards" "exiled" "this" "way"
 
-/* @sem Instruction::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:AnyOf([CardType(Instant), CardType(Sorcery)]), terms:Some(_{cost:Free})})], duration:$this_duration, evaluation:LiveObjects}}] */
-clause_top_exile_cast_receipt ::= exile_top_cards_of_your_library "." "you" "may" "cast" "instant" "and" "sorcery" "spells" "from" "among" "them" this_duration "without" "paying" "their" "mana" "costs"
 
 /* The singleton permission follows this exact top-card exile. */
 /* @sem Instruction::[Effect{result:@next, operation:$shuffle_your_library}, Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}), count:Constant(1), from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}, Effect{result:@next, operation:$exile_singleton_free_permission}] */
@@ -5337,9 +5381,6 @@ activated_paid_artifact_exile_play ::= "{" "T" "}" "," "↑" "sacrifice" "anothe
 /* @sem Ability::Activated{origin:Ordinary, cost:Cost{parts:[TapSymbol, Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([Not(SameObject(Source)), CardType(Artifact)])}, choose:Exactly(Constant(1))}]}, limits:ActivationLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$paid_artifact_exile_top}]}} */
 activated_paid_artifact_exile ::= "{" "T" "}" "," "↑" "sacrifice" "another" "artifact" ":" paid_artifact_exile_top "."
 
-/* The permission is tied to the immediately preceding top-of-library exile. */
-/* @sem Instruction::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$adjective_nontype, terms:Some(_{cost:Free})})], duration:$duration, evaluation:LiveObjects}}] */
-clause_top_exile_filtered_free_cast ::= exile_top_cards_of_your_library "." duration "," "you" "may" "cast" adjective_nontype "spells" "from" "among" "those" "cards" "without" "paying" "their" "mana" "costs"
 
 /* The observation and its reorder share the same own-library receipt. */
 /* @sem Operation::ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Observed(@prior), zone:Library}, end:Bottom, order:$library_order} */
@@ -6928,9 +6969,6 @@ look_repeat_paid_bottom ::= "look" "at" "the" "top" top_count "of" "your" "libra
 /* @sem %spell_then($look_repeat_paid_bottom, $last_look_shuffle_top) */
 spell_repeat_paid_look ::= look_repeat_paid_bottom "." last_look_shuffle_top "."
 
-/* The permission consumes the arrival of this exact exile action. */
-/* @sem Instruction::[Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any})], duration:$duration, evaluation:LiveObjects}}] */
-instructions_top_exile_timed_cast ::= exile_top_cards_of_your_library "." duration "," "you" "may" "cast" "spells" "from" "among" "them"
 
 /* The selected card comes from the damaged player's library and the move supplies its arrival. */
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Library, players:One(EventSubject)}, kind:Card, filter:$filter_phrase}, count:AsManyAsCan(Constant(1)), constraints:[AtRandom]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
@@ -8142,9 +8180,6 @@ looked_card_paid_graveyard ::= "if" "it's" "a" adjective_nontype "card" "," "you
 /* @sem %mark_and_continue($look_target_player_top_card, $looked_card_paid_graveyard) */
 instructions_looked_card_paid_graveyard ::= look_target_player_top_card "." looked_card_paid_graveyard
 
-/* The permission consumes the arrival receipt of this specific exile producer. */
-/* @sem Instruction::[Effect{result:@mark, operation:$player_exiles_top_cards}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@marked, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any, terms:Some(_{cost:Free, into_exile:false, effects:[], flash:false, may_look:false})})], duration:EndOfTurn, evaluation:LiveObjects}}] */
-instructions_player_exile_top_free_play ::= player_exiles_top_cards "." "until" "end" "of" "turn" "," "you" "may" "play" "those" "cards" "without" "paying" "their" "mana" "costs"
 
 /* The explicit order spells the same chosen ordering of the remaining cards. */
 /* @sem $clause_opponent_piles_bottom */
@@ -8370,12 +8405,7 @@ clause_seek_shared_color ::= "seek" "X" "cards" "that" "each" "share" "a" "color
 /* @sem Ability::Spell{announcement:@announcement, body:Program{instructions:[...$clause_seek_shared_color, RepeatableWithLimit{amount:$count_each_color_among, body:Program{instructions:[Effect{result:@next, operation:CreatePerpetualEffect{objects:Zone{scope:Players{zone:Hand, players:One(AbilityController)}, kind:Card, filter:InSet(Transition{result:@prior, phase:After})}, changes:[GrantAbility(Casting(ReduceCost([_{amount:$braced_amount}])))]}}]}}]}} */
 spell_seek_shared_color_reduction ::= clause_seek_shared_color "." "for" "each" count_each_color_among "," "those" "cards" "perpetually" "gain" '"' "this" "spell" "costs" braced_amount "less" "to" "cast" "." '"'
 
-/* The permission refers to the arrivals produced by this exact per-player exile. */
-/* @sem Program::Program{instructions:[ForEachPlayer{players:$players_singular, binding:0, body:_{instructions:[Effect{result:@next, operation:Move{objects:Take{objects:Zone(_{scope:Players{zone:Library, players:One(Bound(0))}, kind:Card, filter:Any}), count:$card_count, from:Top}, destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any, terms:Some(_{cost:Free})})], duration:$duration, evaluation:LiveObjects}}]} */
-player_library_exile_free_play_program ::= players_singular "exiles" "the" "top" card_count "of" "their" "library" "." duration "," "you" "may" "play" "those" "cards" "without" "paying" "their" "mana" "costs"
 
-/* @sem %loyalty_program($loyalty_heading, $player_library_exile_free_play_program) */
-loyalty_player_library_exile_free_play ::= loyalty_heading ":" player_library_exile_free_play_program "."
 
 /* One selection can satisfy either the described filter or the named card. */
 /* @sem SearchChoice::SearchChoice{filter:@or($filter_phrase, ObjectFilter::Name($referenced_card_name)), count:UpTo(Constant(1))} */

@@ -30,6 +30,7 @@ mod events;
 pub(crate) mod exile_followups;
 mod exile_returns;
 pub(crate) mod exiled_card;
+mod exiled_permission;
 mod explicit_attachment;
 mod fight_counterpart;
 mod filters;
@@ -434,6 +435,9 @@ pub(crate) fn bind_held_ability_with_source(
     exile_followups::lower(ability)?;
     if revealed::moves_the_arrival(ability) {
         return Err("the permanent that entered is not the card revealed".into());
+    }
+    if exiled_permission::reaches_elsewhere(ability) {
+        return Err("cards played from exile were put there".into());
     }
     transitions::validate_hidden_returns(ability)?;
     return_grants::lower(ability)?;
