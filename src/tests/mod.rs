@@ -982,6 +982,7 @@ mod changed_counters;
 mod changed_damage;
 mod dig_splits;
 mod exiled_permission;
+mod lost_keywords;
 mod paid_card_reference;
 mod print_outliers;
 mod print_speed;
