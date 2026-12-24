@@ -11160,16 +11160,13 @@ boon_entry_one_counter ::= "enters" "with" "a" counter_kind "counter" "on" "it"
 /* @sem Change::[EntersWithCounters(_{kind:$counter_kind, amount:Expr::@plural_amount($number_words)})] */
 boon_entry_multiple_counters ::= "enters" "with" number_words counter_kind "counters" "on" "it"
 
-/* A canceled event and its replacement action retain independent operands. */
-/* @sem Operation::CreateReplacement{event:$temporary_cancel_event, limit:UntilExpired, duration:$duration, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:$temporary_replacement_action}]}} */
-temporary_cancel_then_action ::= duration "," "if" temporary_cancel_event "," temporary_replacement_action "instead"
-
 temporary_cancel_event ::= temporary_planar_die_event | replacement_player_draw_event | temporary_draw_event
 
 /* @sem ReplacementEvent::Player{event:PlaneswalkByDie, players:$a_player_or_opponent} */
 temporary_planar_die_event ::= a_player_or_opponent "would" "planeswalk" "as" "a" "result" "of" "rolling" "the" "planar" "die"
 
-temporary_replacement_action ::= temporary_chaos_action | operation
+/* Neither drawing nor planeswalking supplies a permanent for "it". */
+temporary_replacement_action ::= temporary_chaos_action | learn_action | player_replacement_action | replacement_controller_action
 
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::ChaosEnsues} */
 temporary_chaos_action ::= "chaos" "ensues"

@@ -2,7 +2,7 @@
 use super::*;
 use crate::model::{ir::Characteristics, mtg_types::CardType};
 
-const REPLACEMENTS: [&str; 9] = [
+const REPLACEMENTS: &[&str] = &[
     "if you would gain life, you gain twice that much life instead.",
     "if you would gain life, you gain that much life plus 1 instead.",
     "if a creature you control would die, exile it instead.",
@@ -14,6 +14,17 @@ const REPLACEMENTS: [&str; 9] = [
      are created instead.",
     "if one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 \
      counters are put on it instead.",
+    "if an opponent would lose life, they lose twice that much life instead.",
+    "if a player would lose life, that player loses that much life plus 1 instead.",
+    "if an opponent would gain life, that player gains no life instead.",
+    "if a player would draw a card, that player draws two cards instead.",
+    "if a creature you control would die, put two +1/+1 counters on it instead.",
+    "if this creature would die, shuffle it into its owner's library instead.",
+    "if a card would be put into an opponent's graveyard from anywhere, exile it instead.",
+    "if you would discard a card, put it on top of your library instead.",
+    "if a land you control would be tapped for mana, it produces twice as much of that mana instead.",
+    "if you would create one or more tokens, create twice that many of those tokens instead.",
+    "if an effect would create one or more tokens, it creates twice that many of those tokens instead.",
 ];
 
 fn only(text: &str) -> serde_json::Value {
@@ -37,7 +48,7 @@ fn only(text: &str) -> serde_json::Value {
 
 #[test]
 fn any_replacement_can_wait_for_a_condition() {
-    for replacement in REPLACEMENTS {
+    for &replacement in REPLACEMENTS {
         let mut capital = replacement.to_owned();
         capital[..1].make_ascii_uppercase();
         let plain = only(&capital);
@@ -60,7 +71,7 @@ fn any_replacement_can_wait_for_a_condition() {
 
 #[test]
 fn a_duration_installs_the_same_event_and_program_until_expiry() {
-    for replacement in REPLACEMENTS {
+    for &replacement in REPLACEMENTS {
         let mut capital = replacement.to_owned();
         capital[..1].make_ascii_uppercase();
         let plain = compositional(&capital);
@@ -75,6 +86,98 @@ fn a_duration_installs_the_same_event_and_program_until_expiry() {
             assert_eq!(created[key], plain[0]["args"][key], "{replacement}");
         }
     }
+}
+
+#[test]
+fn pronouns_in_the_replacement_refer_to_the_pending_player() {
+    for (event, they, third, kind) in [
+        ("draw a card", "draw two cards", "draws two cards", "Draw"),
+        (
+            "lose life",
+            "lose that much life plus 1",
+            "loses that much life plus 1",
+            "LoseLife",
+        ),
+    ] {
+        let start = format!("If an opponent would {event},");
+        let mut frame = compositional(&format!("{start} they {they} instead."));
+        assert_eq!(
+            frame,
+            compositional(&format!("{start} that player {third} instead."))
+        );
+        let args = &mut frame[0]["args"];
+        assert_eq!(args["event"]["Player"]["players"]["kind"], "OpponentsOf");
+        let steps = &mut args["body"]["instructions"];
+        assert_eq!(steps[0]["args"]["operation"]["args"]["change"], "Cancel");
+        let op = &mut steps[1]["args"]["operation"];
+        assert_eq!(op["kind"], kind);
+        assert_eq!(op["args"]["players"]["args"]["kind"], "EventSubject");
+        let amount = &mut op["args"]["amount"];
+        if kind == "LoseLife" {
+            assert_eq!(amount["kind"], "Add");
+            assert_eq!(amount["args"][0]["kind"], "EventAmount");
+            amount["args"][1]["args"] = node!(3);
+            let text = printed_types(&frame, &["Enchantment"]);
+            assert!(text.contains("plus 3"), "{text}");
+        }
+    }
+}
+
+#[test]
+fn token_multipliers_preserve_who_creates_and_who_controls() {
+    for (event, outcome, creator, controller, effect) in [
+        (
+            "you would create one or more tokens",
+            "create twice that many of those tokens",
+            true,
+            false,
+            false,
+        ),
+        (
+            "one or more tokens would be created under your control",
+            "twice that many of those tokens are created",
+            false,
+            true,
+            false,
+        ),
+        (
+            "an effect would create one or more tokens under your control",
+            "it creates twice that many of those tokens",
+            false,
+            true,
+            true,
+        ),
+    ] {
+        let mut frame = compositional(&format!("If {event}, {outcome} instead."));
+        let args = &mut frame[0]["args"];
+        let tokens = &args["event"]["Tokens"];
+        for (role, bound) in [("creators", creator), ("controllers", controller)] {
+            if bound {
+                assert_eq!(tokens[role]["args"]["kind"], "AbilityController");
+            } else {
+                assert!(tokens[role].is_null());
+            }
+        }
+        assert_eq!(tokens["effect_only"], effect);
+        let change = &mut args["body"]["instructions"][0]["args"]["operation"]["args"]["change"];
+        assert_eq!(change["ReplaceTokens"]["copies"], 2);
+        change["ReplaceTokens"]["copies"] = node!(3);
+        let text = printed_types(&frame, &["Enchantment"]);
+        assert!(text.contains("three times"), "{text}");
+    }
+}
+
+#[test]
+fn the_source_of_mana_is_distinct_from_the_player_tapping_it() {
+    let frame = compositional(
+        "If a land you control would be tapped for mana, it produces twice as much of that mana instead.",
+    );
+    let mana = &frame[0]["args"]["event"]["ProduceMana"];
+    assert!(mana["by"].is_null());
+    let sources = &mana["sources"]["args"];
+    assert_eq!(sources[0]["args"], "Land");
+    assert_eq!(sources[1]["kind"], "ControlledBy");
+    assert_eq!(sources[1]["args"]["args"]["kind"], "AbilityController");
 }
 
 #[test]
