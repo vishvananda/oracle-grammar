@@ -1,5 +1,6 @@
 //! Words for the card: the types its words prefer, and the seeded alternatives that call
 //! it by its own name.
+use super::nouns::{self, Noun};
 use crate::grammar::{Alternative, Rule, RuleId, Sym, seeded};
 use crate::model::value::Value;
 use crate::pattern::{Item, Pattern};
@@ -19,6 +20,10 @@ pub struct Words {
     /// Seeded alternatives that call the card by a pronoun of one character: `on her`
     /// passes over the card's own word, as `it` does.
     pronouns: HashSet<(RuleId, usize)>,
+    /// The alternatives that call an earlier object by a noun, as "that creature" does.
+    nouns: HashMap<(RuleId, usize), Noun>,
+    /// Where each rule that says "the sacrificed creature" holds that object.
+    sacrificed: HashMap<RuleId, Vec<String>>,
 }
 
 impl Words {
@@ -57,11 +62,26 @@ impl Words {
                 }
             }
         }
+        let nouns = (0..)
+            .zip(rules)
+            .flat_map(|(id, rule)| {
+                let alternatives = rule.alternatives.iter().enumerate();
+                alternatives.filter_map(move |(index, alternative)| {
+                    Some(((id, index), Noun::of(rules, rule, alternative)?))
+                })
+            })
+            .collect();
+        let sacrificed = (0..)
+            .zip(rules)
+            .filter_map(|(id, rule)| Some((id, nouns::sacrificed(rule.sem.as_ref()?)?)))
+            .collect();
         Self {
             types,
             own,
             named,
             pronouns,
+            nouns,
+            sacrificed,
         }
     }
 
@@ -96,6 +116,26 @@ impl Words {
     /// Whether an alternative calls the card by a pronoun of its own, which names no type.
     pub fn by_pronoun(&self, step: (RuleId, usize)) -> bool {
         self.pronouns.contains(&step)
+    }
+
+    /// Whether an alternative calls an earlier object by a noun of another kind than the
+    /// context says it is.
+    pub(super) fn misnames(
+        &self,
+        step: (RuleId, usize),
+        value: &Value,
+        context: &[String],
+    ) -> bool {
+        self.nouns
+            .get(&step)
+            .is_some_and(|noun| noun.misnames(value, context))
+    }
+
+    /// Whether a rule would call an object sacrificed that no sacrifice took.
+    pub(super) fn missacrifices(&self, rule: RuleId, value: &Value, context: &[String]) -> bool {
+        self.sacrificed
+            .get(&rule)
+            .is_some_and(|path| nouns::kept(value, path, context))
     }
 
     /// Whether every name an alternative says is a word of the card's `name`.

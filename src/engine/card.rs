@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 mod display;
 mod display_print;
+mod drafts;
 mod dungeon;
 mod land_mana;
 mod loyalty;

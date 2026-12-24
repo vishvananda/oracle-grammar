@@ -19,20 +19,44 @@ use std::rc::Rc;
 pub(crate) fn remember_rejections(
     mut verify: impl FnMut(&str) -> bool,
 ) -> impl FnMut(&str) -> bool {
-    let mut rejected = HashSet::default();
-    let mut remaining = 512 * 1024;
+    let mut rejected = Rejections::default();
     move |text| {
         if rejected.contains(text) {
             return false;
         }
-        if verify(text) {
-            return true;
+        let accepted = verify(text);
+        if !accepted {
+            rejected.remember(text);
         }
-        if rejected.len() < 1024 && text.len() <= remaining {
-            remaining -= text.len();
-            rejected.insert(text.to_owned());
+        accepted
+    }
+}
+
+/// The texts [`remember_rejections`] keeps, up to its bounds.
+pub(crate) struct Rejections {
+    texts: HashSet<String>,
+    remaining: usize,
+}
+
+impl Default for Rejections {
+    fn default() -> Self {
+        Self {
+            texts: HashSet::default(),
+            remaining: 512 * 1024,
         }
-        false
+    }
+}
+
+impl Rejections {
+    pub(crate) fn contains(&self, text: &str) -> bool {
+        self.texts.contains(text)
+    }
+
+    pub(crate) fn remember(&mut self, text: &str) {
+        if self.texts.len() < 1024 && text.len() <= self.remaining {
+            self.remaining -= text.len();
+            self.texts.insert(text.to_owned());
+        }
     }
 }
 

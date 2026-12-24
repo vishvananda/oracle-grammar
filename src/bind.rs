@@ -56,7 +56,7 @@ pub(crate) mod linked_card_actions;
 mod loop_card_focus;
 pub(crate) mod member_focus;
 pub(crate) mod presentation;
-mod qualified;
+pub(crate) mod qualified;
 pub(crate) use filters::operand as filter_operand;
 use guards::{
     attaches_to_itself, blocks_itself, cancels_before_choice, condition_placement, copies_itself,
@@ -1090,7 +1090,7 @@ fn mode_forms_at(forms: Vec<Value>, pointer: &str, depth: usize, work: &mut usiz
 
 /// Whether a value owns an announcement. Reflexive triggers own slots too,
 /// while their result ids still belong to the creating ability.
-fn opens_scope(value: &Value) -> bool {
+pub(crate) fn opens_scope(value: &Value) -> bool {
     matches!(
         ability_kind(value),
         Some("Spell" | "Activated" | "Triggered" | "ReflexiveTrigger" | "CreateTrigger")

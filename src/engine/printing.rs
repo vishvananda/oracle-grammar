@@ -23,7 +23,7 @@ const GAP: &str = "@gap.";
 /// Beam widths to try in turn, as multiples of the cap, until a text reads back.
 const WIDTHS: [usize; 2] = [4, 16];
 /// How many failed texts of a card are read as text even when their trees say no.
-const READ_ANYWAY: usize = 8;
+pub(super) const READ_ANYWAY: usize = 8;
 /// The most abilities one line can hold when printing a card apart.
 const LONGEST_STRETCH: usize = 4;
 

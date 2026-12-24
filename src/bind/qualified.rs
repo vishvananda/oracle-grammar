@@ -391,9 +391,8 @@ pub(super) fn members(node: &Value, scope: &Scope) -> Result<Value, String> {
     Ok(node!({"kind":"One","args":reference}))
 }
 
-/// Supply one bounded extra spelling form from current operands. The ordinary
-/// form remains available for literal templates; reparsing still proves meaning.
-pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
+/// How a later mention of each of these targets can be named.
+fn target_descriptions(specs: &[Value]) -> Vec<Referent> {
     let mut descriptions = Vec::new();
     for spec in specs {
         if let Some(domain) = spec["kind"].get("Object")
@@ -409,6 +408,77 @@ pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
             ));
         }
     }
+    descriptions
+}
+
+/// An object an ability introduces, by what its introduction says of it.
+pub(crate) struct Introduced {
+    pub(crate) reference: Value,
+    pub(crate) spell: bool,
+    /// Its card types, stated or implied by a subtype. None are known for "a permanent".
+    pub(crate) types: Vec<String>,
+}
+
+/// The targets and the event subject an ability or a mode introduces, each with the
+/// nouns that suit it.
+pub(crate) fn introduced(scope: &Value) -> Vec<Introduced> {
+    let held = scope.get("args").unwrap_or(scope);
+    let specs = held["announcement"]["targets"].as_array();
+    let mut found = target_descriptions(specs.map(Vec::as_slice).unwrap_or_default());
+    let subject = || node!({"kind":"EventSubject"});
+    let occasion = &held["event"];
+    if super::spell_focus::facts(occasion).subject {
+        found.push(event(subject(), spells(occasion), false, true));
+    } else if let Some(filter) = selector(occasion) {
+        found.push(event(subject(), filter, false, false));
+    }
+    found
+        .into_iter()
+        .map(|entry| Introduced {
+            spell: contains(&entry.kinds, &ObjectKind::Spell),
+            types: known_types(&entry),
+            reference: entry.reference,
+        })
+        .collect()
+}
+
+/// The spells of a spell event. Events in one `AnyOf` can say different ones.
+fn spells(mut event: &Value) -> &Value {
+    while let Some(inner) = super::events::inner(event) {
+        event = inner;
+    }
+    &event["Spell"]["spells"]
+}
+
+fn known_types(entry: &Referent) -> Vec<String> {
+    fn name<T: crate::model::tree::ToTree>(item: &T) -> Option<String> {
+        let value = crate::model::value::to_value(item).ok()?;
+        value.as_str().map(str::to_string)
+    }
+    let mut types: Vec<String> = entry.types.iter().filter_map(name).collect();
+    let Ok(schema) = crate::model::canonical::schema() else {
+        return types;
+    };
+    for subtype in entry.subtypes.iter().filter_map(name) {
+        for kind in [
+            "Artifact",
+            "Creature",
+            "Enchantment",
+            "Land",
+            "Planeswalker",
+        ] {
+            if schema.variant(&format!("{kind}Type"), &subtype).is_some() {
+                types.push(kind.into());
+            }
+        }
+    }
+    types
+}
+
+/// Supply one bounded extra spelling form from current operands. The ordinary
+/// form remains available for literal templates; reparsing still proves meaning.
+pub(super) fn spelling_forms(forms: Vec<Value>, specs: &[Value]) -> Vec<Value> {
+    let descriptions = target_descriptions(specs);
     let mut out = forms.clone();
     for form in forms {
         if out.len() >= 64 {

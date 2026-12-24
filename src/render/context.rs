@@ -159,6 +159,8 @@ fn walk<'p>(
 ) {
     let own = own(value);
     let context = own.as_deref().or(inherited);
+    let named = context.and_then(|context| super::nouns::context(value, context));
+    let context = named.as_deref().or(context);
     // At @holder the value is already the child ability, whose affected objects
     // are not the receiver that supplied this pending holder context.
     let recipient = if matches!(pattern, Pattern::Symbol(name, _) if name == "holder") {

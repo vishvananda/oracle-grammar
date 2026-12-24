@@ -974,6 +974,7 @@ mod characteristic_tail_replacements;
 mod custom_vocabulary;
 mod discard_event_counts;
 mod physical_actions;
+mod print_outliers;
 mod print_speed;
 mod search_pruning;
 mod star_trek;

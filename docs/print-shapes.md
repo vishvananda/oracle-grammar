@@ -59,5 +59,21 @@ occurrence fails the check, and a fixed one must leave the baseline. Shape 3 is 
 constraint. "That player", "that opponent" and "that spell or ability's controller" are
 never offered for the controller (`refers_to` in `src/pattern/constraints.rs`), which
 nothing could read back. Without that, one of *Oko, the Ringleader*'s abilities filled its
-search with them. Other print-side reference symbols do not check for an antecedent yet, and
-only the final reparse rejects a wrong one.
+search with them.
+
+Two more references are checked against the ability they print in (`src/render/nouns.rs`).
+Entering an ability leaves the kind of its event's subject and of its targets in the print
+context. A noun of another kind, as "that creature's mana value" for a spell, then prints
+behind every other spelling. "The sacrificed creature" is not offered for a result that no
+sacrifice made. Other references do not check for an antecedent yet.
+
+## Drafts that mean something else
+
+A draft carries the trees that print it, and a tree says what its text means without a parse.
+After eight drafts of a card have failed to read back, `src/engine/card/drafts.rs` binds the
+trees of the next ones and reads only a draft whose trees mean the wanted card. Binding is far
+cheaper than reading a whole card. The beam keeps one tree of each text, which need not be the
+one its text reads as, so a card that ends with no print has the passed-over drafts read.
+
+*Summon: Kujata* had nearly 2,000 drafts and read every one, which took over three minutes on
+a busy machine. It now has 257 drafts and reads 9 of them, in about two seconds.

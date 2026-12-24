@@ -18,6 +18,7 @@ mod branches;
 mod context;
 mod frontier;
 pub mod memo;
+mod nouns;
 mod prefer;
 mod scores;
 mod select;
@@ -136,6 +137,8 @@ pub struct Renderer<'a, const BOUNDED: bool = false> {
     /// The card's best word for itself in each context.
     best: Vec<u32>,
     context: usize,
+    /// The context inside an ability, by the ability and the context it is in.
+    introduced: HashMap<(u32, usize), usize>,
     /// The words of the card's name, when it is known: a seeded rule that calls the card
     /// by a name prints only for the card it names.
     name: Option<HashSet<String>>,
@@ -200,6 +203,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             best: vec![grammar.words.best(&context)],
             contexts: vec![context],
             context: 0,
+            introduced: HashMap::default(),
             name: None,
             card_name: None,
             literal_inverses: true,
@@ -326,8 +330,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
     /// What the key, `@prefer` and the canonical style rules add to a text's rank.
     pub fn weight(&self, derivation: &Derivation, tokens: &[Token]) -> f32 {
         let named = self.key_named_count(derivation);
-        KEY_WEIGHT * named as f32
-            + PREFER_WEIGHT * (derivation.preferred as f32 - derivation.missed as f32)
+        KEY_WEIGHT * named as f32 + PREFER_WEIGHT * derivation.preference()
             - crate::style::broken_rules(tokens, &self.contexts[self.context])
     }
 
@@ -335,8 +338,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
     #[inline]
     fn weight_of_choices(&self, derivation: &Derivation) -> f32 {
         let named = self.key_named_count(derivation);
-        KEY_WEIGHT * named as f32
-            + PREFER_WEIGHT * (derivation.preferred as f32 - derivation.missed as f32)
+        KEY_WEIGHT * named as f32 + PREFER_WEIGHT * derivation.preference()
     }
 
     /// What the style model, the choices and the broken rules make of one derivation,
@@ -440,6 +442,18 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         let outer = self.context;
         if let Some(context) = context::own(value) {
             self.context = self.intern_context(context);
+        }
+        if nouns::introduces(value) {
+            let key = (id, self.context);
+            self.context = match self.introduced.get(&key) {
+                Some(&context) => context,
+                None => {
+                    let context = nouns::context(value, &self.contexts[self.context])
+                        .map_or(self.context, |context| self.intern_context(context));
+                    self.introduced.insert(key, context);
+                    context
+                }
+            };
         }
         let found = self.render_contextual(rule, value, (id, reach));
         self.context = outer;
@@ -694,6 +708,10 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
                     said.zip(self.card_name.as_deref())
                         .is_none_or(|(said, name)| said.as_str() == Some(name))
                 });
+                let words = &self.grammar.words;
+                if words.missacrifices(rule, value, &self.contexts[self.context]) {
+                    solutions.clear();
+                }
                 self.work.unified += 1;
                 self.work.matched += u64::from(!solutions.is_empty());
                 if !solutions.is_empty() {
@@ -829,7 +847,9 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
         // `this land`.
         let best = self.best[self.context];
         let word = self.grammar.words.of(step.0, &self.contexts[self.context]);
+        let context = &self.contexts[self.context];
         let misnames = u32::from(word == Some(0) && best > 0);
+        let misnamed = u32::from(self.grammar.words.misnames(step, value, context));
         let word = word.unwrap_or(0);
         let closes = self.grammar.rules[step.0 as usize].sem.is_some();
         let pronoun = self.grammar.words.by_pronoun(step);
@@ -842,6 +862,7 @@ impl<'a, const BOUNDED: bool> Renderer<'a, BOUNDED> {
             }
             derivation.preferred += preferred;
             derivation.missed += misnames;
+            derivation.misnamed += misnamed;
             derivation.word = derivation.word.max(word);
             if let Some(best) = best
                 && derivation.references == 0

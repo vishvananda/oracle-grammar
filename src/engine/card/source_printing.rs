@@ -1,5 +1,8 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardInputContext, CardNote, CardReading, Engine, LayoutReminder, dungeon, loyalty};
+use super::{
+    CardInputContext, CardNote, CardReading, Engine, LayoutReminder, drafts::Drafts, dungeon,
+    loyalty,
+};
 use crate::engine::Enumerated;
 use crate::engine::ability_joins::has_joined_events;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
@@ -51,15 +54,12 @@ impl Engine {
         let types = self.card_context(&context.characteristics)?;
         let bare = loyalty::prefers_bare(&types, key);
         let apart_printing = (8, key, self.style.print_rankings(key));
-        let mut memo = None;
-        let mut verify = crate::render::memo::remember_rejections(|text| {
-            let accepted =
-                self.reads_as_card_with_source(name, text, &wanted, context, memo.as_mut());
-            if !accepted && memo.is_none() {
-                memo = Some(crate::parse::ParseMemo::default());
-            }
-            accepted
-        });
+        let mut drafts = Drafts::new(
+            self,
+            (name, &types),
+            &wanted,
+            (&context.characteristics, Some(context)),
+        );
         if key.is_empty()
             && wanted.notes.is_empty()
             && let Some(text) = self.sentence_text(
@@ -68,7 +68,7 @@ impl Engine {
                 PrintRanking::Default,
                 false,
             )
-            && verify(&text)
+            && drafts.reads(&text)
         {
             return Ok(Some(text));
         }
@@ -86,7 +86,7 @@ impl Engine {
         if tried_apart
             && let Some(text) = self
                 .verified_apart(name, &wanted.abilities, &types, apart_printing, None)?
-                .and_then(|text| loyalty::spellings(text, bare).find(|text| verify(text)))
+                .and_then(|text| loyalty::spellings(text, bare).find(|text| drafts.reads(text)))
         {
             return Ok(Some(text));
         }
@@ -108,15 +108,15 @@ impl Engine {
         let compose = (compatible && key.is_empty() && wanted.notes.is_empty() && !tried_apart)
             .then_some(&wanted.abilities);
         let printed =
-            self.verify_card_surfaces(name, &types, &surfaces, key, compose, &mut verify)?;
+            self.verify_card_surfaces(name, &types, &surfaces, key, compose, &mut drafts)?;
         if printed.is_some() || !key.is_empty() {
-            return Ok(printed);
+            return Ok(printed.or_else(|| drafts.second_chance()));
         }
         if can_split_reminded_spell(&wanted.abilities) || has_joined_events(&wanted.abilities) {
             // Merged abilities can need their separate printed clauses.
             let surfaces = self.card_surfaces_with_source(&wanted, context, true)?;
             if let Some(text) =
-                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut verify)?
+                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut drafts)?
             {
                 return Ok(Some(text));
             }
@@ -142,7 +142,7 @@ impl Engine {
                 && let Some(body) = self.print_card_keyed_with_source(name, &body, context, &[])?
             {
                 let text = format!("{header}\n{body}");
-                if verify(&text) {
+                if drafts.reads(&text) {
                     return Ok(Some(text));
                 }
             }
@@ -152,11 +152,13 @@ impl Engine {
         if independent && !tried_apart {
             let text =
                 self.verified_apart(name, &wanted.abilities, &types, apart_printing, None)?;
-            return Ok(
-                text.and_then(|text| loyalty::spellings(text, bare).find(|text| verify(text)))
-            );
+            let text = text
+                .and_then(|text| loyalty::spellings(text, bare).find(|text| drafts.reads(text)));
+            if text.is_some() {
+                return Ok(text);
+            }
         }
-        Ok(None)
+        Ok(drafts.second_chance())
     }
 
     pub fn card_key_of_with_source(

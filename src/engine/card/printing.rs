@@ -1,5 +1,5 @@
 //! Card surfaces use the shared enumerator, matcher and derivation replay.
-use super::{CardReading, Characteristics, Engine, dungeon, loyalty};
+use super::{CardReading, Characteristics, Engine, drafts::Drafts, dungeon, loyalty};
 use crate::engine::Enumerated;
 use crate::engine::spell_paragraphs::can_split_reminded_spell;
 use crate::model::value::Value;
@@ -60,9 +60,7 @@ impl Engine {
         }
         let types = self.card_context(context)?;
         let split_retry = key.is_empty() && can_split_reminded_spell(&wanted.abilities);
-        let mut verify = crate::render::memo::remember_rejections(|text| {
-            self.reads_as_card(name, text, &wanted, context)
-        });
+        let mut drafts = Drafts::new(self, (name, &types), &wanted, (context, None));
         if reading.notes.is_empty() {
             let mut memo = FaceMemo::new();
             let printed = self.print_keyed_ranked(
@@ -74,7 +72,7 @@ impl Engine {
             )?;
             if loyalty::prefers_bare(&types, key)
                 && let Some(text) = printed.as_deref().and_then(loyalty::bare_headings)
-                && verify(&text)
+                && drafts.reads(&text)
             {
                 return Ok(Some(text));
             }
@@ -84,13 +82,14 @@ impl Engine {
         } else {
             let surfaces = self.card_surfaces(&wanted, context, !key.is_empty())?;
             let printed =
-                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut verify)?;
+                self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut drafts)?;
             if printed.is_some() || !split_retry {
-                return Ok(printed);
+                return Ok(printed.or_else(|| drafts.second_chance()));
             }
         }
         let surfaces = self.card_surfaces(&wanted, context, true)?;
-        self.verify_card_surfaces(name, &types, &surfaces, key, None, verify)
+        let printed = self.verify_card_surfaces(name, &types, &surfaces, key, None, &mut drafts)?;
+        Ok(printed.or_else(|| drafts.second_chance()))
     }
 
     pub(super) fn verify_card_surfaces(
@@ -100,7 +99,7 @@ impl Engine {
         surfaces: &[Value],
         key: &[String],
         mut compose: Option<&Value>,
-        mut verifies: impl FnMut(&str) -> bool,
+        drafts: &mut Drafts<'_>,
     ) -> Result<Option<String>, String> {
         let root = self.card_root()?;
         let bare = loyalty::prefers_bare(types, key);
@@ -114,13 +113,12 @@ impl Engine {
                     (cap, key, true, ranking),
                     retry.as_mut(),
                 )?;
-                if let Some(text) = found
-                    .texts
-                    .into_iter()
-                    .flat_map(|text| loyalty::spellings(text, bare))
-                    .find(|text| verifies(text))
-                {
-                    return Ok(Some(text));
+                for (text, trees) in found.texts.into_iter().zip(&found.trees) {
+                    let accepted =
+                        loyalty::spellings(text, bare).find(|text| drafts.accepts(text, trees));
+                    if accepted.is_some() {
+                        return Ok(accepted);
+                    }
                 }
                 // Avoid recording large dependency lists on first success.
                 // Subsequent beams share compatible subtrees in this request.
@@ -135,7 +133,7 @@ impl Engine {
                         self.sentence_text((name, types), abilities, ranking, true)
                     };
                     if let Some(text) =
-                        text.and_then(|t| loyalty::spellings(t, bare).find(|t| verifies(t)))
+                        text.and_then(|t| loyalty::spellings(t, bare).find(|t| drafts.reads(t)))
                     {
                         return Ok(Some(text));
                     }

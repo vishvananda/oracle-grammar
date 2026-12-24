@@ -248,6 +248,8 @@ pub struct Derivation {
     pub preferred: u32,
     /// How many of its references to the card pass over the card's best word for itself.
     pub missed: u32,
+    /// How many earlier objects it calls by a noun of another kind than they are.
+    pub misnamed: u32,
     /// How well the best word for the card it says names the card.
     pub word: u32,
     /// How many references to the card it holds whose word has been weighed.
@@ -265,6 +267,11 @@ pub struct Derivation {
 }
 
 impl Derivation {
+    /// The preferred choices it took, less the names it says that a better one passes over.
+    pub(crate) fn preference(&self) -> f32 {
+        self.preferred as f32 - self.missed as f32 - self.misnamed as f32
+    }
+
     pub(crate) fn token(token: RToken, flags: u64, value: Option<Value>) -> Self {
         Self {
             tokens: Rope::leaf(token),
@@ -331,6 +338,7 @@ impl Derivation {
             productions: self.productions.join(&piece.productions),
             preferred: self.preferred + piece.preferred,
             missed: self.missed + piece.missed,
+            misnamed: self.misnamed + piece.misnamed,
             word: self.word.max(piece.word),
             references: self.references + piece.references,
             length: self.length + piece.length,
