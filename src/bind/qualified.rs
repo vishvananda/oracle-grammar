@@ -331,7 +331,7 @@ fn preceding_typed(
         }
         unique = Some(&entry.reference);
     }
-    let described_focus = noun_use == NounUse::Controller
+    let described_focus = (noun_use == NounUse::Controller || scope.only_said_nouns)
         && scope
             .references
             .iter()

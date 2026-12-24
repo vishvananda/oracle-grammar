@@ -70,23 +70,120 @@ fn new_combinations_print_as_they_read() {
     }
 }
 
+/// What a replacement does once the damage is prevented.
+fn aftermath(types: &[&str], text: &str) -> String {
+    let body = shield(&reading(types, text).0)["body"].to_string();
+    body.split_once("PreventDamage")
+        .expect("a prevention")
+        .1
+        .to_string()
+}
+
 /// What the damage would be dealt to is not the ability's own card.
 #[test]
-fn a_follow_up_on_the_damaged_creature_keeps_its_own_rule() {
-    for (types, text) in [
-        (
-            &["Creature"][..],
-            "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way.",
-        ),
-        (
-            &["Artifact"][..],
-            "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it.",
-        ),
+fn it_and_that_creature_are_what_the_damage_would_be_dealt_to() {
+    let holder = r#"{"kind":"Source"}"#;
+    for event in [
+        "damage would be dealt to a creature you control",
+        "damage would be dealt to another creature you control",
+        "a source would deal damage to a creature you control",
+        "damage would be dealt to equipped creature",
+        "equipped creature would be dealt damage",
+        "equipped creature would be dealt noncombat damage",
     ] {
-        let body = shield(&reading(types, text).0)["body"].to_string();
-        assert!(body.contains("EventSubject"), "{body}");
-        assert!(!body.contains("\"Source\""), "{body}");
+        for after in [
+            ". Tap that creature.",
+            ". Tap it.",
+            ". Its controller draws a card.",
+            ". Put a +1/+1 counter on that creature for each 1 damage prevented this way.",
+            " and put that many +1/+1 counters on it.",
+            " and remove a +1/+1 counter from that creature.",
+        ] {
+            let text = format!("If {event}, prevent that damage{after}");
+            let made = aftermath(&["Artifact"], &text);
+            assert!(made.contains("EventSubject"), "{text}: {made}");
+            assert!(!made.contains(holder), "{text}: {made}");
+        }
+        let text = format!("If {event}, prevent that damage. Tap this artifact.");
+        let made = aftermath(&["Artifact"], &text);
+        assert!(made.contains(holder), "{text}: {made}");
+        assert!(!made.contains("EventSubject"), "{text}: {made}");
     }
+}
+
+/// A noun that contradicts the event's own noun names nothing.
+#[test]
+fn that_land_is_not_a_creature_the_damage_would_be_dealt_to() {
+    for event in [
+        "damage would be dealt to a creature you control",
+        "damage would be dealt to another creature you control",
+        "a source would deal damage to a creature you control",
+    ] {
+        let text = format!("If {event}, prevent that damage. Tap that land.");
+        let types = ["Artifact".to_string()];
+        let parsed = crate::test_support::engine().parse_types("Test Ward", &text, &types);
+        assert!(
+            parsed.map_or(true, |parsed| parsed.readings.is_empty()),
+            "{text}"
+        );
+    }
+}
+
+/// Damage to a player leaves the permanent that would deal it, when the event names one.
+#[test]
+fn that_creature_is_what_would_deal_damage_to_a_player() {
+    let made = aftermath(
+        &["Enchantment"],
+        "If a creature would deal combat damage to you, prevent that damage and put a -1/-1 counter on that creature.",
+    );
+    assert!(
+        made.contains(r#"{"kind":"Damage","args":"Source"}"#),
+        "{made}"
+    );
+}
+
+/// The ability's own card is not what "that creature" names just because nothing else is.
+#[test]
+fn that_creature_needs_one_creature_to_name() {
+    let types = ["Creature".to_string()];
+    for event in [
+        "damage would be dealt to you",
+        "damage would be dealt to you or a permanent you control",
+        "a creature would deal combat damage to a creature you control",
+    ] {
+        for after in [
+            "and put a +1/+1 counter on that creature",
+            "and put a +1/+1 counter on it",
+        ] {
+            let text = format!("If {event}, prevent that damage {after}.");
+            let parsed = crate::test_support::engine().parse_types("Test Ward", &text, &types);
+            assert!(
+                parsed
+                    .as_ref()
+                    .map_or(true, |parsed| parsed.readings.is_empty()),
+                "{text}: {parsed:?}"
+            );
+        }
+        let text =
+            format!("If {event}, prevent that damage and put a +1/+1 counter on this creature.");
+        assert!(
+            aftermath(&["Creature"], &text).contains(r#"{"kind":"Source"}"#),
+            "{text}"
+        );
+    }
+}
+
+/// Damage to the card itself leaves "it" and "that creature" that same card.
+#[test]
+fn damage_to_the_card_itself_leaves_its_references_alone() {
+    let made = |after: &str| {
+        aftermath(
+            &["Creature"],
+            &format!("If damage would be dealt to this creature, prevent that damage. {after}"),
+        )
+    };
+    assert_eq!(made("Tap it."), made("Tap this creature."));
+    assert_eq!(made("Tap that creature."), made("Tap this creature."));
 }
 
 /// General clauses must not take over how cards of another shape print.

@@ -110,10 +110,15 @@ its choices instead:
    checks above miss. A category prints only from the form its meaning is stored in: "target
    creature" is stored as that one object, so a member that builds a set of one never prints.
 
-Keep a private rule where a phrase refers back. "Put a +1/+1 counter on that creature" after
-"if damage would be dealt to another creature" must mean that creature, and a general
-follow-up read it as the ability's own card. Such a rule stays with the event that makes its
-reference safe.
+Before a general follow-up replaces a private one, try every word that refers back. "Put a
++1/+1 counter on that creature" after "if damage would be dealt to another creature" must mean
+that creature, and a general follow-up first read it as the ability's own card. Fix that where
+references are bound (`src/bind/replaced_damage.rs` for this one), then fold the private rules.
+A reference the event cannot supply must be refused, not given to the nearest object.
+
+A one-card rule that writes "it" out loses to a general one that reads "it" through `it_ref`,
+because each `@prefer` on the way to the pronoun counts. Give both the same body first; only
+then does a preference on the fixed wording decide.
 
 Preventing damage was the first family done this way. 95 rules became 73, in the block that
 starts at `prevent_shield_clause`, and no card's reading changed. Of 1,712 generated sentences the

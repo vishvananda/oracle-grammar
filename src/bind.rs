@@ -85,6 +85,7 @@ mod reflexive_exiled_card;
 mod reflexive_move;
 mod reflexive_receipts;
 mod reflexive_x;
+mod replaced_damage;
 mod resolution_receipts;
 mod results;
 mod revealed_card;
@@ -157,6 +158,8 @@ struct Scope {
     objects: Vec<Value>,
     /// The event or target remains available by name after a source mention.
     named_object: Option<Value>,
+    /// A noun that contradicts what an object was introduced as does not name it.
+    only_said_nouns: bool,
     /// What `that creature` can name that `it` does not: the other party to an event.
     others: Vec<Value>,
     players: Vec<Value>,
@@ -244,6 +247,7 @@ impl Scope {
             support_on_permanent: self.support_on_permanent,
             objects: self.objects.clone(),
             named_object: self.named_object.clone(),
+            only_said_nouns: self.only_said_nouns,
             others: self.others.clone(),
             players: self.players.clone(),
             ambiguous_owner: self.ambiguous_owner,
