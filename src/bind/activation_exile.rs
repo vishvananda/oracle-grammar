@@ -33,11 +33,60 @@ pub(super) fn marker(root: &mut Value, path: &[Step], name: &str) -> Result<bool
 /// object a singular sacrifice cost put into a graveyard, as that new card,
 /// never the ability's source. Without exactly one such component the
 /// resolved reference stays.
-pub(super) fn sacrificed_or(root: &Value, reference: Value) -> Result<Value, String> {
+pub(super) fn current_named(
+    root: &Value,
+    path: &[Step],
+    own: bool,
+    scope: &super::Scope,
+) -> Result<Value, String> {
+    let reference = super::revealed_card::resolve(root, path, own, scope)?;
     if reference != crate::model::value::node!({"kind":"Source"}) {
         return Ok(reference);
     }
+    if after_paying_a_card(root, path) {
+        return Err("that card is the one just paid, not the source or its cost".into());
+    }
     Ok(sacrificed_card(root)?.unwrap_or(reference))
+}
+
+/// Whether `path` is in the "if you do" of a payment that gives up a card or permanent: "You may
+/// sacrifice a creature. If you do, return that card".
+fn after_paying_a_card(root: &Value, path: &[Step]) -> bool {
+    let mut node = Some(root);
+    let mut paid = false;
+    for step in path {
+        let Some(here) = node else { return false };
+        node = match step {
+            Step::Key(key) => {
+                if paid && key == "then" && here["condition"]["kind"] == "PaymentChosen" {
+                    return true;
+                }
+                here.get(key.as_str())
+            }
+            Step::Index(index) => {
+                let earlier = here.as_array().into_iter().flatten().take(*index);
+                paid = earlier
+                    .map(|step| &step["args"]["operation"])
+                    .filter(|operation| operation["kind"] == "PayCost")
+                    .last()
+                    .is_some_and(gives_up_a_card);
+                here.get(*index)
+            }
+        };
+    }
+    false
+}
+
+fn gives_up_a_card(payment: &Value) -> bool {
+    payment["args"]["cost"]["parts"]
+        .as_array()
+        .is_some_and(|parts| {
+            parts.iter().any(|part| {
+                ["Sacrifice", "Discard"]
+                    .iter()
+                    .any(|kind| part.get(*kind).is_some())
+            })
+        })
 }
 
 fn sacrificed_card(root: &Value) -> Result<Option<Value>, String> {

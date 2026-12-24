@@ -980,6 +980,7 @@ mod prevention_shields;
 mod changed_counters;
 mod changed_damage;
 mod exiled_permission;
+mod paid_card_reference;
 mod print_outliers;
 mod print_speed;
 mod reveal_until;
