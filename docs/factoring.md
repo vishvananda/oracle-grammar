@@ -88,6 +88,37 @@ A possessive agrees as well as the verb, so there are more than two:
 
 Verbs with no possessive are in `verb_plain_third`, whose bare form serves both others.
 
+## Rewriting a sentence family
+
+Folding joins rules that are copies. A family can also hold many rules that each fit one
+card and differ in several places at once, which no fold joins. Write such a sentence out as
+its choices instead:
+
+1. List what varies. Preventing damage varies in how much, what kind of damage, who deals it,
+   who takes it, how long, and what follows.
+2. Switch off the family's one-card rules and run `reading-changes` over its cards. That is how
+   little the general rules carry today.
+3. Write one category for each choice and a few clauses that join them. Retire every rule the
+   clauses replace, and run `reading-changes` over the whole population. It must stay empty.
+4. Generate sentences from the choices, most of which no card has, and read them with both
+   grammars. Count those read, those read twice and those whose meaning changed. If few more
+   are read, drop the attempt: the rule count alone does not justify it.
+5. Compare `print-quality`. A clause that is right for a few cards can take over the default
+   print of many: letting any duration lead turned "this turn" into "until end of turn, ...".
+6. Put the family's cards and the generated sentences in a family file with `"exact": true` and
+   run `family-check`. It finds wording that reads but can no longer be printed, which the
+   checks above miss. A category prints only from the form its meaning is stored in: "target
+   creature" is stored as that one object, so a member that builds a set of one never prints.
+
+Keep a private rule where a phrase refers back. "Put a +1/+1 counter on that creature" after
+"if damage would be dealt to another creature" must mean that creature, and a general
+follow-up read it as the ability's own card. Such a rule stays with the event that makes its
+reference safe.
+
+Preventing damage was the first family done this way. 95 rules became 73, in the block that
+starts at `prevent_shield_clause`, and no card's reading changed. Of 1,712 generated sentences the
+grammar read 908 before and 1,551 after, each in one way.
+
 ## Folding and merging
 
 ```sh
