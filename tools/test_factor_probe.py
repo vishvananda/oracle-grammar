@@ -24,9 +24,9 @@ class ProbeTests(unittest.TestCase):
         replacements = list(probe.replacements())
         self.assertEqual(sum(s.reject for s in entries), 105)
         self.assertEqual(sum(not s.reject for s in entries), 84)
-        self.assertEqual(sum(s.reject for s in replacements), 12 * 7)
-        self.assertEqual(sum(not s.reject for s in replacements), 36 * 7)
-        self.assertEqual(len({s.text for s in entries + replacements}), 525)
+        self.assertEqual(sum(s.reject for s in replacements), 39 * 7)
+        self.assertEqual(sum(not s.reject for s in replacements), 63 * 7)
+        self.assertEqual(len({s.text for s in entries + replacements}), 903)
 
     def test_compare_whole_sets_without_order_or_partial_results(self):
         def row(*values, truncated=False, refusal=None):

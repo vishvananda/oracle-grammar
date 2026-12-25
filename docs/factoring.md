@@ -217,7 +217,7 @@ root with a separate checkout of the starting revision under `.cache/before`, ru
 python3 tools/factor_probe.py .cache/before/grammar
 ```
 
-The probe generates 525 sentences. It compares complete sets of readings, checks exact wording and
+The probe generates 903 sentences. It compares complete sets of readings, checks exact wording and
 verified default printing for supported examples, and lists changed defaults separately. A lost or
 changed reading, an ambiguity, an accepted negative or an incomplete inspection fails the run.
 An unread example that neither grammar handles is reported for review. Add cases with independent
@@ -303,14 +303,57 @@ Terrific Partner stopped needing one and Gravebane Zombie began needing one. The
 of independent declarations fell by 11, including a net reduction of 18 with an explicit
 `@sem`.
 
+## Pairing events with their outcomes
+
+The third pass retired the remaining choice of unrelated events and outcomes in
+`replacement_if_event`. A player about to flip a coin supplies the subject of
+"that player flips". A creature about to explore supplies "that creature" after
+the scry. A card moving to a graveyard can change destination, but cannot explore
+or have counters removed as though it were untapping. Use a narrower event when a
+reference requires it. Damage to a player can become "that player mills", while
+damage to a permanent cannot.
+
+An ordinary roll and a roll of six-sided dice can both add a die and ignore the
+lowest result. Only the six-sided wording offers the power or toughness exchange.
+Planar dice use a different instruction for which die to ignore. The grammar keeps
+these wordings separate even where the IR validator accepts the same kind of event.
+
+The expanded probe tries 63 pairs and 39 mismatches in each of seven contexts.
+Both columns use that same sample.
+
+| Replacement sentences | Before | After |
+| --- | ---: | ---: |
+| Enchantment sentences read once | 257 of 315 | 315 of 315 |
+| Duration sentences read once | 41 of 63 | 63 of 63 |
+| Quoted sentences read once | 59 of 63 | 63 of 63 |
+| Mismatches accepted | 48 of 273 | 0 of 273 |
+
+A permanent entering without being cast can use the same destination changes
+in all seven contexts. `filter_phrase` already carries "nontoken", so Hallowed
+Moonlight, Mistcaller and Containment Priest share one event and keep their
+different restrictions.
+
+The replacement changes alone preserved all 34,896 released readings and
+their default prints. Seven generated replacements changed their default
+wording. All 523 supported examples still print exactly on request and have
+a verified default. The two unread examples are the same entry-counter
+sentences as before.
+
+Against 0.29.0, the number of faces needing a singleton stayed at 8,297.
+Containment Priest stopped needing one. Brave the Wilds now needs one because
+it is the only spell in the sample with a target introduced by bargain.
+
+Most previously conditional-only replacements now also stand alone. Keep the
+Equipment wording of `replacement_first_tokens_equipped_copy` separate. The
+ordinary singular entry rule already covers "each other creature you control
+enters with an additional … counter on it".
+
 ## What could be rewritten next
 
-1. **Other references in replacements.** Try the remaining events in `replacement_if_event_clause`
-   against outcomes that name a player, a card or a die. Move a wording to a pair when
-   its antecedent depends on the event. Check legitimate changes of destination too.
-2. **More conditions.** Check whether the remaining members of `conditional_replacement`
-   can stand alone. Keep their attachment and source requirements intact.
-3. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
+1. **The remaining destruction outcome.** Check how "regenerate it" binds the
+   permanent about to be destroyed before extending that pair to a duration.
+   The three released cards using this event share a general program.
+2. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
    "they" form. The same verb can then stand alone or on either side of "or". Check who
    performs each action and who receives it. For changes to one subject or a population,
    check agreement, the affected objects and whether the ability defines characteristics.

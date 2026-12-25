@@ -25,6 +25,20 @@ const REPLACEMENTS: &[&str] = &[
     "if a land you control would be tapped for mana, it produces twice as much of that mana instead.",
     "if you would create one or more tokens, create twice that many of those tokens instead.",
     "if an effect would create one or more tokens, it creates twice that many of those tokens instead.",
+    "if you would flip a coin, instead flip two coins and ignore one.",
+    "if each opponent would flip a coin, instead that player flips two coins and ignores one.",
+    "if a player would flip a coin, instead that player flips two coins and ignores one.",
+    "if you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll.",
+    "if you would roll one or more planar dice, instead roll that many planar dice plus one and ignore one.",
+    "if you would roll one or more six-sided dice, instead roll them and you may exchange one result with this creature's base power or base toughness.",
+    "if a creature you control would explore, instead you scry 1, then that creature explores.",
+    "if a creature you control would untap during your untap step, put two +1/+1 counters on it instead.",
+    "if a Zombie you control would deal combat damage to a player, instead that player mills that many cards.",
+    "if damage would be dealt to you, prevent that damage and draw a card.",
+    "if you would create a Food token, instead create a Food token and a Treasure token.",
+    "if you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy.",
+    "if a card would be put into an opponent's graveyard from anywhere, exile that card with an ice counter on it instead.",
+    "if this creature would die, put it on the bottom of its owner's library instead.",
 ];
 
 fn only(text: &str) -> serde_json::Value {
@@ -214,5 +228,28 @@ fn replacing_an_opponents_death_keeps_the_creature_and_token_creator_distinct() 
     assert_eq!(
         create["args"]["players"]["args"]["kind"],
         "AbilityController"
+    );
+}
+
+#[test]
+fn scrying_before_an_exploration_keeps_the_explorer() {
+    let text =
+        "If a creature you control would explore, instead you scry 1, then that creature explores.";
+    let mut frame = compositional(text);
+    let args = &mut frame[0]["args"];
+    assert_eq!(args["event"]["Object"]["event"], "Explores");
+    let body = &mut args["body"]["instructions"];
+    let explore = &body[2]["args"]["operation"]["args"];
+    assert_eq!(
+        explore["action"]["Explore"]["object"]["kind"],
+        "EventSubject"
+    );
+    assert_eq!(explore["actor"]["args"]["kind"], "AbilityController");
+    let scry = &mut body[1]["args"]["operation"];
+    assert_eq!(scry["kind"], "Scry");
+    scry["args"]["amount"]["args"] = node!(3);
+    assert_eq!(
+        printed_types(&frame, &["Enchantment"]),
+        text.replace("scry 1", "scry 3")
     );
 }
