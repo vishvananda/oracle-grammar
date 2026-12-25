@@ -1207,9 +1207,6 @@ payer_pays ::= "pays" counter_unless_cost
 /* @prefer always */
 /* @sem $third_sacrifice_choice_cost */
 payer_sacrifices ::= third_sacrifice_choice_cost "of" "their" "choice"
-/* @also payer_discards_cards_they: "discards"="discard" */
-/* @sem Cost::Cost{parts:[Discard{count:$card_count, filter:Any}]} */
-payer_discards ::= "discards" card_count
 /* The payer chooses whether to pay. The ability controller draws. */
 /* @also payer_have_draw: "has"="have" */
 /* @sem Cost::Cost{parts:[PlayerAction{player:AbilityController, body:$controller_draw_program}]} */
@@ -1223,9 +1220,17 @@ payer_amount ::= resolving_cost_announced | controller_life_payment
 /* @sem Cost::Cost{parts:[Choice([$payer_act, $payer_act_or_pay])]} */
 payer_either ::= payer_act "or" payer_act_or_pay
 /* A single action price occurs alone or on either side of "or". */
-/* @also payer_action_price_they: payer_has_draw=payer_have_draw, payer_sacrifices=explicit_sacrifice_choice_cost, payer_discards=payer_discards_they */
-payer_action_price ::= payer_has_draw | payer_sacrifices | payer_discards
-payer_discards_they ::= payer_discards_cards_they | payer_discards_filtered
+/* @also payer_action_price_they: payer_card_action=payer_card_action_they, payer_sacrifices=explicit_sacrifice_choice_cost */
+payer_action_price ::= payer_card_action | payer_sacrifices
+/* @also payer_card_action_they: payer_has_draw=payer_have_draw, @third=@payer */
+payer_card_action ::= payer_has_draw | third_discard_cost | third_action_cost
+
+/* Use the same cost parts as an activation. Only the verb changes. */
+/* @also payer_action_cost: third_action_part=payer_action_part */
+/* @sem Cost::Cost{parts:[$third_action_part]} */
+third_action_cost ::= third_action_part
+/* @also payer_action_part: @third=@cost */
+third_action_part ::= third_mill | third_discard_filtered | third_discard_filtered_many | third_discard_random
 
 /* Next to another price, "of their choice" can go unsaid. */
 /* @also payer_act_they: payer_action_price=payer_action_price_they, third_sacrifice_choice_cost=resolving_sacrifice_choice_cost */
@@ -1234,8 +1239,6 @@ payer_act ::= payer_action_price | third_sacrifice_choice_cost
 payer_act_or_pay ::= payer_act | payer_pays
 /* @also payer_price_part_they: payer_pays=payer_pays_they, payer_action_price=payer_action_price_they */
 payer_price_part ::= payer_pays | payer_action_price
-/* @sem Cost::Cost{parts:[$cost_discard_filtered]} */
-payer_discards_filtered ::= cost_discard_filtered
 payer_price_they ::= payer_price_part_they | payer_either_they | payer_pays_either_they | implicit_three_way_sacrifice_choice_cost
 
 /* @sem Cost::Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}, choose:Exactly($counter_amount)}]} */
@@ -1905,6 +1908,7 @@ pair_library_destination ::= self_put_top | top_reveal_bottom
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:$player_ref, cost:$resolving_sacrifice_choice_cost, optional:true}}] */
 clause_player_optional_sacrifice_choice ::= player_ref "may" resolving_sacrifice_choice_cost "of" "their" "choice"
 
+/* @also payer_discard_cost: "discards"="discard" */
 /* @sem Cost::Cost{parts:[Discard{count:$card_count, filter:Any}]} */
 third_discard_cost ::= "discards" card_count
 
@@ -2572,9 +2576,9 @@ clause_each_unless_paid ::= hand_plural_players verbs_third "unless" each_payer_
 each_payer_price ::= each_payer_they | each_payer_that_player
 /* @sem $payer_price_they */
 each_payer_they ::= "they" payer_price_they
-/* For a single sacrifice or discard prefer "unless they ..." as on
-   Bellowing Mauler. */
-each_named_price ::= payer_either | payer_has_draw
+/* A single sacrifice in this loop still uses "they", as on Bellowing
+   Mauler. A choice between actions allows both subjects. */
+each_named_price ::= payer_either | payer_pays_either | payer_pays | payer_card_action
 /* @sem $each_named_price */
 each_payer_that_player ::= "that" "player" each_named_price
 

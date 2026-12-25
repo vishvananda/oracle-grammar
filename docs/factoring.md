@@ -207,7 +207,7 @@ meaning, refuse them in the validator (`validate/event_changes.rs` in the contra
 covers every rule at once. When only the words do not fit, as with "that draw", give the outcome a
 clause of its own.
 
-## Entry and replacement experiments
+## Entry, replacement and payment experiments
 
 Run `python3 tools/dev.py build` once, then compare a saved grammar directory with the working
 grammar. Both directories should use the same engine and model. For example, from the repository
@@ -217,7 +217,7 @@ root with a separate checkout of the starting revision under `.cache/before`, ru
 python3 tools/factor_probe.py .cache/before/grammar
 ```
 
-The probe generates 945 sentences. It compares complete sets of readings, checks exact wording and
+The probe generates 1,071 sentences. It compares complete sets of readings, checks exact wording and
 verified default printing for supported examples, and lists changed defaults separately. A lost or
 changed reading, an ambiguity, an accepted negative or an incomplete inspection fails the run.
 An unread example that neither grammar handles is reported for review. Add cases with independent
@@ -368,12 +368,45 @@ grammar accepted eight of the 301 mismatches and the new one refuses them all.
 The attachment tests also edit the event and check the printed ability by
 reparsing it.
 
+## Sharing payment actions
+
+The grammar already has cost parts for milling, discarding cards of a given
+kind and discarding at random. Declare "mills" and "discards" with `@also`
+on those parts, then add the third-person forms to `third_action_part`.
+Its `@third=@cost` form gives "they" the same choices. The same actions
+work alone and on either side of "or".
+
+When each player decides, keep "they" for a single sacrifice. Letting
+"that player" take every price changed Bellowing Mauler and Tomb of
+Annihilation. Preferring "they" throughout also changed choices between
+actions, including Torment of Hailfire.
+
+Perplex and Grip of Amnesia now use the same counter clause. Their prices
+name the controller inside the cost as well as at the offer. Keep them in
+`target_counter_price`, where the current target supplies that controller
+even if another target came first. An earlier event naming a spell supplies
+no target slot.
+
+| Generated payments | 0.30.0 | Fourth pass |
+| --- | ---: | ---: |
+| Action prices read once | 2 of 54 | 54 of 54 |
+| Controller prices read once | 4 of 16 | 16 of 16 |
+| Wrong inflection or missing target accepted | 0 of 56 | 0 of 56 |
+
+The expanded probe verifies exact and default printing for 607 sentences.
+The same two entry-counter examples remain unread. Against 0.30.0, all
+34,896 faces kept their readings and default prints. The same 8,297 faces
+still require a singleton. The fourth pass removes two independent
+declarations overall, with three fewer explicit `@sem` declarations.
+
 ## What could be rewritten next
 
-1. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
-   "they" form. The same verb can then stand alone or on either side of "or". Check who
-   performs each action and who receives it. For changes to one subject or a population,
-   check agreement, the affected objects and whether the ability defines characteristics.
+- **Static subjects.** Check agreement and the affected objects when one
+  permanent or a whole population changes. Keep characteristic-defining
+  abilities separate from effects applied to an attachment's host.
+- **Prices that name the controller.** Investigate how a spell named by a
+  trigger could supply the controller inside a cost. Test a preceding target
+  to catch an accidental reference to that target.
 
 Smaller points, each a decision rather than a rewrite:
 

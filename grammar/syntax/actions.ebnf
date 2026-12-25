@@ -606,8 +606,8 @@ reflexive_pay_mana ::= "pay" resolving_cost
 reflexive_pay_energy ::= cost_energy
 
 /* @prefer always */
-/* @sem %counter_unless_paid($counter_payable, $counter_price) */
-clause_counter_unless_plain ::= "counter" counter_payable "unless" "its" "controller" counter_price
+/* @sem %counter_unless_paid($counter_payable, $target_counter_price) */
+clause_counter_unless_plain ::= "counter" counter_payable "unless" "its" "controller" target_counter_price
 /* "If a Dragon was beheld, counter that spell unless its controller pays {4} instead":
    the spell named earlier, and its controller, pay or lose it. */
 /* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($counter_named_object), cost:$counter_price, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($counter_named_object), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
@@ -980,7 +980,7 @@ counter_named_object ::= named_spell | shared_event_stack_object
 
 /* A counter-unless bare {X} uses the announced value. A local scalar must
    supply its explicit definition, never ask the opponent to choose a new X. */
-clause_counter_unless_pay ::= clause_counter_opponents_spell_unless_they_pay | clause_counter_unless_exile_graveyard | clause_counter_unless_plain | clause_counter_unless_named | clause_counter_unless_computed | clause_counter_unless_that_spell | clause_counter_unless_that_ability | clause_counter_unless_source_damage | clause_counter_unless_discard | anaphoric_counter_unless_player_mana | clause_counter_it_unless_player
+clause_counter_unless_pay ::= clause_counter_opponents_spell_unless_they_pay | clause_counter_unless_plain | clause_counter_unless_named | clause_counter_unless_computed | clause_counter_unless_that_spell | clause_counter_unless_that_ability | clause_counter_unless_source_damage | anaphoric_counter_unless_player_mana | clause_counter_it_unless_player
 counter_unless_cost ::= counter_extra_count | counter_unless_twice_x | counter_mana_and_life | resolving_cost_announced | counter_unless_per_each | controller_life_payment
 
 /* A price repeated for each counted object. */
@@ -990,6 +990,16 @@ counter_unless_per_each ::= mana_symbols "for" "each" count_each
 /* Direct source quantities retain their supplied-cost representation. */
 /* @sem Cost::@payment_cost(Cost::Cost{parts:[Mana($mana_symbols)]}, @inline_counter_price($counter_price_value)) */
 counter_unless_source_price ::= mana_symbols "," "where" "X" "is" counter_price_value
+
+/* These two costs also name the target's controller inside the price.
+   A spell named by an earlier event supplies no target slot. */
+target_counter_price ::= counter_price | counter_controller_discard_hand | counter_controller_exile_graveyard
+
+/* @sem Cost::Cost{parts:[PlayerAction{player:ControllerOf(Target{slot:@last_slot, index:0}), body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(ControllerOf(Target{slot:@last_slot, index:0})), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One(ControllerOf(Target{slot:@last_slot, index:0}))}, kind:Card, filter:Any})}}]}}]} */
+counter_controller_discard_hand ::= "discards" "their" "hand"
+
+/* @sem Cost::Cost{parts:[Move{selections:[_{objects:Zone(_{scope:Players{zone:Graveyard, players:One(ControllerOf(Target{slot:@last_slot, index:0}))}, kind:Card, filter:Any})}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]} */
+counter_controller_exile_graveyard ::= "exiles" "all" "cards" "from" "their" "graveyard"
 
 counter_price ::= payer_price | counter_pays_source_price
 /* @sem $counter_unless_source_price */
@@ -6027,10 +6037,6 @@ spell_exile_target_conditional_hand_names ::= exile_target_for_hand_names "." co
 /* @sem Operation::Move{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun}), index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]} */
 exile_target_for_hand_names ::= "exile" "target" noun
 
-/* The target's controller chooses whether to exile their own graveyard as a payment. */
-/* @sem Instruction::[Effect{result:@next, operation:PayCost{player:ControllerOf($target_stack_spell), cost:Cost{parts:[Move{selections:[_{objects:Zone(_{scope:Players{zone:Graveyard, players:One(ControllerOf(Target{slot:@next_slot, index:0}))}, kind:Card, filter:Any})}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:[Effect{result:@next, operation:Counter{objects:One(Target{slot:@next_slot, index:0}), destination:OwnersGraveyard(CardArrival{counters:[], states:[]}), destination_when:None}}]}, otherwise:Program{}}] */
-clause_counter_unless_exile_graveyard ::= "counter" target_stack_spell "unless" "its" "controller" "exiles" "all" "cards" "from" "their" "graveyard"
-
 /* The second choice must be different from the first; each quantity is independent. */
 /* @sem ManaProduction::All([Repeat{amount:$number_words, production:ChooseOne([Amount{color:White, amount:Constant(1)}, Amount{color:Blue, amount:Constant(1)}, Amount{color:Black, amount:Constant(1)}, Amount{color:Red, amount:Constant(1)}, Amount{color:Green, amount:Constant(1)}]), choice:Once}, Repeat{amount:$number_words_2, production:OtherColor, choice:Once}]) */
 mana_two_distinct_colors ::= number_words "mana" "of" "any" "one" "color" "and" number_words "mana" "of" "any" "other" "color"
@@ -8321,15 +8327,6 @@ exile_death_subject_controller_graveyard ::= "exile" condition_property_it "cont
 /* Keep the producer and the excluded payment receipt in the same program. */
 /* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:$it_ref, cost:_{parts:[Move{selections:[_{objects:One($it_ref)}], destination:Exile{visibility:FaceUp, arrival:_{}}}]}, optional:false}}, If{condition:PaymentChosen(@marked), then:_{instructions:[Optional{decider:$it_ref, body:_{instructions:[Effect{result:@next, operation:PlayCards{actor:One($it_ref), action:CastSpell, cards:Matching{objects:Zone(_{scope:Shared(Exile), kind:Card, filter:AllOf([ExiledWith($object_ref), Not(InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}))])}), filter:$spell_filter}, count:Exactly(Constant(1)), terms:PlayTerms{cost:Free}}}]}}]}, otherwise:_{}}]} */
 event_exile_linked_cast_program ::= "that" "player" "exiles" it_ref "." "if" "the" "player" "does" "," "they" "may" "cast" spell_filter "from" "among" "other" "cards" "exiled" "with" object_ref "without" "paying" "its" "mana" "cost" "."
-
-/* The spell controller pays by discarding from their own hand. */
-/* @sem %counter_unless_paid($target_stack_spell, $counter_controller_discard_cost) */
-clause_counter_unless_discard ::= "counter" target_stack_spell "unless" "its" "controller" counter_controller_discard_cost
-
-counter_controller_discard_cost ::= counter_controller_discard_hand
-
-/* @sem Cost::Cost{parts:[PlayerAction{player:ControllerOf(Target{slot:@last_slot, index:0}), body:Program{instructions:[Effect{result:@next, operation:Discard{players:One(ControllerOf(Target{slot:@last_slot, index:0})), amount:CountObjects(Zone{scope:Players{zone:Hand, players:One(ControllerOf(Target{slot:@last_slot, index:0}))}, kind:Card, filter:Any})}}]}}]} */
-counter_controller_discard_hand ::= "discards" "their" "hand"
 
 /* Scoped by nth_source_sacrifice_trigger: "it" names the source in the event. */
 nth_source_sacrifice_callback ::= nth_source_reflexive_callback | nth_source_paid_exile_callback

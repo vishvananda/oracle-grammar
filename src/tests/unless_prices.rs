@@ -1,6 +1,7 @@
 //! Another player can stop an action by paying, and any price fits any action. Most
 //! sentences here are on no card.
-use crate::model::value::{Value, to_value};
+use super::{compositional, printed, printed_types};
+use crate::model::value::{Value, node, to_value};
 
 fn readings(text: &str) -> Vec<Value> {
     let types = ["Creature".to_string()];
@@ -23,13 +24,29 @@ fn only(text: &str) -> String {
 }
 
 /// Each price as "its controller ..." says it and as "they ..." says it.
-const PRICES: [(&str, &str); 9] = [
+const PRICES: [(&str, &str); 16] = [
     ("pays {2}", "pay {2}"),
     ("has you draw a card", "have you draw a card"),
     ("pays 3 life", "pay 3 life"),
     ("pays {1} and 2 life", "pay {1} and 2 life"),
     ("pays {B} or {3}", "pay {B} or {3}"),
     ("discards a card", "discard a card"),
+    ("mills two cards", "mill two cards"),
+    ("discards an artifact card", "discard an artifact card"),
+    ("discards two land cards", "discard two land cards"),
+    ("discards a card at random", "discard a card at random"),
+    (
+        "mills three cards or discards a creature card",
+        "mill three cards or discard a creature card",
+    ),
+    (
+        "discards two land cards or mills a card",
+        "discard two land cards or mill a card",
+    ),
+    (
+        "discards two cards at random or pays 3 life",
+        "discard two cards at random or pay 3 life",
+    ),
     (
         "sacrifices a creature of their choice",
         "sacrifice a creature of their choice",
@@ -90,19 +107,18 @@ fn a_named_player_pays_the_same_prices() {
 
 #[test]
 fn each_player_decides_alone() {
-    for (_, they) in PRICES {
-        let read = only(&format!(
-            "At the beginning of your end step, each opponent loses 3 life unless they {they}."
-        ));
-        assert!(read.contains("ForEachPlayer"), "{they}");
-    }
     let start = "At the beginning of your end step, each opponent loses 3 life unless ";
-    for (that_player, they) in PRICES
-        .into_iter()
-        .filter(|(p, _)| p.contains("s a") && p.contains(" or "))
-    {
-        let named = only(&format!("{start}that player {that_player}."));
-        assert_eq!(named, only(&format!("{start}they {they}.")), "{they}");
+    for (that_player, they) in PRICES {
+        let each = only(&format!("{start}they {they}."));
+        assert!(each.contains("ForEachPlayer"), "{they}");
+        if that_player == "sacrifices a creature of their choice" {
+            continue;
+        }
+        assert_eq!(
+            each,
+            only(&format!("{start}that player {that_player}.")),
+            "{they}"
+        );
     }
 }
 
@@ -135,7 +151,7 @@ fn a_restriction_with_a_price_is_a_tax() {
 #[test]
 fn payer_actor_and_damage_source_are_separate_operands() {
     let start = "When this creature enters, target opponent loses 3 life unless ";
-    let frame = super::compositional(&format!("{start}they have you draw a card."));
+    let frame = compositional(&format!("{start}they have you draw a card."));
     let payment = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(payment["player"]["kind"], "Target");
     let action = &payment["cost"]["parts"][0]["PlayerAction"];
@@ -145,10 +161,10 @@ fn payer_actor_and_damage_source_are_separate_operands() {
     assert_eq!(draw["args"]["players"]["args"], action["player"]);
 
     let end = "this creature deal 3 damage to them.";
-    let frame = super::compositional(&format!("{start}they have {end}"));
+    let frame = compositional(&format!("{start}they have {end}"));
     assert_eq!(
         frame,
-        super::compositional(&format!("{start}that player has {end}"))
+        compositional(&format!("{start}that player has {end}"))
     );
     let payment = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"];
     let action = &payment["cost"]["parts"][0]["PlayerAction"];
@@ -156,4 +172,67 @@ fn payer_actor_and_damage_source_are_separate_operands() {
     let damage = &action["body"]["instructions"][0]["args"]["operation"]["args"];
     assert_eq!(damage["source"]["kind"], "Source");
     assert_eq!(damage["recipients"]["args"]["args"], payment["player"]);
+}
+
+#[test]
+fn alternative_actions_retain_their_own_counts_and_filters() {
+    let mut frame = compositional(
+        "When this creature enters, target opponent loses 3 life unless they mill three cards or discard a creature card.",
+    );
+    let steps = &mut frame[0]["args"]["body"]["instructions"];
+    let payer = steps[0]["args"]["operation"]["args"]["player"].clone();
+    assert_eq!(payer["kind"], "Target");
+    let loss = &steps[1]["args"]["then"]["instructions"][0]["args"]["operation"];
+    assert_eq!(loss["args"]["players"]["args"], payer);
+    let payment = &mut steps[0]["args"]["operation"]["args"];
+    let options = &mut payment["cost"]["parts"][0]["Choice"];
+    assert_eq!(options[0]["parts"][0]["Mill"]["count"]["args"], 3);
+    let discard = &options[1]["parts"][0]["Discard"];
+    assert_eq!(discard["count"]["args"], 1);
+    assert_eq!(
+        discard["filter"],
+        node!({"kind":"CardType","args":"Creature"})
+    );
+    options[0]["parts"][0]["Mill"]["count"]["args"] = node!(5);
+    let text = printed(&frame);
+    assert!(text.contains("five cards"), "{text}");
+}
+
+#[test]
+fn a_counter_price_uses_the_current_targets_controller_throughout() {
+    for (price, zone) in [
+        ("discards their hand", "Hand"),
+        ("exiles all cards from their graveyard", "Graveyard"),
+    ] {
+        let text = format!(
+            "Tap target creature. Counter target activated or triggered ability unless its controller {price}."
+        );
+        let frame = compositional(&text);
+        let steps = &frame[0]["args"]["body"]["instructions"];
+        let pay = &steps[1]["args"]["operation"]["args"];
+        let player = &pay["player"];
+        assert_eq!(player["kind"], "ControllerOf");
+        assert_eq!(player["args"]["args"]["slot"], 1);
+        let counter = &steps[2]["args"]["then"]["instructions"][0]["args"]["operation"];
+        assert_eq!(counter["kind"], "Counter");
+        assert_eq!(counter["args"]["objects"]["args"], player["args"]);
+        let part = &pay["cost"]["parts"][0];
+        let cards = if zone == "Hand" {
+            let actor = &part["PlayerAction"];
+            assert_eq!(&actor["player"], player);
+            let discard = &actor["body"]["instructions"][0]["args"]["operation"];
+            assert_eq!(&discard["args"]["players"]["args"], player);
+            &discard["args"]["amount"]["args"]
+        } else {
+            &part["Move"]["selections"][0]["objects"]
+        };
+        let scope = &cards["args"]["scope"]["Players"];
+        assert_eq!(scope["zone"], zone);
+        assert_eq!(&scope["players"]["args"], player);
+        assert!(printed_types(&frame, &["Instant"]).contains(price));
+        let named = format!(
+            "Whenever an opponent casts a spell, counter that spell unless its controller {price}."
+        );
+        assert!(readings(&named).is_empty(), "{named}");
+    }
 }

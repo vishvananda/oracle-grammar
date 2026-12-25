@@ -216,6 +216,45 @@ def contexts(event, body):
                    'Sorcery')
 
 
+def prices():
+    """Vary the action, the payer and whether the price is an alternative."""
+    actions = [
+        ('mills two cards', 'mill two cards'),
+        ('discards an artifact card', 'discard an artifact card'),
+        ('discards two land cards', 'discard two land cards'),
+        ('discards a card at random', 'discard a card at random'),
+        ('discards two cards at random', 'discard two cards at random'),
+        ('mills three cards or discards a creature card',
+         'mill three cards or discard a creature card'),
+        ('discards two land cards or mills a card', 'discard two land cards or mill a card'),
+        ('discards a card at random or pays 3 life', 'discard a card at random or pay 3 life'),
+        ('sacrifices a creature of their choice or discards a card at random',
+         'sacrifice a creature of their choice or discard a card at random'),
+    ]
+    for action, subject in [
+        ('target opponent loses 3 life', 'that player'),
+        ('target opponent loses 3 life', 'they'),
+        ('each opponent loses 3 life', 'that player'),
+        ('each opponent loses 3 life', 'they'),
+        ('counter target spell', 'its controller'),
+        ('destroy target creature', 'its controller'),
+    ]:
+        start = f'When this creature enters, {action} unless {subject} '
+        for third, bare in actions:
+            verb, wrong = (bare, third) if subject == 'they' else (third, bare)
+            yield Sentence('price', start + verb + '.')
+            yield Sentence('agreement', start + wrong + '.', reject=True)
+
+    for price in ['discards their hand', 'exiles all cards from their graveyard']:
+        ending = f'unless its controller {price}.'
+        for target in ['spell', 'spell or ability', 'activated or triggered ability',
+                       'spell with {X} in its mana cost']:
+            for lead in ['', 'Tap target creature. ']:
+                yield Sentence('counter price', f'{lead}Counter target {target} {ending}', 'Instant')
+        yield Sentence('no target', f'Whenever an opponent casts a spell, counter that spell {ending}',
+                       reject=True)
+
+
 def readings(row):
     """Compare all supported readings, independently of enumeration order."""
     ir = row['canonical_ir']
@@ -303,7 +342,7 @@ def main():
     parser.add_argument('before', type=Path, help='original grammar directory')
     parser.add_argument('after', nargs='?', type=Path, default=dev.ROOT/'grammar')
     args = parser.parse_args()
-    cases = [*entries(), *replacements()]
+    cases = [*entries(), *replacements(), *prices()]
     with dev.lock(shared=True):
         dev.ready()
         print('Before')
