@@ -1,5 +1,5 @@
 //! What happened, who acted, and which objects a later instruction can use.
-use super::reported_reader_corrections::found;
+use super::reported_reader_corrections::{found, read};
 use super::{Value, compositional, node, printed, printed_types};
 
 fn checks_result(steps: &Value, effect: &Value) {
@@ -114,4 +114,37 @@ fn an_unattached_grantor_supplies_it_but_the_creature_keeps_the_ability() {
         let text = printed_types(&frame, &["Artifact"]);
         assert!(text.contains("4 damage"), "{text}");
     }
+}
+
+#[test]
+fn destruction_is_global_but_only_arrivals_in_your_graveyard_return() {
+    let frame = read(
+        "Cleansing Meditation",
+        "Sorcery",
+        "{1}{W}{W}",
+        "Destroy all enchantments.\nThreshold — If there are seven or more cards in your graveyard, instead destroy all enchantments, then return all cards in your graveyard destroyed this way to the battlefield.",
+    );
+    let branch = found(&frame, "If")[0];
+    let steps = &branch["then"]["instructions"];
+    let first = &steps[0]["args"];
+    assert_eq!(
+        first["operation"],
+        branch["otherwise"]["instructions"][0]["args"]["operation"]
+    );
+    assert_eq!(
+        first["operation"]["args"]["objects"]["args"]["scope"]["Shared"],
+        "Battlefield"
+    );
+    let movement = found(steps, "Move")[0];
+    assert_eq!(
+        movement["objects"],
+        node!({"kind":"Matching","args":{
+            "objects":{"kind":"Transition","args":{"result":first["result"],"phase":"After"}},
+            "filter":{"kind":"InZone","args":{"Players":{"zone":"Graveyard","players":{"kind":"One","args":{"kind":"AbilityController"}}}}}
+        }})
+    );
+    assert_eq!(
+        movement["destination"]["Battlefield"]["controller"],
+        "Owner"
+    );
 }
