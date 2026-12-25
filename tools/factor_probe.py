@@ -54,6 +54,8 @@ def entries():
 
 def replacements():
     pairs = [
+        ('this creature would be destroyed', 'regenerate it'),
+        ('this artifact would be destroyed', 'regenerate it'),
         ('a creature you control would die', 'exile it instead'),
         ('a creature you control would die', "return it to its owner's hand instead"),
         ('a creature you control would die', 'put two +1/+1 counters on it instead'),
@@ -142,6 +144,10 @@ def replacements():
          "put it on top of its owner's library instead"),
     ]
     mismatches = [
+        ('this creature would be destroyed', 'draw a card'),
+        ('this creature would be destroyed', 'regenerate them'),
+        ('this creature would die', 'regenerate it'),
+        ('it would be destroyed', 'regenerate it'),
         ('an opponent would lose life', 'that player skips that draw instead'),
         ('an opponent would lose life', 'they loses twice that much life instead'),
         ('an opponent would lose life', 'that player lose that much life plus 1 instead'),

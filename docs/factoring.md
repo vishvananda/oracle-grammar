@@ -217,7 +217,7 @@ root with a separate checkout of the starting revision under `.cache/before`, ru
 python3 tools/factor_probe.py .cache/before/grammar
 ```
 
-The probe generates 903 sentences. It compares complete sets of readings, checks exact wording and
+The probe generates 945 sentences. It compares complete sets of readings, checks exact wording and
 verified default printing for supported examples, and lists changed defaults separately. A lost or
 changed reading, an ambiguity, an accepted negative or an incomplete inspection fails the run.
 An unread example that neither grammar handles is reported for review. Add cases with independent
@@ -348,12 +348,29 @@ Equipment wording of `replacement_first_tokens_equipped_copy` separate. The
 ordinary singular entry rule already covers "each other creature you control
 enters with an additional … counter on it".
 
+## Regenerating the permanent about to be destroyed
+
+Three released cards say "If this creature would be destroyed, regenerate it."
+The previous rule allowed any program after the comma. When the same rule
+read "If enchanted creature would be destroyed, regenerate it.", the shield
+went to the Aura.
+
+Use `replacement_permanent` to name a source or an attachment's host, as for
+damage prevention. The shield refers to the pending `EventSubject`. A plain
+replacement on the source [proves that identity](event-source-normal-form.md)
+and keeps its existing `Source` reading. On an enchanted or equipped permanent
+the shield follows the host. A replacement installed for a duration binds the
+subject when its own event happens.
+
+Adding two pairs and four mismatches to the seven contexts brought the probe
+to 455 valid replacement sentences. All read once, up from 449. The old
+grammar accepted eight of the 301 mismatches and the new one refuses them all.
+The attachment tests also edit the event and check the printed ability by
+reparsing it.
+
 ## What could be rewritten next
 
-1. **The remaining destruction outcome.** Check how "regenerate it" binds the
-   permanent about to be destroyed before extending that pair to a duration.
-   The three released cards using this event share a general program.
-2. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
+1. **More prices and static subjects.** Add a verb to `payer_action_price` and declare its
    "they" form. The same verb can then stand alone or on either side of "or". Check who
    performs each action and who receives it. For changes to one subject or a population,
    check agreement, the affected objects and whether the ability defines characteristics.

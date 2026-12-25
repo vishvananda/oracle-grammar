@@ -3,6 +3,7 @@ use super::*;
 use crate::model::{ir::Characteristics, mtg_types::CardType};
 
 const REPLACEMENTS: &[&str] = &[
+    "if enchanted creature would be destroyed, regenerate it.",
     "if you would gain life, you gain twice that much life instead.",
     "if you would gain life, you gain that much life plus 1 instead.",
     "if a creature you control would die, exile it instead.",
@@ -100,6 +101,30 @@ fn a_duration_installs_the_same_event_and_program_until_expiry() {
             assert_eq!(created[key], plain[0]["args"][key], "{replacement}");
         }
     }
+}
+
+#[test]
+fn regeneration_follows_the_object_facing_destruction() {
+    let mut host = compositional("If enchanted creature would be destroyed, regenerate it.");
+    let args = &mut host[0]["args"];
+    let event = &mut args["event"]["Object"];
+    assert_eq!(event["event"], "Destroyed");
+    assert_eq!(event["objects"]["kind"], "SameObject");
+    assert_eq!(event["objects"]["args"]["kind"], "AttachedTo");
+    let op = &args["body"]["instructions"][0]["args"]["operation"];
+    assert_eq!(op["kind"], "CreateRegenerationShields");
+    assert_eq!(
+        op["args"]["objects"],
+        node!({"kind":"One","args":{"kind":"EventSubject"}})
+    );
+
+    // The current event alone proves "it" is the source after this edit.
+    args["event"]["Object"]["objects"]["args"] = node!({"kind":"Source"});
+    let own = "If this creature would be destroyed, regenerate it.";
+    assert_eq!(printed(&host), own);
+    let frame = compositional(own);
+    let op = &frame[0]["args"]["body"]["instructions"][0]["args"]["operation"];
+    assert_eq!(op["args"]["objects"]["args"]["kind"], "Source");
 }
 
 #[test]

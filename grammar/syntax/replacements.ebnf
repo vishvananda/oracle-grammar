@@ -19,7 +19,7 @@ replacement_clause ::= replacement_shield
     | replacement_attached_destroyed_sacrifice | replacement_mana_produced | replacement_opponent_mill
     | replacement_search_top | replacement_extra_draw_skip | replacement_draw_each_one
     | replacement_reveal_shuffle | replacement_you_extra_draw | replacement_you_lose_program
-    | replacement_owned_zone_redirect | replacement_destroyed | replacement_object_damage_player
+    | replacement_owned_zone_redirect | replacement_object_damage_player
     | replacement_spell_damage_change | replacement_damage_counters_instead
     | replacement_draw_before_reveal_split | replacement_draw_before_look_split
     | replacement_draw_after_look_split | replacement_with_window
@@ -256,7 +256,7 @@ replacement_while ::= "while" condition
    A new pair must have both a conditional form and a duration form. */
 /* @also windowed_pairs: @paired=@windowed */
 /* @also temporary_pairs: @paired=@temporary */
-paired_replacements ::= paired_death | paired_zone
+paired_replacements ::= paired_death | paired_zone | paired_regeneration
     | paired_dice | paired_planar | paired_d6 | paired_coin | paired_player_coin
     | paired_explore | paired_untap | paired_spell_copy | paired_creation_each
     | paired_player_damage | paired_damage_followup | paired_life_total
@@ -269,6 +269,7 @@ windowed_replacements ::= windowed_pairs | windowed_damage | windowed_prevention
 
 replacement_with_window ::= windowed_replacements | replacement_draw_while | windowed_counters
 
+/* @also windowed_regeneration: replacement_zone_event=replacement_destroyed_object_event, card_redirect_body=regeneration_body */
 /* @also windowed_dice: replacement_zone_event=ordinary_dice_event, card_redirect_body=replacement_dice_extra_outcome */
 /* @also windowed_planar: replacement_zone_event=replacement_planar_roll_event, card_redirect_body=replacement_planar_extra_outcome */
 /* @also windowed_d6: replacement_zone_event=replacement_d6_roll_event, card_redirect_body=replacement_d6_exchange_outcome */
@@ -285,6 +286,7 @@ replacement_with_window ::= windowed_replacements | replacement_draw_while | win
 windowed_zone ::= "if" replacement_zone_event replacement_event_window "," card_redirect_body "."
 
 /* @also temporary_tap_mana_replacement: replacement_zone_event=temporary_tap_mana_event, card_redirect_body=temporary_tap_mana_body */
+/* @also temporary_regeneration: replacement_zone_event=replacement_destroyed_object_event, card_redirect_body=regeneration_body */
 /* @also temporary_dice: replacement_zone_event=ordinary_dice_event, card_redirect_body=replacement_dice_extra_outcome */
 /* @also temporary_planar: replacement_zone_event=replacement_planar_roll_event, card_redirect_body=replacement_planar_extra_outcome */
 /* @also temporary_d6: replacement_zone_event=replacement_d6_roll_event, card_redirect_body=replacement_d6_exchange_outcome */
@@ -693,10 +695,10 @@ replacement_damage_prevented ::= "if" prevented_event "," prevented_damage "."
 
 prevented_damage ::= prevented_body_amount | optional_counted_damage_prevention | prevented_body_then | prevented_body_and | damage_prevent_followups | prevented_body_filtered_callback
 
-/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($damaged_object)), kind:$prevent_damage, grouping:Recipient, subject:Recipient}) */
-damaged_object_event ::= damaged_object "would" "be" "dealt" prevent_damage
+/* @sem ReplacementEvent::Damage(_{source_kind:Any, sources:Any, recipients:Objects(SameObject($replacement_permanent)), kind:$prevent_damage, grouping:Recipient, subject:Recipient}) */
+damaged_object_event ::= replacement_permanent "would" "be" "dealt" prevent_damage
 
-damaged_object ::= self_explicit_ref | attached_ref
+replacement_permanent ::= self_explicit_ref | attached_ref
 
 prevented_event ::= prevention_followup_event | damaged_object_event | damage_event | permanent_damage_event | self_damage_replacement_event | replacement_combat_you_and_objects
 
@@ -1508,7 +1510,8 @@ entry_tapped ::= "tapped"
 /* @sem Program::Program{instructions:[If{condition:Not($condition), then:$entry_simple_modification, otherwise:_{}}]} */
 entry_tapped_unless ::= entry_simple_modification "unless" condition
 
-/* Each one-operation entry program assigns its own result. */
+/* Each one-operation replacement program assigns its own result. */
+/* @also regeneration_body: entry_change_it=regenerate_subject */
 /* @also entry_choice_single: entry_change_it=entry_choice_operation */
 /* @also entry_sacrifice_program: entry_change_it=sacrifice_variable_population */
 /* @also entry_simple_modification: entry_change_it=entry_tapped */
@@ -2130,9 +2133,9 @@ spell_self_damage_event ::= "this" "spell" "would" "deal" prevent_damage "to" re
 /* @sem ReplacementEvent::Damage(DamageEvent{source_kind:Any, sources:$replacement_damage_source, recipients:$replacement_damage_to, kind:$prevent_damage, grouping:SourceRecipient, subject:Recipient}) */
 generic_damage_event ::= replacement_damage_source "would" "deal" prevent_damage "to" replacement_damage_to
 
-/* A destroyed-object event composes with any supported replacement program. */
-/* @sem ReplacementEvent::Object{event:Destroyed, objects:SameObject($object_ref)} */
-replacement_destroyed_object_event ::= object_ref "would" "be" "destroyed"
+/* Regenerate the permanent the destruction event names. */
+/* @sem ReplacementEvent::Object{event:Destroyed, objects:SameObject($replacement_permanent)} */
+replacement_destroyed_object_event ::= replacement_permanent "would" "be" "destroyed"
 
 /* The entry choice keeps the craft-linked object in its own operand. */
 /* @sem Instruction::Effect{result:@next, operation:ChooseValue{choosers:One(AbilityController), kind:CardType, terms:_{options:[Objects(Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($object_ref)}))], count:Exactly(Constant(1))}}} */
@@ -2372,7 +2375,8 @@ next_selected_unblocked_prevention ::= "the" "next" "time" next_chosen_unblocked
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:RedirectDamage{recipients:Objects(One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:$noun, chooser:OneOf(OpponentsOf(AbilityController))}), index:0})), amount:All}}}]} */
 redirect_damage_opponent_target ::= "that" "damage" "is" "dealt" "to" "target" noun "of" "an" "opponent's" "choice" "instead"
 
-/* Prefer the explicit card wording for these two zone changes. */
+/* Prefer these explicit outcomes to the more general wordings. */
+/* @also paired_regeneration: mana_scaled_event=replacement_destroyed_object_event, mana_scaled_outcome=regeneration_body */
 /* @also replacement_owned_zone_redirect: mana_scaled_event=replacement_owned_death_or_card, mana_scaled_outcome=replacement_exile_that_card */
 /* @also replacement_filtered_death_counter: mana_scaled_event=replacement_filtered_death, mana_scaled_outcome=replacement_exile_card_counter_a */
 /* @sem %replace_on_battlefield($mana_scaled_event, $mana_scaled_outcome) */
@@ -4262,7 +4266,6 @@ event_amount_exile_payment ::= "exile" "that" "many" filtered_or_plain_cards "fr
 /* @sem Program::Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:Cancel}}, Effect{result:@next, operation:$exile_top_cards_of_your_library}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:Transition{result:@prior, phase:After}, origins:CardPlayOrigins([Exile]), action:Either, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]} */
 draw_replacement_exile_play_body ::= exile_top_cards_of_your_library "instead" "." "you" "may" "play" "those" "cards" this_duration "."
 
-/* @also replacement_destroyed: draw_event=replacement_destroyed_object_event, draw_replacement_exile_play_body=program_sentence_plain */
 /* @sem %replace_on_battlefield($draw_event, $draw_replacement_exile_play_body) */
 draw_replacement_exile_play ::= "if" draw_event "," draw_replacement_exile_play_body
 
