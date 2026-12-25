@@ -1,6 +1,6 @@
 //! What happened, who acted, and which objects a later instruction can use.
 use super::reported_reader_corrections::found;
-use super::{Value, compositional, node};
+use super::{Value, compositional, node, printed};
 
 fn checks_result(steps: &Value, effect: &Value) {
     assert_eq!(effect["kind"], "Effect");
@@ -64,4 +64,23 @@ fn only_the_countered_spells_controller_gets_the_offer() {
         &put["destination"]["Battlefield"]["controller"]["Player"],
         who
     );
+}
+
+#[test]
+fn a_pair_of_land_types_sets_the_type_and_preserves_the_options() {
+    let mut ability =
+        compositional("{T}: Target land becomes a Plains or an Island until end of turn.");
+    assert_eq!(found(&ability, "ChosenType")[0]["mode"], "Set");
+    let steps = &mut ability[0]["args"]["body"]["instructions"];
+    let options = &mut steps[0]["args"]["operation"]["args"]["terms"]["options"];
+    assert_eq!(options[0]["args"]["form"], "Plains");
+    assert_eq!(options[1]["args"]["form"], "Island");
+    options[0]["args"]["form"] = node!("Forest");
+    let text = printed(&ability);
+    assert!(text.contains("a Forest or an Island"), "{text}");
+
+    let additive = compositional(
+        "{T}: Until end of turn, target land you control becomes the basic land type of your choice in addition to its other types.",
+    );
+    assert_eq!(found(&additive, "ChosenType")[0]["mode"], "Add");
 }
