@@ -1,6 +1,6 @@
 //! What happened, who acted, and which objects a later instruction can use.
 use super::reported_reader_corrections::found;
-use super::{Value, compositional, node, printed};
+use super::{Value, compositional, node, printed, printed_types};
 
 fn checks_result(steps: &Value, effect: &Value) {
     assert_eq!(effect["kind"], "Effect");
@@ -83,4 +83,35 @@ fn a_pair_of_land_types_sets_the_type_and_preserves_the_options() {
         "{T}: Until end of turn, target land you control becomes the basic land type of your choice in addition to its other types.",
     );
     assert_eq!(found(&additive, "ChosenType")[0]["mode"], "Add");
+}
+
+#[test]
+fn an_unattached_grantor_supplies_it_but_the_creature_keeps_the_ability() {
+    for (actor, source) in [
+        ("It", "GrantingObject"),
+        ("Context example", "GrantingObject"),
+        ("This creature", "Source"),
+    ] {
+        let mut frame = compositional(&format!(
+            r#"Equipped creature has "{{T}}, Unattach Context example: {actor} deals 1 damage to any target. Return Context example to its owner's hand.""#
+        ));
+        let grant = &mut frame[0]["args"]["changes"][0]["args"];
+        assert_eq!(grant["kind"], "Activated");
+        let cost = &grant["args"]["cost"]["parts"][1]["Unattach"];
+        assert_eq!(cost["kind"], "GrantingObject");
+        assert_eq!(
+            grant["args"]["announcement"]["targets"][0]["kind"],
+            "DamageRecipient"
+        );
+        let steps = &grant["args"]["body"]["instructions"];
+        assert_eq!(
+            &steps[1]["args"]["operation"]["args"]["objects"]["args"],
+            cost
+        );
+        let damage = &mut grant["args"]["body"]["instructions"][0]["args"]["operation"];
+        assert_eq!(damage["args"]["source"]["kind"], source);
+        damage["args"]["amount"]["args"] = node!(4);
+        let text = printed_types(&frame, &["Artifact"]);
+        assert!(text.contains("4 damage"), "{text}");
+    }
 }
