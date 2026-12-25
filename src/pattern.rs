@@ -866,11 +866,7 @@ impl Pattern {
             "singular_count" | "plural_count" | "plural_amount" => {
                 return crate::functions::counts::unify(name, args, value, bindings);
             }
-            "kicker_branch"
-            | "additional_branch"
-            | "gift_branch"
-            | "overload_branch"
-            | "conditional_ability" => {
+            _ if crate::functions::casting_branch(name) || name == "conditional_ability" => {
                 return crate::functions::unify_branch(name, args, value, bindings);
             }
             "other_reference" if value["$sym"] == "attached_counter_other_view" => {

@@ -43,10 +43,33 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
             "keyword":"Overload", "cost":choice, "paid":paid, "unpaid":spell
         }}));
     }
+    let (paid, unpaid) = alternatives(&spell, kind)?;
+    if gift {
+        choice["args"]["promised"] = paid;
+        choice["args"]["unpromised"] = unpaid;
+        Ok(choice)
+    } else {
+        Ok(node!({"kind":"CostBranch", "args":{
+            "keyword":kind.keyword(), "cost":choice, "paid":paid, "unpaid":unpaid
+        }}))
+    }
+}
+
+// CR 702.166d changes the announcement only when a target belongs to a
+// bargained part. Shared targets and targetless bonuses retain the usual test.
+pub(super) fn bargain_changes_targets(spell: &Value) -> bool {
+    spell["args"]["announcement"]["targets"]
+        .as_array()
+        .is_some_and(|t| !t.is_empty())
+        && crate::functions::branch_bounds(spell).is_ok()
+        && alternatives(spell, Choice::Bargain).is_ok()
+}
+
+fn alternatives(spell: &Value, kind: Choice) -> Result<(Value, Value), String> {
     let mut changed = 0;
     let paid_body = specialize(&spell["args"]["body"], true, kind, &mut changed)?;
     let unpaid_body = specialize(&spell["args"]["body"], false, kind, &mut changed)?;
-    if changed == 0 && !gift {
+    if changed == 0 && kind != Choice::Gift {
         return Err("no bound source test of the casting choice".into());
     }
     let branch = |body| -> Result<Value, String> {
@@ -55,16 +78,14 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
         retain_targets(&mut ability)?;
         Ok(ability)
     };
-    if gift {
-        choice["args"]["promised"] = branch(paid_body)?;
-        choice["args"]["unpromised"] = branch(unpaid_body)?;
-        Ok(choice)
-    } else {
-        Ok(node!({"kind":"CostBranch", "args":{
-            "keyword":kind.keyword(), "cost":choice,
-            "paid":branch(paid_body)?, "unpaid":branch(unpaid_body)?
-        }}))
+    let paid = branch(paid_body)?;
+    let unpaid = branch(unpaid_body)?;
+    if kind == Choice::Bargain
+        && paid["args"]["announcement"]["targets"] == unpaid["args"]["announcement"]["targets"]
+    {
+        return Err("no target depends on bargain".into());
     }
+    Ok((paid, unpaid))
 }
 
 /// "If a Dragon was beheld" asks whether this spell's optional cost to behold a Dragon

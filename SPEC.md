@@ -249,6 +249,12 @@ redirect changes the recipients of all or up to a stated amount of pending
 damage. That cap applies per event, independently of the replacement
 effect’s total budget.
 
+Bargain specializes the spell into a `CostBranch` when paying the cost changes
+the targets announced as the spell is cast. Both programs keep the unconditional
+instructions. Each announcement retains the targets its program needs, including
+the dependencies of other targets. Shared targets and separately triggered
+abilities keep their ordinary bargain tests.
+
 Gift spell text specializes one bound spell into promised and unpromised
 resolution branches, each with its own target announcement. The gift recipient
 remains GiftedPlayer, independently of the caster and other targets. Only pure

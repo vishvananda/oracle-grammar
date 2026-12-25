@@ -87,3 +87,81 @@ fn a_combat_condition_about_a_player_leads_the_sentence() {
     assert_eq!(readings.len(), 1);
     assert_eq!(printed(&readings[0]), text);
 }
+
+const BRAVE: &str = "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\n\
+    If this spell was bargained, target land you control becomes a 3/3 Elemental creature with haste that's still a land.\n\
+    Search your library for a basic land card, reveal it, put it into your hand, then shuffle.";
+
+#[test]
+fn bargain_announces_only_the_targets_of_the_chosen_spell() {
+    let frame = compositional(BRAVE);
+    assert_eq!(frame.as_array().unwrap().len(), 1);
+    assert_eq!(frame[0]["args"]["reminder"], true);
+    let args = branch(&frame);
+    assert_eq!(args["keyword"], "Bargain");
+    let cost = &args["cost"]["parts"][0]["Sacrifice"];
+    assert_eq!(
+        cost["choose"],
+        node!({"Exactly":{"kind":"Constant","args":1}})
+    );
+    let filter = &cost["objects"]["args"]["filter"];
+    assert_eq!(filter["kind"], "AnyOf");
+    for option in [
+        node!({"kind":"CardType","args":"Artifact"}),
+        node!({"kind":"CardType","args":"Enchantment"}),
+        node!({"kind":"Token"}),
+    ] {
+        assert!(filter["args"].as_array().unwrap().contains(&option));
+    }
+    for (key, offset) in [("paid", 1), ("unpaid", 0)] {
+        let spell = &args[key]["args"];
+        let targets = spell["announcement"]["targets"].as_array().unwrap();
+        let body = spell["body"]["instructions"].as_array().unwrap();
+        assert_eq!(targets.len(), offset);
+        if offset == 1 {
+            let filter = &targets[0]["filter"]["args"];
+            assert_eq!(filter[0], node!({"kind":"CardType","args":"Land"}));
+            assert_eq!(filter[1]["kind"], "ControlledBy");
+            assert_eq!(
+                body[0]["args"]["operation"]["kind"],
+                "CreateContinuousEffect"
+            );
+        }
+        let shared = &body[offset..];
+        let kinds: Vec<_> = shared
+            .iter()
+            .map(|step| step["args"]["operation"]["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["Search", "Reveal", "Move", "Shuffle"]);
+        for step in &shared[1..3] {
+            assert_eq!(
+                step["args"]["operation"]["args"]["objects"]["args"],
+                shared[0]["args"]["result"]
+            );
+        }
+    }
+    assert!(
+        engine()
+            .renders_to("Context example", &frame, BRAVE)
+            .unwrap()
+    );
+    printed_types(&frame, &["Sorcery"]);
+}
+
+#[test]
+fn shared_and_triggered_targets_do_not_depend_on_the_casting_choice() {
+    for text in [
+        "Bargain\nTarget creature gets -3/-3 until end of turn. If this spell was bargained, that creature gets -5/-5 until end of turn instead.",
+        "Bargain\nWhen this creature enters, if it was bargained, exile target artifact or enchantment an opponent controls.",
+    ] {
+        let frame = compositional(text);
+        assert_eq!(frame[0]["args"]["mechanic"], "Bargain");
+        assert_eq!(
+            frame[1]["args"]["announcement"]["targets"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+}

@@ -424,9 +424,11 @@ fn contains(value: &Value, part: &Value) -> bool {
 pub(super) fn spell_asks_own_cost(ability: &Value) -> bool {
     use crate::functions::Choice;
     ability["kind"] == "Spell"
-        && [Choice::Kicker, Choice::Additional]
+        && ([Choice::Kicker, Choice::Additional]
             .iter()
             .any(|choice| contains(&ability["args"]["body"], &choice.paid_test()))
+            || (contains(&ability["args"]["body"], &Choice::Bargain.paid_test())
+                && super::branches::bargain_changes_targets(ability)))
 }
 
 /// Whether a zone change's objects are this object itself.

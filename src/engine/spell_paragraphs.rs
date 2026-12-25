@@ -25,6 +25,11 @@ fn continuation<'a>(left: &Value, right: &'a Value) -> Option<&'a Vec<Value>> {
         return None;
     }
     let tail = ordinary_instructions(right)?;
+    // A bargain condition can introduce a target in the first paragraph.
+    // Bind the whole resolution before projecting either announcement.
+    if unpresented(left)["$sym"] == "bargain_branch" {
+        return Some(tail);
+    }
     if let Some(program) = kicker_program(left) {
         return (program["instructions"].as_array()?.len() < MAX_SPLIT_INSTRUCTIONS
             && independent_kicker_tail(tail))
@@ -58,11 +63,12 @@ pub(super) fn merge(items: Vec<Value>) -> Vec<Value> {
             } else {
                 previous
             };
-            let body = if kicker_program(paragraph).is_some() {
-                &mut paragraph["args"][1]["args"]["body"]
-            } else {
-                &mut paragraph["args"]["body"]
-            };
+            let body =
+                if kicker_program(paragraph).is_some() || paragraph["$sym"] == "bargain_branch" {
+                    &mut paragraph["args"][1]["args"]["body"]
+                } else {
+                    &mut paragraph["args"]["body"]
+                };
             if let Some(list) = body["instructions"].as_array_mut() {
                 list.extend(more.iter().cloned());
                 continue;

@@ -12,6 +12,22 @@ kicker_mixed_cost_note ::= "(" "you" "may" additional_mana_and_word_payment buyb
 kicker_mixed_cost_header ::= "kicker" keyword_payment kicker_mixed_cost_note
 kicker_checked_header ::= kicker_branch_header | kicker_branch_reminded_header | kicker_branch_reminded_word_header
 
+/* Only a change to the announced targets calls for a bargain branch. */
+/* @sem Cost::Cost{parts:[Sacrifice{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AnyOf(@unordered([CardType(Artifact), CardType(Enchantment), Token]))}, choose:Exactly(Constant(1))}]} */
+bargain_branch_header ::= "bargain"
+spell_bargain_branch ::= bargain_reminded_spell | bargain_bare_spell
+/* @sem Ability::WithPresentation{reminder:true, ability:@bargain_branch($bargain_branch_header, Ability::Spell{announcement:@announcement, body:$bargain_branch_program})} */
+/* @prefer always */
+bargain_reminded_spell ::= bargain_branch_header "(" bargain_words ")" NEWLINE bargain_branch_program
+/* @sem Ability::@bargain_branch($bargain_branch_header, Ability::Spell{announcement:@announcement, body:$bargain_branch_program}) */
+bargain_bare_spell ::= bargain_branch_header NEWLINE bargain_branch_program
+bargain_branch_program ::= bargain_paragraphs | program_sentence | branch_paragraphs
+/* @sem Program::Program{instructions:[...$clause_if_source_bargained, ...$instructions]} */
+/* @prefer always */
+bargain_paragraphs ::= clause_if_source_bargained "." NEWLINE instructions "."
+/* @sem Program::Program{instructions:[...$instructions, ...$instructions_2]} */
+branch_paragraphs ::= instructions "." NEWLINE instructions "."
+
 /* @sem Ability::@kicker_branch($kicker_branch_header, Ability::Spell{announcement:@announcement, body:$kicker_branch_program}) */
 spell_kicker_branch ::= kicker_branch_header NEWLINE kicker_branch_program
 /* @sem Ability::WithPresentation{reminder:true, ability:@kicker_branch($kicker_branch_explained_payment, Ability::Spell{announcement:@announcement, body:$kicker_branch_program})} */
@@ -169,8 +185,8 @@ kicker_conditional_keyword ::= kicker_checked_header NEWLINE "if" "this" "spell"
 kicker_colored_spending ::= kicker_checked_header NEWLINE "spend" "only" "colored" "mana" "on" "X" "." "no" "more" "than" "one" "mana" "of" "each" "color" "may" "be" "spent" "this" "way" "."
 
 /* A common root spell postlude belongs to both exhaustive casting branches. */
-/* @sem Ability::[@kicker_branch($kicker_branch_header, Ability::Spell{announcement:@announcement, body:Program{instructions:[...$instructions, ...$instructions_2]}})] */
-line_kicker_branch_paragraphs ::= kicker_branch_header NEWLINE instructions "." NEWLINE instructions "."
+/* @sem Ability::[@kicker_branch($kicker_branch_header, Ability::Spell{announcement:@announcement, body:$branch_paragraphs})] */
+line_kicker_branch_paragraphs ::= kicker_branch_header NEWLINE branch_paragraphs
 
 /* @sem Mode::[$mode, $mode_2] */
 conditional_two_modes ::= mode NEWLINE mode

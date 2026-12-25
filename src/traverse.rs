@@ -31,7 +31,7 @@ pub(crate) fn boundary_of(symbol: Option<&str>, kind: Option<&str>, mode: bool) 
         Some("holder") => return Boundary::Holder,
         Some("scope") => return Boundary::Lexical,
         Some("reflexive") => return Boundary::Reflexive,
-        Some("kicker_branch" | "additional_branch" | "gift_branch" | "overload_branch") => {
+        Some(name) if crate::functions::casting_branch(name) => {
             return Boundary::Branch;
         }
         Some("conditional_ability") => return Boundary::Conditional,

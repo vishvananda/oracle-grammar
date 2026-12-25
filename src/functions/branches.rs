@@ -86,10 +86,11 @@ fn spell(value: &Value) -> Option<&[Value]> {
         .flatten()
 }
 
-/// What a casting branch turns on: a kicker, an optional additional cost or a gift.
+/// What a casting branch turns on: kicker, bargain, an optional additional cost or a gift.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Choice {
     Kicker,
+    Bargain,
     Additional,
     Gift,
 }
@@ -97,6 +98,7 @@ pub(crate) enum Choice {
 impl Choice {
     pub(crate) fn of(symbol: &str) -> Option<Self> {
         match symbol {
+            "bargain_branch" => Some(Self::Bargain),
             "kicker_branch" => Some(Self::Kicker),
             "additional_branch" => Some(Self::Additional),
             "gift_branch" => Some(Self::Gift),
@@ -107,6 +109,7 @@ impl Choice {
     /// The `CostBranch` keyword a paid cost names.
     pub(crate) fn keyword(self) -> &'static str {
         match self {
+            Self::Bargain => "Bargain",
             Self::Kicker => "Kicker",
             Self::Additional => "AdditionalCost",
             Self::Gift => "Gift",
@@ -116,6 +119,7 @@ impl Choice {
     /// The test of the spell itself that its paid branch answers yes.
     pub(crate) fn paid_test(self) -> Value {
         let state = match self {
+            Self::Bargain => node!("Bargained"),
             Self::Kicker => node!("Kicked"),
             Self::Additional => node!({"CostPaid":"Additional"}),
             Self::Gift => return node!({"kind":"GiftPromised","args":true}),

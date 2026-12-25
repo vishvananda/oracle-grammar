@@ -47,7 +47,8 @@ pub(crate) fn checked_call(
         "group_reference" | "noted_group" => Some(2),
         "qualified_members" | "last_exiled" => Some(1),
         "either_event" | "agree" | "payment_cost" | "announced_cost" => Some(2),
-        "kicker_branch" | "additional_branch" | "gift_branch" | "overload_branch" => Some(2),
+        "kicker_branch" | "bargain_branch" | "additional_branch" | "gift_branch"
+        | "overload_branch" => Some(2),
         "conditional_ability" | "arrival_changes" => Some(2),
         "fixed_mana"
         | "variable_mana"
@@ -168,6 +169,7 @@ pub(crate) fn checked_call(
         "beheld"
             | "conditional_ability"
             | "kicker_branch"
+            | "bargain_branch"
             | "additional_branch"
             | "gift_branch"
             | "overload_branch"
@@ -237,7 +239,7 @@ fn branch_call(name: &str, args: &[Syntax], ty: &Ty, schema: &Schema) -> Result<
         return Err(format!("@{name} produces an Ability"));
     }
     let first = match name {
-        "kicker_branch" | "additional_branch" | "overload_branch" => "Cost",
+        "kicker_branch" | "bargain_branch" | "additional_branch" | "overload_branch" => "Cost",
         "gift_branch" => "Ability",
         _ => "Condition",
     };
