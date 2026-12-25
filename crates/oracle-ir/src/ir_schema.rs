@@ -25,7 +25,7 @@ pub fn frozen_authoring_json() -> &'static str {
 
 /// Descriptor for the current IR, independent of historical migration data.
 pub fn frozen_current_json() -> &'static str {
-    frozen_file!("243.json")
+    frozen_file!("244.json")
 }
 
 /// Current descriptor with whitespace trimmed for compiled runtimes.
@@ -105,7 +105,8 @@ pub fn frozen_json(version: u32) -> Option<&'static str> {
         240 => frozen_file!("240.json"),
         241 => frozen_file!("241.json"),
         242 => frozen_file!("242.json"),
-        243 => frozen_current_json(),
+        243 => frozen_file!("243.json"),
+        244 => frozen_current_json(),
         _ => return None,
     })
 }
@@ -180,6 +181,7 @@ pub fn frozen_signature(version: u32) -> Option<&'static str> {
         241 => frozen_file!("241.txt"),
         242 => frozen_file!("242.txt"),
         243 => frozen_file!("243.txt"),
+        244 => frozen_file!("244.txt"),
         _ => return None,
     })
 }

@@ -442,9 +442,7 @@ impl<'a> Scope<'a> {
             } => {
                 let view = crate::movement::entry_destination_view(destination);
                 let (destination, entry) = (&view.destination, &view.entry);
-                if let MovementPlacement::By(players) = &view.terms.placement {
-                    self.players(players)?;
-                }
+                self.library_choices(destination, &view.terms)?;
                 self.require_zone(objects, EventZone::Stack)?;
                 when.iter().try_for_each(|f| self.filter(f))?;
                 self.destination(destination)?;
@@ -584,9 +582,7 @@ impl<'a> Scope<'a> {
             } => {
                 let view = crate::movement::entry_destination_view(destination);
                 let (destination, entry) = (&view.destination, &view.entry);
-                if let MovementPlacement::By(players) = &view.terms.placement {
-                    self.players(players)?;
-                }
+                self.library_choices(destination, &view.terms)?;
                 self.players(actor)?;
                 self.filter(cards)?;
                 self.destination(destination)?;

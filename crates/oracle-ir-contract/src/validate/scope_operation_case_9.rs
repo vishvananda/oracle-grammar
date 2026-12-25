@@ -519,9 +519,7 @@ impl<'a> Scope<'a> {
             if let SelectionConstraint::CanMoveTo { destination } = constraint {
                 let view = crate::movement::entry_destination_view(destination);
                 let (destination, entry) = (&view.destination, &view.entry);
-                if let MovementPlacement::By(players) = &view.terms.placement {
-                    self.players(players)?;
-                }
+                self.library_choices(destination, &view.terms)?;
                 self.destination(destination)?;
                 self.entry(entry)?;
                 arrival::destination(entry, destination)?;

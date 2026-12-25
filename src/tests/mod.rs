@@ -955,6 +955,7 @@ mod die_results;
 mod distinct_candidates;
 mod graveyard_triggers;
 mod kicked_spells;
+mod library_order;
 mod migration_floor;
 mod optional_costs;
 mod person_agreement;

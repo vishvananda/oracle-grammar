@@ -91,6 +91,30 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// Choosing top or bottom and ordering a group there are independent.
+    pub(super) fn library_choices(
+        &self,
+        destination: &Destination,
+        terms: &MovementTerms,
+    ) -> Result {
+        if let MovementOrder::By(player) = &terms.order {
+            if matches!(
+                destination,
+                Destination::OwnersLibraryShuffled | Destination::OwnersLibraryBottomRandom
+            ) {
+                return Err("a random library order cannot also have a chooser".into());
+            }
+            self.player(player)?;
+        }
+        if let MovementPlacement::By(players) = &terms.placement {
+            if !matches!(destination, Destination::OwnersLibraryTopOrBottom) {
+                return Err("a placement chooser requires a top-or-bottom destination".into());
+            }
+            self.players(players)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn destination(&self, destination: &Destination) -> Result {
         if let Destination::OwnersLibraryFromTop(depth) = destination {
             self.expr(depth)?;

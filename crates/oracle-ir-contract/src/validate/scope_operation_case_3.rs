@@ -836,14 +836,7 @@ impl<'a> Scope<'a> {
                 self.objects(objects)?;
                 self.destination(&destination)?;
                 self.selection_constraints(&terms.qualifiers)?;
-                if let MovementPlacement::By(players) = &terms.placement {
-                    self.players(players)?;
-                    if !matches!(destination, Destination::OwnersLibraryTopOrBottom) {
-                        return Err(
-                            "a placement chooser requires a top-or-bottom destination".into()
-                        );
-                    }
-                }
+                self.library_choices(&destination, &terms)?;
                 if face_down && !matches!(destination, Destination::Exile) {
                     return Err("face-down movement currently requires exile".into());
                 }

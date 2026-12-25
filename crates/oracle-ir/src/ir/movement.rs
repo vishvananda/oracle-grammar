@@ -47,6 +47,9 @@ pub enum MovementOrder {
     #[default]
     DestinationDefault,
     Random,
+    /// The specified player orders the cards at their stated library position.
+    /// This does not change the owner, destination or choice of position.
+    By(PlayerRef),
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

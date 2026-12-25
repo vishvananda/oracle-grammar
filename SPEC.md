@@ -487,6 +487,11 @@ frozen schemas, upgrading both parent and face headers explicitly. Epoch 190 is
 the oldest saved AST schema accepted by the versioned reader. The owned model
 and native outputs use the schema in the model pin.
 
+`MovementOrder::By(PlayerRef)` names the player who orders cards at a library
+position. The owner of the library and the player who chooses top or bottom
+remain independent. `DestinationDefault` leaves ordering to the destination's
+rules. A shuffled or randomly ordered destination cannot name an ordering player.
+
 `SetShuffledLibraryDestination` names the player whose library the replacement
 explicitly shuffles. The private-zone ownership rule independently routes the
 moving object. The owner-directed destination keeps its existing wire shape.
