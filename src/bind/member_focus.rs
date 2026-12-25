@@ -6,6 +6,11 @@ use crate::pattern::{Bindings, Pattern};
 const MARKER: &str = "member_count_it";
 const SUBJECT: &str = "distributive_pump_subject";
 
+/// The lexical prototype of it_ordinary_pronoun in an inverse spelling.
+pub(crate) fn ordinary_it() -> Value {
+    node!({"$sym":MARKER,"args":[{"$sym":"it","args":[],"at":0}],"at":0})
+}
+
 fn at<'a>(mut value: &'a Value, path: &[Step]) -> Option<&'a Value> {
     for step in path {
         value = match step {

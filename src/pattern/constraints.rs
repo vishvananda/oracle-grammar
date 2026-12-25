@@ -130,9 +130,6 @@ pub(super) fn refers_to(name: &str, value: &Value) -> bool {
                 )
         }
         "named_source" => matches!(kind, "Source" | "GrantingObject"),
-        // A named unattach cost can introduce the grantor as "it".
-        // The reparse must recover that same antecedent.
-        "it" if kind == "GrantingObject" => true,
         "sacrificed_object" => {
             let objects = &value["args"]["objects"];
             kind == "Query"

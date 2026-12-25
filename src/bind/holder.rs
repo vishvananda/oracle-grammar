@@ -123,6 +123,30 @@ pub(super) fn bind(node: &mut Value, outer: &Scope) -> Result<Value, String> {
     Ok(inner)
 }
 
+/// A final named unattach cost introduces the grantor for the opening
+/// damage sentence. Offer an ordinary "it" only at that matching actor,
+/// keeping the holder, possessives and reflexive recipients independent.
+pub(super) fn unattached_actor(ability: &Value) -> Option<Value> {
+    if ability["kind"] != "Activated" {
+        return None;
+    }
+    let args = &ability["args"];
+    let object = args["cost"]["parts"].as_array()?.last()?.get("Unattach")?;
+    let first = &args["body"]["instructions"][0];
+    let damage = &first["args"]["operation"];
+    if object["kind"] != "GrantingObject"
+        || first["kind"] != "Effect"
+        || !crate::model::semantics::single_damage(damage)
+        || damage["args"]["source"] != *object
+    {
+        return None;
+    }
+    let mut view = ability.clone();
+    view["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["source"] =
+        super::member_focus::ordinary_it();
+    Some(view)
+}
+
 pub(super) fn named_source(scope: &mut Scope, acted: bool) -> Result<Value, String> {
     let reference = reference(scope.holders, scope.leaving)?;
     if acted {

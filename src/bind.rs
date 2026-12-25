@@ -1236,7 +1236,11 @@ fn own_forms(ability: &Value) -> Vec<Value> {
         }
         ability = &plain;
     }
-    let mut forms = spelled_forms(ability);
+    let mut forms = holder::unattached_actor(ability)
+        .as_ref()
+        .map(spelled_forms)
+        .unwrap_or_default();
+    forms.extend(spelled_forms(ability));
     if let Some(tribute) = event_subjects::tribute_surface(ability) {
         forms.extend(spelled_forms(&tribute));
     }

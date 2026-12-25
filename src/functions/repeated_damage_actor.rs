@@ -90,7 +90,7 @@ pub(crate) fn unify<'p, 'v>(
             *projected
                 .pointer_mut(LATER)
                 .expect("checked repeated damage actor path") =
-                node!({"$sym":"member_count_it","args":[{"$sym":"it","args":[],"at":0}],"at":0});
+                crate::bind::member_focus::ordinary_it();
             found.extend(argument.unify_made(&projected, &bindings));
         }
     }
