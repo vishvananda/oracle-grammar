@@ -123,7 +123,7 @@ fn becoming_a_subtype_replaces_that_subtype_kind() {
 }
 
 #[test]
-fn a_milled_card_is_played_from_the_graveyard() {
+fn play_that_card_tracks_the_milled_card_in_either_public_destination() {
     let abilities = read(
         "Tablet of Discovery",
         "Artifact",
@@ -133,7 +133,7 @@ fn a_milled_card_is_played_from_the_graveyard() {
     let [permission] = found(&abilities, "PlayPermission")[..] else {
         panic!("one play permission: {abilities}");
     };
-    assert_eq!(permission["origins"], node!(["Graveyard"]));
+    assert_eq!(permission["origins"], node!(["Exile", "Graveyard"]));
 }
 
 #[test]

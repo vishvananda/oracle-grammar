@@ -140,6 +140,50 @@ fn passive_cast_history_follows_the_card_across_casters() {
 }
 
 #[test]
+fn permission_to_play_milled_cards_follows_the_actual_arrival() {
+    for a in [
+        read(
+            "Tablet of Discovery",
+            "Artifact",
+            "{2}{R}",
+            "When this artifact enters, mill a card. You may play that card this turn. (To mill a card, put the top card of your library into your graveyard.)\n{T}: Add {R}.\n{T}: Add {R}{R}. Spend this mana only to cast instant and sorcery spells.",
+        ),
+        read(
+            "Ark of Hunger",
+            "Artifact",
+            "{2}{R}{W}",
+            "Whenever one or more cards leave your graveyard, this artifact deals 1 damage to each opponent and you gain 1 life.\n{T}: Mill a card. You may play that card this turn.",
+        ),
+        read(
+            "Locke, Treasure Hunter",
+            "Legendary Creature — Human Rogue",
+            "{1}{B}{R}",
+            "Locke can't be blocked by creatures with greater power.\nMug — Whenever Locke attacks, each player mills a card. If a land card was milled this way, create a Treasure token. Until end of turn, you may cast a spell from among those cards.",
+        ),
+    ] {
+        let p = found(&a, "PlayPermission")[0];
+        assert_eq!(p["origins"], node!(["Exile", "Graveyard"]));
+        let arrival = found(&p["cards"], "Result")
+            .into_iter()
+            .chain(found(&p["cards"], "Transition"))
+            .next()
+            .unwrap();
+        assert_eq!(arrival["phase"], "After");
+        assert_eq!(arrival["result"], 0);
+    }
+    let emry = read(
+        "Emry, Lurker of the Loch",
+        "Legendary Creature — Merfolk Wizard",
+        "{2}{U}",
+        "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nWhen Emry enters, mill four cards.\n{T}: Choose target artifact card in your graveyard. You may cast that card this turn. (You still pay its costs. Timing rules still apply.)",
+    );
+    assert_eq!(
+        found(&emry, "PlayPermission")[0]["origins"],
+        node!(["Graveyard"])
+    );
+}
+
+#[test]
 fn a_mixed_search_shuffles_the_chosen_set_in_once_and_holds_out_the_rest() {
     let a = read(
         "Ecological Appreciation",

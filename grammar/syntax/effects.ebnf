@@ -2084,7 +2084,7 @@ verbs_base_serial_then ::= verb_base "," verb_base "," "then" verb_base
 instructions_for_each_player_mill_return ::= "for" players_singular "," mill_return_unless_bound_pays
 
 /* The singular mill and return share one receipt; the payment belongs to the loop player. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:$controller_mill_one}, Effect{result:@next, operation:PayCost{player:Bound(0), cost:Cost{parts:[Life($value)]}, optional:true}}, If{condition:Not(PaymentChosen(1)), then:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:0, phase:After, index:0}), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$controller_mill_one}, Effect{result:@next, operation:PayCost{player:Bound(0), cost:Cost{parts:[Life($value)]}, optional:true}}, If{condition:Not(PaymentChosen(1)), then:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:One(Result{result:0, phase:After, index:0}), zone:Graveyard}, destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}, otherwise:Program{}}]} */
 mill_return_unless_bound_pays ::= controller_mill_one "," "then" "return" "that" "card" "from" "your" "graveyard" "to" "your" "hand" "unless" "that" "player" "pays" value "life"
 
 /* @sem Operation::Mill{players:One(AbilityController), amount:Constant(1)} */
@@ -2696,8 +2696,11 @@ that_player_return_owner_actor ::= "returns" counter_amount filter_phrase "to" "
 reduce_opponent_speed_floor ::= "reduce" "that" "opponent's" "speed" "by" value "." "this" "effect" "can't" "reduce" "their" "speed" "below" value
 
 /* The singular destruction and its conditional receipt share one result. */
-/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($target_object), regeneration:true}}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:$filter_phrase}, then:Program{instructions:[$destroyed_creature_controller_damage]}, otherwise:Program{}}] */
-instructions_destroy_creature_death_followup ::= "destroy" target_object "." NEWLINE? "if" "a" filter_phrase "dies" "this" "way" "," destroyed_creature_controller_damage
+/* @sem Condition::Compare{left:CountObjects(Matching{objects:Transition{result:@marked, phase:After}, filter:InZone(Players{zone:Graveyard, players:All})}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}} */
+dies_this_way ::= "dies" "this" "way"
+
+/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($target_object), regeneration:true}}, If{condition:AllOf([ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:$filter_phrase}, $dies_this_way]), then:Program{instructions:[$destroyed_creature_controller_damage]}, otherwise:Program{}}] */
+instructions_destroy_creature_death_followup ::= "destroy" target_object "." NEWLINE? "if" "a" filter_phrase dies_this_way "," destroyed_creature_controller_damage
 
 /* The controller and characteristic refer to the same destruction receipt. */
 /* @sem Instruction::Effect{result:@next, operation:DealDamage{source:$object_ref, recipients:Players(One(ControllerOf(Recorded{result:@marked}))), amount:ObjectProperty{object:Recorded{result:@marked}, property:$creature_stat, information:CurrentOrLastKnown}, preventable:true, additional:[]}} */
@@ -2973,8 +2976,8 @@ clause_then_graveyard_return_optional ::= "then" graveyard_return_optional
 attach_controlled_subtype_to_target ::= "attach" "any" "number" "of" subtype_plural "you" "control" "to" target_object
 
 /* Bind the conditional death to the receipt of the preceding creature destruction. */
-/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($target_plain_or_qualified_creature), regeneration:true}}, If{condition:ObjectMatches{object:Result{result:@marked, phase:Before, index:0}, filter:Any}, then:Program{instructions:$clause_create_death_stated_stats_token}, otherwise:Program{}}] */
-instructions_destroy_creature_death_token ::= "destroy" target_plain_or_qualified_creature "." NEWLINE? "if" "that" "creature" "dies" "this" "way" "," clause_create_death_stated_stats_token
+/* @sem Instruction::[Effect{result:@mark, operation:Destroy{objects:One($target_plain_or_qualified_creature), regeneration:true}}, If{condition:$dies_this_way, then:Program{instructions:$clause_create_death_stated_stats_token}, otherwise:Program{}}] */
+instructions_destroy_creature_death_token ::= "destroy" target_plain_or_qualified_creature "." NEWLINE? "if" "that" "creature" dies_this_way "," clause_create_death_stated_stats_token
 
 /* A temporary event trigger can carry a token creation as its own body. */
 /* @sem Operation::CreateTrigger{event:$event_clause, duration:$this_duration, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:$create_quoted_block_token}]}} */
