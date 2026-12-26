@@ -8978,7 +8978,7 @@ static_top_cast_with_terms ::= "you" "may" top_cast_with_closed_terms
 top_cast_with_closed_terms ::= "cast" cast_spells_filter "from" "the" "top" "of" "your" "library" "." top_library_granted_trigger_terms
 
 /* The quoted trigger has its own holder, announcement, and body. */
-/* @sem PlayTerms::PlayTerms{cost:Normal, effects:[Filter($filter_phrase), Program{instructions:[Effect{result:@next, operation:ChangeSpell{subject:One(EventSubject), changes:[$top_cast_granted_trigger]}}]}]} */
+/* @sem PlayTerms::PlayTerms{cost:Normal, effects:[Event(Spell{event:Cast, players:One(AbilityController), spells:$filter_phrase}), Program{instructions:[Effect{result:@next, operation:ChangeSpell{subject:One(EventSubject), changes:[$top_cast_granted_trigger]}}]}]} */
 top_library_granted_trigger_terms ::= "when" "you" "cast" "an" filter_phrase "spell" "this" "way" "," "it" "gains" top_cast_granted_trigger
 
 /* The entering holder is a permanent; this form remains valid for any spell type. */
@@ -9892,7 +9892,7 @@ static_all_graveyard_cards_grant ::= private_all_graveyard_cards "have" graveyar
 word_replacement_creature_type_except_choice ::= "change" "the" "text" "of" "target" "spell" "or" "permanent" "by" "replacing" "all" "instances" "of" "one" "creature" "type" "with" "another" "." "the" "new" "creature" "type" "can't" "be" creature_subtype
 
 /* A shared per-turn exile play permission whose follow-up exiles from the acting player's library. */
-/* @sem Ability::Static(_{kind:Ordinary, affected:Players(All), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_ref_holder)}), origins:CardPlayOrigins([Exile]), action:Either, filter:AnyOf([CardType(Land), Any]), terms:Some(_{limit:EachTurn(1), during:One(Affected), cost:Normal, spend_as:AnyColor, effects:[Program{instructions:[Effect{result:@next, operation:$affected_library_exile}]}]})})]}) */
+/* @sem Ability::Static(_{kind:Ordinary, affected:Players(All), changes:[PlayerRule(PlayPermission{cards:Zone(_{scope:Shared(Exile), kind:Card, filter:ExiledWith($self_ref_holder)}), origins:CardPlayOrigins([Exile]), action:Either, filter:AnyOf([CardType(Land), Any]), terms:Some(_{limit:EachTurn(1), during:One(Affected), cost:Normal, spend_as:AnyColor, effects:[Event(Player{event:PlaysCard, players:One(Affected)}), Program{instructions:[Effect{result:@next, operation:$affected_library_exile}]}]})})]}) */
 static_each_turn_exiled_play_exile_top ::= "during" "each" "player's" "turn" "," "that" "player" "may" "play" "a" "land" "or" "cast" "a" "spell" "from" "among" "cards" "exiled" "with" self_ref_holder "," "and" "they" "may" "spend" "mana" "as" "though" "it" "were" "mana" "of" "any" "color" "to" "cast" "that" "spell" "." "when" "they" "do" "," affected_library_exile "."
 
 /* A conditional static ability can grant a holder upkeep payment trigger. */
@@ -11183,7 +11183,7 @@ replacement_enters_additional_history_he ::= self_ref "enters" entry_additional_
 static_ordered_spell_flash ::= "you" "may" "cast" ordered_cast_spell "as" "though" "it" "had" "flash" "."
 
 /* A linked owned exile population and the entry effect retain their operands. */
-/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$permission_owned_linked_exile_cards, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$filter_phrase, terms:Some(_{limit:Total(1), cost:Normal, effects:[$cast_entry_effects]})})]}) */
+/* @sem Ability::Static(_{kind:Ordinary, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:$permission_owned_linked_exile_cards, origins:CardPlayOrigins([Exile]), action:CastSpell, filter:$filter_phrase, terms:Some(_{cost:Normal, effects:[$cast_entry_effects]})})]}) */
 static_owned_linked_cast_entry ::= "you" "may" "cast" filter_phrase "spells" "from" "among" permission_owned_linked_exile_cards "." "if" "you" "cast" "a" "spell" "this" "way" "," "that" "creature" cast_entry_effects "."
 
 /* The spell filter, casting origin and granted effect are independent. */

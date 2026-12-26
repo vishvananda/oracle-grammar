@@ -223,7 +223,19 @@ applicable spending restrictions. Both forms retain the other units.
 `PlayCards` uses the same terms for ordinary and qualified instructions to
 play during resolution. A continuing `PlayPermission` keeps its origin zones,
 optional terms, cast effects and counter payment on one permission instance.
-Its cast effects apply only to casts through that instance.
+Its cast effects apply only to casts through that instance. A trigger on use
+of the permission pairs an `Event` and a `Program` in `terms.effects`. The
+event supplies the program's subjects. `Spell(Cast)` checks the announced
+spell, including any written filter. `Player(PlaysLand)` covers land plays,
+and `Player(PlaysCard)` covers either action. The permission's own action
+and limit apply independently. When two exile moves feed one permission,
+their arrivals share that limit.
+
+A `Caused` event makes the causing spell or ability available as
+`EventStackObject` inside its nested event. This lets a shuffle require the
+cause's controller as the shuffling player. When a spell gains control of an
+opponent's targeted permanent, a later “that opponent” in the same sequence
+reads the target's controller as of `ThisSpellCast`.
 
 A per-player target count applies separately to each eligible controller.
 `Exactly(1)` requires a target from every controller with a legal choice.

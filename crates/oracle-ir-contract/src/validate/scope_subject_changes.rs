@@ -195,7 +195,7 @@ impl<'a> Scope<'a> {
                 self.filter(filter)?;
                 if let Some(terms) = terms {
                     self.play_cast_filter(action, terms)?;
-                    self.play_permission_terms(terms)?;
+                    self.play_permission_terms(action, terms)?;
                 }
                 if (cast_effects.is_some() || counter_payment.is_some())
                     && (!matches!(action, CardPlayAction::CastSpell) || terms.is_none())
@@ -343,7 +343,7 @@ impl<'a> Scope<'a> {
         self.filter(filter)
     }
 
-    fn play_permission_terms(&self, terms: &PlayTerms) -> Result {
+    fn play_permission_terms(&self, action: &CardPlayAction, terms: &PlayTerms) -> Result {
         if let Some(players) = &terms.during {
             self.players(players)?;
         }
@@ -353,11 +353,40 @@ impl<'a> Scope<'a> {
         if let Some(condition) = &terms.condition {
             self.condition(condition)?;
         }
-        // A program here runs as the card is cast, and reads that spell.
+        // An event and its program describe a trigger on a use of this
+        // permission. Only the event supplies subjects to that program.
+        if let [Operand::Event(event), body @ Operand::Program(_)] = terms.effects.as_slice() {
+            let allowed = match &**event {
+                EventSpec::Spell {
+                    event: SpellEvent::Cast,
+                    ..
+                } => !matches!(action, CardPlayAction::PlayLand),
+                EventSpec::Player {
+                    event: PlayerEvent::PlaysLand,
+                    ..
+                } => !matches!(action, CardPlayAction::CastSpell),
+                EventSpec::Player {
+                    event: PlayerEvent::PlaysCard,
+                    ..
+                } => true,
+                _ => false,
+            };
+            if !allowed {
+                return Err("permission trigger must match a permitted play".into());
+            }
+            self.event(event)?;
+            let mut triggered = self.clone();
+            triggered.event = crate::semantics::event_bindings(event);
+            return triggered.operand(body);
+        }
+        // Keep the previous cast-only program encoding readable.
         let mut cast = self.clone();
         cast.event.object = true;
         cast.event.spell = true;
         terms.effects.iter().try_for_each(|o| match o {
+            Operand::Event(_) => {
+                Err("permission trigger requires one event and its program".into())
+            }
             Operand::Program(_) => cast.operand(o),
             _ => self.operand(o),
         })

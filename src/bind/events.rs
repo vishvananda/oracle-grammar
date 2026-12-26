@@ -387,6 +387,7 @@ pub(super) fn scope_for(ability: &Value, card_name: &str, holders: u16) -> Scope
         holders,
         defined_x: super::payments::declared(&ability["args"]["cost"]),
         support_on_permanent: crate::functions::support::permanent_ability(ability),
+        spell_announcement: ability_kind(ability) == Some("Spell"),
         possible_announced_x: cast_x
             || ability_kind(ability) == Some("Spell")
             || ability["args"]["event"]["ZoneChange"]["to"] == "Battlefield"

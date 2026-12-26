@@ -943,6 +943,7 @@ mod reported_corrections;
 mod reported_event_amounts;
 mod reported_events;
 mod reported_issue_contracts;
+mod reported_permissions;
 #[cfg(feature = "cli")]
 mod rule_usage;
 mod spell_x;

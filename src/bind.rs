@@ -155,6 +155,8 @@ struct Scope {
     /// Conservative snapshot guard inherited by lexical continuations.
     snapshot_payment: bool,
     possible_announced_x: bool,
+    /// A spell and its modes share the moment its targets were announced.
+    spell_announcement: bool,
     /// Support on a permanent excludes its own source from the target domain.
     support_on_permanent: bool,
     objects: Vec<Value>,
@@ -246,6 +248,7 @@ impl Scope {
             defined_x: self.defined_x,
             snapshot_payment: self.snapshot_payment,
             possible_announced_x: self.possible_announced_x,
+            spell_announcement: self.spell_announcement,
             support_on_permanent: self.support_on_permanent,
             objects: self.objects.clone(),
             named_object: self.named_object.clone(),

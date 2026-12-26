@@ -126,9 +126,70 @@ pub(super) fn reference(
     if let Some(player) = loop_player(root, path, prior, contexts)? {
         return Ok(node!(player));
     }
-    introduced_controller(prior)
-        .or_else(|| prior.player())
-        .ok_or_else(|| "no player for this opponent reference".into())
+    let Some(player) = introduced_controller(prior) else {
+        return prior
+            .player()
+            .ok_or_else(|| "no player for this opponent reference".into());
+    };
+    if prior.spell_announcement
+        && changed_controller(root, path, &player["args"], introduced, scope.target_base)?
+    {
+        return Ok(node!({"kind":"AsOf","args":{"moment":"ThisSpellCast","player":player}}));
+    }
+    Ok(player)
+}
+
+/// After taking control of the announced target, "that opponent" still
+/// names the controller introduced by the target restriction. A different
+/// target, another mode or an explicit "its controller" has no such link.
+fn changed_controller(
+    root: &Value,
+    path: &[Step],
+    target: &Value,
+    introduced: &[references::TargetIntroduction],
+    base: usize,
+) -> Result<bool, String> {
+    let Some(index) = path
+        .iter()
+        .rposition(|step| matches!(step, Step::Key(k) if k == "instructions"))
+    else {
+        return Ok(false);
+    };
+    let Some(Step::Index(current)) = path.get(index + 1) else {
+        return Ok(false);
+    };
+    let Some(steps) = super::read_path(root, &path[..=index]) else {
+        return Ok(false);
+    };
+    crate::functions::branch_bounds(steps)?;
+    let Some(previous) = steps.as_array().and_then(|items| items.get(..*current)) else {
+        return Ok(false);
+    };
+    for step in previous.iter().rev() {
+        if step["kind"] != "Effect" {
+            continue;
+        }
+        let mut op = &step["args"]["operation"];
+        if symbol_name(op) == Some("implicit_control_change") {
+            op = &op["args"][0];
+        }
+        let objects = &op["args"]["affected"]["Objects"];
+        if op["kind"] == "CreateContinuousEffect"
+            && objects["kind"] == "One"
+            && op["args"]["changes"].as_array().is_some_and(|changes| {
+                changes
+                    .iter()
+                    .any(|change| change["kind"] == "SetController")
+            })
+        {
+            let mut object = references::bound_reference(&objects["args"], introduced, base)?;
+            super::filters::strip(&mut object);
+            if object == *target {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// A loop's body explicitly introduces its own player. Its population/header
