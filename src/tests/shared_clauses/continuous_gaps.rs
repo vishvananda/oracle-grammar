@@ -369,10 +369,19 @@ fn protection_from_controlled_objects_is_protection_from_permanents() {
             "Permanent",
         ),
         (
+            "Protection from creatures with flying your opponents control",
+            "Permanent",
+        ),
+        (
             "Protection from permanents with corruption counters on them",
             "Permanent",
         ),
+        ("Protection from noncreature permanents", "Permanent"),
+        ("Protection from red permanents", "Permanent"),
+        ("Protection from permanents", "Permanent"),
+        ("Protection from red", "Any"),
         ("Protection from creatures", "Any"),
+        ("Protection from everything", "Any"),
     ] {
         let readings = engine().parse("Context example", text).unwrap().readings;
         assert_eq!(readings.len(), 1, "{text}: {readings:#?}");
@@ -381,6 +390,10 @@ fn protection_from_controlled_objects_is_protection_from_permanents() {
         assert_eq!(protections[0]["Objects"]["kind"], kind, "{text}");
         printed(&readings[0]);
     }
+    let a = compositional("Hexproof from creatures your opponents control");
+    let mut qualities = Vec::new();
+    visit(&a, "HexproofFrom", &mut qualities);
+    assert_eq!(qualities[0]["Objects"]["kind"], "Any");
 }
 
 #[test]

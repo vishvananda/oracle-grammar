@@ -488,37 +488,25 @@ pub(super) fn life_margin_order(value: &Value) -> bool {
     }
 }
 
-/// Protection from objects described by a controller or counters is protection
-/// from permanents; any other described quality names objects in every zone.
+/// Explicit "permanents" has its own head in the grammar. A controller
+/// or counter restriction on another head also restricts it to permanents.
 pub(super) fn protection_domain_mismatch(value: &Value) -> bool {
-    fn top(filter: &Value) -> Vec<&Value> {
+    fn requires_permanent(filter: &Value) -> bool {
         match filter["kind"].as_str() {
+            Some("ControlledBy" | "Counters") => true,
             Some("AllOf") => filter["args"]
                 .as_array()
-                .map(|parts| parts.iter().collect()),
-            _ => None,
+                .is_some_and(|parts| parts.iter().any(requires_permanent)),
+            _ => false,
         }
-        .unwrap_or_else(|| vec![filter])
     }
     match value {
         Value::Object(object) => {
             let objects = &value["args"]["Objects"];
-            let wrong = value["kind"] == "Protection" && {
-                let parts = top(&objects["filter"]);
-                let has = |kinds: &[&str]| {
-                    parts.iter().any(|part| {
-                        part["kind"]
-                            .as_str()
-                            .is_some_and(|kind| kinds.contains(&kind))
-                    })
-                };
-                match objects["kind"].as_str() {
-                    Some("Any") => has(&["ControlledBy", "Counters"]),
-                    Some("Permanent") => !has(&["ControlledBy", "Counters", "State", "Condition"]),
-                    _ => false,
-                }
-            };
-            wrong || object.values().any(protection_domain_mismatch)
+            (value["kind"] == "Protection"
+                && objects["kind"] == "Any"
+                && requires_permanent(&objects["filter"]))
+                || object.values().any(protection_domain_mismatch)
         }
         Value::Array(items) => items.iter().any(protection_domain_mismatch),
         _ => false,

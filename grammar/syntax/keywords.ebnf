@@ -70,12 +70,19 @@ keyword_protection ::= "protection" "from" protection_source_quality
 keyword_protection_capital ::= "↑" "protection" "from" protection_source_quality
 
 protection_source_quality ::= protection_noted_creature_types | protection_most_votes | protection_chosen_player | protection_ring_bearers | protection_object_quality | protection_permanent_quality | protection_all_spells | protection_colored_spells | protection_color_spells | protection_cast_permanents | hexproof_instant_quality | hexproof_sorcery_quality
+/* @also hexproof_class_quality: protection_quality=hexproof_quality */
 /* @sem Protection::Objects{kind:Any, filter:$protection_quality} */
 protection_object_quality ::= protection_quality
-/* A quality only a permanent has, such as its controller or its counters, makes
-   protection from permanents; the binder keeps whichever domain the filter proves. */
-/* @sem Protection::Objects{kind:Permanent, filter:$filter_plural} */
-protection_permanent_quality ::= filter_plural
+/* Preserve the written head before conjunction simplifies "red permanents"
+   to the same filter as "red". A controller or counters can also restrict
+   a class such as "creatures" to permanents. */
+protection_class_head ::= plural_class | plural_equipped | plural_list_head
+protection_class ::= plural_everything | color_outside_commander_identity | filter_each_property_among | protection_class_head | protection_class_modified | protection_class_described | protection_class_typed
+protection_restriction ::= protection_restriction_single | protection_restriction_first | protection_restriction_later
+protection_restriction_single ::= modifier_you_control | modifier_opponent_controls | modifier_opponents_control | modifier_player_controls | modifier_they_control | modifier_counters_on_them | modifier_named_counters_on_them | modifier_positive_named_counters | modifier_minimum_named_counters_on_them
+protection_permanents ::= plural_permanent | protection_permanent_modified | protection_permanent_described | protection_permanent_typed | protection_class_restricted
+/* @sem Protection::Objects{kind:Permanent, filter:$protection_permanents} */
+protection_permanent_quality ::= protection_permanents
 /* @sem Protection::Objects{kind:Spell, filter:Any} */
 protection_all_spells ::= "spells"
 /* @sem Protection::Objects{kind:Spell, filter:Not(Colorless)} */
@@ -85,7 +92,9 @@ protection_color_spells ::= adjective_color "spells"
 /* @sem Protection::Objects{kind:Permanent, filter:Condition(Compare{left:EventHistory{event:Spell{event:Cast, players:All, spells:SameObject(Candidate)}, window:ThisTurn, measure:Occurrences}, test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}})} */
 protection_cast_permanents ::= "permanents" "that" "were" "cast" "this" "turn"
 
-protection_quality ::= protection_fixed_mana_parity | protection_creature_type_count | protection_shared_card_types | protection_shared_creature_types | adjective_snow | adjective_color | filter_plural | adjective_monocolored | adjective_multicolored | protection_mana_value | protection_chosen_parity | protection_chosen_color | noun | protection_colors_among | protection_other_chosen_number | protection_chosen_card_name
+protection_quality ::= protection_class | protection_other_quality
+hexproof_quality ::= filter_plural | protection_other_quality
+protection_other_quality ::= protection_fixed_mana_parity | protection_creature_type_count | protection_shared_card_types | protection_shared_creature_types | adjective_snow | adjective_color | adjective_monocolored | adjective_multicolored | protection_mana_value | protection_chosen_parity | protection_chosen_color | noun | protection_colors_among | protection_other_chosen_number | protection_chosen_card_name
 
 /* @sem ObjectFilter::Property{property:ManaValue, test:NumberTest::Compare{comparison:$bound, value:$number}} */
 protection_mana_value ::= "mana" "value" number "or" bound
@@ -100,7 +109,7 @@ keyword_hexproof_from ::= hexproof_single_quality | hexproof_list_qualities | he
 line_two_hexproof_qualities ::= "hexproof" "from" hexproof_object_quality "and" "from" hexproof_object_quality
 
 /* Restriction qualities share protection's typed object filters. */
-hexproof_object_quality ::= protection_object_quality | hexproof_instant_quality | hexproof_sorcery_quality | hexproof_ability_quality
+hexproof_object_quality ::= hexproof_class_quality | hexproof_instant_quality | hexproof_sorcery_quality | hexproof_ability_quality
 
 /* @sem Protection::Objects{kind:Any, filter:CardType(Instant)} */
 hexproof_instant_quality ::= "instants"
