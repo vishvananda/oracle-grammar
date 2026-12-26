@@ -40,31 +40,32 @@ pub(super) fn marker(
     Ok(true)
 }
 
-/// In the positive branch, a direct draw by the player who paid uses the
-/// recorded performer. A controller query could name a different player by
-/// then. An independently named recipient is bound by the ordinary rules.
-pub(super) fn controller_draw(root: &Value, path: &[Step]) -> Option<Value> {
-    fn key(step: &Step, expected: &str) -> bool {
-        matches!(step, Step::Key(key) if key == expected)
+/// The first action under an immediate payment test can refer back to
+/// the player just offered that payment. Only the positive branch has
+/// a performer. A declined offer still has its stated controller.
+pub(super) fn controller_followup(root: &Value, path: &[Step]) -> Option<Value> {
+    if path.len() > 128 {
+        return None;
     }
-    let prefix = path.len().checked_sub(10)?;
-    let [Step::Index(branch), a, b, c, Step::Index(0), d, e, f, g, h] = &path[prefix..] else {
+    let (action_path, recipient) = match path {
+        [action @ .., Step::Key(k), Step::Key(a)] if k == "players" && a == "args" => {
+            (action, false)
+        }
+        [action @ .., Step::Key(k), Step::Key(a), Step::Key(b)]
+            if k == "recipients" && a == "args" && b == "args" =>
+        {
+            (action, true)
+        }
+        _ => return None,
+    };
+    let prefix = action_path.len().checked_sub(8)?;
+    let [Step::Index(branch), a, b, c, Step::Index(0), d, e, f] = &action_path[prefix..] else {
         return None;
     };
-    if path.len() > 128
-        || ![a, b, c, d, e, f, g, h]
-            .into_iter()
-            .zip([
-                "args",
-                "then",
-                "instructions",
-                "args",
-                "operation",
-                "args",
-                "players",
-                "args",
-            ])
-            .all(|(step, expected)| key(step, expected))
+    if ![a, b, c, d, e, f]
+        .into_iter()
+        .zip(["args", "then", "instructions", "args", "operation", "args"])
+        .all(|(step, expected)| matches!(step, Step::Key(key) if key == expected))
     {
         return None;
     }
@@ -76,29 +77,44 @@ pub(super) fn controller_draw(root: &Value, path: &[Step]) -> Option<Value> {
         };
     }
     let payment = node.get(branch.checked_sub(1)?)?;
-    let branch = node.get(*branch)?;
+    controller_reference(payment, node.get(*branch)?, recipient)
+}
+
+fn controller_reference(payment: &Value, branch: &Value, recipient: bool) -> Option<Value> {
     let pay = &payment["args"]["operation"];
     let payer = &pay["args"]["player"];
-    let draw = &branch["args"]["then"]["instructions"][0]["args"]["operation"];
+    let action = &branch["args"]["then"]["instructions"][0]["args"]["operation"];
     let id = payment["args"]["result"].as_u64()?;
+    if payment["kind"] != "Effect"
+        || pay["kind"] != "PayCost"
+        || pay["args"]["optional"] != true
+        || payer["kind"] != "ControllerOf"
+        || branch["kind"] != "If"
+    {
+        return None;
+    }
+    let condition = &branch["args"]["condition"];
+    let chosen = node!({"kind":"PaymentChosen","args":id});
+    if recipient {
+        let recipients = &action["args"]["recipients"];
+        return (condition["kind"] == "Not"
+            && condition["args"] == chosen
+            && crate::model::semantics::single_damage(action)
+            && recipients["kind"] == "Players"
+            && recipients["args"]["kind"] == "One"
+            && payer["args"]["kind"] == "Target")
+            .then(|| payer.clone());
+    }
     let damage_controller = matches!(
         payer["args"]["kind"].as_str(),
         Some("EventSubject" | "Damage")
     ) || super::symbol_name(&payer["args"])
         == Some("damage_relative_object");
-    if payment["kind"] != "Effect"
-        || pay["kind"] != "PayCost"
-        || pay["args"]["optional"] != true
-        || payer["kind"] != "ControllerOf"
-        || !damage_controller
-        || branch["kind"] != "If"
-        || branch["args"]["condition"] != node!({"kind":"PaymentChosen","args":id})
-        || draw["kind"] != "Draw"
-        || draw["args"]["players"]["kind"] != "One"
-    {
-        return None;
-    }
-    Some(node!({"kind":"Performer","args":id}))
+    (damage_controller
+        && *condition == chosen
+        && action["kind"] == "Draw"
+        && action["args"]["players"]["kind"] == "One")
+        .then(|| node!({"kind":"Performer","args":id}))
 }
 
 /// Only the grammar's native variable resolution costs introduce this binding.
@@ -106,7 +122,33 @@ pub(super) fn bind(value: &mut Value) -> Result<(), String> {
     transform(value, false)
 }
 pub(super) fn surface(value: &mut Value) -> Result<(), String> {
-    transform(value, true)
+    transform(value, true)?;
+    // A controller named by the preceding offer supplies “that player”.
+    // A permanent target may have no more specific noun. Use the same
+    // payment and branch proof as the forward binding, then check that
+    // an edit has not changed the recipient independently of the payer.
+    let Some(items) = value
+        .pointer_mut("/args/body/instructions")
+        .and_then(Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    for i in 1..items.len() {
+        if let Some(payer) = controller_reference(&items[i - 1], &items[i], true) {
+            let damage =
+                &mut items[i]["args"]["then"]["instructions"][0]["args"]["operation"]["args"];
+            // A target dealing damage to its own controller can name
+            // the target first and ask for payment in an unless clause.
+            if damage["source"] == payer["args"] {
+                continue;
+            }
+            let recipient = &mut damage["recipients"]["args"]["args"];
+            if *recipient == payer {
+                *recipient = node!({"$sym":"that_player_literal","args":[]});
+            }
+        }
+    }
+    Ok(())
 }
 
 fn transform(value: &mut Value, inverse: bool) -> Result<(), String> {

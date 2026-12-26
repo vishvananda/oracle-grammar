@@ -1,6 +1,6 @@
 //! Announcement choices, movement and actor identity in reader reports #122–145.
 use super::reported_reader_corrections::{found, read};
-use super::{canonical_abilities, node, validate_abilities};
+use super::{canonical_abilities, node, printed_types, validate_abilities};
 
 #[test]
 fn the_distribution_limit_is_distinct_from_the_number_of_targets() {
@@ -262,4 +262,29 @@ fn a_mixed_search_shuffles_the_chosen_set_in_once_and_holds_out_the_rest() {
     );
     assert_eq!(found(&library_only, "Shuffle").len(), 1);
     assert!(found(&library_only, "ShuffleExcluding").is_empty());
+}
+
+#[test]
+fn a_declining_targets_controller_is_the_damage_recipient() {
+    let mut a = read(
+        "Star Athlete",
+        "Creature — Human Warrior",
+        "{1}{R}{R}",
+        "Menace\nWhenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.\nBlitz {3}{R} (If you cast this spell for its blitz cost, it gains haste and \"When this creature dies, draw a card.\" Sacrifice it at the beginning of the next end step.)",
+    );
+    let payer = &found(&a, "PayCost")[0]["player"];
+    assert_eq!(
+        *payer,
+        node!({"kind":"ControllerOf","args":{"kind":"Target","args":{"slot":0,"index":0}}})
+    );
+    assert_eq!(
+        found(&a, "DealDamage")[0]["recipients"]["args"]["args"],
+        *payer
+    );
+    let mut trigger = node!([a[1].take()]);
+    let amount = &mut trigger[0]["args"]["body"]["instructions"][1]["args"]["then"]["instructions"]
+        [0]["args"]["operation"]["args"]["amount"];
+    *amount = node!({"kind":"Constant","args":7});
+    let text = printed_types(&trigger, &["Creature"]);
+    assert!(text.contains("7 damage to that player"), "{text}");
 }

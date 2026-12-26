@@ -61,7 +61,7 @@ pub(super) fn reference(
     target_base: usize,
     fallback: impl FnOnce() -> Option<Value>,
 ) -> Result<Value, String> {
-    if let Some(payer) = super::payments::controller_draw(root, path) {
+    if let Some(payer) = super::payments::controller_followup(root, path) {
         return Ok(payer);
     }
     player(root, path, introduced, target_base)?
