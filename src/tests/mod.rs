@@ -940,6 +940,7 @@ mod reference_prints;
 mod reported_action_results;
 mod reported_corrections;
 mod reported_event_amounts;
+mod reported_events;
 mod reported_issue_contracts;
 #[cfg(feature = "cli")]
 mod rule_usage;

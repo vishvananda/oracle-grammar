@@ -9943,10 +9943,6 @@ opponent_card_entry_tapped ::= "put" target_card_opponent_graveyard "onto" "the"
 /* @sem Instruction::[Effect{result:@next, operation:$opponent_card_entry_tapped}, Effect{result:@next, operation:Move{objects:Zone(_{scope:Players{zone:Graveyard, players:One(OwnerOf(Target{slot:0, index:0}))}, kind:Card, filter:Any}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}] */
 instructions_opponent_entry_exile_owner ::= opponent_card_entry_tapped "," "then" "exile" "that" "player's" "graveyard"
 
-/* The grant and both deferred actions refer to the same entering incarnation. */
-/* @sem Instruction::[Effect{result:@mark, operation:$opponent_creature_entry}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:_{instructions:[Effect{result:@next, operation:Move{objects:One($it_ref), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject($it_ref)}, limit:NextOccurrence, duration:EndOfTurn, body:_{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
-instructions_entry_grant_exile_replacement ::= opponent_creature_entry "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "that" "creature" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
-
 /* @sem %one_onto_battlefield($opponent_creature_card) */
 opponent_creature_entry ::= "put" opponent_creature_card "onto" "the" "battlefield" "under" "your" "control"
 
@@ -17299,7 +17295,7 @@ player_copies_for_all_legal_targets ::= player_ref "copies" "that" "spell" other
 put_graveyard_creature_counter_entry ::= "put" "target" noun_creature "card" "from" "a" "graveyard" "onto" "the" "battlefield" "under" "your" "control" "with" "a" counter_kind "counter" "on" "it"
 
 /* The replacement refers to the marked creature's actual arrival. */
-/* @sem Instruction::Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject($it_ref)}, limit:NextOccurrence, duration:EndOfTurn, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}} */
+/* @sem Instruction::Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject($it_ref)}, limit:UntilExpired, duration:WhileOnBattlefield(Result{result:@marked, phase:After, index:0}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}} */
 marked_creature_departure_exile ::= "if" it_ref "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
 
 /* @sem Instruction::[Effect{result:@mark, operation:$graveyard_creature_counter_entry}, Effect{result:@next, operation:$operation}, $marked_creature_departure_exile] */

@@ -478,7 +478,11 @@ impl<'a> Scope<'a> {
             | EventSpec::FirstForObjectEachTurn(event) => self.event(event),
             EventSpec::Caused { cause, event } => {
                 self.filter(cause)?;
-                self.event(event)
+                // The nested event can constrain its participants by the
+                // spell or ability causing it, e.g. its controller shuffles.
+                let mut scoped = self.clone();
+                scoped.event.stack_object = true;
+                scoped.event(event)
             }
             EventSpec::WhileActivating {
                 event,

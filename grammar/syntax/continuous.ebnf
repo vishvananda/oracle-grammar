@@ -6418,14 +6418,9 @@ first_spell_effect_assist ::= "assist"
 /* @sem Change::GrantAbility(@scope(Ability::Triggered{event:Object{event:Attacks, objects:SameObject(Source)}, limits:_{}, announcement:@announcement, body:$shared_defender_graveyard_copy_program})) */
 shared_defender_copy_trigger_closed ::= '"' "whenever" "this" "creature" "attacks" "," shared_defender_graveyard_copy_program "." '"'
 
-/* The returned incarnation is shared by the grant, delayed exile, and
-   replacement; the complete move anchors every reference in both directions. */
-/* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One($it_ref), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject($it_ref)}, limit:NextOccurrence, duration:EndOfTurn, body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
-clause_post_move_grant_delayed_exile_replacement ::= post_grant_move "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
-
 /* Any event clause may frame the scoped move-and-followups program. */
-/* @sem %trigger_instructions($event_clause, $clause_post_move_grant_delayed_exile_replacement) */
-triggered_post_move_grant_delayed_exile ::= event_clause "," clause_post_move_grant_delayed_exile_replacement "."
+/* @sem %trigger_instructions($event_clause, $clause_move_grant_exile_while_present) */
+triggered_post_move_grant_delayed_exile ::= event_clause "," clause_move_grant_exile_while_present "."
 
 /* The land subject proves the retained land type; the two statistics and
    the duration remain independent operands of the continuous effect. */
@@ -8616,8 +8611,8 @@ random_grant_options_last_pair ::= random_grant_option "," "and" random_grant_op
 random_grant_event_subject_program ::= it_ref "gains" number "abilities" "chosen" "at" "random" "from" "among" random_grant_options "."
 
 /* The intervening condition establishes the antecedent of "it". */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:[SetBasePowerToughness{power:Some($number_digits), toughness:Some($number_digits_2)}, Subtypes(Add($becomes_types)), AddCardType(Creature)], duration:Indefinite, evaluation:Snapshot} */
-source_becomes_typed_creature ::= "it" "becomes" "a" number_digits "/" number_digits becomes_types "creature"
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One(Source)), changes:$indefinite_plain_creature_animation, duration:Indefinite, evaluation:Snapshot} */
+source_becomes_typed_creature ::= "it" "becomes" indefinite_plain_creature_animation
 
 /* @sem Mechanic::Dash */
 reduced_payment_keyword ::= "dash"
@@ -9055,8 +9050,9 @@ qualified_creature_timed_quoted_grant ::= boosted_creature "gains" '"' unpunctua
 
 /* The moved incarnation anchors the grant, delayed action and replacement.
    The replacement lasts while that incarnation remains on the battlefield. */
+/* @also instructions_entry_grant_exile_replacement: post_grant_move=opponent_creature_entry, arrival_it_word=arrival_that_creature_words */
 /* @sem Instruction::[Effect{result:@mark, operation:$post_grant_move}, Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Objects(One($it_ref)), changes:$grants, duration:Indefinite, evaluation:Snapshot}}, Effect{result:@next, operation:CreateDelayedTrigger{event:Turn{point:EndStepBegins, players:All}, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:One(Result{result:@marked, phase:After, index:0}), destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}, qualifiers:[]}}]}}}, Effect{result:@next, operation:CreateReplacement{event:Object{event:LeavesBattlefield, objects:SameObject(Result{result:@marked, phase:After, index:0})}, limit:UntilExpired, duration:WhileOnBattlefield(Result{result:@marked, phase:After, index:0}), body:Program{instructions:[Effect{result:@next, operation:ModifyEvent{change:SetDestination(Exile)}}]}}}] */
-clause_move_grant_exile_while_present ::= post_grant_move "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" "it" "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
+clause_move_grant_exile_while_present ::= post_grant_move "." it_ref "gains" grants "." "exile" "it" "at" "the" "beginning" "of" "the" "next" "end" "step" "." "if" arrival_it_word "would" "leave" "the" "battlefield" "," "exile" "it" "instead" "of" "putting" "it" "anywhere" "else"
 
 /* @sem %limited_instructions($cost, $clause_move_grant_exile_while_present, $activation_limits) */
 activated_move_grant_exile_while_present ::= cost ":" clause_move_grant_exile_while_present "." activation_limits "."
