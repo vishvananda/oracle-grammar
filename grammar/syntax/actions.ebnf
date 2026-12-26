@@ -8468,9 +8468,21 @@ discard_count_counter_spell ::= "counter" target_stack_spell "unless" "its" "con
 /* @sem Instruction::[Effect{result:@next, operation:Together([PickFromHand{actor:One(AbilityController), player:$target_opponent, filter:AllOf([$adjective_nontype, Property{property:ManaValue, test:NumberTest::Compare{comparison:LessOrEqual, value:$number}}]), count:Exactly(Constant(1)), then:Discard}, PickFromHand{actor:One(AbilityController), player:$target_opponent, filter:Property{property:ManaValue, test:NumberTest::Compare{comparison:GreaterOrEqual, value:$number_2}}, count:Exactly(Constant(1)), then:Discard}])}] */
 instructions_reveal_two_mana_choices ::= target_opponent "reveals" "their" "hand" "." "you" "choose" "from" "it" "a" adjective_nontype "card" "with" "mana" "value" number "or" "less" "and" "a" "card" "with" "mana" "value" number "or" "greater" "." "that" "player" "discards" "those" "cards"
 
-/* The payment and permission share the same marked exile receipt. */
-/* @sem Program::Program{instructions:[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:EventGroup, choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]}, otherwise:Program{}}]} */
-discard_group_exile_cast_program ::= "you" "may" "exile" "one" "of" "them" "from" "your" "graveyard" "." "if" "you" "do" "," "you" "may" "cast" "it" this_duration
+/* Only a discarded card still in your graveyard can pay this cost.
+   Both continuations refer to the card that payment actually exiled. */
+/* @sem %optional_payment_program($discard_group_exile_cost, $discard_group_exile_followup) */
+discard_group_exile_program ::= "you" "may" discard_group_exile_cost "." "if" "you" "do" "," discard_group_exile_followup
+
+/* @sem Cost::Cost{parts:[Move{selections:[_{objects:Matching{objects:InZone{objects:EventGroup, zone:Graveyard}, filter:OwnedBy(One(AbilityController))}, choose:Exactly(Constant(1))}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]} */
+discard_group_exile_cost ::= "exile" "one" "of" "them" "from" "your" "graveyard"
+
+discard_group_exile_followup ::= discard_group_exile_cast | discard_group_exile_tapped_later
+
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateContinuousEffect{source:Source, affected:Players(One(AbilityController)), changes:[PlayerRule(PlayPermission{cards:One(Query{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, index:0}), origins:CardPlayOrigins([Exile]), action:CastSpell, filter:Any})], duration:$this_duration, evaluation:LiveObjects}}]} */
+discard_group_exile_cast ::= "you" "may" "cast" "it" this_duration
+
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:CreateDelayedTrigger{event:$delayed_move_any_end, start:Immediately, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After}, zone:Exile}, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]}}]}}}]} */
+discard_group_exile_tapped_later ::= "put" "that" "card" "onto" "the" "battlefield" "tapped" "at" delayed_move_any_end
 
 /* The pronoun refers to the targeted opponent. */
 /* @sem Operation::TowardPlayer{actor:One(AbilityController), action:ControlNextTurn, player:$target_opponent} */
