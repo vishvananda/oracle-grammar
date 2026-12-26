@@ -3204,7 +3204,7 @@ counter_count_targets ::= "up" "to" "X" "target" filter_plural "," "where" "X" "
 /* @sem Instruction::[Effect{result:@next, operation:Destroy{objects:$required_each_opponent_targets, regeneration:true}}] */
 clause_destroy_required_opponent_targets ::= "for" "each" "opponent" "," "destroy" required_each_opponent_targets
 
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(OpponentsOf(AbilityController))), filter:@and($adjective_nontype, $filter_phrase, ObjectFilter::ControlledBy(OpponentsOf(AbilityController))), constraints:[DifferentControllers]})) */
+/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:Exactly(Constant(1))}, filter:@and($adjective_nontype, $filter_phrase)})) */
 required_each_opponent_targets ::= "target" adjective_nontype filter_phrase "that" "player" "controls"
 
 /* Inclusive random bounds remain independent operands of the choice. */
@@ -5195,8 +5195,8 @@ spell_exile_counter_upkeep_copy ::= spell_controller_exile_with_counters "." NEW
 /* @sem Cost::Cost{parts:[Move{selections:[_{objects:Zone{scope:Shared(Battlefield), kind:Permanent, filter:AllOf([$filter_phrase, OwnedBy(One(AbilityController))])}, choose:Exactly($counter_amount)}], destination:OwnersHand(CardArrival{counters:[], states:[]})}]} */
 payment_return_owned_permanent ::= "return" counter_amount filter_phrase "you" "own" "to" "your" "hand"
 
-/* The two selections are tied to the immediately preceding mill receipt. */
-/* @sem Instruction::[Effect{result:@next, operation:Mill{players:One(AbilityController), amount:$number}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:Transition{result:@prior, phase:After}, filter:$noun}, count:Exactly(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}}, Optional{decider:AbilityController, body:_{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:Transition{result:@back(4), phase:After}, filter:$noun_2}, count:Exactly(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}]}}] */
+/* Choose at most one of each kind from the same mill, then move them together. */
+/* @sem Instruction::[Effect{result:@next, operation:Mill{players:One(AbilityController), amount:$number}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Transition{result:@prior, phase:After}, count:UpTo(Constant(2)), constraints:[OneForEach([$noun, $noun_2])]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{}), qualifiers:[]}}] */
 instructions_mill_choose_two_types ::= "mill" number "cards" "." "you" "may" "put" "a" noun "card" "and" "/" "or" "a" noun "card" "from" "among" "them" "into" "your" "hand"
 
 /* Populations and target announcements are independent operands of library moves.
@@ -5279,8 +5279,9 @@ clause_delayed_end_conditional ::= may_body "at" "the" "beginning" "of" "the" "n
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:UpTo(Constant(1))}, filter:$filter_phrase})) */
 each_opponent_up_to_one ::= "up" "to" "one" "target" filter_phrase "that" "player" "controls"
 
-/* The singular target for each opponent has one distinct controller per target. */
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(OpponentsOf(AbilityController))), filter:AllOf([$filter_phrase, ControlledBy(OpponentsOf(AbilityController))]), constraints:[DifferentControllers]})) */
+/* A target is required for each opponent who has a legal candidate. */
+/* @also opponent_distinct_targets: filter_phrase=noun */
+/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:OpponentsOf(AbilityController), each:Exactly(Constant(1))}, filter:$filter_phrase})) */
 each_opponent_distinct_target ::= "target" filter_phrase "that" "player" "controls"
 
 /* A targeted opponent chooses a permanent; the choice and movement have
@@ -8450,7 +8451,7 @@ instructions_draw_and_conditional_another ::= "you" draw_base "and" verb_operati
 
 /* The selection and discard share the announced hand and the selected receipt.
    The counter expression names the holder with current-or-last-known information. */
-/* @sem Instruction::[Effect{result:@next, operation:LookAt{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($target_possessive)}, kind:Card, filter:Any}}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($that_player_word)}, kind:Card, filter:Any}, count:AsManyAsCan($counter_price_source_counters)}}, Effect{result:@next, operation:DiscardObjects{objects:Selected(@prior)}}] */
+/* @sem Instruction::[Effect{result:@next, operation:LookAt{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($target_possessive)}, kind:Card, filter:Any}}}, Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Players{zone:Hand, players:One($that_player_word)}, kind:Card, filter:Any}, count:UpTo($counter_price_source_counters)}}, Effect{result:@next, operation:DiscardObjects{objects:Selected(@prior)}}] */
 instructions_hand_choose_counter_discard ::= "look" "at" target_possessive "hand" "and" "choose" "up" "to" "X" "cards" "from" "it" "," "where" "X" "is" counter_price_source_counters "." that_player_word "discards" "those" "cards"
 
 /* Counted continuations are enclosed with the discard that produced their
@@ -9651,7 +9652,7 @@ triggered_cast_hand_resolving_effect ::= "whenever" event_cast_from_hand "," cas
 
 /* Targets have distinct controllers; the sacrifice receipt is consumed only by
    the enclosing producer-and-followup phrase. */
-/* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(All)), filter:@and($filter_phrase, ObjectFilter::ControlledBy(All)), constraints:[DifferentControllers]}))}) */
+/* @sem Operation::@sacrificed_result(Operation::Sacrifice{players:One(AbilityController), objects:Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:All, each:Exactly(Constant(1))}, filter:$filter_phrase}))}) */
 each_player_target_sacrifice ::= "for" "each" "player" "," "choose" "target" filter_phrase "that" "player" "controls" "." "those" "players" "sacrifice" "those" "permanents"
 
 /* The qualifying population is measured from this exact sacrifice, before

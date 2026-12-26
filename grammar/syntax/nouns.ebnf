@@ -2756,9 +2756,6 @@ activation_exiled_this_way ::= "the" "card" "exiled" "this" "way"
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:AnyNumber, filter:AllOf([Not(SameObject(Source)), $adjective_nontype, ControlledBy(One(AbilityController))])})) */
 source_other_targets ::= "any" "number" "of" "other" "target" adjective_nontype "permanents" "you" "control"
 
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(OpponentsOf(AbilityController))), filter:AllOf([$noun, ControlledBy(OpponentsOf(AbilityController))]), constraints:[DifferentControllers]})) */
-opponent_distinct_targets ::= "target" noun "that" "player" "controls"
-
 /* Sacrifice descriptions retain the scope of each qualifying phrase. */
 sacrifice_description ::= sacrifice_alternative_other | sacrifice_color_or_type_head | sacrifice_named
 
@@ -3781,7 +3778,7 @@ controlled_other_union ::= plural_and_or "you" "control"
 /* The named creature remains the announced target for later references. */
 
 /* One target per player, with no two controlled by the same player. */
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(All)), filter:AllOf([$noun, ControlledBy(All)]), constraints:[DifferentControllers]})) */
+/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:All, each:Exactly(Constant(1))}, filter:$noun})) */
 each_player_distinct_controlled_target ::= "target" noun "that" "player" "controls"
 
 /* The ownership test refers to the surrounding per-player binding. */
@@ -4280,8 +4277,8 @@ cycling_another_card_noun ::= "another" "card"
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Card, zones:[Graveyard]}), count:Exactly(Expr::Constant(1)), filter:@and($card_filter, ObjectFilter::ArrivedThisTurn{})}), index:0} */
 target_card_from_graveyard_arrived ::= "target" card_filter "card" "from" "a" "graveyard" "that" "was" "put" "there" "this" "turn"
 
-/* Each player supplies at most one target, and the two filters remain independent. */
-/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:UpTo(CountPlayers(All)), filter:AllOf([$adjective_nontype, $adjective_nontype_2, Any, ControlledBy(All)]), constraints:[DifferentControllers]})) */
+/* Each player with a legal permanent supplies one target, and the two filters remain independent. */
+/* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:PerPlayer{players:All, each:Exactly(Constant(1))}, filter:AllOf(@unordered([$adjective_nontype, $adjective_nontype_2]))})) */
 each_player_distinct_negative_targets ::= "for" "each" "player" "," "choose" "target" adjective_nontype "," adjective_nontype "permanent" "that" "player" "controls"
 
 /* @sem ObjectFilter::CreatedWith($object_ref) */

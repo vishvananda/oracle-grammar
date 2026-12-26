@@ -225,6 +225,11 @@ play during resolution. A continuing `PlayPermission` keeps its origin zones,
 optional terms, cast effects and counter payment on one permission instance.
 Its cast effects apply only to casts through that instance.
 
+A per-player target count applies separately to each eligible controller.
+`Exactly(1)` requires a target from every controller with a legal choice.
+`UpTo(1)` permits skipping one. An explicit “up to” in a search or a
+selection also permits choosing zero, even when enough cards are available.
+
 A control condition counts matching permanents in a battlefield query scoped
 to the named controller, then compares that count to its threshold. The
 controller is resolved before the query binds its candidate. Plain keyword
