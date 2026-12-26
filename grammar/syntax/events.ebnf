@@ -5059,8 +5059,8 @@ spell_with_x_cost ::= "with" "{" "X" "}" "in" "its" "mana" "cost"
 shared_source_or_filtered_combat_event ::= "whenever" object_ref "or" "an" filter_phrase "deals" "combat" "damage" "to" "a" "player"
 
 /* A resolution choice, rather than the trigger itself, has the turn limit. */
-/* @sem Ability::Triggered{event:$event_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:$shared_once_resolution_operation}]}], otherwise:[]}}]}} */
-shared_trigger_optional_once_action ::= event_clause "," "you" "may" shared_once_resolution_operation "." "do" "this" "only" "once" "each" "turn" "."
+/* @sem %trigger_optional_once($event_clause, $return_lesser_event_card_tapped) */
+shared_trigger_optional_once_action ::= event_clause "," "you" "may" return_lesser_event_card_tapped "." "do" "this" "only" "once" "each" "turn" "."
 
 /* The excluded ordinal counts the controller's unfiltered spell casts. */
 /* @sem EventSpec::Spell{event:Cast, players:One(AbilityController), spells:$spell_any} */
@@ -5749,9 +5749,6 @@ event_damage_player_or_object ::= event_singular_subject "deals" prevent_damage 
 /* @sem Ability::Triggered{event:Turn{point:UpkeepBegins, players:One(AbilityController)}, limits:_{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:DealDamage{source:Source, recipients:Players(One(AbilityController)), amount:$number_digits, preventable:true, additional:[]}}]}} */
 land_upkeep_damage_trigger ::= "at" "the" "beginning" "of" "your" "upkeep" "," "this" "land" "deals" number_digits "damage" "to" "you" "."
 
-/* Resolution choices share their outer once-per-turn sentence. */
-shared_once_resolution_operation ::= once_lesser_event_return
-
 /* Scoped to bodies of the controller's life-loss trigger. */
 /* @sem Expr::EventAmount */
 life_lost_event_amount ::= "for" "each" "1" "life" "you" "lost"
@@ -6202,7 +6199,7 @@ event_controlled_mana_subject_an ::= "an" filter_phrase "you" "control" "with" "
 counter_creature_death_clause ::= "whenever" "a" noun_creature "you" "control" "with" "a" "counter" "on" "it" "dies"
 
 /* The event and the once-per-turn return are independent typed phrases. */
-/* @sem Ability::Triggered{event:$counter_creature_death_clause, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:$return_counter_bound_card_hand}]}]}}]}], otherwise:[]}}]}} */
+/* @sem %trigger_optional_once($counter_creature_death_clause, $return_counter_bound_card_hand) */
 triggered_counter_creature_once_return ::= counter_creature_death_clause "," "you" "may" return_counter_bound_card_hand "." "do" "this" "only" "once" "each" "turn" "."
 
 /* One trigger for the group declared by the attacking opponent. */

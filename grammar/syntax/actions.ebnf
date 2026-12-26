@@ -7240,7 +7240,7 @@ counter_pt_plus2_plus1 ::= "+" "2" "/" "+" "1"
 /* @sem Program::_{instructions:[Effect{result:@next, operation:CopyOnStack{actor:One(AbilityController), object:EventStackObject, times:Constant(1), targets:May}}]} */
 program_copy_event_stack ::= "copy" "that" "spell" "or" "ability" "." "you" "may" "choose" "new" "targets" "for" "the" "copy" "."
 
-/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program(_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:SetX{object:EventStackObject, value:$value}}]}]}}]})], otherwise:[]}}]} */
+/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:SetX{object:EventStackObject, value:$value}}]}], otherwise:[]}}]} */
 program_set_event_x_once ::= "you" "may" "have" "the" "value" "of" "X" "become" value "." "do" "this" "only" "once" "each" "turn" "."
 
 /* Keep the random selection, exile arrival and both uses of its result together. */
@@ -8667,7 +8667,7 @@ callback_counter_damage_unless ::= self_ref_named "deals" "damage" "equal" "to" 
 counter_damage_target ::= "up" "to" "one" "target" "creature"
 
 /* The exile payment and both consumers share the same receipt. */
-/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:AllOf([$card_or, InZone(Players{zone:Graveyard, players:One(DefendingPlayerOf(Source))})])}), index:0})}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Query{objects:CostObjects{payment:Resolution(0), component:[0], view:Performed, phase:After}, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:_{cost:Alternate(Cost{parts:[Mana($mana_symbols)]})}}}]}}]}, otherwise:Program{}}]} */
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:Cost{parts:[Move{selections:[_{objects:One(Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Card, zones:[Graveyard]}), count:UpTo(Constant(1)), filter:AllOf([$card_or, InZone(Players{zone:Graveyard, players:One(DefendingPlayerOf(Source))})])}), index:0})}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}]}, optional:false}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:CopyCards{actor:One(AbilityController), objects:One(Query{objects:CostObjects{payment:Resolution(0), component:[0], view:Performed, phase:After}, index:0}), times:Constant(1)}}, Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Copies(@prior), count:Exactly(Constant(1)), terms:_{cost:Alternate(Cost{parts:[Mana($mana_symbols)]})}}}]}}]}, otherwise:Program{}}]} */
 shared_defender_graveyard_copy_program ::= "exile" "up" "to" "one" "target" card_or "card" "from" "defending" "player's" "graveyard" "." "if" "you" "do" "," "copy" "it" "." "you" "may" "cast" "the" "copy" "by" "paying" mana_symbols "rather" "than" "paying" "its" "mana" "cost"
 
 /* The permission refers to the exact face-up exile arrival made by this producer. */
@@ -13818,9 +13818,6 @@ ordered_type_index ::= ordered_type_second | ordered_type_third
 /* The target and tapped arrival are operands of the same return action. */
 /* @sem Operation::Move{objects:$target_lesser_event_graveyard_card, destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:true, counters:[], states:[]}}, qualifiers:[]} */
 return_lesser_event_card_tapped ::= "return" target_lesser_event_graveyard_card "to" "the" "battlefield" "tapped"
-
-/* @sem Operation::PlayersDo{players:One(AbilityController), optional:true, once_each_turn:true, body:[Program{instructions:[Effect{result:@next, operation:$return_lesser_event_card_tapped}]}]} */
-once_lesser_event_return ::= return_lesser_event_card_tapped
 
 /* A distributed target range keeps its counter quantity and recipient filter independent. */
 /* @sem Operation::PutCounters{placements:[_{recipients:Objects(Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:$target_count_any, filter:$controlled_other_union, distribute:$count_plural}))), kind:$counter_kind, amount:DistributedShare(@share)}]} */
@@ -19462,7 +19459,7 @@ clause_exile_ranked_controlled ::= "exile" "a" filter_phrase "with" "the" "great
 event_subject_draw_if_combat ::= they_player "draw" card_count "if" condition_none_those_creatures_attacked_you
 
 /* The once-per-turn choice wraps the copied spell's current operation. */
-/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program(_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), optional:true, once_each_turn:true, body:[Program($cast_event_copy_body)]}}]})], otherwise:[]}}]} */
+/* @sem Program::_{instructions:[Effect{result:@next, operation:PlayersDo{players:One(AbilityController), any_one:false, optional:true, once_each_turn:true, body:[Program($cast_event_copy_body)], otherwise:[]}}]} */
 program_optional_event_copy_once_each_turn ::= "you" "may" cast_event_copy_body "do" "this" "only" "once" "each" "turn" "."
 
 /* @sem %trigger($event_cast_branch_copy, $program_optional_event_copy_once_each_turn) */

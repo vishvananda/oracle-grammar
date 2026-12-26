@@ -184,6 +184,53 @@ fn permission_to_play_milled_cards_follows_the_actual_arrival() {
 }
 
 #[test]
+fn a_declined_permanent_can_still_go_on_the_bottom() {
+    let a = read(
+        "Aid from the Cowl",
+        "Enchantment",
+        "{3}{G}{G}",
+        "Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, reveal the top card of your library. If it's a permanent card, you may put it onto the battlefield. Otherwise, you may put it on the bottom of your library.",
+    );
+    let steps = &found(&a, "Triggered")[0]["body"]["instructions"];
+    let first = &steps[1]["args"];
+    assert_eq!(first["otherwise"]["instructions"], node!([]));
+    assert_eq!(first["then"]["instructions"][0]["kind"], "Optional");
+    let fallback = &steps[2]["args"];
+    assert_eq!(
+        *found(&fallback["condition"], "InZone")[0],
+        node!({"objects":{"kind":"Observed","args":0},"zone":"Library"})
+    );
+    assert_eq!(fallback["then"]["instructions"][0]["kind"], "Optional");
+    let bottom = found(&fallback["then"], "Move")[0];
+    assert_eq!(bottom["objects"], node!({"kind":"Observed","args":0}));
+    assert_eq!(bottom["destination"]["Library"]["position"], "Bottom");
+}
+
+#[test]
+fn a_reveal_can_trigger_a_separate_choice_about_the_observed_card() {
+    let a = read(
+        "Priority Boarding",
+        "Enchantment",
+        "{2}{R}",
+        "Whenever you roll a die, you may reveal the top card of your library. Do this only once each turn. Whenever you reveal a card with mana value less than the result this way, you may exile it. If you do, you may play it this turn.",
+    );
+    let trigger = found(&a, "ReflexiveTrigger")[0];
+    assert_eq!(trigger["performed"], 0);
+    assert_eq!(found(&trigger["condition"], "Dice")[0], "Result");
+    assert_eq!(*found(&trigger["condition"], "Observed")[0], 0);
+    let move_cost = found(&trigger["body"], "Move")[0];
+    assert_eq!(
+        move_cost["selections"][0]["objects"],
+        node!({"kind":"Observed","args":0})
+    );
+    assert!(found(trigger, "Take").is_empty());
+    assert_eq!(
+        found(&trigger["body"], "CreateContinuousEffect")[0]["duration"],
+        "EndOfTurn"
+    );
+}
+
+#[test]
 fn a_mixed_search_shuffles_the_chosen_set_in_once_and_holds_out_the_rest() {
     let a = read(
         "Ecological Appreciation",
