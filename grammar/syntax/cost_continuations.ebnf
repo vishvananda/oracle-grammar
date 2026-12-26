@@ -323,8 +323,9 @@ active_target_attack ::= "the" "creature" "attacks" this_duration "if" "able"
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[Constrained{part:Move{selections:[_{objects:Zone{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:Any}, choose:AnyNumber}], destination:Exile{visibility:FaceUp, arrival:ExileArrival{counters:[], states:[]}}}, constraints:[$cost_constraint_distinct_card_types]}]}, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Zone{scope:Shared(Exile), kind:Card, filter:AllOf([$card_word, InSet(CostObjects{payment:Resolution(@marked), component:[0], view:Performed, phase:After})])}, count:AsManyAsCan(Constant(1))}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:Battlefield{controller:Player(AbilityController), arrival:BattlefieldArrival{tapped:false, counters:[[$counter_kind, Constant(1)]], states:[]}}, qualifiers:[]}}]}, otherwise:Program{}}] */
 clause_constrained_exile_entry ::= "you" "may" "exile" "any" "number" "of" "cards" "from" "your" "graveyard" cost_constraint_distinct_card_types "." "if" "you" "do" "," "put" "a" card_word "card" "from" "among" "them" "onto" "the" "battlefield" "with" "a" counter_kind "counter" "on" "it"
 
-/* This continuation is scoped to a singular creature paid from hand onto the
-   battlefield. Both mentions consume that exact payment receipt. */
+/* Each follow-up uses the result of its own payment. Keep the hand entry
+   and discard exile paired with their respective continuations. */
+/* @also discard_group_exile_program: paid_creature_hand_entry=discard_group_exile_cost, paid_creature_grant_delayed_return=discard_group_exile_followup */
 /* @sem %optional_payment_program($paid_creature_hand_entry, $paid_creature_grant_delayed_return) */
 program_paid_creature_delayed_sacrifice_return ::= "you" "may" paid_creature_hand_entry "." "if" "you" "do" "," paid_creature_grant_delayed_return
 
