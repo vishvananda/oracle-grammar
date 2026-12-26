@@ -65,6 +65,19 @@ fn conjunction(inner: &Value, outer: &Value, tracing: bool) -> Option<Value> {
     })
 }
 
+/// Divided among any number of targets: at most one target per point.
+pub(super) fn bound_divided_count(spec: &mut Value) {
+    if spec["count"] == "AnyNumber" && !spec["distribute"].is_null() {
+        let total = &spec["distribute"];
+        let limit = if total["kind"] == "DistributionUpTo" {
+            &total["args"]
+        } else {
+            total
+        };
+        spec["count"] = node!({"UpTo": limit.clone()});
+    }
+}
+
 /// Exact and optional single permanent targets name the same battlefield
 /// object when expressed as a singleton or as a SameObject zone filter.
 pub(super) fn single_battlefield_target(spec: &Value) -> bool {

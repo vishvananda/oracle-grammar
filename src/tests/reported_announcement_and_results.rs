@@ -1,0 +1,174 @@
+//! Announcement choices, movement and actor identity in reader reports #122–145.
+use super::reported_reader_corrections::{found, read};
+use super::{canonical_abilities, node, validate_abilities};
+
+#[test]
+fn the_distribution_limit_is_distinct_from_the_number_of_targets() {
+    let mut a = read(
+        "Lathiel, the Bounteous Dawn",
+        "Legendary Creature — Unicorn",
+        "{2}{G}{W}",
+        "Lifelink\nAt the beginning of each end step, if you gained life this turn, distribute up to that many +1/+1 counters among any number of other target creatures.",
+    );
+    let slot = &a[1]["args"]["announcement"]["targets"][0];
+    assert_eq!(slot["distribute"]["kind"], "DistributionUpTo");
+    assert_eq!(slot["distribute"]["args"], slot["count"]["UpTo"]);
+    assert_eq!(slot["distribute"]["args"]["args"]["measure"], "TotalAmount");
+    let mut open = a.clone();
+    open[1]["args"]["announcement"]["targets"][0]["count"] = node!("AnyNumber");
+    assert_eq!(canonical_abilities(&open).unwrap(), a);
+    let cap = slot["distribute"].clone();
+    a[1]["args"]["announcement"]["targets"][0]["count"]["UpTo"] = cap;
+    assert!(validate_abilities(&a).is_err());
+}
+
+#[test]
+fn only_the_comparison_is_frozen_when_choosing_an_opponent() {
+    for a in [
+        read(
+            "Keeper of the Mind",
+            "Creature — Human Wizard",
+            "{U}{U}",
+            "{U}, {T}: Choose target opponent who has at least two more cards in hand than you do as you activate this ability. Draw a card.",
+        ),
+        read(
+            "Keeper of the Light",
+            "Creature — Human Wizard",
+            "{W}{W}",
+            "{W}, {T}: Choose target opponent who has more life than you do as you activate this ability. You gain 3 life.",
+        ),
+        read(
+            "Keeper of the Flame",
+            "Creature — Human Wizard",
+            "{R}{R}",
+            "{R}, {T}: Choose target opponent who has more life than you do as you activate this ability. This creature deals 2 damage to that player.",
+        ),
+        read(
+            "Keeper of the Beasts",
+            "Creature — Human Wizard",
+            "{G}{G}",
+            "{G}, {T}: Choose target opponent who controls more creatures than you do as you activate this ability. Create a 2/2 green Beast creature token.",
+        ),
+        read(
+            "Keeper of the Dead",
+            "Creature — Human Wizard",
+            "{B}{B}",
+            "{B}, {T}: Choose target opponent who has at least two fewer creature cards in their graveyard than you do as you activate this ability. Destroy target nonblack creature that player controls.",
+        ),
+    ] {
+        let players = &a[0]["args"]["announcement"]["targets"][0]["players"];
+        let sets = found(players, "Intersection")[0];
+        assert_eq!(
+            sets[0],
+            node!({"kind":"OpponentsOf","args":{"kind":"AbilityController"}})
+        );
+        assert_eq!(sets[1]["kind"], "AtAnnouncement");
+        assert_eq!(sets[1]["args"]["kind"], "Matching");
+        assert_eq!(sets[1]["args"]["args"]["condition"]["kind"], "Compare");
+    }
+    let mut draw = read(
+        "Keeper of the Mind",
+        "Creature — Human Wizard",
+        "{U}{U}",
+        "{U}, {T}: Choose target opponent who has at least two more cards in hand than you do as you activate this ability. Draw a card.",
+    );
+    draw[0]["args"]["body"]["instructions"][0]["args"]["operation"]["args"]["players"] =
+        node!({"kind":"AtAnnouncement","args":{"kind":"All"}});
+    assert!(validate_abilities(&draw).is_err());
+}
+
+#[test]
+fn passive_cast_history_follows_the_card_across_casters() {
+    for (a, reference) in [
+        (
+            read(
+                "Study Hall",
+                "Land",
+                "",
+                "{T}: Add {C}.\n{1}, {T}: Add one mana of any color. When you spend this mana to cast your commander, scry X, where X is the number of times it's been cast from the command zone this game.",
+            ),
+            "EventSubject",
+        ),
+        (
+            read(
+                "Opal Palace",
+                "Land",
+                "",
+                "{T}: Add {C}.\n{1}, {T}: Add one mana of any color in your commander's color identity. If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.",
+            ),
+            "Affected",
+        ),
+        (
+            read(
+                "Myth Unbound",
+                "Enchantment",
+                "{2}{G}",
+                "Your commander costs {1} less to cast for each time it's been cast from the command zone this game.\nWhenever your commander is put into the command zone from anywhere, draw a card.",
+            ),
+            "Affected",
+        ),
+    ] {
+        let filtered = &found(&a, "EventHistory")[0]["event"]["Filtered"];
+        let casts = &filtered["event"]["Spell"];
+        assert_eq!(casts["players"], node!({"kind":"All"}));
+        assert_eq!(
+            casts["spells"],
+            node!({"kind":"SameCard","args":{"kind":reference}})
+        );
+        assert_eq!(
+            filtered["condition"]["args"]["object"]["kind"],
+            "EventSubject"
+        );
+        assert_eq!(filtered["condition"]["args"]["zone"], "Command");
+    }
+    let active = read(
+        "Commander's Insignia",
+        "Enchantment",
+        "{2}{W}{W}",
+        "Creatures you control get +1/+1 for each time you've cast your commander from the command zone this game.",
+    );
+    let casts = &found(&active, "EventHistory")[0]["event"]["Filtered"]["event"]["Spell"];
+    assert_eq!(casts["players"]["args"]["kind"], "AbilityController");
+    assert_eq!(casts["spells"], node!({"kind":"State","args":"Commander"}));
+    let mut invalid = active.clone();
+    crate::traverse::replace(
+        &mut invalid,
+        &casts["spells"],
+        &node!({"kind":"SameCard","args":{"kind":"Target","args":{"slot":99,"index":0}}}),
+    );
+    assert!(validate_abilities(&invalid).is_err());
+}
+
+#[test]
+fn a_mixed_search_shuffles_the_chosen_set_in_once_and_holds_out_the_rest() {
+    let a = read(
+        "Ecological Appreciation",
+        "Sorcery",
+        "{X}{2}{G}",
+        "Search your library and graveyard for up to four creature cards with different names that each have mana value X or less and reveal them. An opponent chooses two of those cards. Shuffle the chosen cards into your library and put the rest onto the battlefield. Exile Ecological Appreciation.",
+    );
+    let moves = found(&a, "Move");
+    assert_eq!(moves[0]["objects"], node!({"kind":"Selected","args":1}));
+    let library = &moves[0]["destination"]["Library"];
+    assert_eq!(library["position"], "Shuffled");
+    let held = &library["order"]["ShuffleExcluding"]["objects"];
+    assert_eq!(*held, node!({"kind":"Unselected","args":1}));
+    assert_eq!(*held, moves[1]["objects"]);
+    assert!(found(&a, "Shuffle").is_empty());
+    for (original, replacement) in [
+        (library["position"].clone(), node!("Top")),
+        (held.clone(), node!({"kind":"Unselected","args":999})),
+    ] {
+        let mut edited = a.clone();
+        crate::traverse::replace(&mut edited, &original, &replacement);
+        assert!(validate_abilities(&edited).is_err());
+    }
+    let library_only = read(
+        "Threats Undetected",
+        "Sorcery",
+        "{2}{G}",
+        "Search your library for up to four creature cards with different powers and reveal them. An opponent chooses two of those cards. Shuffle the chosen cards into your library and put the rest into your hand.",
+    );
+    assert_eq!(found(&library_only, "Shuffle").len(), 1);
+    assert!(found(&library_only, "ShuffleExcluding").is_empty());
+}

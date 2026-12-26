@@ -424,6 +424,9 @@ impl<'a> Scope<'a> {
                 result: _,
                 player: _,
             } => self.expr_case_0(expression),
+            Expr::DistributionUpTo(_) => {
+                Err("a distribution limit requires a divided target slot".into())
+            }
             Expr::EventHistory { .. } => self.expr_case_0(expression),
             Expr::CountPlayers(_) => self.expr_case_0(expression),
             Expr::ManaSpent { .. } => self.expr_case_0(expression),

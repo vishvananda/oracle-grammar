@@ -398,6 +398,10 @@ pub enum Expr {
     /// payment. Includes participants that have since left the battlefield
     /// (702.51c). A spell copy that was never cast has no such payment.
     ConvokeCount(ObjectRef),
+    /// Only in TargetSpec::distribute. At announcement the controller
+    /// chooses a total up to this limit, assigning at least one to each
+    /// chosen target. With no targets the total is zero.
+    DistributionUpTo(Box<Expr>),
 }
 
 /// Mana a number or filter reads that did not pay for a whole spell.

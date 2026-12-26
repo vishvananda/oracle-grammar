@@ -569,6 +569,9 @@ impl<'a> Scope<'a> {
                 }
                 self.object(plane)
             }
+            PlayerSet::AtAnnouncement(_) => {
+                Err("announcement-only players require a target restriction".into())
+            }
             PlayerSet::Scoped => Ok(()),
             PlayerSet::Intersection(sets) => sets.iter().try_for_each(|s| self.players(s)),
             PlayerSet::Matching { binding, condition } => {

@@ -473,6 +473,9 @@ pub enum PlayerSet {
         player: PlayerRef,
         relation: AffiliationRelation,
     },
+    /// A target restriction checked only when announcing the spell or
+    /// ability. Other parts of an intersection remain live at resolution.
+    AtAnnouncement(Box<PlayerSet>),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

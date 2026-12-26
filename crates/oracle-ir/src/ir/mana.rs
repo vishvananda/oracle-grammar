@@ -93,6 +93,7 @@ pub enum ManaUse {
         body: Box<Operand>,
     },
     /// What a spell or the permanent it becomes gets when this mana pays for it.
+    /// In these effects Affected refers to that spell or permanent.
     SpentGives {
         spells: ObjectFilter,
         effects: Vec<Operand>,

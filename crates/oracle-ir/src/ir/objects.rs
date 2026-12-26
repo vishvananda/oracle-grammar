@@ -797,6 +797,9 @@ pub enum ObjectFilter {
         property: DistinctProperty,
         with: Box<ObjectSet>,
     },
+    /// The same physical card across zone changes, including earlier
+    /// incarnations in event history. SameObject compares incarnations.
+    SameCard(ObjectRef),
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

@@ -567,7 +567,7 @@ impl Walker {
                     origins.sort_by(|left, right| left.as_str().cmp(&right.as_str()));
                 }
                 if name == "TargetSpec" {
-                    bound_divided_count(value);
+                    sets::bound_divided_count(value);
                     if let (Some(slot), Some(scope)) =
                         (trace::number(&value["slot"]), self.scopes.last_mut())
                     {
@@ -1316,13 +1316,6 @@ fn narrow_zone_scope(zone: &mut Value) {
         zone["filter"] = only;
     }
     zone["scope"] = narrowed["args"].clone();
-}
-
-/// Divided among any number of targets: at most one target per point.
-fn bound_divided_count(spec: &mut Value) {
-    if spec["count"] == "AnyNumber" && !spec["distribute"].is_null() {
-        spec["count"] = crate::value::node!({"UpTo": spec["distribute"].clone()});
-    }
 }
 
 /// A commutative list of one item means that item.

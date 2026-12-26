@@ -106,6 +106,17 @@ impl<'a> Scope<'a> {
             }
             self.player(player)?;
         }
+        if let MovementOrder::ShuffleExcluding {
+            library_owner,
+            objects,
+        } = &terms.order
+        {
+            if !matches!(destination, Destination::OwnersLibraryShuffled) {
+                return Err("shuffle exclusions require a shuffled library destination".into());
+            }
+            self.player(library_owner)?;
+            self.objects(objects)?;
+        }
         if let MovementPlacement::By(players) = &terms.placement {
             if !matches!(destination, Destination::OwnersLibraryTopOrBottom) {
                 return Err("a placement chooser requires a top-or-bottom destination".into());

@@ -214,6 +214,7 @@ impl<'a> Scope<'a> {
                 self.players(players)
             }
             ObjectFilter::SameObject(object)
+            | ObjectFilter::SameCard(object)
             | ObjectFilter::SharesNameWith(object)
             | ObjectFilter::Shares { with: object, .. } => self.object(object),
             ObjectFilter::SharesNameWithAny(objects)

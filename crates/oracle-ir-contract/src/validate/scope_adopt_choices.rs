@@ -440,10 +440,30 @@ impl<'a> Scope<'a> {
             Operation::Shuffle { players, .. } => self
                 .open_searches
                 .retain(|p| !crate::semantics::shuffle_closes(p, players)),
+            Operation::Move {
+                destination:
+                    MovementDestination::Library {
+                        order: MovementOrder::ShuffleExcluding { library_owner, .. },
+                        ..
+                    },
+                ..
+            } => self
+                .open_searches
+                .retain(|p| !crate::semantics::same_player(p, library_owner)),
             _ => {}
         }
 
         Ok(())
+    }
+
+    fn target_players(&self, players: &PlayerSet) -> Result {
+        match players {
+            PlayerSet::AtAnnouncement(set) => self.players(set),
+            PlayerSet::Intersection(sets) | PlayerSet::Union(sets) => {
+                sets.iter().try_for_each(|set| self.target_players(set))
+            }
+            _ => self.players(players),
+        }
     }
 
     pub(super) fn announcement(&mut self, announcement: &'a Announcement) -> Result {
@@ -458,13 +478,13 @@ impl<'a> Scope<'a> {
                 }
                 crate::targets::TargetSelector::Players { filter } => {
                     if let Some(players) = filter {
-                        proposal.players(&players)?;
+                        proposal.target_players(&players)?;
                     }
                 }
                 crate::targets::TargetSelector::Damageable { objects, players } => {
                     proposal.filter(&objects)?;
                     if let Some(players) = players {
-                        proposal.players(&players)?;
+                        proposal.target_players(&players)?;
                     }
                 }
             }
@@ -482,7 +502,10 @@ impl<'a> Scope<'a> {
                 proposal.player(chooser)?;
             }
             if let Some(total) = &target.distribute {
-                proposal.expr(total)?;
+                proposal.expr(match total {
+                    Expr::DistributionUpTo(limit) => limit,
+                    exact => exact,
+                })?;
             }
             if self.slots.insert(target.slot.0, target).is_some() {
                 return Err(format!("duplicate target slot {}", target.slot.0));

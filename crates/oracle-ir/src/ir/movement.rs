@@ -50,6 +50,14 @@ pub enum MovementOrder {
     /// The specified player orders the cards at their stated library position.
     /// This does not change the owner, destination or choice of position.
     By(PlayerRef),
+    /// With LibraryPosition::Shuffled, shuffle the moved cards into this
+    /// library in one action, holding the excluded cards aside. Cards
+    /// already in the library are reordered without a zone change. The
+    /// named library is shuffled even if no card actually moves.
+    ShuffleExcluding {
+        library_owner: PlayerRef,
+        objects: Box<ObjectSet>,
+    },
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

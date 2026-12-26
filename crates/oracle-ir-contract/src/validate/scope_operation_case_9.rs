@@ -601,7 +601,9 @@ impl<'a> Scope<'a> {
             }
             ManaUse::SpentGives { spells, effects } => {
                 self.filter(spells)?;
-                effects.iter().try_for_each(|effect| self.operand(effect))
+                let mut scoped = self.clone();
+                scoped.affected = true;
+                effects.iter().try_for_each(|effect| scoped.operand(effect))
             }
             ManaUse::Primitive { name, operands } => self.primitive(name, operands),
         }

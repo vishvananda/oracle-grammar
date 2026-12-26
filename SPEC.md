@@ -348,6 +348,22 @@ A target slot's chooser selects its targets and announces any distribution
 declared on that slot. The target filter independently determines eligibility.
 Grand Ossuary binds both to the controller of the dying event subject.
 
+An exact total and a `DistributionUpTo` limit both bound the number of
+targets, with at least one unit per chosen target. Only the latter lets the
+chooser announce a smaller total. In player target restrictions,
+`AtAnnouncement` tests its inner set only at announcement. The other
+members of an intersection still apply at resolution.
+
+In spell history, `SameCard` follows a physical card across zone changes.
+The spell predicate resolves its reference in the enclosing scope. A
+`Filtered` event's condition reads the historical event subject. This
+distinguishes casts of one commander by anyone from casts of all commanders
+by one player.
+
+A shuffled library move with `ShuffleExcluding` moves and shuffles in one
+action. Its exclusion holds the unselected cards out of the shuffle for
+their own destination, including when the search also covered a graveyard.
+
 `MoveArrivalFrom` matches a grouped movement receipt by the departing object's
 identity and projects its first arrival in the requested zone. Delayed returns
 require that arrival to still be in exile. The other cards are live exile
