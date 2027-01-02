@@ -110,6 +110,7 @@ pub fn legacy_abilities(source: &Value) -> Result<Value, String> {
     abilities_from_194(source)
         .or_else(|_| abilities_from_238(source))
         .or_else(|_| upgrade_abilities(source, 246))
+        .or_else(|_| upgrade_abilities(source, 248))
 }
 
 fn upgrade_abilities(source: &Value, version: u32) -> Result<Value, String> {
@@ -231,6 +232,10 @@ impl Walker<'_> {
                         let owner = format!("{name}::{variant}");
                         let at = args_path(path, *adjacent, &variant);
                         self.fields(fields, args, &at)?;
+                        // Legacy object actions had no explicit selection.
+                        if self.version < 249 && owner == "CostPart::ObjectAction" {
+                            args["choose"] = Value::Null;
+                        }
                         // Earlier epochs never encoded an exception to target legality.
                         if self.version < 247 && owner == "Ability::Triggered" {
                             args["resolution_exception"] = Value::Null;

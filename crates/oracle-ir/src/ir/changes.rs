@@ -162,6 +162,14 @@ pub enum Change {
     /// when the text explicitly removes all other card types (CR 205.1a–b).
     /// Supertypes stay and subtypes follow CR 205.1a.
     ReplaceCardTypes(Vec<CardType>),
+    /// Triple both signed stats simultaneously, adding twice each prior value.
+    TriplePowerAndToughness,
+    /// The chooser assigns a distinct player to each affected object, as far
+    /// as possible. Apply all control changes simultaneously after assignment.
+    AssignDistinctControllers {
+        chooser: PlayerRef,
+        players: PlayerSet,
+    },
 }
 
 /// A literal edit operates on subtype identities. Replacing types retains the
@@ -347,6 +355,12 @@ pub enum RuleChange {
     },
     /// Prevent these players from becoming the affected object's controller.
     CantGainControl(PlayerSet),
+    /// Treat the blocker as having the keyword against matching attackers.
+    /// BlocksDespite instead disregards the keyword on the attacker.
+    BlocksAsThoughHas {
+        attackers: ObjectFilter,
+        evasion: BlockEvasion,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

@@ -20,9 +20,9 @@ impl<'a> Scope<'a> {
 
     pub(super) fn history_window(&self, window: &HistoryWindow) -> Result {
         match window {
-            HistoryWindow::SinceLastTurnOf(player) | HistoryWindow::LastTurnOf(player) => {
-                self.player(player)
-            }
+            HistoryWindow::SinceLastTurnOf(player)
+            | HistoryWindow::SinceBeginningOfLastTurnOf(player)
+            | HistoryWindow::LastTurnOf(player) => self.player(player),
             _ => Ok(()),
         }
     }

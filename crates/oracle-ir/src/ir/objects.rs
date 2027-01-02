@@ -804,6 +804,11 @@ pub enum ObjectFilter {
     /// The same physical card across zone changes, including earlier
     /// incarnations in event history. SameObject compares incarnations.
     SameCard(ObjectRef),
+    /// This incarnation entered through an actual land play by these players.
+    /// Putting a land onto the battlefield does not count as playing it.
+    PlayedAsLand {
+        by: PlayerSet,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, bincode::Encode, bincode::Decode)]

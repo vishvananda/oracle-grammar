@@ -160,6 +160,7 @@ impl<'a> Scope<'a> {
                 self.filter(spells)?;
                 by.iter().try_for_each(|players| self.players(players))
             }
+            ObjectFilter::PlayedAsLand { by } => self.players(by),
             ObjectFilter::Cast { by, from } => {
                 if let Some(players) = by {
                     self.players(players)?;
@@ -678,7 +679,8 @@ impl<'a> Scope<'a> {
             | RuleChange::AttachOnlyTo(f)
             | RuleChange::AttackDrags(f)
             | RuleChange::AttacksWhenAttacking(f)
-            | RuleChange::BlocksDespite { attackers: f, .. } => self.filter(f),
+            | RuleChange::BlocksDespite { attackers: f, .. }
+            | RuleChange::BlocksAsThoughHas { attackers: f, .. } => self.filter(f),
             RuleChange::BlocksOnlyIf(condition) => self.condition(condition),
             RuleChange::BlockedByDefender { players, .. } => self.players(players),
             RuleChange::TapCostUsesToughness(_) | RuleChange::Unique(_) => Ok(()),
@@ -750,6 +752,11 @@ impl<'a> Scope<'a> {
             Change::PlayerRule(rule) => self.player_rule(rule),
             Change::Rule(rule) => self.rule(rule),
             Change::SetController(player) => self.player(player),
+            Change::AssignDistinctControllers { chooser, players } => {
+                self.player(chooser)?;
+                self.players(players)
+            }
+            Change::TriplePowerAndToughness => Ok(()),
             Change::DoubleStats { times, .. } => {
                 bounds::nonnegative(times)?;
                 self.expr(times)

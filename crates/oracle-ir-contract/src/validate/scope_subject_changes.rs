@@ -616,8 +616,15 @@ impl<'a> Scope<'a> {
                     self.expr(per)?;
                 }
                 CostPart::PlayFromTop(filter) => self.filter(filter)?,
-                CostPart::ObjectAction { objects, action } => {
-                    self.objects(objects)?;
+                CostPart::ObjectAction {
+                    objects,
+                    action,
+                    choose,
+                } => {
+                    self.cost_object_selection(&CostObjectSelection {
+                        objects: objects.clone(),
+                        choose: choose.clone(),
+                    })?;
                     if let CostObjectAction::AttachToPlayer(players) = action {
                         self.players(players)?;
                     }

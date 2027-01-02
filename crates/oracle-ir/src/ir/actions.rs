@@ -123,6 +123,8 @@ pub enum SkippedPart {
     CombatPhase,
     CombatPhaseThisTurn,
     AllCombatPhasesNextTurn,
+    /// Skip a draw step of this turn only. Never carry the skip into a later turn.
+    DrawStepThisTurn,
 }
 
 #[derive(

@@ -40,6 +40,7 @@ fn history_windows_validate_their_own_player_references() {
     for window in [
         HistoryWindow::LastTurnOf(PlayerRef::Bound(LoopBinding(999))),
         HistoryWindow::SinceLastTurnOf(PlayerRef::Bound(LoopBinding(999))),
+        HistoryWindow::SinceBeginningOfLastTurnOf(PlayerRef::Bound(LoopBinding(999))),
     ] {
         assert!(validate::operand(&history(window.clone())).is_err());
         let player = Operand::Player(PlayerRef::AsOf {
@@ -62,6 +63,7 @@ fn the_new_window_preserves_existing_wire_tags_and_storage_bound() {
         HistoryWindow::ThisGame,
         HistoryWindow::SinceLastTurnOf(PlayerRef::AbilityController),
         HistoryWindow::LastTurnOf(PlayerRef::AbilityController),
+        HistoryWindow::SinceBeginningOfLastTurnOf(PlayerRef::AbilityController),
     ];
     for (tag, window) in windows.into_iter().enumerate() {
         let bytes = bincode::encode_to_vec(&window, bincode::config::standard()).unwrap();

@@ -315,6 +315,14 @@ value at resolution times `(2^times - 1)`. Doubling −1 gives −2. A calculate
 Schema 247 and earlier used the same bonus for both wordings. Migration
 preserves that bonus. Reparse the original text to recover explicit doubling.
 
+`TriplePowerAndToughness` adds twice each signed value as measured before
+the change (CR 701.11). Tripling −1 gives −3. Both characteristics change
+together. A saved `Pump` keeps its original meaning across the schema upgrade.
+
+`BlocksAsThoughHas` treats the blocker as having the named evasion ability
+against the specified attackers. `BlocksDespite` disregards that ability on
+the attackers. The distinction matters when the blocker already has shadow.
+
 One base characteristic change can set power, toughness, or both. Omitted
 operands leave that characteristic alone. One damage operation from a source
 has a required first recipient group and amount, and may have additional
@@ -582,6 +590,24 @@ number uses zero without replacing the formula by a current value. The defining
 grammar's context contract keeps ordinary setters, granted abilities and
 conditional effects distinct.
 
+
+`CostPart::ObjectAction.choose` names the count the payer must select from the
+eligible objects. An absent count applies the action to the entire set,
+including in migrated schema 248 payments. A combined optional cost has one
+payment decision. A reflexive trigger may refer to a specific component of
+that payment, including its object before sacrifice.
+
+`AssignDistinctControllers` assigns as many affected objects as possible to
+different members of its player set. The chooser makes one assignment per
+object and uses each player at most once. Apply control changes together.
+`PlayedAsLand` records an actual land play by the specified players. A spell
+cast and a land played are the two ways to play a card. Simply putting a
+permanent onto the battlefield satisfies neither.
+
+`DrawStepThisTurn` expires with the current turn, even if it had no draw
+step left to skip. `SinceBeginningOfLastTurnOf` includes the named player's
+last turn and the interval through the present. `LastTurn` alone refers
+to the immediately preceding turn regardless of its active player.
 
 A named player's most recent completed turn is HistoryWindow::LastTurnOf(player),
 including multiplayer and extra-turn distinctions. It is empty before that

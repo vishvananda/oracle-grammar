@@ -588,6 +588,9 @@ pub enum CostPart {
     ObjectAction {
         objects: ObjectSet,
         action: CostObjectAction,
+        /// The payer selects this many eligible objects, or acts on the whole
+        /// set when absent. The selection is part of the payment.
+        choose: Option<Count>,
     },
     ManaFromTreasure(Vec<ManaSymbol>),
     ShuffleFromHand,
