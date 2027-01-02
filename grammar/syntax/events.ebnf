@@ -1359,8 +1359,12 @@ state_trigger_condition ::= condition_named_counters_fewer_him | condition_battl
 
 /* A graveyard-local trigger composes its event, its explicit location test,
    and a resolution program. */
-/* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Triggered{event:$event_or_turn_clause, intervening_if:$graveyard_local_condition, limits:TriggerLimits{}, announcement:@announcement, body:$program_sentence})} */
-graveyard_local_trigger_if ::= event_or_turn_clause "," "if" graveyard_local_condition "," program_sentence
+/* @sem Ability::Scoped{zones:[Graveyard], ability:@scope(Ability::Triggered{event:$event_or_turn_clause, intervening_if:$graveyard_local_condition, limits:TriggerLimits{}, announcement:@announcement, body:$graveyard_local_body})} */
+graveyard_local_trigger_if ::= event_or_turn_clause "," "if" graveyard_local_condition "," graveyard_local_body
+graveyard_local_body ::= program_sentence | graveyard_roll_return
+
+/* @sem Program::Program{instructions:[Effect{result:@next, operation:$roll_die_action}, If{condition:$condition_die_result_comparison, then:$graveyard_self_plain, otherwise:Program{}}]} */
+graveyard_roll_return ::= roll_die_action "." "if" condition_die_result_comparison "," graveyard_self_plain
 
 /* @sem $turn_event */
 graveyard_local_turn ::= "at" turn_event
@@ -2709,7 +2713,7 @@ singular_combat_blocks ::= "blocks"
 /* @sem ObjectEvent::BecomesBlocked */
 singular_combat_blocked ::= "becomes" "blocked"
 
-/* @sem PlayerHistory::PermanentEntered(AllOf([Not(SameObject(Source)), $filter_phrase])) */
+/* @sem EventSpec::ZoneChange{objects:AllOf([Not(SameObject(Source)), $filter_phrase, ControlledBy(One(AbilityController))]), to:Battlefield} */
 historical_entry_under_your_control ::= "another" filter_phrase "enter" "the" "battlefield" "under" "your" "control"
 
 /* An activation qualifier wraps an independently represented event. */
@@ -6217,9 +6221,9 @@ opponent_attack_control_join_trigger ::= opponent_attacks_with_one_or_more "," "
 /* @sem Condition::ObjectMatches{object:Source, filter:$quality_unscoped} */
 join_attack_condition ::= SELF_NAME "is" quality_unscoped
 
-/* The repeated filter proves that every event member qualifies for the choice. */
+/* The choice tests the exiled cards again after the zone change. */
 /* @prefer always */
-/* @sem Ability::Triggered{event:Batch{event:AnyOf([ZoneChange{objects:AllOf([@agree(@agree($filter_plural, $filter_phrase), $filter_phrase_2), ControlledBy(One(AbilityController))]), from:Battlefield, to:Exile}, ZoneChange{objects:AllOf([@agree(@agree($filter_plural, $filter_phrase), $filter_phrase_2), InZone(Players{zone:Graveyard, players:One(AbilityController)})]), from:Graveyard, to:Exile}]), per:Whole}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:EventGroup, count:AsManyAsCan($counter_amount)}}]}}, Effect{result:@next, operation:$chosen_card_prefix_copy}]}} */
+/* @sem Ability::Triggered{event:Batch{event:AnyOf([ZoneChange{objects:AllOf([@agree(@agree($filter_plural, $filter_phrase), $filter_phrase_2), ControlledBy(One(AbilityController))]), from:Battlefield, to:Exile}, ZoneChange{objects:AllOf([@agree(@agree($filter_plural, $filter_phrase), $filter_phrase_2), InZone(Players{zone:Graveyard, players:One(AbilityController)})]), from:Graveyard, to:Exile}]), per:Whole}, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:InZone{objects:EventGroup, zone:Exile}, filter:AllOf([IsCard, $filter_phrase_2])}, count:AsManyAsCan($counter_amount)}}]}}, Effect{result:@next, operation:$chosen_card_prefix_copy}]}} */
 triggered_exiled_matching_choice ::= "whenever" "one" "or" "more" filter_plural "you" "control" "and" "/" "or" filter_phrase "cards" "in" "your" "graveyard" "are" "put" "into" "exile" "," "you" "may" "choose" counter_amount filter_phrase "card" "from" "among" "them" "." chosen_card_prefix_copy "."
 
 /* @sem EventSpec::Discard(_{players:One(AbilityController), cards:$card_filter_or_keyword_family, kind:Any, grouping:Card}) */
@@ -6505,7 +6509,7 @@ triggered_aura_reanimate_return ::= "when" "this" "Aura" "enters" "," "if" "it's
 /* triggered_turn_postposed_conditional is shared as triggered_turn_postfix_conditional. */
 
 /* @prefer always */
-/* @sem Ability::Triggered{event:$collector_draw_event, limits:TriggerLimits{total:1}, announcement:@announcement, body:$once_ordinal_draw_body} */
+/* @sem %trigger($collector_draw_event, $once_ordinal_draw_body) */
 triggered_once_ordinal_draw ::= "when" collector_draw_event "," once_ordinal_draw_body "."
 
 once_ordinal_draw_body ::= program
@@ -7876,7 +7880,7 @@ life_lost_by_opponents ::= "the" "total" "amount" "of" "life" "lost" "by" "your"
 
 /* The opted-in counter action is a resolution cost. Copy the triggering
    stack object, including its last known copiable values after it leaves. */
-/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$counter_event_spell_payment, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:$it_ref, exceptions:[SetTypes{card_types:[Artifact], subtypes:[Nail]}]}}], entry:BattlefieldArrival{}}}]}, otherwise:Program{}}]}} */
+/* @sem Ability::Triggered{event:$event_cast, limits:TriggerLimits{}, announcement:@announcement, body:Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$counter_event_spell_payment, optional:true}}, If{condition:PaymentChosen(@last_result), then:Program{instructions:[Effect{result:@next, operation:CreateTokens{players:One(AbilityController), tokens:[TokenSpec{amount:Constant(1), words:CreatingEffect, recipe:Copy{object:$it_ref, exceptions:[SetTypes{card_types:[Artifact], subtypes:[Nail]}, SetCardTypes([Artifact])]}}], entry:BattlefieldArrival{}}}]}, otherwise:Program{}}]}} */
 triggered_cast_counters_spell_into_artifact ::= "whenever" event_cast "," "you" "may" counter_event_spell_payment "." "if" "you" "do" "," "create" "a" "token" "that's" "a" "copy" "of" it_ref "," "except" "the" "token" "is" "a" "Nail" "artifact" "." countess_type_aside?
 
 /* @sem Cost::Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:Counter{objects:One($it_ref), destination:OwnersGraveyard(CardArrival{}), destination_when:None}}]}}]} */

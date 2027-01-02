@@ -1579,7 +1579,7 @@ instructions_proliferate_choose_phase ::= proliferate_once_action "," "then" cho
 triggered_first_combat_attacker_grants ::= event_clause "," "if" condition_first_combat_phase "," instructions_untap_attacking_grants "." additional_combat_phase "."
 
 /* Count the returned cards from the explicit movement instruction. */
-/* @sem Instruction::[Effect{result:@mark, operation:$return_graveyard_distinct_yours}, If{condition:Compare{left:CountObjects(Transition{result:@marked, phase:Before}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, then:Program{instructions:[Effect{result:@next, operation:$set_life_total_equal_to}]}, otherwise:Program{}}] */
+/* @sem Instruction::[Effect{result:@mark, operation:$return_graveyard_distinct_yours}, If{condition:Compare{left:CountObjects(TransitionWhere{result:@marked, phase:Before, to:Hand}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:$value}}, then:Program{instructions:[Effect{result:@next, operation:$set_life_total_equal_to}]}, otherwise:Program{}}] */
 /* @prefer always */
 clause_return_graveyard_distinct_threshold ::= return_graveyard_distinct_yours "." "if" value "or" "more" "cards" "were" "returned" "to" "your" "hand" "this" "way" "," set_life_total_equal_to
 
@@ -2699,7 +2699,7 @@ chosen_target_grant ::= "they" static_changes duration
 /* @sem Instruction::[Effect{result:@next, operation:$chosen_target_extra_combat}, Effect{result:@next, operation:ChangeCombat{change:OnlyAttackers{objects:Targets(@last_slot), during:@prior}}}] */
 chosen_target_combat ::= chosen_target_extra_combat "." "only" "the" "chosen" "creatures" "can" "attack" "during" "that" "combat" "phase"
 
-/* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::AdditionalPhase{phases:Combat}} */
+/* @sem Operation::AddPhases{actor:One(Active), phases:Combat, count:Constant(1), anchor:AfterCurrentMainPhase} */
 chosen_target_extra_combat ::= "after" "this" "main" "phase" "," "there" "is" "an" "additional" "combat" "phase"
 
 /* @sem ObjectSet::Targets(@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(ObjectDomain{kind:Permanent, zones:[Battlefield]}), count:$plural_target_count_any, filter:CardType(Creature)})) */

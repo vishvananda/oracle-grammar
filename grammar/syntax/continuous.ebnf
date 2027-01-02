@@ -2126,12 +2126,12 @@ block_extra_plural ::= count_plural "creatures" "each" "combat"
 block_extra_per_object ::= "creature" "each" "combat" "for" affected
 /* @sem RuleChange::BlockWhileTapped */
 block_tapped_permission ::= "as" "though" "they" "were" "untapped"
-/* @sem RuleChange::BlocksDespite{attackers:Any, evasion:$block_shadow_rationale} */
+/* @sem $block_shadow_rationale */
 block_shadow_permission ::= "creatures" "with" "shadow" block_shadow_rationale
 block_shadow_rationale ::= block_shadow_holder | block_shadow_attackers
-/* @sem BlockEvasion::Shadow */
+/* @sem RuleChange::BlocksAsThoughHas{attackers:Any, evasion:Shadow} */
 block_shadow_holder ::= "as" "though" "it" "had" "shadow"
-/* @sem BlockEvasion::Shadow */
+/* @sem RuleChange::BlocksDespite{attackers:Any, evasion:Shadow} */
 block_shadow_attackers ::= "as" "though" "they" "didn't" "have" "shadow"
 
 /* Attachment eligibility is a filter, independent of the equipment holder. */
@@ -10734,7 +10734,7 @@ graveyard_paid_spell_an ::= "an" card_word
 instructions_self_pump_power_reflexive ::= self_explicit_ref "gets" signed "/" signed duration "." "when" "its" "power" "becomes" number "this" "way" "," "it" "deals" number "damage" "to" "any" "target"
 
 /* The announced target creature is the affected object and supplies both measured characteristics. */
-/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($sacrificed_possessive_creature)), changes:[Pump{power:Multiply([Constant(2), ObjectProperty{object:Target{slot:@last_slot, index:0}, property:Power, information:CurrentOrLastKnown}]), toughness:Multiply([Constant(2), ObjectProperty{object:Target{slot:@last_slot, index:0}, property:Toughness, information:CurrentOrLastKnown}])}], duration:$duration, evaluation:Snapshot} */
+/* @sem Operation::CreateContinuousEffect{source:Source, affected:Objects(One($sacrificed_possessive_creature)), changes:[TriplePowerAndToughness], duration:$duration, evaluation:Snapshot} */
 triple_target_characteristics ::= "triple" sacrificed_possessive_creature "power" "and" "toughness" duration
 
 /* Switch a battlefield population, retaining the current affected filter. */
@@ -10787,7 +10787,7 @@ resolution_combat_target ::= "target" "creature" opponent_or_you_control
 
 /* The named type conversion and the subsequent granted abilities are separate
    continuous effects; both retain their current operands. */
-/* @sem Change::[AddSupertype(Legendary), Subtypes(Add([Equipment])), AddCardType(Artifact), SetName($referenced_card_name)] */
+/* @sem Change::[AddSupertype(Legendary), Subtypes(Replace(Artifact([Equipment]))), SetCardTypes([Artifact]), SetName($referenced_card_name)] */
 named_legendary_equipment_changes ::= "a" "legendary" "Equipment" "artifact" "named" referenced_card_name
 
 /* @sem Change::[RemoveAllAbilities, GrantAbility(@scope(Ability::Activated{origin:Equip, cost:Cost{parts:[Mana($mana_symbols)]}, limits:_{sorcery:true}, body:_{instructions:[Effect{result:@next, operation:Attach{attachments:One(Source), host:Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Permanent, zones:[Battlefield]}), count:Exactly(Constant(1)), filter:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}), index:0}}}]}, announcement:@announcement})), GrantAbility($token_equipped_pump)] */
@@ -11970,7 +11970,7 @@ static_pump_two_keywords_legendary_type ::= "gets" signed "/" signed "," "has" k
 /* @sem ObjectRef::Target{slot:@target(TargetSpec::TargetSpec{slot:@slot, kind:Object(_{kind:Any, zones:[Battlefield, Graveyard]}), count:UpTo(Constant(1)), filter:@agree($noun, $noun_2)}), index:0} */
 copy_up_to_creature_grave_or_battlefield ::= "up" "to" "one" "target" noun "on" "the" "battlefield" "or" noun "card" "in" "a" "graveyard"
 
-/* @sem Vec<CopyException>::[$copy_his_self_name, AddSupertypes([Legendary]), SetTypes{card_types:[Creature], subtypes:$token_subtypes}] */
+/* @sem Vec<CopyException>::[$copy_his_self_name, AddSupertypes([Legendary]), SetTypes{card_types:[Creature], subtypes:$token_subtypes}, SetCardTypes([Creature])] */
 copy_named_male_replaced_types ::= copy_his_self_name "and" "he's" "a" "legendary" token_subtypes "creature"
 
 /* The multiplier counts the Equipment currently attached to the source. */

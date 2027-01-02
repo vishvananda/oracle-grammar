@@ -1,6 +1,6 @@
 /* Keyword actions the ability's controller performs. A single application
    keeps the native absent amount; counted applications retain theirs. */
-keyword_action ::= take_extra_turns | forage_action | roll_composed_action | investigate_action | populate_action | open_attraction_action | time_travel_action | roll_die_action | additional_combat_phase | additional_combat_and_main_phase | become_monarch | take_initiative | ring_tempts_you | venture_into_dungeon | take_extra_turn | learn_action | end_the_turn | planeswalk_action | reverse_turn_order | amount_keyword_action | you_amount_keyword_action | object_keyword_action | group_keyword_action | skip_next_untap_step | roll_planar_die_action | additional_phase_after | skip_next_your_part | you_skip_next_your_part | game_outcome | become_day_action | become_night_action | controller_incubates_defined | double_unspent_mana | reorder_own_graveyard | visit_attractions_action | reroll_stored_action | recruit_spelling | paradigm_action
+keyword_action ::= take_extra_turns | forage_action | roll_composed_action | investigate_action | populate_action | open_attraction_action | time_travel_action | roll_die_action | additional_combat_phase | additional_combat_and_main_phase | combat_and_main_after_phase | become_monarch | take_initiative | ring_tempts_you | venture_into_dungeon | take_extra_turn | learn_action | end_the_turn | planeswalk_action | reverse_turn_order | amount_keyword_action | you_amount_keyword_action | object_keyword_action | group_keyword_action | skip_next_untap_step | roll_planar_die_action | additional_phase_after | skip_next_your_part | you_skip_next_your_part | game_outcome | become_day_action | become_night_action | controller_incubates_defined | double_unspent_mana | reorder_own_graveyard | visit_attractions_action | reroll_stored_action | recruit_spelling | paradigm_action
 
 investigate_action ::= target_player_investigates | investigate_for_population | investigate_for_life_loss | investigate_for_player_count | investigate_once | investigate_twice | investigate_number_times | investigate_that_many_times | investigate_for_population_plain | investigate_chosen_players_count
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::Investigate{}} */
@@ -30,9 +30,11 @@ time_travel_once ::= "time" "travel"
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::TimeTravel{times:$value}} */
 time_travel_times ::= "time" "travel" value "times"
 
-roll_die_action ::= plain_roll_d20 | roll_d4 | roll_d6 | roll_d6_notation | roll_d8 | roll_d10 | roll_d12 | roll_six_sided_dice
+roll_die_action ::= plain_roll_d20 | roll_d4 | roll_four_sided | roll_d6 | roll_d6_notation | roll_d8 | roll_d10 | roll_d12 | roll_six_sided_dice
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::RollDie{sides:6}} */
 roll_d6 ::= "roll" "a" "six-sided" "die"
+/* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::RollDie{sides:4}} */
+roll_four_sided ::= "roll" "a" "four-sided" "die"
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::RollDie{sides:4}} */
 roll_d4 ::= "roll" "a" "d4"
 /* "Roll a d6" and "roll a six-sided die" are the same roll. */
@@ -81,9 +83,12 @@ program_sentence_added_die_table ::= die_table_head "and" "add" value "." NEWLIN
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::AdditionalPhase{phases:$current_combat_phase_reference}} */
 additional_combat_phase ::= "after" current_combat_phase_reference "," "there" "is" "an" "additional" "combat" "phase"
 /* @prefer always */
-/* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::AdditionalPhase{phases:CombatAndMain}} */
+/* @sem Operation::AddPhases{actor:One(Active), phases:CombatAndMain, count:Constant(1), anchor:AfterCurrentMainPhase} */
 additional_combat_and_main_phase ::= "after" "this" "main" "phase" "," "there" "is" "an" "additional" "combat" "phase" "followed" "by" "an" "additional" "main" "phase"
-    | "there" "is" "an" "additional" "combat" "phase" "after" "this" "phase" "," "followed" "by" "an" "additional" "main" "phase"
+
+/* @prefer always */
+/* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::AdditionalPhase{phases:CombatAndMain}} */
+combat_and_main_after_phase ::= "there" "is" "an" "additional" "combat" "phase" "after" "this" "phase" "," "followed" "by" "an" "additional" "main" "phase"
     | "there" "is" "an" "additional" "combat" "phase" "after" "this" "phase" "followed" "by" "an" "additional" "main" "phase"
 
 /* @sem Operation::Keyword{actor:One(AbilityController), action:KeywordAction::BecomeMonarch} */
@@ -615,8 +620,8 @@ your_skip_timing_part ::= your_next_skipped_part | your_draw_step_this_turn
 /* @sem $your_skipped_part */
 your_next_skipped_part ::= "next" your_skipped_part
 
-/* @sem $skipped_draw_step */
-your_draw_step_this_turn ::= skipped_draw_step "this" "turn"
+/* @sem SkippedPart::DrawStepThisTurn */
+your_draw_step_this_turn ::= "draw" "step" "this" "turn"
 
 current_combat_phase_reference ::= implicit_combat_phase_reference | explicit_combat_phase_reference
 

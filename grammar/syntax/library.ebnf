@@ -5468,6 +5468,7 @@ clause_seek_postcondition ::= instead_seek_action "if" condition
 
 /* The looked-at query and the exile producer must address the same top card;
    the permission names the resulting exile arrival. */
+/* @also look_active_library_top: look_exile_library_owner=look_turn_library_owner */
 /* @sem ObjectSet::Take{objects:Zone(_{scope:Players{zone:Library, players:One($look_exile_library_owner)}, kind:Card, filter:Any}), count:Constant(1), from:Top} */
 look_exile_library_top ::= "the" "top" "card" "of" look_exile_library_owner "library"
 
@@ -5476,13 +5477,19 @@ look_exile_library_owner ::= look_exile_event_owner | zone_your
 /* @sem PlayerRef::EventSubject */
 look_exile_event_owner ::= "that" "player's"
 
+/* @also look_active_top_play: look_exile_library_top=look_active_library_top */
 /* @sem Instruction::[Effect{result:@next, operation:LookAt{player:AbilityController, objects:$look_exile_library_top}}, Effect{result:@mark, operation:Move{objects:$look_exile_library_top, destination:$look_top_exile_destination, qualifiers:[]}}, ...$linked_single_play_spending] */
 look_exile_top_play ::= "look" "at" look_exile_library_top "," "then" look_top_exile_destination "." linked_single_play_spending
 
-/* @sem %trigger_instructions($look_exile_cast_event, $look_exile_top_play) */
-look_exile_cast_trigger ::= "whenever" look_exile_cast_event "," look_exile_top_play "."
+/* @also look_active_cast_trigger: event_cast_nth=event_first_spell_opponents_turn, look_exile_top_play=look_active_top_play */
+/* @sem %trigger_instructions($event_cast_nth, $look_exile_top_play) */
+look_nth_cast_trigger ::= "whenever" event_cast_nth "," look_exile_top_play "."
 
-look_exile_cast_event ::= event_first_spell_opponents_turn | event_cast_nth
+look_exile_cast_trigger ::= look_active_cast_trigger | look_nth_cast_trigger
+
+look_turn_library_owner ::= zone_your | look_active_owner
+/* @sem PlayerRef::Active */
+look_active_owner ::= "that" "player's"
 
 /* All three populations belong to the player bound by the shuffle loop. */
 /* @sem ObjectSet::Union([Zone(_{scope:Players{zone:Hand, players:One(Bound(0))}, kind:Card, filter:Any}), Zone(_{scope:Players{zone:Graveyard, players:One(Bound(0))}, kind:Card, filter:Any}), Zone{scope:Shared(Battlefield), kind:Permanent, filter:OwnedBy(One(Bound(0))) }]) */
@@ -5873,17 +5880,15 @@ observed_card_kind_test ::= "a" filter_phrase "card" "is" "revealed" "this" "way
 player_reveals_single_top ::= player_ref "reveals" "the" "top" "card" "of" "their" "library"
 
 /* The test and cast branch are restricted to the immediately preceding top-card reveal. */
-/* @sem Instruction::[Effect{result:@mark, operation:Reveal{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:Constant(1), from:Top}}}, If{condition:Compare{left:CountObjects(Matching{objects:Observed(@marked), filter:$revealed_shared_type_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, then:Program{instructions:$revealed_top_cast_declined}, otherwise:Program{}}] */
-instructions_reveal_shared_type_cast ::= "reveal" "the" "top" "card" "of" "your" "library" "." "if" "it's" revealed_shared_type_filter "," revealed_top_cast_declined
+/* @sem Instruction::[Effect{result:@mark, operation:Reveal{objects:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:Constant(1), from:Top}}}, If{condition:Compare{left:CountObjects(Matching{objects:Observed(@marked), filter:$revealed_shared_type_filter}), test:NumberTest::Compare{comparison:GreaterOrEqual, value:Constant(1)}}, then:Program{instructions:[Effect{result:@next, operation:PayCost{player:AbilityController, cost:$revealed_free_cast_payment, optional:true}}, If{condition:Not(PaymentChosen(@last_result)), then:Program{instructions:$observed_top_reveal_branch}, otherwise:Program{}}]}, otherwise:Program{instructions:$observed_top_reveal_branch}}] */
+instructions_reveal_shared_type_cast ::= "reveal" "the" "top" "card" "of" "your" "library" "." "if" "it's" revealed_shared_type_filter "," "you" "may" revealed_free_cast_payment "." "if" "you" "don't" "cast" "it" "," observed_top_reveal_branch
 
 /* @sem ObjectFilter::AllOf([$card_filter, SharesWithAny{property:CreatureTypes, with:Zone{scope:Shared(Battlefield), kind:Permanent, filter:$filter_phrase}}]) */
 revealed_shared_type_filter ::= "a" card_filter "card" "that" "shares" "a" "creature" "type" "with" "a" filter_phrase
 
-/* The cast payment and its declined continuation share the same result. */
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Take{objects:Zone{scope:Players{zone:Library, players:One(AbilityController)}, kind:Card, filter:Any}, count:Constant(1), from:Top}, count:Exactly(Constant(1)), terms:_{cost:Free}}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:$revealed_top_cast_decline}, otherwise:Program{}}] */
-revealed_top_cast_declined ::= "you" "may" "cast" "it" "without" "paying" "its" "mana" "cost" "." "if" "you" "don't" "cast" "it" "," revealed_top_cast_decline
-
-revealed_top_cast_decline ::= top_reveal_put | independent_top_continuation
+/* Keep the reveal marked through the payment and both non-cast branches. */
+/* @sem Cost::Cost{parts:[PlayerAction{player:AbilityController, body:Program{instructions:[Effect{result:@next, operation:PlayCards{actor:One(AbilityController), action:CastSpell, cards:Observed(@marked), count:Exactly(Constant(1)), terms:_{cost:Free}}}]}}]} */
+revealed_free_cast_payment ::= "cast" "it" "without" "paying" "its" "mana" "cost"
 
 /* A name comparison consumes the immediately preceding single-card observation. */
 /* @sem ObjectFilter::SharesNameWithAny(Zone(_{scope:Players{zone:Graveyard, players:One(AbilityController)}, kind:Card, filter:$a_card})) */
@@ -8017,7 +8022,7 @@ observed_any_hand_graveyard ::= "you" "may" "put" "any" "number" "of" "them" "in
 dig_look_any_hand_graveyard ::= look_top "." observed_any_hand_graveyard
 
 /* This continuation is only exposed with its hand-move producer. */
-/* @sem Instruction::Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:Multiply($number, CountObjects(Transition{result:@back(3), phase:After}))}} */
+/* @sem Instruction::Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:Multiply($number, CountObjects(TransitionWhere{result:@back(3), phase:After, to:Hand}))}} */
 observed_hand_move_life_loss ::= "you" "lose" number "life" "for" "each" "card" "you" "put" "into" "your" "hand" "this" "way"
 
 /* @sem Instruction::[...$dig_look_any_hand_graveyard, $observed_hand_move_life_loss] */
@@ -8184,7 +8189,7 @@ search_one_put_tapped ::= "search" "your" "library" "for" player_search_one_choi
 optional_search_one_put_tapped ::= "you" "may" search_one_put_tapped
 
 /* The deferred shuffle belongs to this search process, including any repetitions. */
-/* @sem Instruction::[Repeatable{instructions:[$optional_search_one_put_tapped, $conditional_repeat_once]}, Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::ShuffleIfSearched}}] */
+/* @sem Instruction::[RepeatableWithLimit{amount:Constant(2), body:_{instructions:[$optional_search_one_put_tapped, $conditional_repeat_once]}}, Effect{result:@next, operation:Keyword{actor:One(AbilityController), action:KeywordAction::ShuffleIfSearched}}] */
 repeat_optional_search_shuffle ::= optional_search_one_put_tapped "." conditional_repeat_once "." "if" "you" "search" "your" "library" "this" "way" "," "shuffle"
 
 /* The remainder is the observed library slice less the preceding move. */

@@ -925,12 +925,12 @@ then_condition_body ::= conditional_put_current | clause_conditional_attach_chos
 /* @sem Instruction::[@resolution(Instruction::If{condition:$condition, then:Program{instructions:$condition_consequent}, otherwise:Program{}})] */
 clause_if_after ::= condition_consequent "if" condition
 
-/* Each counter goes only on an object of its kind, the verb said once: `put a +1/+1
-   counter on it if it's a creature and a loyalty counter on it if it's a planeswalker`.
-   `It` is the object both counters name; each test holds at resolution, as a postposed
-   condition does. */
-/* @sem Instruction::[@resolution(Instruction::If{condition:ObjectMatches{object:@it, filter:$card_filter}, then:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::PutCounters{placements:[$counter_direct_placement]}}]}, otherwise:Program{}}), @resolution(Instruction::If{condition:ObjectMatches{object:@it, filter:$card_filter_2}, then:Program{instructions:[Instruction::Effect{result:@next, operation:Operation::PutCounters{placements:[$counter_direct_placement_2]}}]}, otherwise:Program{}})] */
-clause_put_counters_each_kind ::= "put" counter_direct_placement "if" "it's" ("a" | "an") card_filter "and" counter_direct_placement "if" "it's" ("a" | "an") card_filter
+/* One placement event tests both conditions against the same object at resolution. */
+/* @sem Instruction::[Effect{result:@next, operation:PutCounters{placements:[$counter_if_kind, $counter_if_kind_2]}}] */
+clause_put_counters_each_kind ::= "put" counter_if_kind "and" counter_if_kind
+
+/* @sem CounterPlacement::CounterPlacement{recipients:Objects(Matching{objects:One(@it), filter:$card_filter}), kind:$counter_kind, amount:$counter_amount} */
+counter_if_kind ::= counter_amount counter_kind "counter" "on" "it" "if" "it's" ("a" | "an") card_filter
 
 /* @sem Instruction::[@resolution(Instruction::If{condition:Not($condition), then:Program{instructions:$condition_consequent}, otherwise:Program{}})] */
 clause_unless_condition ::= condition_consequent "unless" condition
@@ -1503,7 +1503,7 @@ singular_entry_event ::= entry_each_objects "enters"
 /* @sem ReplacementEvent::Enter{objects:$filter_plural} */
 plural_entry_event_plain ::= filter_plural "enter"
 
-/* @sem ReplacementEvent::Enter{objects:AllOf([$filter_plural, Cast{by:OpponentsOf(AbilityController)}])} */
+/* @sem ReplacementEvent::Enter{objects:AllOf([$filter_plural, AnyOf([Cast{by:OpponentsOf(AbilityController)}, PlayedAsLand{by:OpponentsOf(AbilityController)}])])} */
 plural_entry_event_played ::= filter_plural "played" "by" "your" "opponents" "enter"
 
 plural_entry_event ::= plural_entry_event_plain | plural_entry_event_played
