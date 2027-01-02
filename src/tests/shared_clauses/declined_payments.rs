@@ -1,5 +1,5 @@
-//! "If you don't, …" tests the offered payment's own result. A top-card reveal is such
-//! a payment only when a later sentence asks whether the card went into your hand.
+//! “If you don't” tests a payment decision. A hand arrival can fail even
+//! when the player chose to move the card.
 use super::*;
 
 fn instructions(reading: &Value) -> &Value {
@@ -42,7 +42,7 @@ fn a_graveyard_exile_payment_uses_an_exact_choice() {
 }
 
 #[test]
-fn a_top_card_reveal_is_optional_unless_a_later_sentence_tests_it() {
+fn a_top_card_reveal_tests_the_optional_moves_actual_destination() {
     let plain = "Look at the top card of your library. If it's a land card, you may reveal it \
                  and put it into your hand.";
     let reading = compositional(plain);
@@ -53,7 +53,16 @@ fn a_top_card_reveal_is_optional_unless_a_later_sentence_tests_it() {
                  gain 2 life.";
     let reading = compositional(taken);
     let items = instructions(&reading);
-    assert_eq!(items[1]["args"]["operation"]["kind"], "PayCost");
-    assert_eq!(items[2]["args"]["condition"]["kind"], "PaymentChosen");
+    assert_eq!(items[1]["kind"], "Optional");
+    let action = &items[1]["args"]["body"]["instructions"][0]["args"];
+    assert_eq!(action["operation"]["kind"], "MoveTopCard");
+    let condition = &items[2]["args"]["condition"]["args"];
+    assert_eq!(condition["left"]["kind"], "CountObjects");
+    assert_eq!(
+        condition["left"]["args"],
+        node!({"kind":"TransitionWhere",
+        "args":{"result":action["result"], "phase":"After", "from":null, "to":"Hand"}})
+    );
+    assert_eq!(condition["test"]["args"]["comparison"], "Greater");
     printed_types(&reading, &["Sorcery"]);
 }

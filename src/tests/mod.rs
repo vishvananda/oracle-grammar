@@ -949,6 +949,7 @@ mod reported_doubling_and_scope;
 mod reported_event_amounts;
 mod reported_events;
 mod reported_issue_contracts;
+mod reported_move_results;
 mod reported_permissions;
 #[cfg(feature = "cli")]
 mod rule_usage;

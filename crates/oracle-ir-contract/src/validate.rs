@@ -94,6 +94,12 @@ pub(crate) fn single_move_producer(operation: &Operation) -> bool {
     };
     match operation.action() {
         Operation::Move { objects, .. } => singular(objects),
+        // A single library top supplies at most one arrival, even when the
+        // move is optional or its eligibility filter rejects the card.
+        Operation::MoveTopCard {
+            actor: PlayerSet::One(_),
+            ..
+        } => true,
         Operation::EachPlayer {
             players: PlayerSet::One(_),
             action,

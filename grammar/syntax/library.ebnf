@@ -340,13 +340,9 @@ look_hand_graveyard_split ::= "put" look_hand_count "into" "your" "hand" "and" r
 /* @sem %sequence($dig_block, $instructions) */
 dig_block_more ::= dig_block "." instructions
 
-/* Only a look-and-take states the miss this way; a revealed required take names
-   its move's result instead. */
-/* @sem Instruction::[...$dig_look_split, $dig_untaken_if] */
-dig_block_untaken ::= dig_look_split "." dig_untaken_if
-
-/* Nothing was taken when the take's move, just before the rest, moved no card. */
-/* @sem Instruction::If{condition:Not(Compare{left:CountObjects(Union([Transition{result:@back(2), phase:Before}])), test:Compare{comparison:Greater, value:Constant(0)}}), then:Program{instructions:$conjoined}, otherwise:Program{}} */
+/* A miss tests the hand arrivals of the move just before the remainder.
+   The remainder itself still excludes every departing card. */
+/* @sem Instruction::If{condition:Compare{left:CountObjects(TransitionWhere{result:@back(2), phase:After, to:Hand}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}}, then:Program{instructions:$conjoined}, otherwise:Program{}} */
 dig_untaken_if ::= "if" "you" "didn't" "put" "a" "card" "into" "your" "hand" "this" "way" "," conjoined
 
 dig_block ::= dig_look_entry_optional_transform | dig_reveal_random_battlefield | dig_look_reveal_filtered_disjunction_hand | dig_look_reveal_x_disjunction_hand | dig_look_hand_entry_graveyard | dig_look_choice_entry_graveyard | reveal_cast_types_partition | reveal_until_optional_entry_shuffle | reveal_until_optional_entry_remainder | dig_reveal_keyword_distribution | dig_look_battlefield_value | dig_look_convoke_shuffle | dig_look_split | dig_look_joined | dig_reveal_split | dig_reveal_joined | dig_look_exile_other | dig_reveal_opponent_other | dig_look_conditional_rest | dig_look_random_exile | dig_reveal_opponent_choice | dig_reveal_two_entries | dig_reveal_entry_remainder | dig_look_manifest_other | dig_look_manifest_rest | dig_reveal_matching_graveyard | dig_look_named_hand | dig_look_exile_counter | dig_look_cloak | dig_look_plot | dig_defined_reveal_cast | reveal_until_entry_or_hand_remainder | dig_reveal_opponent_selected | dig_look_payment_partition | dig_look_conditional_choice | dig_look_entry_duplicate | dig_look_hand_exile | dig_captured_reveal_entry | dig_look_optional_tapped_remainder | dig_reveal_two_choices | dig_reveal_two_destinations | dig_look_entry_attach | dig_three_partition | dig_variable_partition | dig_look_any_tapped_shuffle | dig_look_exile_down_remainder | dig_look_any_hand_graveyard | dig_reveal_opponent_observed | dig_look_optional_entry_fallback | dig_look_reveal_conditional_gain | dig_reveal_defined_any_h3
@@ -516,12 +512,9 @@ look_cast_exiled ::= "you" "may" "cast" "the" "exiled" "card" "without" "paying"
 /* @sem Instruction::[...$look_exile_card, ...$look_put_remainder, ...$look_cast_exiled] */
 look_exile_cast_split ::= look_exile_card "." look_put_remainder "." look_cast_exiled
 
-/* "If it's a land card, you may reveal it and put it into your hand": an optional move
-   of the top card that only a matching card can make. A later sentence about putting
-   the card into your hand tests that move as a payment. The payment and its action
-   start on the same word, so the test names the payment by its mark. */
-/* The head carries the eligibility filter; the common action retains the
-   controller, reveal, destination, and result of the optional move. */
+/* The eligibility filter belongs to the optional top-card move.
+   A declined payment tests a decision. “Into your hand this way” tests
+   the move's actual destination, even if a replacement redirected it. */
 /* @sem Operation::MoveTopCard{actor:One(AbilityController), cards:$top_card_reveal_head, reveal:true, destination:OwnersHand(CardArrival{counters:[], states:[]})} */
 top_card_revealed_to_hand ::= top_card_reveal_head "and" "put" "it" "into" "your" "hand"
 /* @sem %effect($top_card_revealed_to_hand) */
@@ -532,8 +525,8 @@ top_card_reveal_payment ::= top_card_reveal_action
 clause_top_card_revealed ::= top_card_reveal_action
 /* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:$top_card_reveal_payment, optional:true}}, If{condition:Not(PaymentChosen(@marked)), then:Program{instructions:$top_reveal_branch}, otherwise:Program{}}] */
 clause_top_card_revealed_declined ::= top_card_reveal_payment "." "if" "you" "don't" "put" ("it" | "the" "card") "into" "your" "hand" "," top_reveal_branch
-/* @sem Instruction::[Effect{result:@mark, operation:PayCost{player:AbilityController, cost:$top_card_reveal_payment, optional:true}}, If{condition:PaymentChosen(@marked), then:Program{instructions:$conjoined}, otherwise:Program{}}] */
-clause_top_card_revealed_taken ::= top_card_reveal_payment "." "if" "you" "put" "a" "card" "into" "your" "hand" "this" "way" "," conjoined
+/* @sem Instruction::[...$clause_top_card_revealed, If{condition:Compare{left:CountObjects(TransitionWhere{result:@last_result, phase:After, to:Hand}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:Program{instructions:$conjoined}, otherwise:Program{}}] */
+clause_top_card_revealed_taken ::= clause_top_card_revealed "." "if" "you" "put" "a" "card" "into" "your" "hand" "this" "way" "," conjoined
 
 /* "If it's a land card, you may put it onto the battlefield tapped": the same optional move
    without a reveal. The card enters under its owner's control. A later sentence about not
@@ -3354,7 +3347,7 @@ instructions_reveal_single_play_or_exile ::= "reveal" single_library_top "." "yo
 /* @sem Instruction::[Effect{result:@mark, operation:$look_top}, ...$named_hand_life, Effect{result:@next, operation:ReorderLibrary{chooser:AbilityController, library_owner:AbilityController, objects:InZone{objects:Observed(@marked), zone:Library}, end:Bottom, order:$library_order}}] */
 dig_look_named_hand ::= look_top "." named_hand_life "." "put" "the" "rest" "on" "the" "bottom" "of" "your" "library" library_order
 
-/* @sem Instruction::[Effect{result:@next, operation:WithSelections{steps:[_{binding:@selection_id(0), chooser:Players(One(AbilityController)), objects:InZone{objects:Observed(@marked), zone:Library}, count:AnyNumber, constraints:[AllWithChosenName]}], action:Move{objects:Prepared(@selection_id(0)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}}, Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:CountObjects(Transition{result:@prior, phase:After})}}] */
+/* @sem Instruction::[Effect{result:@next, operation:WithSelections{steps:[_{binding:@selection_id(0), chooser:Players(One(AbilityController)), objects:InZone{objects:Observed(@marked), zone:Library}, count:AnyNumber, constraints:[AllWithChosenName]}], action:Move{objects:Prepared(@selection_id(0)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}}, Effect{result:@next, operation:LoseLife{players:One(AbilityController), amount:CountObjects(TransitionWhere{result:@prior, phase:After, to:Hand})}}] */
 named_hand_life ::= "choose" "one" "of" "them" "and" "put" "all" "cards" "with" "the" "same" "name" "as" "the" "chosen" "card" "from" "among" "them" "into" "your" "hand" "." "you" "lose" "1" "life" "for" "each" "card" "put" "into" "your" "hand" "this" "way"
 
 /* The two phases share one player population and one exile producer. */
@@ -4775,15 +4768,13 @@ dig_required_observed_hand ::= "put" a_card "from" "among" "them" "into" "your" 
 /* @sem Instruction::Effect{result:@next, operation:$rest_bottom} */
 dig_required_hand_remainder ::= "and" rest_bottom
 
-/* @sem Instruction::If{condition:Not(ObjectMatches{object:Result{result:@back(2), phase:After, index:0}, filter:Any}), then:Program{instructions:$conjoined}, otherwise:Program{}} */
-dig_required_hand_miss ::= "if" "you" "didn't" "put" "a" "card" "into" "your" "hand" "this" "way" "," conjoined
-
 /* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, ...$dig_required_observed_hand, $dig_required_hand_remainder] */
 dig_reveal_required_hand_partition ::= reveal_top "." dig_required_observed_hand dig_required_hand_remainder
 
-/* @also dig_reveal_hand_graveyard_if: dig_reveal_required_hand_partition=dig_reveal_hand_graveyard, dig_required_hand_miss=dig_hand_move_if */
-/* @sem Instruction::[...$dig_reveal_required_hand_partition, $dig_required_hand_miss] */
-dig_reveal_required_hand_miss ::= dig_reveal_required_hand_partition "." dig_required_hand_miss
+/* @also dig_block_untaken: dig_reveal_required_hand_partition=dig_look_split */
+/* @also dig_reveal_hand_graveyard_if: dig_reveal_required_hand_partition=dig_reveal_hand_graveyard, dig_untaken_if=dig_hand_move_if */
+/* @sem Instruction::[...$dig_reveal_required_hand_partition, $dig_untaken_if] */
+dig_reveal_required_hand_miss ::= dig_reveal_required_hand_partition "." dig_untaken_if
 
 /* The immediate battlefield entry supplies the incarnation used by both continuations. */
 /* @sem %sequence($observed_top_reveal_battlefield, $entered_creature_timed_grant_sacrifice) */
@@ -4826,7 +4817,7 @@ foreign_observed_graveyard_split ::= "put" value "of" "those" "cards" "into" "th
 foreign_look_graveyard_partition ::= "look" "at" "the" "top" top_count "of" target_possessive "library" "." foreign_observed_graveyard_split
 
 /* Test the hand move immediately before the remainder. */
-/* @sem Instruction::If{condition:Compare{left:CountObjects(Matching{objects:Union([Transition{result:@back(2), phase:Before}]), filter:$filter_phrase}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:_{}} */
+/* @sem Instruction::If{condition:Compare{left:CountObjects(Matching{objects:TransitionWhere{result:@back(2), phase:After, to:Hand}, filter:$filter_phrase}), test:NumberTest::Compare{comparison:Greater, value:Constant(0)}}, then:$program, otherwise:_{}} */
 dig_hand_move_if ::= "if" "you" "put" "an" filter_phrase "card" "into" "your" "hand" "this" "way" "," program
 
 dig_hand_rest ::= hand_other_graveyard | rest_graveyard
@@ -5307,7 +5298,7 @@ mill_hand_origin ::= "you" "mill" card_count
 /* @sem Instruction::[Effect{result:@next, operation:ChooseObjects{player:AbilityController, objects:Matching{objects:Transition{result:@marked, phase:After}, filter:AnyOf(@unordered([$quality_unscoped, $filter_phrase]))}, count:AnyNumber, constraints:[]}}, Effect{result:@next, operation:Move{objects:Selected(@prior), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}] */
 mill_hand_choices ::= "you" "may" "put" "any" "number" "of" quality_unscoped "and" "/" "or" filter_phrase "cards" "from" "among" "them" "into" "your" "hand"
 
-/* @sem Condition::Compare{left:CountObjects(Transition{result:@last_result, phase:Before}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
+/* @sem Condition::Compare{left:CountObjects(TransitionWhere{result:@last_result, phase:After, to:Hand}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}} */
 mill_hand_none ::= "you" "put" "no" "cards" "into" "your" "hand" "this" "way"
 
 /* A tested observation remains in scope for the immediately following move. */
@@ -6114,7 +6105,7 @@ instructions_exile_until_count_entry ::= "exile" "cards" "from" "the" "top" "of"
 sacrifice_comma_search ::= sacrifice_objects "," clause_search
 
 /* Check the marked hand move after the option, including when the search was declined. */
-/* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$search_single_library}, Effect{result:@next, operation:Reveal{objects:Selected(@prior)}}, Effect{result:@mark, operation:Move{objects:Selected(@back(3)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}}, If{condition:Compare{left:CountObjects(Transition{result:@marked, phase:Before}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}}, then:Program{instructions:$clause}, otherwise:Program{}}] */
+/* @sem Instruction::[Optional{decider:AbilityController, body:Program{instructions:[Effect{result:@next, operation:$search_single_library}, Effect{result:@next, operation:Reveal{objects:Selected(@prior)}}, Effect{result:@mark, operation:Move{objects:Selected(@back(3)), destination:OwnersHand(CardArrival{counters:[], states:[]}), qualifiers:[]}}, Effect{result:@next, operation:Shuffle{players:One(AbilityController)}}]}}, If{condition:Compare{left:CountObjects(TransitionWhere{result:@marked, phase:After, to:Hand}), test:NumberTest::Compare{comparison:Equal, value:Constant(0)}}, then:Program{instructions:$clause}, otherwise:Program{}}] */
 instructions_optional_search_hand_failure ::= "you" "may" search_single_library "," "reveal" "it" "," "put" "it" "into" "your" "hand" "," "then" "shuffle" "." "if" "you" "don't" "put" "a" "card" "into" "your" "hand" "this" "way" "," clause
 
 /* One private-zone population moves before its controller shuffles. */

@@ -3547,8 +3547,9 @@ triggered_batch_entry_flying_transform_once ::= "whenever" event_many_controlled
 /* @sem EventSpec::Batch{event:Player{event:EntersUnderControl, players:All, objects:AllOf([CardType(Creature), ControlledBy(One(AbilityController))])}, per:Whole} */
 event_many_controlled_creatures_enter ::= "one" "or" "more" "creatures" "you" "control" "enter"
 
-/* The targeted opponent chooses which complete branch to perform for the revealed cards. */
-/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, ChooseOne{decider:$target_opponent, options:[Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Observed(@marked), zone:Library}, destination:OwnersHand(CardArrival{}), qualifiers:[]}}]}, Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Observed(@marked), zone:Library}, destination:OwnersGraveyard(CardArrival{}), qualifiers:[]}}, Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $draw_base)}]}]}] */
+/* The targeted opponent may pay by putting the revealed cards into the
+   controller's hand. The fallback checks that decision (CR 118.12). */
+/* @sem Instruction::[Effect{result:@mark, operation:$reveal_top}, Effect{result:@next, operation:PayCost{player:$target_opponent, cost:Cost{parts:[PlayerAction{player:Target{slot:@last_slot, index:0}, body:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Observed(@marked), zone:Library}, destination:OwnersHand(CardArrival{}), qualifiers:[]}}]}}]}, optional:true}}, If{condition:Not(PaymentChosen(@back(2))), then:Program{instructions:[Effect{result:@next, operation:Move{objects:InZone{objects:Observed(@marked), zone:Library}, destination:OwnersGraveyard(CardArrival{}), qualifiers:[]}}, Effect{result:@next, operation:@apply(PlayerSet::One(AbilityController), $draw_base)}]}, otherwise:Program{}}] */
 reveal_opponent_hand_or_graveyard_draw ::= reveal_top "." target_opponent "may" "choose" "to" "put" "those" "cards" "into" "your" "hand" "." "if" "they" "don't" "," "put" "those" "cards" "into" "your" "graveyard" "and" draw_base
 
 /* The opponent reveals a chosen hand subset; the later choice consumes that observation. */

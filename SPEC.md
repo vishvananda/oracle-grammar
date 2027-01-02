@@ -247,6 +247,13 @@ cards are still exiled. A last-matching linked exile reference filters the
 incarnations still in exile before applying the exile order. It can therefore
 read an earlier matching card after a newer exile.
 
+A hand-arrival test uses the move's `TransitionWhere` with `phase: After`
+and `to: Hand`. Remainders exclude all departing cards from that same move,
+including cards redirected elsewhere. A single player's `MoveTopCard` can
+supply one arrival. Declining the move or failing its filter gives an empty
+set. When a target opponent may choose to act and “if they don't” introduces
+the fallback, `PaymentChosen` tests that opponent's decision.
+
 For a choice of one from a pair of targets with a common controller,
 `ChooseObjects` offers the legal targets. A single selection gives the
 sacrifice its `Selected` objects and the follow-up its `Unselected` objects.

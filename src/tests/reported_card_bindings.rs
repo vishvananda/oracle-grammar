@@ -193,7 +193,9 @@ fn a_revealed_pair_binds_both_moves_without_a_later_test() {
     assert_eq!(&continued[..4], steps);
     assert_eq!(
         found(&continued[4]["args"]["condition"], "Matching")[0]["objects"],
-        moved
+        node!({"kind":"TransitionWhere","args":{
+            "result":steps[2]["args"]["result"],"phase":"After","from":null,"to":"Hand"
+        }})
     );
     let look = read(
         "Example",
