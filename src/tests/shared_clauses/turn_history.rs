@@ -46,11 +46,20 @@ fn each_counter_goes_only_on_its_kind() {
     let text = "{T}: Choose target commander that entered this turn. Put a +1/+1 counter on \
                 it if it's a creature and a loyalty counter on it if it's a planeswalker.";
     let reading = compositional(text);
-    let tests: Vec<_> = reading[0]["args"]["body"]["instructions"]
+    let instructions = reading[0]["args"]["body"]["instructions"]
         .as_array()
-        .unwrap()
+        .unwrap();
+    assert_eq!(instructions.len(), 1);
+    let operation = &instructions[0]["args"]["operation"];
+    assert_eq!(operation["kind"], "PutCounters");
+    let placements = operation["args"]["placements"].as_array().unwrap();
+    let tests: Vec<_> = placements
         .iter()
-        .map(|instruction| instruction["args"]["condition"]["args"]["filter"]["args"].clone())
+        .map(|placement| {
+            let recipients = &placement["recipients"]["args"];
+            assert_eq!(recipients["kind"], "Matching");
+            recipients["args"]["filter"]["args"].clone()
+        })
         .collect();
     assert_eq!(tests, [node!("Creature"), node!("Planeswalker")]);
     let printed = printed_types(&reading, &["Land"]);
